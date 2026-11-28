@@ -17,7 +17,9 @@ const RETRY_MAX_MS = 16_000;
  * The back is the image's background, removed once it's in, so it never shows through the card's rounded corners.
  * One that fails to load (TCGdex's server busy) is tried again a few times, a new image element each time (RETRIES),
  * rather than left on the card back; a retry's address carries its try number, so the browser asks again rather than
- * reusing the failed load (TCGdex's static server ignores the query).
+ * reusing the failed load (TCGdex's static server ignores the query). A new picture is a new element too (keyed by its
+ * address): one reused would keep showing the last card's picture until the new one loads, or for good if it never does
+ * (a Safari shop slot showed the card it held before while TCGdex's server was down, 2026-11-28).
  */
 export function CardImage({ src, style, onLoad, onError, ...props }: ImgHTMLAttributes<HTMLImageElement> & { src: string }) {
   const ref = useRef<HTMLImageElement>(null);
@@ -32,7 +34,7 @@ export function CardImage({ src, style, onLoad, onError, ...props }: ImgHTMLAttr
   useEffect(() => () => window.clearTimeout(retry.current), []);
   return (
     <img
-      key={attempt}
+      key={`${src}#${attempt}`}
       ref={ref}
       src={attempt ? `${src}${src.includes('?') ? '&' : '?'}retry=${attempt}` : src}
       {...props}
