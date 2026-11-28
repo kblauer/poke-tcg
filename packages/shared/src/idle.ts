@@ -24,6 +24,7 @@ export const idleActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('GRIND_AT'), area: z.number().int().min(0).max(200), kind: z.enum(['wild', 'trainers']), spot: z.string().max(64).optional() }),
   z.object({ type: z.literal('LEGEND'), area: z.number().int().min(0).max(200) }),
   z.object({ type: z.literal('BUY'), item: z.string().min(1).max(40), count: z.number().int().min(1).max(99) }),
+  z.object({ type: z.literal('SELL'), item: z.string().min(1).max(40), count: z.number().int().min(1).max(99) }),
   z.object({ type: z.literal('SET_ORDER'), uids: z.array(uid).min(1).max(6) }),
   z.object({ type: z.literal('SET_SLOTS'), uid, slots: z.array(z.string().min(1).max(40)).max(3), auto: z.boolean().optional() }),
   z.object({ type: z.literal('USE_STONE'), uid, item: z.string().min(1).max(40) }),

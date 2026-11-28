@@ -273,6 +273,8 @@ export type IdleAction =
   /** The Town Map (the user's, 2026-10-27): to a legendary Pokémon (WalkArea.legend), walked up to and battled (legendError). */
   | { type: 'LEGEND'; area: number }
   | { type: 'BUY'; item: string; count: number }
+  /** Sells items from the bag in the store, at half the Mart's price (sellPrice; the user's, 2026-11-28). */
+  | { type: 'SELL'; item: string; count: number }
   /** The party's order (the lead fights first). */
   | { type: 'SET_ORDER'; uids: string[] }
   /** A Pokémon's 3 slots, highest priority first; `auto` gives them back to the automatic pick. */
@@ -467,6 +469,16 @@ function withPremier(stock: string[], state?: Pick<IdleState, 'upgrades'>): stri
 
 /** A Mart's price for the run (the Mart discount upgrade's: upgrades.ts). */
 export const martPrice = (state: Pick<IdleState, 'upgrades'>, item: string) => discounted(state.upgrades, isMachine(item) ? machinePrice(item) : itemData(item).price);
+
+/**
+ * What a Poké Mart pays for an item (the user's, 2026-11-28): half its price there (martPrice, so never more than the
+ * Mart discount's price), rounded down; 0 for what can't be sold: a TM or HM (kept for good, its move in the slots) or
+ * an item with no price (the Master Ball, gifts), as the games' key items.
+ */
+export const sellPrice = (state: Pick<IdleState, 'upgrades'>, item: string) => (isMachine(item) || !(generation().items[item]?.price ?? 0) ? 0 : Math.floor(martPrice(state, item) / 2));
+
+/** The bag's items a Poké Mart buys, in the games' item order. */
+export const sellable = (state: Pick<IdleState, 'upgrades' | 'bag'>) => Object.keys(generation().items).filter((item) => (state.bag[item] ?? 0) > 0 && sellPrice(state, item) > 0);
 
 /**
  * A town's own marts' lists without Escape Ropes and Repels (agreed), only those with a use here (balls, medicine,
@@ -1091,6 +1103,20 @@ function applyNow(prev: IdleState, action: IdleAction): IdleResult {
       if (cost > state.money) return fail('Not enough money');
       state.money -= cost;
       state.bag[action.item] = (state.bag[action.item] ?? 0) + action.count;
+      return ok();
+    }
+    case 'SELL': {
+      if (!inTown) return fail('Not in a town');
+      if (!state.inStore) return fail('Not in the store');
+      const each = sellPrice(state, action.item);
+      if (!each) return fail("The store doesn't buy that");
+      if (!Number.isInteger(action.count) || action.count < 1 || action.count > 99) return fail('Sell 1 to 99');
+      const held = state.bag[action.item] ?? 0;
+      if (action.count > held) return fail("You don't have that many");
+      if (held === action.count) delete state.bag[action.item];
+      else state.bag[action.item] = held - action.count;
+      state.money += each * action.count;
+      state.log.push(`Sold ${action.count} ${itemData(action.item).name}${action.count === 1 ? '' : 's'} for ₱${each * action.count}.`);
       return ok();
     }
     case 'SET_ORDER': {

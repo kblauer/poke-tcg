@@ -1,4 +1,4 @@
-import { generation, areas, isMachine, machineMove, martPrice, mapView, moveData, type TownArea } from '@poke-tcg/idle';
+import { generation, areas, isMachine, machineMove, martPrice, mapView, moveData, sellable, sellPrice, type TownArea } from '@poke-tcg/idle';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useEscape } from '../../hooks/useEscape';
 import { useDragSteps, useOutsideTap } from './martGestures';
@@ -79,17 +79,18 @@ const dollars = (n: number) => `₱${n}`;
  * two digits with their ±10 and ±1 arrows (up to 99 or what the money buys, round the ends: ov03_022587E8), the total,
  * BUY and CANCEL; then "For {n}, that will be ₱{total}, please." YES or NO, then "Here you are! Thank you!". `machines`
  * (Buy TMs): those TMs and HMs, one of each ("Would you like {item}?"), one owned OWNED in place of its price. Pointer
- * (point, click) or keys (arrows, Enter, Escape).
+ * (point, click) or keys (arrows, Enter, Escape). With `sell` (the user's, 2026-11-28), the bag's items a Mart buys
+ * (sellable) at what it pays (sellPrice), up to as many as the bag holds, SELL in BUY's place (`onBuy` is then the sale).
  */
-export function HgssBuyScreen({ run, player, busy, onBuy, onClose, machines, children }: { run: ClientIdleRun; player: string; busy: boolean; onBuy: (item: string, count: number) => Promise<boolean>; onClose: () => void; machines?: string[]; children?: ReactNode }) {
-  // An item's price: a TM's or HM's machinePrice (HMs' a placeholder), after the Mart discount upgrade (martPrice).
-  const priceOf = (item: string) => martPrice(run.view, item);
+export function HgssBuyScreen({ run, player, busy, onBuy, onClose, machines, sell = false, children }: { run: ClientIdleRun; player: string; busy: boolean; onBuy: (item: string, count: number) => Promise<boolean>; onClose: () => void; machines?: string[]; sell?: boolean; children?: ReactNode }) {
+  // An item's price: a TM's or HM's machinePrice (HMs' a placeholder), after the Mart discount upgrade (martPrice); selling, what the Mart pays.
+  const priceOf = (item: string) => (sell ? sellPrice(run.view, item) : martPrice(run.view, item));
   const { ref, scale } = useGameScale();
   const town = areas()[run.view.area] as TownArea;
   const mart = town.mart!;
   const map = mapView(mart.map);
-  const stock = machines ?? run.view.store;
-  const owned = (it: string) => isMachine(it) && (run.view.bag[it] ?? 0) > 0;
+  const stock = sell ? sellable(run.view) : (machines ?? run.view.store);
+  const owned = (it: string) => !sell && isMachine(it) && (run.view.bag[it] ?? 0) > 0;
   const money = run.view.money;
   /** The cursor: a panel of the page (0–5), or the page arrows and the exit. */
   const [page, setPage] = useState(0);
@@ -97,11 +98,14 @@ export function HgssBuyScreen({ run, player, busy, onBuy, onClose, machines, chi
   const [count, setCount] = useState(1);
   const [step, setStep] = useState<{ kind: 'list' } | { kind: 'quantity' | 'confirm'; item: string } | { kind: 'said'; text: string }>({ kind: 'list' });
   const pages = Math.max(1, Math.ceil(stock.length / PAGE));
+  // Everything of an item sold: the page and the cursor kept on what's left.
+  if (page > pages - 1) setPage(pages - 1);
+  else if (typeof cursor === 'number' && cursor > 0 && cursor >= stock.length - page * PAGE) setCursor(Math.max(0, stock.length - page * PAGE - 1));
   const shown = stock.slice(page * PAGE, page * PAGE + PAGE);
   const item = typeof cursor === 'number' ? (shown[cursor] ?? null) : null;
   const chosen = step.kind === 'quantity' || step.kind === 'confirm' ? step.item : null;
   const price = chosen ? priceOf(chosen) : 0;
-  const most = chosen ? Math.max(1, Math.min(99, Math.floor(money / price))) : 1;
+  const most = chosen ? Math.max(1, Math.min(99, sell ? (run.view.bag[chosen] ?? 0) : Math.floor(money / price))) : 1;
   const turn = (by: number) => {
     const p = Math.max(0, Math.min(pages - 1, page + by));
     setPage(p);
@@ -109,7 +113,7 @@ export function HgssBuyScreen({ run, player, busy, onBuy, onClose, machines, chi
   };
   const choose = (it: string) => {
     if (owned(it)) return setStep({ kind: 'said', text: 'You already have that one.' });
-    if (priceOf(it) > money) return setStep({ kind: 'said', text: 'You don’t have enough money.' });
+    if (!sell && priceOf(it) > money) return setStep({ kind: 'said', text: 'You don’t have enough money.' });
     setCount(1);
     // A machine is one of a kind: straight to YES or NO.
     setStep({ kind: isMachine(it) ? 'confirm' : 'quantity', item: it });
@@ -119,7 +123,7 @@ export function HgssBuyScreen({ run, player, busy, onBuy, onClose, machines, chi
   const buy = async () => {
     if (step.kind !== 'confirm' || busy) return;
     const ok = await onBuy(step.item, count);
-    setStep(ok ? { kind: 'said', text: 'Here you are!\nThank you!' } : { kind: 'list' });
+    setStep(ok ? { kind: 'said', text: sell ? `Turned over the ${itemName(step.item)}\nand received ${dollars(price * count)}.` : 'Here you are!\nThank you!' } : { kind: 'list' });
   };
   // The keys (sMartCursorMoveDests: left from the left column and right from the right one turn the page; the quantity's
   // up and down ±1, right and left ±10: AdjustQuantityUsingDPad).
@@ -268,7 +272,7 @@ export function HgssBuyScreen({ run, player, busy, onBuy, onClose, machines, chi
           )}
           {step.kind === 'quantity' && (
             <>
-              <MessageBox x={96} y={8} w={136} h={32} text={`${itemName(step.item)}? Certainly.\nHow many would you like?`} />
+              <MessageBox x={96} y={8} w={136} h={32} text={sell ? `${itemName(step.item)}? How many\nwould you like to sell?` : `${itemName(step.item)}? Certainly.\nHow many would you like?`} />
               {/* The quantity's two digits (128,116 and 160,116), the total (to 248,116), the ±10 and ±1 arrows. */}
               <Text x={128} y={116} style={PANEL}>
                 {String(Math.floor(count / 10))}
@@ -283,9 +287,9 @@ export function HgssBuyScreen({ run, player, busy, onBuy, onClose, machines, chi
               {most !== 1 && <Pic src={`${SHOP}/quantity_up.png`} x={152} y={88} label="One more" onClick={() => adjust(1)} />}
               {most >= 10 && <Pic src={`${SHOP}/quantity_down.png`} x={120} y={128} label="Ten fewer" onClick={() => adjust(-10)} />}
               {most !== 1 && <Pic src={`${SHOP}/quantity_down.png`} x={152} y={128} label="One fewer" onClick={() => adjust(-1)} />}
-              <Pic src={`${SHOP}/button_buy.png`} x={96} y={160} label="Buy" onClick={() => setStep({ kind: 'confirm', item: step.item })} />
-              <Text x={116} y={168} style={LABEL}>
-                BUY
+              <Pic src={`${SHOP}/button_buy.png`} x={96} y={160} label={sell ? 'Sell' : 'Buy'} onClick={() => setStep({ kind: 'confirm', item: step.item })} />
+              <Text x={sell ? 112 : 116} y={168} style={LABEL}>
+                {sell ? 'SELL' : 'BUY'}
               </Text>
               <Pic src={`${SHOP}/button_cancel.png`} x={176} y={160} label="Cancel" onClick={() => setStep({ kind: 'list' })} />
               <Text x={197} y={168} style={LABEL}>
@@ -295,7 +299,7 @@ export function HgssBuyScreen({ run, player, busy, onBuy, onClose, machines, chi
           )}
           {step.kind === 'confirm' && (
             <>
-              <MessageBox x={96} y={8} w={136} h={32} text={isMachine(step.item) ? `Would you like\n${itemName(step.item)}?` : `For ${count}, that will\nbe ${dollars(price * count)}, please.`} />
+              <MessageBox x={96} y={8} w={136} h={32} text={sell ? `I can pay ${dollars(price * count)}.\nWould that be okay?` : isMachine(step.item) ? `Would you like\n${itemName(step.item)}?` : `For ${count}, that will\nbe ${dollars(price * count)}, please.`} />
               {/* The touch YES/NO prompt (at 208,48; its own pictures aren't ported: two choices in the standard frame). */}
               <Choice x={200} y={48} label="YES" disabled={busy} onClick={() => void buy()} />
               <Choice x={200} y={84} label="NO" onClick={() => setStep({ kind: 'list' })} />

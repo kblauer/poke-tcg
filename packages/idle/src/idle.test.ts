@@ -7,7 +7,7 @@ import type { BattleEvent } from './battle.js';
 import { catchTextFrame, FRAME_MS, openingMs } from './battle-timing.js';
 import { townMapPlaces, townMapArea } from './town-map.js';
 import { inGeneration } from './generation.js';
-import { applyIdleAction, shouldCatch, atProgress, legendError, rodsOf, starters, BATTLE_HOLD_MS, BATTLE_MS, catchUp, cutSegment, mapGrindPlan, progressOf, reachedArea, repairState, travelError, wildSpots, mapLabel, createIdleRun, DEFAULT_IDLE_SETTINGS, FADE_MS, grindTarget, idleView, meetStep, loopMode, modeOf, playing, previousRoute, routeGrindPlan, starterOptions, TICK_MS, TOWN_WAIT_MS, simulateSegment, storeStock, topLevel, visitStore, type IdleSettings, type IdleState, type SegmentEvent } from './idle.js';
+import { applyIdleAction, shouldCatch, atProgress, legendError, rodsOf, starters, BATTLE_HOLD_MS, BATTLE_MS, catchUp, cutSegment, mapGrindPlan, progressOf, reachedArea, repairState, travelError, wildSpots, mapLabel, createIdleRun, DEFAULT_IDLE_SETTINGS, FADE_MS, grindTarget, idleView, meetStep, loopMode, modeOf, playing, previousRoute, routeGrindPlan, starterOptions, TICK_MS, TOWN_WAIT_MS, simulateSegment, storeStock, sellable, sellPrice, topLevel, visitStore, type IdleSettings, type IdleState, type SegmentEvent } from './idle.js';
 
 type BattleSeg = Extract<SegmentEvent, { t: 'battle' }>;
 
@@ -1301,6 +1301,27 @@ describe('an idle run', () => {
     expect(out.inStore).toBeUndefined();
     expect(applyIdleAction(out, { type: 'LEAVE_STORE' }).ok).toBe(false);
     expect(areas()[simulateSegment(out, DEFAULT_IDLE_SETTINGS, new Set())!.state.area]!.id).toBe('pewter-gym');
+  });
+
+  it("sells items from the bag in the store at half the Mart's price, never a TM, an HM or an item with no price", () => {
+    const pewter = areas().findIndex((a) => a.id === 'pewter-city');
+    const town: IdleState = { ...createIdleRun({ species: 4 }, 4), area: pewter, phase: 'town', money: 1000, bag: { 'poke-ball': 3, potion: 1, 'master-ball': 1, tm28: 1 } };
+    expect(applyIdleAction(town, { type: 'SELL', item: 'poke-ball', count: 1 }).ok).toBe(false);
+    const inStore = (applyIdleAction(town, { type: 'VISIT_STORE' }) as { state: IdleState }).state;
+    expect(sellPrice(inStore, 'poke-ball')).toBe(100);
+    expect(sellable(inStore)).toEqual(['poke-ball', 'potion']);
+    const sold = applyIdleAction(inStore, { type: 'SELL', item: 'poke-ball', count: 2 });
+    expect(sold.ok && [sold.state.bag['poke-ball'], sold.state.money]).toEqual([1, 1200]);
+    // Every one sold: gone from the bag.
+    const all = applyIdleAction(inStore, { type: 'SELL', item: 'potion', count: 1 });
+    expect(all.ok && 'potion' in all.state.bag).toBe(false);
+    expect(applyIdleAction(inStore, { type: 'SELL', item: 'poke-ball', count: 4 }).ok).toBe(false);
+    expect(applyIdleAction(inStore, { type: 'SELL', item: 'master-ball', count: 1 }).ok).toBe(false);
+    expect(applyIdleAction(inStore, { type: 'SELL', item: 'tm28', count: 1 }).ok).toBe(false);
+    expect(applyIdleAction(inStore, { type: 'SELL', item: 'great-ball', count: 1 }).ok).toBe(false);
+    // Half of the discounted price: buying and selling never makes money.
+    const cheap = { ...inStore, upgrades: { discount: 3 } } as IdleState;
+    expect(sellPrice(cheap, 'poke-ball')).toBe(50);
   });
 
   it("knows each town's Poké Mart: the player across the counter from the clerk, facing them", () => {
