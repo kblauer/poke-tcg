@@ -20,7 +20,9 @@
   - EX layout (Generation 3, EX Ruby & Sapphire to EX Power Keepers; measured on EX Ruby & Sapphire Aggron, Delcatty
     and Chansey ex): art window x 46–554, y 79–390. The round stage badge sits below the art, so Stage cards use the
     same shape. Pokémon-ex have their foil on the art and on the border outside the card's frame (x 17–580, y 18–772).
-    To be checked by eye on more sets (noted on the PR).
+    To be checked by eye on more sets (noted on the PR). Trainers (measured on EX Team Rocket Returns' Rocket's Admin. and
+    Here Comes Team Rocket!, 600×835 scans, 2026-11-28: the modern shape ran 3% below the art onto the frame): art window
+    x 51–547, y 117–405.
 
 */
 
@@ -88,6 +90,8 @@
 .card[data-era="ex"] {
   --clip: inset(9.6% 7.7% 52.7% 7.7%);
   --clip-invert: polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%, 0% 47.3%, 92.3% 47.3%, 92.3% 9.6%, 7.7% 9.6%, 7.7% 47.3%, 0% 47.3%);
+  --clip-trainer: inset(14% 8.8% 51.5% 8.5%);
+  --clip-trainer-invert: polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%, 0% 48.5%, 8.5% 48.5%, 91.2% 48.5%, 91.2% 14%, 8.5% 14%, 8.5% 48.5%, 0% 48.5%);
 
   --clip-stage: var(--clip);
   --clip-stage-invert: var(--clip-invert);
@@ -142,8 +146,8 @@
   --clip-trainer-invert: polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%, 0% 50.9%, 10% 50.9%, 89.5% 50.9%, 89.5% 13.9%, 10% 13.9%, 10% 50.9%, 0% 50.9%);
 }
 
-/* Black & White's Pokémon-EX: foil across the whole card. */
-.card[data-era="bw"][data-pokemon-ex-bw="true"] {
+/* Foil across the whole card (data-full-card): Black & White's Pokémon-EX, and the Pokémon LEGEND halves (HGSS), their art filling the card. */
+.card[data-era][data-full-card="true"] {
   --clip: none;
   --clip-invert: none;
   --clip-stage: none;

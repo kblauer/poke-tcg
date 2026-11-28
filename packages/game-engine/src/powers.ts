@@ -987,6 +987,19 @@ export function powerOf(pokemon: InPlayPokemon, cards: CardLibrary) {
   return inPlayDef(cards, pokemon).power ?? null;
 }
 
+/**
+ * The printed power a Pokémon in play uses (USE_POWER's, its button's): a Pokémon LV.X whose own power isn't one used by
+ * hand, its previous level's (pokemonPower merges them: Dusknoir LV.X's Ectoplasm on Stormfront Dusknoir, which uses
+ * Shadow Command; the user's, 2026-11-28); otherwise its own (powerOf).
+ */
+export function usedPower(pokemon: InPlayPokemon, cards: CardLibrary) {
+  const previous = !pokemon.transformed && pokemon.levelUpFrom && pokemon.evolvedFrom.at(-1)?.defId === pokemon.levelUpFrom ? pokemon.levelUpFrom : null;
+  const under = previous ? lookupCard(cards, previous) : null;
+  const use = previous ? powerEffect(previous)?.use : undefined;
+  if (under?.kind === 'pokemon' && under.power && use && pokemonPower(pokemon)?.use === use) return under.power;
+  return powerOf(pokemon, cards);
+}
+
 export type Sides = Pick<PlayerState, 'active' | 'bench' | 'powersOffUntil' | 'bodiesOffTurn' | 'lostZone'>[];
 
 /** Goop Gas Attack: no Pokémon Powers work (it's set on both players). */
@@ -1443,16 +1456,17 @@ export function powerError(s: PowerSituation): string | null {
   if (!source) return 'No Pokémon there';
   const def = inPlayDef(s.cards, source);
   const effect = pokemonPower(source);
-  if (!def.power || !effect?.use) return `${def.name} has no power to use`;
+  const power = usedPower(source, s.cards);
+  if (!power || !effect?.use) return `${def.name} has no power to use`;
   // An Ability: used whatever its Pokémon's Special Conditions, and none of the older powers' stoppers apply (agreed).
   if (effect.ability && garbotoxinStops(source, [s.me, s.opp])) return `Garbotoxin: ${def.name} has no Abilities`;
-  if (effect.ability) return effect.blocked?.(s) ??(effect.oncePerTurn && source.powerUsedTurn === s.turn ? `${def.name} has already used ${def.power.name} this turn` : null);
+  if (effect.ability) return effect.blocked?.(s) ??(effect.oncePerTurn && source.powerUsedTurn === s.turn ? `${def.name} has already used ${power.name} this turn` : null);
   // Powers that are used all stop working while their Pokémon has a Special Condition (Poisoned and Burned too, agreed),
   // unless they say otherwise (Unown B and Y).
-  if (hasSpecialCondition(source) && (!effect.ignoresConditions || effect.usePoke)) return `${def.name} is ${specialConditionLabel(source)} and can't use ${def.power.name}`;
+  if (hasSpecialCondition(source) && (!effect.ignoresConditions || effect.usePoke)) return `${def.name} is ${specialConditionLabel(source)} and can't use ${power.name}`;
   if (goopGas([s.me, s.opp])) return `Goop Gas Attack: Pokémon Powers don't work until the end of the turn after it was played`;
-  if (toxicGas([s.me, s.opp])) return `Toxic Gas: ${def.power.name} can't be used`;
-  if (source.powerOffUntil !== undefined) return `${def.power.name} doesn't work until the end of your turn (Stare)`;
+  if (toxicGas([s.me, s.opp])) return `Toxic Gas: ${power.name} can't be used`;
+  if (source.powerOffUntil !== undefined) return `${power.name} doesn't work until the end of your turn (Stare)`;
   if (source.effects?.noPokePowers !== undefined && (!effect.body || effect.usePoke)) return `Dark Impact: ${def.name} can't use Poké-Powers this turn`;
   if (darkGazed(source, s.cards, [s.me, s.opp])) return "Dark Gaze: Benched Pokémon can't use Poké-Powers";
   if (lazied(source, s.cards, [s.me, s.opp])) return "Lazy: your Pokémon can't use Poké-Powers";
@@ -1469,7 +1483,7 @@ export function powerError(s: PowerSituation): string | null {
   if (s.stadium && lookupCard(s.cards, s.stadium.defId).name === 'Mt. Moon' && !effect.body && def.hp < 70) return `Mt. Moon: ${def.name} can't use Poké-Powers`;
   const blocked = effect.blocked?.(s);
   if (blocked) return blocked;
-  return effect.oncePerTurn && source.powerUsedTurn === s.turn ? `${def.name} has already used ${def.power.name} this turn` : null;
+  return effect.oncePerTurn && source.powerUsedTurn === s.turn ? `${def.name} has already used ${power.name} this turn` : null;
 }
 
 function choiceSpecs(s: PowerSituation, c: PowerChoices): PowerChoiceSpec[] {
@@ -1617,7 +1631,7 @@ export function usePower(state: GameState, me: PlayerState, opp: PlayerState, so
   const def = inPlayDef(state.cards, source);
   const effect = pokemonPower(source)!;
   if (isPokePower(effect) && askPowerCancel(state, me, opp, sourceTarget, { choices: resolved.choices })) return null;
-  const powerName = effect.powerName ?? def.power!.name;
+  const powerName = effect.powerName ?? usedPower(source, state.cards)!.name;
   addLog(state, `${def.name} used ${powerName}.`, me.id);
   if (effect.oncePerTurn) source.powerUsedTurn = state.turn;
   // Dark Eyes (the opponent's Shiftry ex): after a Poké-Power is used, 2 damage counters on the Pokémon that used it.
@@ -1631,7 +1645,7 @@ export function usePower(state: GameState, me: PlayerState, opp: PlayerState, so
     sourceTarget,
     choices: resolved.choices,
     log: (text) => addLog(state, text, me.id),
-    flip: () => flipCoin(state, def.power!.name, me.id),
+    flip: () => flipCoin(state, powerName, me.id),
     pend: (choice) => {
       askChoice(state, { ...choice, player: me.id } as PendingChoice, !effect.ability);
     },

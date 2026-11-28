@@ -149,13 +149,16 @@ export function IdlePage() {
       .then((r) => (cuts(action) ? interrupt(r.run) : acted(r.run, action)))
       .catch(failed);
   // A purchase in the store: whether it went through (the buy screen says "Here you are!" only then).
-  const buy = (item: string, count: number) =>
+  const trade = (type: 'BUY' | 'SELL') => (item: string, count: number) =>
     active
       ? actions
-          .act(actOn(active), { type: 'BUY', item, count })
-          .then((r) => (acted(r.run, { type: 'BUY', item, count }), true))
+          .act(actOn(active), { type, item, count })
+          .then((r) => (acted(r.run, { type, item, count }), true))
           .catch((e: unknown) => (failed(e), false))
       : Promise.resolve(false);
+  const buy = trade('BUY');
+  // A sale in the store (the user's, 2026-11-28: half the Mart's price), the same way.
+  const sell = trade('SELL');
   // A new run: once every slot is filled the professor asks "Start the run with …?" (the user's), Yes starting it, No taking
   // the last pick back; or at once with Start with these. Each species once, a pick chosen again taken back (the user's).
   const slots = starterSlots(activeUpgrades(data?.upgrades.owned, data?.settings.upgradeLevels));
@@ -341,7 +344,7 @@ export function IdlePage() {
         </div>
       ) : v?.phase === 'town' && v.inStore ? (
         // In the town's Poké Mart (the user's): the town waits until the player leaves.
-        <MartScene key={v.area} run={active} gender={gender} busy={actions.busy} onBuy={buy} onLeave={() => void act({ type: 'LEAVE_STORE' })} dialogue={catchUp} buyChildren={overlays()}>
+        <MartScene key={v.area} run={active} gender={gender} busy={actions.busy} onBuy={buy} onSell={sell} onLeave={() => void act({ type: 'LEAVE_STORE' })} dialogue={catchUp} buyChildren={overlays()}>
           {overlays()}
         </MartScene>
       ) : v?.phase === 'town' ? (

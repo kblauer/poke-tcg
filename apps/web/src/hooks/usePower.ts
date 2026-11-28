@@ -1,11 +1,11 @@
 import {
-  effectId,
   inPlayDef,
   nextPowerChoice,
   ownTargets,
   pokemonAt,
-  powerEffect,
+  pokemonPower,
   powerError,
+  usedPower,
   type GameAction,
   type PlayerView,
   type PowerChoices,
@@ -45,9 +45,11 @@ export function usePower({ view, send, busy }: { view: PlayerView; send: (a: Gam
   const powers = ownTargets(view.self).flatMap((source) => {
     const pokemon = pokemonAt(view.self, source)!;
     const def = inPlayDef(view.cards, pokemon);
-    if (!def.power || !powerEffect(effectId(pokemon))?.use) return [];
+    // A Pokémon LV.X's previous level's power too (usedPower: Dusknoir LV.X on Stormfront Dusknoir, Shadow Command; the user's, 2026-11-28).
+    const power = usedPower(pokemon, view.cards);
+    if (!power || !pokemonPower(pokemon)?.use) return [];
     const error = !isMyTurn(view) ? "It's not your turn" : powerError(situation(source));
-    return [{ source, pokemon: def.name, name: def.power.name, text: def.power.text, error }];
+    return [{ source, pokemon: def.name, name: power.name, text: power.text, error }];
   });
 
   const spec = using ? nextPowerChoice(situation(using.source), using.choices) : null;

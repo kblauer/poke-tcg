@@ -34,6 +34,11 @@ export interface HoloAttributes {
   pokemonEx: boolean;
   /** A Black & White Pokémon-EX ("Shaymin-EX"): foil across the whole card (wotc.css). */
   pokemonEX: boolean;
+  /**
+   * Foil across the whole card (data-full-card, wotc.css): a Black & White Pokémon-EX, and a Pokémon LEGEND's half, whose
+   * art fills the card (the user's, 2026-11-28: Entei & Raikou LEGEND's foil was the HGSS art window's).
+   */
+  fullCard: boolean;
   /** The Trainer Gallery styles (data-trainer-gallery). */
   trainerGallery: boolean;
   /** A holo Energy (data-holo-energy): its style covers the whole card, nothing masked out (wotc.css). */
@@ -81,6 +86,7 @@ export function holoAttributes(card: HoloSource, pattern?: HoloPattern | null): 
     era: setEra(set),
     pokemonEx: kind === 'pokemon' && / ex$/.test(card.name ?? ''),
     pokemonEX: kind === 'pokemon' && /-EX$/.test(card.name ?? ''),
+    fullCard: kind === 'pokemon' && /(-EX| LEGEND)$/.test(card.name ?? ''),
     trainerGallery: style?.trainerGallery ?? false,
     holoEnergy: !!card.holoEnergy,
     galaxyArt,

@@ -6,7 +6,7 @@
 import { isBasicEnergy, isPokemonCard, isTrainerCard, lookupCard, type CardLibrary } from '../cards.js';
 import { applyWeaknessResistance } from '../attacks.js';
 import { cloneState, energyPool, opponentOf, type CardInstance, type GameAction, type GameState, type InPlayPokemon, type PlayerId, type PlayerState, type Target } from '../engine.js';
-import { cardPowerError, powerError, powerOf, resolvePowerChoices, situationCounts, type PowerChoices, type PowerChoiceSpec, type PowerSituation } from '../powers.js';
+import { cardPowerError, powerError, usedPower, resolvePowerChoices, situationCounts, type PowerChoices, type PowerChoiceSpec, type PowerSituation } from '../powers.js';
 import { shuffle } from '../rng.js';
 import { trainerEffect } from '../effects/index.js';
 import { resolveTrainerChoices, trainerSituation, type TrainerChoices, type TrainerChoiceSpec } from '../trainers.js';
@@ -285,7 +285,7 @@ function candidates(t: Turn, allowed: Allowed): GameAction[] {
   }
   if (allowed.powers) {
     for (const [source, p] of inPlay(t.me)) {
-      const power = powerOf(p, t.state.cards);
+      const power = usedPower(p, t.state.cards);
       // TCGdex has no name for a few powers (Unown [M], [N], [I]).
       if (!power || !allowed.powers(nameKey(power.name ?? '')) || powerError(powerSituation(t, source))) continue;
       for (const choices of powerChoiceSets(t, source, 8)) moves.push({ type: 'USE_POWER', source, choices });

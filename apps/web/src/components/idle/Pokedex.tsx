@@ -28,6 +28,8 @@ const FILTERS = [
   { id: 'seen', label: 'Seen', keep: (d?: DexRow) => !!d?.seen },
   { id: 'caught', label: 'Caught', keep: (d?: DexRow) => !!d?.caught },
   { id: 'missing', label: 'Not caught', keep: (d?: DexRow) => !d?.caught },
+  // A shiny caught (the user's, 2026-11-28).
+  { id: 'shiny', label: 'Shiny', keep: (d?: DexRow) => !!d?.shiny },
 ] as const;
 type Filter = (typeof FILTERS)[number]['id'];
 
@@ -45,7 +47,7 @@ const CHAMPION_RIBBONS: Record<number, string> = { 1: 'champion-ribbon', 2: 'joh
  * which scrolls by itself, or on a phone in a panel over it. With `onPick`, it's where a new run's starter is picked from
  * (`starters`: the species allowed; `shinyStarters`: those with a shiny caught, which can start shiny: agreed). A species
  * with a shiny caught has a ★ and its shiny sprite in its entry. A caught entry is the Pokémon for the Super Contests (the
- * user's): its condition, and the Pokéblocks and Poffins to feed it, are in its entry. A seen species' entry shows its
+ * user's): its condition, and the Pokéblocks and Poffins to feed it, are in its entry. Every species' entry, seen or not (2026-11-28), shows its
  * habitat, the Town Map with its places flashing (DexHabitat, the user's, 2026-11-06). A species that was in a run's party
  * as it beat the Champion has that region's Champion Ribbon beside its name in its entry (IdleDex.champion, the user's, 2026-11-26). Where species can be marked Always
  * catch (`onAlwaysCatch`), an Always catch tab before the regions' lists them (the user's, 2026-11-26).
@@ -206,7 +208,8 @@ function DexEntry({
   return (
     <section className="space-y-2 rounded-lg bg-slate-800 p-4 ring-1 ring-slate-600">
       <div className="flex flex-wrap items-center gap-3">
-        <img src={dexPic(sel.id)} alt="" className="size-16 [image-rendering:pixelated]" draggable={false} />
+        {/* An unseen species: its silhouette only (the user's, 2026-11-28). */}
+        <img src={dexPic(sel.id)} alt="" className={`size-16 [image-rendering:pixelated] ${rec?.seen ? '' : 'brightness-0'}`} draggable={false} />
         {rec?.shiny && <img src={dexPic(sel.id, true)} alt="Shiny" title="Shiny caught" className="size-16 [image-rendering:pixelated]" draggable={false} />}
         <div>
           <div className="flex flex-wrap items-center gap-x-2 font-semibold">
@@ -249,12 +252,11 @@ function DexEntry({
           The {sel.category} Pokémon. {(sel.height / 10).toFixed(1)} m, {(sel.weight / 10).toFixed(1)} kg. {sel.dexText}
         </p>
       )}
-      {rec?.seen && (
-        <div className="space-y-1 border-t border-slate-700 pt-2">
-          <h3 className="text-sm font-semibold">Habitat</h3>
-          <DexHabitat key={sel.id} species={sel.id} />
-        </div>
-      )}
+      {/* Every species' habitat, seen or not (the user's, 2026-11-28: where to find what's missing). */}
+      <div className="space-y-1 border-t border-slate-700 pt-2">
+        <h3 className="text-sm font-semibold">Habitat</h3>
+        <DexHabitat key={sel.id} species={sel.id} />
+      </div>
       {rec?.caught && (
         <table className="w-full text-center text-xs">
           <thead>

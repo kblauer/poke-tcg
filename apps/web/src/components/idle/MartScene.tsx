@@ -1,4 +1,4 @@
-import { generation, areas, isMachine, machineList, machineMove, martPrice, mapView, moveData, tmShopOpen, type TownArea } from '@poke-tcg/idle';
+import { generation, areas, isMachine, machineList, machineMove, martPrice, mapView, moveData, sellable, sellPrice, tmShopOpen, type TownArea } from '@poke-tcg/idle';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useEscape } from '../../hooks/useEscape';
 import { useDragSteps, useOutsideTap } from './martGestures';
@@ -54,6 +54,10 @@ interface BuyLayout {
     confirm: (name: string, count: number, total: number) => string;
     machine: (name: string, price: number) => string;
     thanks: string;
+    /** Selling (the games' shop.c sell strings). */
+    howManySell: (name: string) => string;
+    offer: (total: number) => string;
+    sold: (name: string, total: number) => string;
   };
 }
 
@@ -79,6 +83,9 @@ const FIRERED_BUY: BuyLayout = {
     confirm: (name, count, total) => `${name}, and you want ${count}.\nThat will be ₱${total}. Okay?`,
     machine: (name, price) => `${name}?\nThat will be ₱${price}. Okay?`,
     thanks: 'Here you are!\nThank you!',
+    howManySell: (name) => `${name}?\nHow many would you like to sell?`,
+    offer: (total) => `I can pay ₱${total}.\nWould that be okay?`,
+    sold: (name, total) => `Turned over the ${name}\nand received ₱${total}.`,
   },
 };
 
@@ -111,6 +118,9 @@ const EMERALD_BUY: BuyLayout = {
     confirm: (name, count, total) => `${name}? And you wanted ${count}?\nThat will be ₱${total}.`,
     machine: (name, price) => `${name}, is it?\nThat'll be ₱${price}. Do you want it?`,
     thanks: 'Here you go!\nThank you very much.',
+    howManySell: (name) => `${name}?\nHow many would you like to sell?`,
+    offer: (total) => `I can pay ₱${total}.\nWould that be okay?`,
+    sold: (name, total) => `Turned over the ${name}\nand received ₱${total}.`,
   },
 };
 
@@ -130,7 +140,8 @@ const itemName = (item: string) => caps(generation().items[item]!.name) + (isMac
  * help you?" with BUY and SEE YA!; BUY opens FireRed's buy screen (BuyScreen), its CANCEL back to the counter ("anything
  * else"), SEE YA! "Please come again!", then out (`onLeave`: LEAVE_STORE). From Celadon City on (tmShopOpen, the
  * user's), BUY TM/HM too: the buy screen with every TM and HM in one list (machineList(), `machines`), CANCEL back to the
- * counter. The town doesn't go on while the player is in
+ * counter. SELL (the user's, 2026-11-28): the same screen in its sell mode (`sell`), the bag's items a Mart buys at half
+ * its price (sellable, sellPrice). The town doesn't go on while the player is in
  * here (IdleState.inStore). `dialogue` (the catch-up's pages) comes first; `children` over the scene (the overlays).
  */
 export function MartScene({
@@ -138,6 +149,7 @@ export function MartScene({
   gender,
   busy,
   onBuy,
+  onSell,
   onLeave,
   dialogue,
   children,
@@ -148,6 +160,8 @@ export function MartScene({
   busy: boolean;
   /** A purchase: whether it went through. */
   onBuy: (item: string, count: number) => Promise<boolean>;
+  /** A sale: whether it went through. */
+  onSell: (item: string, count: number) => Promise<boolean>;
   onLeave: () => void;
   dialogue?: Dialogue | null;
   children?: ReactNode;
@@ -158,26 +172,26 @@ export function MartScene({
   const mart = town.mart!;
   const map = mapView(mart.map);
   const player = playerSprites(gender).walk;
-  const [stage, setStage] = useState<'hello' | 'again' | 'buy' | 'tms' | 'bye'>('hello');
+  const [stage, setStage] = useState<'hello' | 'again' | 'buy' | 'tms' | 'sell' | 'bye'>('hello');
   const tms = tmShopOpen(run.view);
   // Johto's: HeartGold's buy screen on the DS's two screens (HgssBuyScreen), its clerk's words HGSS's (msg_0040, msg_0435).
   const hgss = generation().look === 'hgss';
   // Hoenn's: Emerald's (data/text/mart_clerk.inc, shop.c's QUIT and gText_AnythingElseICanHelp).
   const rse = generation().look === 'rse';
   const Buy = hgss ? HgssBuyScreen : BuyScreen;
-  if ((stage === 'buy' || stage === 'tms') && !dialogue)
+  if ((stage === 'buy' || stage === 'tms' || stage === 'sell') && !dialogue)
     return (
-      <Buy key={stage} run={run} player={player} busy={busy} onBuy={onBuy} onClose={() => setStage('again')} machines={stage === 'tms' ? [...machineList()] : undefined}>
+      <Buy key={stage} run={run} player={player} busy={busy} onBuy={stage === 'sell' ? onSell : onBuy} sell={stage === 'sell'} onClose={() => setStage('again')} machines={stage === 'tms' ? [...machineList()] : undefined}>
         {buyChildren}
       </Buy>
     );
-  const choices = ['BUY', ...(tms ? ['BUY TM/HM'] : []), rse ? 'QUIT' : 'SEE YA!'];
+  const choices = ['BUY', ...(tms ? ['BUY TM/HM'] : []), 'SELL', rse ? 'QUIT' : 'SEE YA!'];
   const hello = hgss ? 'Welcome!\nWhat do you need?' : rse ? 'Welcome!\nHow may I serve you?' : 'Hi, there!\nMay I help you?';
   const again = hgss ? 'Is there anything else I may do\nfor you?' : rse ? 'Is there anything else I can help\nyou with?' : 'Is there anything else I can do?';
   const clerk: Dialogue =
     stage === 'bye'
       ? { text: 'Please come again!', answer: () => !busy && onLeave() }
-      : { text: stage === 'hello' ? hello : again, choices, answer: (i) => setStage(choices[i] === 'BUY' ? 'buy' : choices[i] === 'BUY TM/HM' ? 'tms' : 'bye') };
+      : { text: stage === 'hello' ? hello : again, choices, answer: (i) => setStage(choices[i] === 'BUY' ? 'buy' : choices[i] === 'BUY TM/HM' ? 'tms' : choices[i] === 'SELL' ? 'sell' : 'bye') };
   return (
     <MapScene image={map.image} top={map.top} heights={map.heights} width={map.width} height={map.height} tile={{ x: mart.x, y: mart.y }} player={player} face={mart.face} moveMs={0} people={mart.people.map((p, i) => ({ key: String(i), ...p }))} dialogue={dialogue ?? clerk}>
       {children}
@@ -250,22 +264,27 @@ function Arrow({ x, y, up, label, onClick }: { x: number; y: number; up: boolean
  * left and right 10, up to 99 or what the money buys), then "X, and you want N. That will be ₱T. Okay?" YES or NO,
  * then "Here you are! Thank you!". Pointer (hover to point, click to choose) or keys (arrows, Enter, Escape). With
  * `machines` (Buy TMs), those TMs or HMs, each with its move; one of each (no quantity: "X? That will be ₱T. Okay?"),
- * one already owned OWNED in place of its price, not to be bought again.
+ * one already owned OWNED in place of its price, not to be bought again. With `sell`, the bag's items a Mart buys
+ * (sellable) at what it pays (sellPrice), up to as many as the bag holds: "X? How many would you like to sell?", "I can
+ * pay ₱T. Would that be okay?", then "Turned over the X and received ₱T." (`onBuy` is then the sale).
  */
-function BuyScreen({ run, player, busy, onBuy, onClose, machines, children }: { run: ClientIdleRun; player: string; busy: boolean; onBuy: (item: string, count: number) => Promise<boolean>; onClose: () => void; machines?: string[]; children?: ReactNode }) {
-  // An item's price: a TM's or HM's machinePrice (HMs' a placeholder), after the Mart discount upgrade (martPrice).
-  const priceOf = (item: string) => martPrice(run.view, item);
+function BuyScreen({ run, player, busy, onBuy, onClose, machines, sell = false, children }: { run: ClientIdleRun; player: string; busy: boolean; onBuy: (item: string, count: number) => Promise<boolean>; onClose: () => void; machines?: string[]; sell?: boolean; children?: ReactNode }) {
+  // An item's price: a TM's or HM's machinePrice (HMs' a placeholder), after the Mart discount upgrade (martPrice); selling, what the Mart pays.
+  const priceOf = (item: string) => (sell ? sellPrice(run.view, item) : martPrice(run.view, item));
   const phone = useIsPhone();
   const { ref, scale } = useGameScale();
   const pressDialogue = useRef<(() => void) | null>(null);
   const town = areas()[run.view.area] as TownArea;
   const mart = town.mart!;
   const map = mapView(mart.map);
-  const stock = machines ?? run.view.store;
-  const owned = (it: string) => isMachine(it) && (run.view.bag[it] ?? 0) > 0;
+  const stock = sell ? sellable(run.view) : (machines ?? run.view.store);
+  const owned = (it: string) => !sell && isMachine(it) && (run.view.bag[it] ?? 0) > 0;
   const money = run.view.money;
   const [cursor, setCursor] = useState(0);
   const [top, setTop] = useState(0);
+  // Everything of an item sold: the cursor and the list kept on the rows left.
+  if (cursor > stock.length) setCursor(stock.length);
+  if (top > Math.max(0, stock.length + 1 - buyLayout().rows)) setTop(Math.max(0, stock.length + 1 - buyLayout().rows));
   const [count, setCount] = useState(1);
   /** Where the purchase is: the list, the quantity, the YES/NO, or a line to read before the list again. */
   const [step, setStep] = useState<{ kind: 'list' } | { kind: 'quantity' | 'confirm'; item: string } | { kind: 'said'; text: string }>({ kind: 'list' });
@@ -275,7 +294,7 @@ function BuyScreen({ run, player, busy, onBuy, onClose, machines, children }: { 
   const item = cursor < stock.length ? stock[cursor]! : null;
   const chosen = step.kind === 'quantity' || step.kind === 'confirm' ? step.item : null;
   const price = chosen ? priceOf(chosen) : 0;
-  const most = chosen ? Math.max(1, Math.min(99, Math.floor(money / price))) : 1;
+  const most = chosen ? Math.max(1, Math.min(99, sell ? (run.view.bag[chosen] ?? 0) : Math.floor(money / price))) : 1;
   const point = (i: number) => {
     const n = Math.max(0, Math.min(rows.length - 1, i));
     setCursor(n);
@@ -286,7 +305,7 @@ function BuyScreen({ run, player, busy, onBuy, onClose, machines, children }: { 
     if (it === undefined) return;
     if (it === null) return onClose();
     if (owned(it)) return setStep({ kind: 'said', text: 'You already have that one.' });
-    if (priceOf(it) > money) return setStep({ kind: 'said', text: "You don't have enough money." });
+    if (!sell && priceOf(it) > money) return setStep({ kind: 'said', text: "You don't have enough money." });
     setCount(1);
     // A machine is one of a kind: straight to YES or NO.
     setStep({ kind: isMachine(it) ? 'confirm' : 'quantity', item: it });
@@ -296,7 +315,7 @@ function BuyScreen({ run, player, busy, onBuy, onClose, machines, children }: { 
   const buy = async () => {
     if (step.kind !== 'confirm' || busy) return;
     const ok = await onBuy(step.item, count);
-    setStep(ok ? { kind: 'said', text: L.lines.thanks } : { kind: 'list' });
+    setStep(ok ? { kind: 'said', text: sell ? L.lines.sold(name(step.item), price * count) : L.lines.thanks } : { kind: 'list' });
   };
   // The keys: the arrows move the cursor (or the quantity); Enter chooses (on a line, the text box takes it).
   const onKey = (e: KeyboardEvent) => {
@@ -372,9 +391,9 @@ function BuyScreen({ run, player, busy, onBuy, onClose, machines, children }: { 
   const name = itemName;
   const dialogue: Dialogue | null =
     step.kind === 'quantity'
-      ? { text: L.lines.howMany(name(step.item)), answer: () => setStep({ kind: 'confirm', item: step.item }) }
+      ? { text: sell ? L.lines.howManySell(name(step.item)) : L.lines.howMany(name(step.item)), answer: () => setStep({ kind: 'confirm', item: step.item }) }
       : step.kind === 'confirm'
-        ? { text: isMachine(step.item) ? L.lines.machine(name(step.item), price) : L.lines.confirm(name(step.item), count, price * count), choices: [{ label: 'YES', disabled: busy }, 'NO'], answer: (i) => (i === 0 ? void buy() : setStep({ kind: 'list' })) }
+        ? { text: sell ? L.lines.offer(price * count) : isMachine(step.item) ? L.lines.machine(name(step.item), price) : L.lines.confirm(name(step.item), count, price * count), choices: [{ label: 'YES', disabled: busy }, 'NO'], answer: (i) => (i === 0 ? void buy() : setStep({ kind: 'list' })) }
         : step.kind === 'said'
           ? { text: step.text, answer: () => setStep({ kind: 'list' }) }
           : null;
@@ -449,7 +468,7 @@ function BuyScreen({ run, player, busy, onBuy, onClose, machines, children }: { 
             {/* The item's description and icon (L.description, L.icon), the description hidden while it's being bought. */}
             {listing && (
               <Text x={L.description.x} y={L.description.y} style={L.description.style}>
-                {item ? generation().items[item]!.description : 'Quit shopping.'}
+                {item ? generation().items[item]!.description : sell ? 'Quit selling.' : 'Quit shopping.'}
               </Text>
             )}
             <img src={`${SHOP()}/items/${item ?? 'cancel'}.png`} alt="" className="absolute" style={{ left: L.icon.x, top: L.icon.y, width: 24, height: 24 }} draggable={false} />

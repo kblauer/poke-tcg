@@ -244,7 +244,14 @@ export function Board({
   // Heal's "click one of your Pokémon" is answered on the board, so it's a prompt rather than a dialog. So is Sneak
   // Attack's "click one of the opponent's Pokémon", with a small dialog for skipping it.
   const pendingPick = self.pendingChoice?.kind === 'ownPokemon' || self.pendingChoice?.kind === 'oppPokemon' ? self.pendingChoice : null;
-  const prompt = pendingPick ? pendingPick.prompt : selected ? 'Click a highlighted slot (Esc to cancel)' : trainer.prompt;
+  // A question asking for Energy attached to the player's own Pokémon (Celebration Wind, Delta Switch, Energy Flare…): the
+  // Energy clicked on its Pokémon on the board, as an attack's (EnergyPick), not loose cards in a dialog that can't say whose
+  // they are (the user's, 2026-11-28); its prompt a toast, Skip over the CPU's side.
+  const ownEnergy = new Set([self.active, ...self.bench].flatMap((p) => p?.energy.map((e) => e.uid) ?? []));
+  const boardEnergy = self.pendingChoice?.kind === 'pickAttached' && self.pendingChoice.options.length > 0 && self.pendingChoice.options.every((o) => ownEnergy.has(o.uid)) ? self.pendingChoice : null;
+  /** A question answered on the board (no dialog in the middle of the table). */
+  const boardChoice = pendingPick ?? boardEnergy;
+  const prompt = pendingPick ? pendingPick.prompt : boardEnergy ? `${boardEnergy.prompt}: ${phone ? 'tap' : 'click'} a highlighted Energy on your Pokémon` : selected ? 'Click a highlighted slot (Esc to cancel)' : trainer.prompt;
   useEffect(() => {
     if (error) toasts.push('error', error);
   }, [error, errorAt]);
@@ -699,10 +706,10 @@ export function Board({
     />
   );
   /** Floats over the CPU's side: the Trainer being played, or Skip/Done for a choice of Pokémon that can be left (Sneak Attack can be skipped; Fairy Power is done whenever the player says so). */
-  const oppDialog = pendingPick?.optional ? (
+  const oppDialog = boardChoice?.optional ? (
     <div className="rounded-lg bg-slate-800 p-2 ring-1 ring-slate-600">
       <button className={CHOICE_BUTTON} disabled={busy} onClick={() => send({ type: 'RESOLVE_CHOICE' })}>
-        {pendingPick.kind === 'oppPokemon' ? 'Skip' : 'Done'}
+        {boardChoice.kind === 'ownPokemon' ? 'Done' : 'Skip'}
       </button>
     </div>
   ) : (
@@ -717,7 +724,9 @@ export function Board({
   const energyPick: EnergyPick | null =
     attack.spec && attack.energyRange && 'options' in attack.spec
       ? { options: new Set((attack.spec.options as { uid: string }[]).map((e) => e.uid)), picked: new Set(attack.energyPicked), toggle: attack.toggleEnergy }
-      : null;
+      : boardEnergy
+        ? { options: new Set(boardEnergy.options.map((e) => e.uid)), picked: new Set(), toggle: (uid) => !busy && send({ type: 'RESOLVE_CHOICE', cardUid: uid }) }
+        : null;
 
   /** The phone layout (see above): the same pieces, laid out by PhoneBoard. */
   if (phone) {
@@ -738,7 +747,7 @@ export function Board({
         dropTarget={dropTarget}
         draggingTrainer={draggingTrainer}
         pokemonPick={pokemonPick}
-        pendingPick={pendingPick}
+        pendingPick={boardChoice}
         attack={attack}
         attacker={attacker}
         oppDrop={oppDrop}
@@ -792,7 +801,7 @@ export function Board({
               the PlayArea rather than in it (its container-type would trap the dialog), and not in the window, which
               also holds the game log.
             */}
-            {self.pendingChoice && !pendingPick && (
+            {self.pendingChoice && !boardChoice && (
               <FloatingDialog clickThrough={false} className="absolute left-1/2 top-1/2 z-[1000] w-fit max-w-[min(56rem,90%)] -translate-x-1/2 -translate-y-1/2">
                 <PendingChoicePanel view={view} send={send} busy={busy} />
               </FloatingDialog>
