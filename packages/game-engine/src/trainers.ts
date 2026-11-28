@@ -8,7 +8,7 @@ import { powerEffect, trainerEffect } from './effects/index.js';
 import { activeLocked, afflictBetweenTurns, conditionLabel, discardTheirEnergy, isEnergyCardOf, isSpecialEnergy, retireStadium, discardTool, evolvesOnto, newInPlay, opponentOf, toolOf, type CardInstance, type GameState, type InPlayPokemon, type PlayerId, type PlayerState, type Target } from './engine.js';
 import { nextRandom, shuffle } from './rng.js';
 import { askChoice, conditionFree, stickyHold, discardsLocked, itemVeiled, offerChainReaction, powerActive, primalLocked, supportersVeiled, trainerProof, trainersBlocked, trainersDusted, pokemonPower, askPowerCancel, isPokePower, type PowerChoices } from './powers.js';
-import { addLog, baseUid, benchRoom, clearOnLeavingActive, clearSpecialConditions, countersMoved, devolvable, effectId, energyProtected, evolvedHook, flipCoin, inPlayDef, isDelta, isDeltaCard, isPlasmaPokemon, legendPair, openBenchSlot, removeTopCard, removeTopEvolution, sameCards, shapeshiftCard, isEvolved, cardsOf, cleanCard } from './status.js';
+import { addLog, baseUid, benchRoom, clearOnLeavingActive, clearSpecialConditions, countersMoved, devolvable, effectId, energyProtected, evolvedHook, flipCoin, inPlayDef, isDelta, isDeltaCard, isPlasmaPokemon, legendPair, openBenchSlot, pokemonName, removeTopCard, removeTopEvolution, sameCards, shapeshiftCard, isEvolved, cardsOf, cleanCard } from './status.js';
 
 /** Answers to a Trainer's questions. Each question names the field it fills. */
 export interface TrainerChoices {
@@ -2874,7 +2874,10 @@ function skyridgeView(state: GameState, choice: SkyridgeChoice): PendingChoiceVi
     case 'deltaSwitch': {
       const card = choice.cardUid ? [player.active, ...player.bench].flatMap((p) => p?.energy ?? []).find((e) => e.uid === choice.cardUid) : undefined;
       if (card) return { kind: 'ownPokemon', purpose: 'attach', prompt: `${choice.source}: click the Pokémon to move ${cardName(card)} to`, options: deltaTargets(player, choice) };
-      return { kind: 'pickAttached', prompt: `${choice.source}: you may move basic Energy cards attached to your Pokémon to your other Pokémon (not Mewtwo), one at a time`, options: deltaEnergy(state, player, choice), optional: true };
+      // The prompt says what the power or card moves (the user's, 2026-11-28: "(not Mewtwo)" was Delta Switch's alone).
+      const kept = choice.exclude ? [player.active, ...player.bench].find((p) => p?.card.uid === choice.exclude) : undefined;
+      const which = choice.anyEnergy ? 'Energy cards' : `basic ${(choice.types ?? (choice.type ? [choice.type] : [])).map((t) => `${typeName(t)} `).join('or ')}Energy cards`;
+      return { kind: 'pickAttached', prompt: `${choice.source}: you may move ${choice.once ? `a ${which.replace(/cards$/, 'card')}` : which} attached to your Pokémon to ${choice.once ? 'another of your' : 'your other'} Pokémon${kept ? ` (not ${pokemonName(state, kept)})` : ''}${choice.once ? '' : ', one at a time'}`, options: deltaEnergy(state, player, choice), optional: true };
     }
     case 'supernatural': {
       const opp = state.players[opponentOfChoice(state, choice)]!;
