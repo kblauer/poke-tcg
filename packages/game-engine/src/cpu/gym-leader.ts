@@ -43,7 +43,7 @@ import {
   type Turn,
 } from './shared.js';
 import { energyPool, hasBenched, isEnergyCardOf, retreatCost, type CardInstance, type GameAction, type GameState, type InPlayPokemon, type PlayerId, type Target } from '../engine.js';
-import { powerError, powerOf, type PowerChoices } from '../powers.js';
+import { powerError, usedPower, type PowerChoices } from '../powers.js';
 import { attackBoost, bestMove, plainEnergy, powerChoiceSets, powerSituation, specialAttachment, survive, type Allowed } from './evaluate.js';
 
 /**
@@ -146,7 +146,7 @@ const OTHERS: Allowed = { trainers: (key) => !PLAYS.has(key), powers: (key) => !
 
 /** The CPU's Pokémon that can use the power with this nameKey now. */
 const powered = (t: Turn, key: string) =>
-  inPlay(t.me).filter(([source, p]) => nameKey(powerOf(p, t.state.cards)?.name ?? '') === key && !powerError(powerSituation(t, source)));
+  inPlay(t.me).filter(([source, p]) => nameKey(usedPower(p, t.state.cards)?.name ?? '') === key && !powerError(powerSituation(t, source)));
 
 function usePower(t: Turn, source: Target, choices: PowerChoices): GameAction | null {
   const action: GameAction = { type: 'USE_POWER', source, choices };
@@ -594,7 +594,7 @@ function boost(t: Turn): GameAction | null {
 
   // Any power that makes this turn's attack better (Energy Burn), as long as it costs no Pokémon or prize.
   for (const [source, p] of inPlay(t.me)) {
-    const key = nameKey(powerOf(p, t.state.cards)?.name ?? '');
+    const key = nameKey(usedPower(p, t.state.cards)?.name ?? '');
     if (!key || key === 'damageswap' || powerError(powerSituation(t, source))) continue;
     for (const choices of powerChoiceSets(t, source)) {
       const action: GameAction = { type: 'USE_POWER', source, choices };

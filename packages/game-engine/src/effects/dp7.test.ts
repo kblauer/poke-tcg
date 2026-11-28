@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CardDef, PokemonCardDef } from '../cards.js';
-import { applyAction, createGame, type GameState, type InPlayPokemon, type Target } from '../index.js';
+import { applyAction, createGame, usedPower, type GameState, type InPlayPokemon, type Target } from '../index.js';
 import { act, attack, CARDS, duel, endTurn, flips, id, mon, settles, C, F, FI, G, L, P, W } from './test-kit.js';
 
 const ash = (s: GameState) => s.players.ash!;
@@ -137,6 +137,23 @@ describe('Stormfront powers', () => {
     s = usePower(s, 'active');
     expect([ash(s).hand.length, ash(s).active!.damage]).toEqual([8, 20]);
     for (const end of settles(s)) expect(ash(end).hand).toHaveLength(6);
+  });
+
+  it("Dusknoir LV.X on Stormfront's Dusknoir uses Shadow Command, by its own name (usedPower; the user's, 2026-11-28)", () => {
+    let s = duel('charmander', 'onix');
+    const lvx = put(s, 'ash', 'active', mon('dp7-96', 'Dusknoir', P, 140, [], { stage: 'levelUp', ...body('Ectoplasm') }));
+    under(s, lvx, mon('dp7-1', 'Dusknoir', P, 120, [], { stage: 'stage2', ...body('Shadow Command') }));
+    lvx.levelUpFrom = 'dp7-1';
+    expect(usedPower(lvx, s.cards)?.name).toBe('Shadow Command');
+    ash(s).hand = [];
+    ash(s).deck = pile(5);
+    s = usePower(s, 'active');
+    expect([ash(s).hand.length, ash(s).active!.damage]).toEqual([2, 20]);
+    expect(s.log.some((l) => l.text.includes('used Shadow Command'))).toBe(true);
+    // Its own Ectoplasm is no power used by hand: alone, nothing to use.
+    const alone = put(s, 'ash', 0, mon('dp7-96', 'Dusknoir', P, 140, [], { stage: 'levelUp', ...body('Ectoplasm') }));
+    expect(usedPower(alone, s.cards)?.name).toBe('Ectoplasm');
+    expect(applyAction(s, 'ash', { type: 'USE_POWER', source: 0, choices: {} }).ok).toBe(false);
   });
 
   it('Fainting Spell: Knocked Out by an attack, heads Knocks Out the Defending Pokémon', () => {
