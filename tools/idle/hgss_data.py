@@ -11,7 +11,8 @@ Gen 4's rules add:
 - types.ts: the type chart (sTypeEffectiveness, Gen 4's: Steel and the Foresight immunities as Gen 3's);
 - encounters.ts: the wild tables (gs_enc_data.json), by map code (R29, T20…): land with its morning, day and night
   slots (the run's play clock picks one, the user's, 2026-11-04), surf, Rock Smash and the three rods, HeartGold's with
-  SoulSilver's Pokémon where its slots differ (`soulSilver`, half the time, as LeafGreen's in Kanto);
+  SoulSilver's Pokémon where its slots differ (`soulSilver`, half the time, as LeafGreen's in Kanto), and the extra
+  slots (`extra`, EXTRA_SLOTS: the Pokémon Johto never has wild);
 - trainers.ts: every trainer (trainers.json), keyed as trainers.h's TRAINER_ constants: class, name, prize money a level
   (sPrizeMoneyTbl), gender (sTrainerGenders), pic, bag items, party with moves, held items, abilities, and doubles;
 - marts.ts: the Poké Marts' stock by badge count (ScrCmd_MartBuy's tiers) and the special marts' lists
@@ -376,13 +377,45 @@ def merged(hg, ss):
     return out
 
 
+# The Pokémon Johto never has wild (the user's, 2026-11-29: Kanto's rule, firered_data.py's EXTRA_SLOTS), as extra
+# slots in a table or two near where HGSS gives them, their levels the table's land levels (each EXTRA_PERCENT of the
+# table's encounters, encounters4.ts): by map code and kind, dex numbers; only tables the areas' tracks walk (mine, to
+# check with the user). The Odd Egg's babies (Route 34's Day-Care; Pichu, Cleffa and Igglybuff on Route 34, Smoochum,
+# Elekid and Magby on Route 35), Mt. Mortar's Tyrogue (its Karate King, B1F), the Togepi egg (Violet's aide: Route 32),
+# Bill's Eevee (Goldenrod: the National Park, with the Bug-Catching Contest's Scyther), Route 36's Sudowoodo, the
+# Headbutt trees' Aipom (Routes 33 and 42), Pineco (Ilex Forest) and Heracross (Route 33, Ilex Forest), Kirk's Shuckle
+# (Cianwood's Rock Smash rocks: Route 47), Kanto's Murkrow and Houndour (Route 7's: Route 37), Slugma (Routes 16 to 18's:
+# the Burned Tower), Porygon (Celadon's Game Corner: Route 34, by Goldenrod's) and Chansey (Routes 13 to 15's: Route 38, the road
+# walking none of Route 39's grass).
+EXTRA_SLOTS = {
+    ('R34', 'land'): [172, 173, 174, 137],
+    ('R35', 'land'): [238, 239, 240],
+    ('D38R0104', 'land'): [236],
+    ('R32', 'land'): [175],
+    ('D22R0101', 'land'): [133, 123],
+    ('R36', 'land'): [185],
+    ('R33', 'land'): [190, 214],
+    ('R42', 'land'): [190],
+    ('D36R0101', 'land'): [204, 214],
+    ('R47', 'land'): [213],
+    ('R37', 'land'): [198, 228],
+    ('D18R0101', 'land'): [218],
+    ('R38', 'land'): [113],
+}
 encounters = {}
 for e in load('files/fielddata/encountdata/gs_enc_data.json')['encounters']:
     if e['map'].startswith('UNUSED'):
         continue
     t = merged(table(e, 'HEARTGOLD'), table(e, 'SOULSILVER'))
+    for (code, kind), dex in EXTRA_SLOTS.items():
+        if code == e['map'] and kind in t:
+            levels = [lv for s in t[kind]['mons'] for lv in s[:2]]
+            t[kind]['extra'] = [[min(levels), max(levels), d] for d in dex]
     if t:
         encounters[e['map']] = t
+missing = [k for k in EXTRA_SLOTS if k[1] not in encounters.get(k[0], {})]
+if missing:
+    sys.exit(f'Extra slots on tables that are none: {missing}')
 write('encounters.ts', 'files/fielddata/encountdata/gs_enc_data.json',
       "import type { EncounterTable } from '../../types.js';\n\n/** HeartGold's wild tables by map code (R29, D24R0101…): land (the day's slots, the morning's and the night's where they differ), surf (`water`), Rock Smash and the three rods (and the night's fished Pokémon, `nightFish`), with SoulSilver's Pokémon where its slots differ ([slot, min level, max level, dex number], by time of day: `soulSilver`). Slots are [min level, max level, dex number]. */\nexport const ENCOUNTERS: Record<string, EncounterTable> = {\n"
       + ''.join(f'  {js(k)}: {js(v)},\n' for k, v in encounters.items()) + '};\n')

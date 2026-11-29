@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { areaById, areas, type TownArea } from './areas.js';
+import { areaById, areas, legendOf, mapView, type TownArea } from './areas.js';
 import { catchTextFrame, HGSS_SHAKES_AT, INTRO_MS, introMs } from './battle-timing.js';
 import { leavesShedinja, levelEvolution, stoneEvolution } from './evolution.js';
 import { inGeneration } from './generation.js';
-import { applyIdleAction, catchUp, createIdleRun, DEFAULT_IDLE_SETTINGS, simulateSegment, storeStock, tmShopOpen, type IdleState } from './idle.js';
+import { applyIdleAction, catchUp, createIdleRun, DEFAULT_IDLE_SETTINGS, simulateSegment, starters, storeStock, tmShopOpen, wildSpots, type IdleState } from './idle.js';
+import { species } from './data.js';
+import { generation } from './generation.js';
 import { createMon } from './mon.js';
 import { rngFrom } from '@poke-tcg/campaign';
 
@@ -128,6 +130,83 @@ describe("Johto's run", () => {
       expect(s.clock, id).toBeGreaterThanOrEqual(3 * 60 * 60 * 1000);
     }
   }, 60000);
+
+  // The places off the main road (the user's, 2026-11-29): open once their `opens` is reached, each walked and grinded
+  // in, never counting as reached; Larvitar met on Mt. Silver.
+  it('grinds off the main road once a place is open: Larvitar on Mt. Silver', () => {
+    const index = (id: string) => johto(() => areas().findIndex((a) => a.id === id));
+    const base = createIdleRun({ species: 155 }, 4, 2);
+    const party = [johto(() => createMon(rngFrom(1), { species: 157, level: 100 }))];
+    const at = (town: string): IdleState => ({ ...base, area: index(town), phase: 'town', party, reached: index(town), progress: { area: index(town), leg: 0, step: 0, beaten: [] } });
+    expect(johto(() => applyIdleAction(at('blackthorn-city'), { type: 'GRIND_AT', area: index('mt-silver'), kind: 'wild' })).ok).toBe(false);
+    const r = johto(() => applyIdleAction(at('indigo-plateau'), { type: 'GRIND_AT', area: index('mt-silver'), kind: 'wild' }));
+    expect(r.ok).toBe(true);
+    let s = (r as { state: IdleState }).state;
+    const met = new Set<number>();
+    for (let i = 0; i < 4000 && !met.has(246); i++) {
+      const n = simulateSegment(s, { ...DEFAULT_IDLE_SETTINGS, autoGrind: false }, new Set())!;
+      for (const e of n.segment.events) if (e.t === 'battle' && e.kind === 'wild') for (const f of e.foes) met.add(f.species);
+      s = n.state;
+      expect(s.area).toBe(index('mt-silver'));
+    }
+    expect(met.has(246)).toBe(true);
+    expect(s.reached).toBe(index('indigo-plateau'));
+    // Every place off the road takes a grind once the road is walked; each legendary is walked up to and battled, caught
+    // by a level-100 party's balls or beaten, and gone for the run.
+    for (const a of johto(() => areas().filter((x) => 'legend' in x && x.legend))) {
+      const r = johto(() => applyIdleAction(at('indigo-plateau'), { type: 'LEGEND', area: index(a.id) }));
+      expect(r.ok, a.id).toBe(true);
+      let l = (r as { state: IdleState }).state;
+      let fought = false;
+      for (let i = 0; i < 40 && !fought; i++) {
+        const n = johto(() => simulateSegment(l, { ...DEFAULT_IDLE_SETTINGS, autoGrind: false }, new Set()))!;
+        fought = n.segment.events.some((e) => e.t === 'battle' && e.kind === 'wild' && e.foes.some((f) => f.species === ('legend' in a ? a.legend!.species : 0)));
+        l = n.state;
+      }
+      expect(fought, a.id).toBe(true);
+    }
+    for (const a of johto(() => areas().filter((x) => 'opens' in x && x.opens && !('legend' in x && x.legend))))
+      for (const kind of ['wild', 'trainers'] as const) {
+        const g = johto(() => applyIdleAction(at('indigo-plateau'), { type: 'GRIND_AT', area: index(a.id), kind }));
+        // (A Trainer grind only where it has trainers.)
+        if (kind === 'wild' || ('trainers' in a && a.trainers.length)) expect(g.ok, `${a.id} ${kind}`).toBe(true);
+      }
+  }, 60000);
+
+  // The user's (2026-11-29): every Johto Pokémon, as Kanto's, by the places off the road, the extra slots (hgss_data.py's
+  // EXTRA_SLOTS: the gifts, the Odd Egg's babies, Headbutt, the Contest, Kanto's) and the legendaries; Celebi not yet.
+  it("offers every Gen 2 Pokémon but Celebi: wild, in the extra slots, as a legendary or by evolving", () => {
+    johto(() => {
+      const tables = generation().encounters;
+      const got = new Set<number>(starters());
+      areas().forEach((_, i) => {
+        const legend = legendOf(i);
+        if (legend) got.add(legend.species);
+        for (const spot of wildSpots(i)) {
+          const [map, kind] = spot.id.split(':');
+          const t = tables[mapView(map!).encounters]!;
+          const lists = kind === 'f' ? [t.oldRod, t.goodRod, t.superRod] : kind === 'w' ? [t.water] : [t.land, t.rockSmash];
+          for (const slots of lists) {
+            if (!slots) continue;
+            for (const list of [slots.mons, slots.extra, slots.morning, slots.night]) for (const [, , id] of list ?? []) got.add(id);
+            for (const list of [slots.soulSilver?.morning, slots.soulSilver?.day, slots.soulSilver?.night]) for (const [, , , id] of list ?? []) got.add(id);
+          }
+          if (kind === 'f' && t.nightFish) got.add(t.nightFish);
+        }
+      });
+      const from = new Map<number, number>();
+      for (let id = 1; id <= 251; id++) for (const e of species(id).evolutions) from.set(e.into, id);
+      const had = (id: number): boolean => got.has(id) || (from.has(id) && had(from.get(id)!));
+      const missing = [];
+      for (let id = 152; id <= 251; id++) if (!had(id)) missing.push(species(id).name);
+      expect(missing).toEqual(['Celebi']);
+      // Every extra slot is on a table a grind walks.
+      const walked = new Set(areas().flatMap((_, i) => wildSpots(i).filter((s) => s.id.endsWith(':l')).map((s) => mapView(s.map).encounters)));
+      for (const [code, t] of Object.entries(tables)) if (t.land?.extra) expect(walked.has(code), code).toBe(true);
+      // The legendaries at HeartGold's levels.
+      expect(areas().flatMap((_, i) => legendOf(i) ?? []).map((l) => [l.species, l.level])).toEqual([[250, 45], [249, 70], [243, 40], [244, 40], [245, 40]]);
+    });
+  });
 
   // Step 7 (issue #170): whole runs with each starter, as a player who leaves it be (towns going on by themselves,
   // auto-grind on), each winning; and their time and white-outs within what Kanto's take (README: Idle Adventure, Johto's

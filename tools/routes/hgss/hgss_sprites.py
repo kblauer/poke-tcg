@@ -21,6 +21,8 @@ FRAME = 32
 # Each layout's 12 frames, as frame indexes of the converted sheet (from 0).
 WALK = [4, 0, 8, 12, 5, 7, 1, 3, 9, 11, 13, 15]
 STILL = [1, 0, 2, 3, 1, 1, 0, 0, 2, 2, 3, 3]
+# A Pokémon in the overworld (MMODEL_FOLLOWER_MON_*: 8 frames, two each facing up, down, left and right).
+FOLLOWER = [2, 0, 4, 6, 3, 2, 1, 0, 5, 4, 7, 6]
 # The Pokémon the player surfs on: the `sea_ride` model (archive a/1/0/3, file 86), facing down (its head south).
 SURF_ARCHIVE, SURF_MODEL = 'files/a/1/0/3', 86
 # The surf effect's foam (archive a/1/3/4, file 11: its "sibuki" texture), under the surf Pokémon while moving.
@@ -52,6 +54,13 @@ def frames(apicula, nsbtx_bytes, work, tag):
     src = os.path.join(work, tag + '.nsbtx'); open(src, 'wb').write(nsbtx_bytes)
     out = os.path.join(work, tag)
     subprocess.run([apicula, 'convert', src, '-o', out, '--more-textures', '--overwrite'], check=True, capture_output=True)
+    if not os.path.isdir(out) or not any(f.endswith('.png') for f in os.listdir(out)):
+        # Textures apicula can't pair with a palette (the Pokémon in the overworld, MMODEL_FOLLOWER_MON_*: `tsure_poke.N`,
+        # palettes `tsure_pokeN`, the first the usual colours): drawn by Black's reader (tools/routes/bw/nsbtx.py) with
+        # the file's first palette.
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'bw'))
+        import nsbtx
+        return nsbtx.frames(nsbtx_bytes)
     pngs = sorted((f for f in os.listdir(out) if f.endswith('.png')), key=lambda f: int(re.search(r'_(\d+)\.png$', f).group(1)) if re.search(r'_(\d+)\.png$', f) else 0)
     return [Image.open(os.path.join(out, f)).convert('RGBA') for f in pngs]
 
@@ -79,13 +88,14 @@ def main():
             print(name, mid, layout)
             continue
         strip = Image.new('RGBA', (FRAME * 12, FRAME), (0, 0, 0, 0))
-        if layout == 'one':
-            f = fr[0]
+        if layout in ('one', 'big'):
+            # (`big`: a 64x64 model, Ho-Oh's and Lugia's story ones, its first frame halved to the frame.)
+            f = fr[0] if layout == 'one' else fr[0].crop(fr[0].getbbox()).resize((max(1, fr[0].getbbox()[2] - fr[0].getbbox()[0]) // 2, max(1, fr[0].getbbox()[3] - fr[0].getbbox()[1]) // 2), Image.NEAREST)
             cell = Image.new('RGBA', (FRAME, FRAME), (0, 0, 0, 0)); cell.paste(f, ((FRAME - f.width) // 2, FRAME - f.height))
             for k in range(12):
                 strip.paste(cell, (k * FRAME, 0))
         else:
-            order = WALK if layout == 'walk' else STILL
+            order = WALK if layout == 'walk' else FOLLOWER if layout == 'follower' else STILL
             if layout == 'surf' and mounts is None:
                 model = hd.narc(hd.fetch(cache, SURF_ARCHIVE))[SURF_MODEL]
                 path = os.path.join(work, 'sea_ride.nsbmd'); open(path, 'wb').write(model)

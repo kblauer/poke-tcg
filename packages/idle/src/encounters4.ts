@@ -4,7 +4,7 @@
 // its order.
 import { int, type Rng } from '@poke-tcg/campaign';
 import { species } from './data.js';
-import { FISH_BITE_PERCENT } from './encounters-emerald.js';
+import { EXTRA_PERCENT, FISH_BITE_PERCENT } from './encounters-emerald.js';
 import { abilityOf } from './mon.js';
 import type { EncounterSlots, EncounterTable, Mon, TypeName } from './types.js';
 
@@ -86,6 +86,14 @@ export interface Wild4 {
  */
 export function pickWild4(rng: Rng, kind: 'land' | 'water' | (typeof ROD_TABLES)[number], tables: EncounterTable, lead: Mon, time: TimeOfDay): Wild4 | null {
   const table = tables[kind]!;
+  // Its extra slots first (the user's, 2026-11-29: the Pokémon Johto gives, hatches, trades or keeps off its wild tables,
+  // as Kanto's and Hoenn's), EXTRA_PERCENT of the time each, the level rolled in their range; drawn only where a table has
+  // any, so every other table plays as before.
+  const extra = table.extra ?? [];
+  if (extra.length && int(rng, 100) < EXTRA_PERCENT * extra.length) {
+    const [lo, hi, id] = extra[int(rng, extra.length)]!;
+    return { species: id, level: lo + (int(rng, 65536) % (hi - lo + 1)) };
+  }
   const ss = table.soulSilver && int(rng, 2) === 1;
   const base = kind === 'land' ? (time === 'morning' ? (table.morning ?? table.mons) : time === 'night' ? (table.night ?? table.mons) : table.mons) : table.mons;
   const slots = base.map((s) => [...s] as [number, number, number]);

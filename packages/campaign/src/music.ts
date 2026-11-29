@@ -483,7 +483,9 @@ export const IDLE_MAP_MUSIC: Record<Soundtrack, Record<string, Song>> = {
  * for the original soundtrack: the Gold album has no Union Cave, Ice Path, Victory Road or Poké Mart theme, so those
  * play Rock Tunnel's (the caves), Route 26's (Victory Road) and the Pokémon Center's (the marts); Olivine plays Violet
  * City's, Mahogany Cherrygrove's and Blackthorn Azalea's in Gold, as the run maps have them; the League's rooms and the
- * Indigo Plateau (SEQ_GS_CHAMPROAD) the League's theme.
+ * Indigo Plateau (SEQ_GS_CHAMPROAD) the League's theme. Off the main road: the Gold album has no Sprout Tower, Bell Tower or
+ * Route 47 theme, so Sprout Tower and the Bell Tower play Tin Tower's and Routes 47 and 48 Route 42's; Mt. Silver's cave
+ * is HGSS's Olivine Lighthouse (SEQ_GS_TO_TOUDAI), as its header has it.
  */
 export const IDLE_JOHTO_MUSIC: Record<Soundtrack, Record<string, Song>> = {
   original: Object.fromEntries(
@@ -492,6 +494,8 @@ export const IDLE_JOHTO_MUSIC: Record<Soundtrack, Record<string, Song>> = {
       SEQ_GS_C_KIKYOU: 'Violet City', SEQ_GS_GYM: 'Pokémon Gym', SEQ_GS_FS: 'Pokémon Center', SEQ_GS_D_CHIKATSUURO: 'Rock Tunnel', SEQ_GS_T_HIWADA: 'Azalea Town', SEQ_GS_R_4_34: 'Route 34', SEQ_GS_R_5_34: 'Route 34', SEQ_GS_R_6_34: 'Route 34',
       SEQ_GS_C_KOGANE: 'Goldenrod City', SEQ_GS_D_KOUEN: 'National Park', SEQ_GS_C_ENJU: 'Ecruteak City', SEQ_GS_R_6_38: 'Route 38', SEQ_GS_C_ASAGI: 'Violet City', SEQ_GS_C_TANBA: 'Ecruteak City', SEQ_GS_R_7_42: 'Route 42',
       SEQ_GS_T_CHOUJI: 'Cherrygrove City', SEQ_GS_D_KOORINONUKE: 'Rock Tunnel', SEQ_GS_C_FUSUBE: 'Azalea Town', SEQ_GS_R_1_26: 'Route 26', SEQ_GS_D_CHAMPROAD: 'Route 26', SEQ_GS_CHAMPROAD: 'Pokémon League',
+      SEQ_GS_TO_MADATSUBOMI1: 'Tin Tower', SEQ_GS_D_UNKNOWN_ISEKI: 'Ruins of Alph (Grounds)', SEQ_GS_TO_YAKETA: 'Burned Tower', SEQ_GS_TO_SUZU: 'Tin Tower', SEQ_GS_R_8_34: 'Route 34', SEQ_GS_RYUUNOANA: "Dragon's Den",
+      SEQ_GS_SAFARI_ROAD: 'Route 42', SEQ_GS_TO_TOUDAI: 'Olivine Lighthouse',
     }).map(([k, title]) => [k, { game: 'Gold, Silver & Crystal', title }]),
   ),
   remastered: Object.fromEntries(
@@ -500,6 +504,8 @@ export const IDLE_JOHTO_MUSIC: Record<Soundtrack, Record<string, Song>> = {
       SEQ_GS_C_KIKYOU: 'Violet City', SEQ_GS_GYM: 'Pokémon Gym', SEQ_GS_FS: 'Poké Mart', SEQ_GS_D_CHIKATSUURO: 'Union Cave', SEQ_GS_T_HIWADA: 'Azalea Town', SEQ_GS_R_4_34: 'Route 34', SEQ_GS_R_5_34: 'Route 34', SEQ_GS_R_6_34: 'Route 34',
       SEQ_GS_C_KOGANE: 'Goldenrod City', SEQ_GS_D_KOUEN: 'National Park', SEQ_GS_C_ENJU: 'Ecruteak City', SEQ_GS_R_6_38: 'Route 38', SEQ_GS_C_ASAGI: 'Violet City', SEQ_GS_C_TANBA: 'Cianwood City', SEQ_GS_R_7_42: 'Route 42',
       SEQ_GS_T_CHOUJI: 'Cherrygrove City', SEQ_GS_D_KOORINONUKE: 'Ice Path', SEQ_GS_C_FUSUBE: 'Azalea Town', SEQ_GS_R_1_26: 'Route 26', SEQ_GS_D_CHAMPROAD: 'Victory Road', SEQ_GS_CHAMPROAD: 'The Pokémon League',
+      SEQ_GS_TO_MADATSUBOMI1: 'Sprout Tower', SEQ_GS_D_UNKNOWN_ISEKI: 'Ruins of Alph', SEQ_GS_TO_YAKETA: 'Burned Tower', SEQ_GS_TO_SUZU: 'Bell Tower', SEQ_GS_R_8_34: 'Route 34', SEQ_GS_RYUUNOANA: "Dragon's Den",
+      SEQ_GS_SAFARI_ROAD: 'Route 47', SEQ_GS_TO_TOUDAI: 'Olivine Lighthouse',
     }).map(([k, title]) => [k, { game: 'HeartGold & SoulSilver', title }]),
   ),
 };

@@ -149,7 +149,7 @@ describe('Stormfront powers', () => {
     ash(s).deck = pile(5);
     s = usePower(s, 'active');
     expect([ash(s).hand.length, ash(s).active!.damage]).toEqual([2, 20]);
-    expect(s.log.some((l) => l.text.includes('used Shadow Command'))).toBe(true);
+    expect((s.log ?? []).some((l) => l.text.includes('used Shadow Command'))).toBe(true);
     // Its own Ectoplasm is no power used by hand: alone, nothing to use.
     const alone = put(s, 'ash', 0, mon('dp7-96', 'Dusknoir', P, 140, [], { stage: 'levelUp', ...body('Ectoplasm') }));
     expect(usedPower(alone, s.cards)?.name).toBe('Ectoplasm');

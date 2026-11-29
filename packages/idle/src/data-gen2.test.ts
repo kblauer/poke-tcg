@@ -123,7 +123,10 @@ describe("Johto's data", () => {
     const walks = JOHTO_AREAS.filter((a): a is WalkArea => a.kind !== 'town');
     const towns = JOHTO_AREAS.filter((a): a is TownArea => a.kind === 'town');
     expect(JOHTO_AREAS[0]!.id).toBe('route-29');
-    expect(JOHTO_AREAS.at(-1)).toMatchObject({ id: 'lance', kind: 'league', leader: 'champion-lance' });
+    // The main road ends at Lance; the places off it come after (WalkArea.opens), each opened by a main-road area.
+    const road = JOHTO_AREAS.filter((a) => !('opens' in a && a.opens));
+    expect(road.at(-1)).toMatchObject({ id: 'lance', kind: 'league', leader: 'champion-lance' });
+    expect(JOHTO_AREAS.slice(road.length).every((a) => 'opens' in a && !!a.opens && road.some((r) => r.id === a.opens))).toBe(true);
     expect(walks.filter((a) => a.kind === 'gym').map((a) => a.leader)).toEqual(['leader-falkner', 'leader-bugsy', 'leader-whitney', 'leader-morty', 'leader-chuck', 'leader-jasmine', 'leader-pryce', 'leader-clair']);
     expect(new Set(JOHTO_AREAS.map((a) => a.id)).size).toBe(JOHTO_AREAS.length);
     for (const a of walks) {

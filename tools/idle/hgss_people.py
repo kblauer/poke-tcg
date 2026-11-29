@@ -4,7 +4,8 @@ SPRITE_ constants, lower case, `hgss/` before them) and the starter scene's Prof
 apps/web/public/overworld/hgss/<name>.png, by tools/routes/hgss/hgss_sprites.py (the card runs' strips: 12 frames,
 32x32). Each SPRITE_ constant's model is the MMODEL_ constant of its name (include/constants/mmodel.h); a model with 16
 frames or more walks (`walk`), fewer stands still (`still`), one frame is `one`. A Pokémon standing in the overworld
-(SPRITE_FOLLOWER_MON_*) isn't among them: johto_areas.py leaves them out. And Ethan's and Lyra's fishing sprites
+(SPRITE_FOLLOWER_MON_*) is only among them as a legendary (johto_areas.py's `legend`: its 8 frames, `follower`), and
+Ho-Oh's and Lugia's story models (SPRITE_HOU_OBJ01, SPRITE_LUG_OBJ01) are halved (`big`). And Ethan's and Lyra's fishing sprites
 (MMODEL_FISHINGHERO, MMODEL_FISH_HEROINE: 16 frames, the rod's 4 frames facing up, down, left and right), as
 hgss/fish_hero.png and hgss/fish_heroine.png in FireRed's fishing strip's order (AreaScene's FishingSprite: 4 frames each
 facing left, up, down, the rod out over them) and the 4 facing right after them (HGSS draws right itself): 16 32x32 frames.
@@ -42,7 +43,9 @@ def main():
         mid = mmodel[name]
         data = open(os.path.join(src, 'files', 'data', 'mmodel', 'mmodel', f'mmodel_{mid:08d}.NSBTX'), 'rb').read()
         n = len(hs.frames(apicula, data, work, name))
-        specs.append(f"{name}={mid}:{'walk' if n >= 16 else 'one' if n == 1 else 'still'}")
+        # (A Pokémon in the overworld its 8 frames, a legendary's story model its 64x64 first frame: hgss_sprites.py's layouts.)
+        layout = 'follower' if name.startswith('follower_mon_') else 'big' if name.endswith('_obj01') else 'walk' if n >= 16 else 'one' if n == 1 else 'still'
+        specs.append(f"{name}={mid}:{layout}")
     # The decompilation's own files (its checkout as hgss_data's cache).
     subprocess.run([sys.executable, os.path.join(HGSS_TOOLS, 'hgss_sprites.py'), OUT, *specs, '--apicula', apicula, '--cache', src], check=True)
     for out, model in FISHING.items():
