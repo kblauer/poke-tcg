@@ -26,7 +26,9 @@ describe("Johto's data", () => {
     expect(chikorita.learnset.slice(0, 3)).toEqual([[1, 'tackle'], [1, 'growl'], [6, 'razor-leaf']]);
     expect(chikorita.evolutions).toEqual([{ method: 'level', into: 153, level: 16 }]);
     expect(SPECIES[171]!.evolutions).toEqual([{ method: 'friendship', into: 25 }]);
-    expect(SPECIES[132]!.evolutions).toContainEqual({ method: 'friendship_day', into: 196 });
+    // Every Eeveelution by a stone (the user's, 2026-11-29), the Ice Stone added.
+    expect(SPECIES[132]!.evolutions).toEqual(expect.arrayContaining([{ method: 'item', into: 196, item: 'sun-stone' }, { method: 'item', into: 197, item: 'moon-stone' }, { method: 'item', into: 470, item: 'leaf-stone' }, { method: 'item', into: 471, item: 'ice-stone' }]));
+    expect(SPECIES[132]!.evolutions.every((e) => e.method === 'item')).toBe(true);
     expect(SPECIES[94]!.evolutions).toEqual([{ method: 'trade_item', into: 208, item: 'metal-coat' }]);
     expect(SPECIES[24]!.evolutions).toEqual([{ method: 'item', into: 26, item: 'thunder-stone' }]);
     expect(SPECIES.map((s) => s.name)).toEqual(expect.arrayContaining(['Nidoran♀', "Farfetch'd", 'Mr. Mime', 'Ho-Oh', 'Porygon2', 'Mime Jr.', 'Porygon-Z']));

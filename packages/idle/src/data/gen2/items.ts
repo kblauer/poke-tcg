@@ -516,4 +516,5 @@ export const ITEMS: Record<string, ItemData> = {
   'red-orb': { name: 'Red Orb', price: 0, pocket: 'key_items', hold: 'none', holdParam: 0, description: 'A shiny red orb that is said to have\na legend and has a deep connection with\nthe Hoenn region.' },
   'blue-orb': { name: 'Blue Orb', price: 0, pocket: 'key_items', hold: 'none', holdParam: 0, description: 'A shiny blue orb that is said to have\na legend and has a deep connection with\nthe Hoenn region.' },
   'enigma-stone': { name: 'Enigma Stone', price: 0, pocket: 'key_items', hold: 'none', holdParam: 0, description: 'A crystal ball that was excavated from\nthe ground. A very beautiful stone that\nis covered with bits of rock and earth.' },
+  'ice-stone': { name: 'Ice Stone', price: 2100, pocket: 'items', hold: 'none', holdParam: 0, description: 'A peculiar stone that makes certain\nspecies of Pokémon evolve.\nIt has a snowflake pattern.', flingPower: 30 },
 };

@@ -61,6 +61,7 @@ apps/web/public/idle/gen2/party/ (src/party_menu.c, party_menu_sprites.c, party_
 and prints the colours the screens' text and HP bars use.
 
 Usage: python tools/idle/hgss_menus.py <pokeheartgold checkout>. Needs Pillow."""
+import colorsys
 import json
 import os
 import re
@@ -200,11 +201,25 @@ by_name = {}
 for n, name in enumerate(names):
     if n and isinstance(name, str) and n in consts:
         by_name.setdefault(name, consts[n])
+def icy(colours):
+    """A palette turned ice blue: each colour's hue moved to cyan's, a little paler (the Ice Stone's, from the Leaf Stone's)."""
+    out = []
+    for r, g, b, a in colours:
+        h, l, s = colorsys.rgb_to_hls(r / 255, g / 255, b / 255)
+        r2, g2, b2 = colorsys.hls_to_rgb(0.53, min(1, l * 1.1 + 0.05), s * 0.8)
+        out.append((round(r2 * 255), round(g2 * 255), round(b2 * 255), a))
+    return out
+
+
+# HGSS has no Ice Stone (Gen 5's: hgss_data.py adds it, Glaceon's stone, the user's, 2026-11-29): the Leaf Stone's icon, icy.
+DRAWN_AS = {'ice-stone': ('leaf-stone', icy)}
 done = 0
 for k in sorted(wanted):
-    const = by_name[key_names[k]]
+    base, tint = DRAWN_AS.get(k, (k, None))
+    const = by_name[key_names[base]]
     g, p = icons[const]
-    img = cell(icon_cells, nitro.ncgr(raw(os.path.join(icon_dir, 'item_icon_%03d.NCGR' % g))), nitro.nclr(raw(os.path.join(icon_dir, 'item_icon_%03d.NCLR' % p))), 0)
+    colours = nitro.nclr(raw(os.path.join(icon_dir, 'item_icon_%03d.NCLR' % p)))
+    img = cell(icon_cells, nitro.ncgr(raw(os.path.join(icon_dir, 'item_icon_%03d.NCGR' % g))), tint(colours) if tint else colours, 0)
     save(img, SHOP, os.path.join('items', k + '.png'))
     done += 1
 
