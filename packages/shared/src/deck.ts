@@ -92,6 +92,19 @@ export const deckSaveInput = z.object({
     .max(DECK_SIZE),
 });
 
+/**
+ * The deck builder's Auto-fill (decks.autoFill, the user's, 2026-11-28): the open deck's cards, filled up to 60 from a
+ * generation's cards, the player's own (`unlocked`) or any of the sets whose packs they've unlocked (`sets`), in one to
+ * three Energy types (none: the deck's own), around a card if one is given.
+ */
+export const deckAutoFillInput = z.object({
+  cards: deckSaveInput.shape.cards,
+  generation: z.number().int().min(1).max(5),
+  source: z.enum(['unlocked', 'sets']),
+  types: z.array(z.enum(['grass', 'fire', 'water', 'lightning', 'psychic', 'fighting', 'darkness', 'metal'])).max(3),
+  around: z.string().min(1).max(64).optional(),
+});
+
 /** Crafting every card a deck is missing (packs.craftDeck): the deck's cards, as saved. */
 export const craftDeckInput = deckSaveInput.pick({ cards: true });
 

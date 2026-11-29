@@ -629,6 +629,187 @@ export function generateDeck(
   return deck.slice(0, DECK_SIZE);
 }
 
+/** What the player asks of fillDeck (the deck builder's Auto-fill, the user's, 2026-11-28). */
+export interface FillOptions {
+  /** The generation's Energy and Trainers (GENERATIONS[gen].deckRules); the pool should be the same generation's. */
+  rules: DeckRules;
+  /** How many copies of a card may go in the deck: what the player owns, or 4 of a card from an unlocked set. Basic Energy always may. */
+  available: (id: string) => number;
+  /** One or two Energy types for the deck; none: the types of the cards already in it, or picked as generateDeck does. */
+  types?: EnergyType[];
+  /** A card to build around: a Pokémon with its evolution line, 4 copies of it, or a Trainer, 4 copies. */
+  around?: string;
+}
+
+/** The most Pokémon Auto-fill puts in a deck (the user's, 2026-11-28), the deck's own counted. */
+const FILL_POKEMON = 20;
+/**
+ * The most basic Energy Auto-fill puts in a deck by its number of types (the user's, 2026-11-28), the deck's own counted,
+ * special Energy apart: 15 of one type; 20 of two (10 each, skewed by what the attacks need); 24 of three (8 each).
+ */
+const FILL_BASIC_ENERGY: Record<number, number> = { 1: 15, 2: 20, 3: 24 };
+
+/**
+ * The deck builder's Auto-fill (the user's, 2026-11-28): `start`'s cards kept (one id per card) and the deck filled up to
+ * 60 the gym leader's way (generateDeck): an empty deck built from scratch. First the card built around (`around`), with
+ * its evolution line; the lower stages of Evolution cards the deck holds without them; then medium-strength lines of the
+ * deck's types up to 20 Pokémon; then basic Energy up to 15, 20 or 24 by the deck's 1, 2 or 3 types (FILL_BASIC_ENERGY: two
+ * split by the attacks' symbols, three evenly; Double Colorless besides, as
+ * generateDeck adds it); then Trainers for the rest (the user's, 2026-11-28): the generation's plan (Pokémon Breeder or Rare
+ * Candy with a Stage 2), then more copies of them, then the pool's other Trainers; only if those run out, more Pokémon,
+ * then basic Energy. Only cards `available` allows, as many copies as it allows, by the deck rules (takesCopy); never a
+ * reverse holo print (its plain print is the same card).
+ */
+export function fillDeck(pool: readonly PoolCard[], rng: Rng, start: readonly string[], { rules, available, types: wanted = [], around }: FillOptions): string[] {
+  const deck = start.slice(0, DECK_SIZE);
+  const cards = byId(pool);
+  const defs = (id: string) => cards.get(id)?.def;
+  const basicIds = new Set(Object.values(rules.basicEnergy));
+  const allowed = (id: string) => (basicIds.has(id) ? DECK_SIZE : available(id));
+  // A print with fewer copies allowed than another of its name (a counted holo beside its plain print) is left out.
+  const most = new Map<string, number>();
+  for (const c of pool) most.set(c.def.name, Math.max(most.get(c.def.name) ?? 0, allowed(c.def.id)));
+  const usable = pool.filter((c) => !c.def.id.endsWith('-reverse') && allowed(c.def.id) > 0 && allowed(c.def.id) >= most.get(c.def.name)!);
+  const room = () => DECK_SIZE - deck.length;
+  const held = (id: string) => deck.filter((x) => x === id).length;
+  const named = (name: string) => deck.filter((id) => defs(id)?.name === name).length;
+  const ofKind = (kind: CardDef['kind']) => deck.filter((id) => defs(id)?.kind === kind).length;
+  /** Up to `n` copies of a card: as many as it's allowed, the copy limits take and there's room for, `keep` places left free. */
+  const put = (id: string, n: number, keep = 0) => {
+    const d = defs(id);
+    let added = 0;
+    while (d && added < n && room() > keep && held(id) < allowed(id) && takesCopy(deck, '', d, defs)) {
+      deck.push(id);
+      added++;
+    }
+    return added;
+  };
+  const DECK_TYPES = Object.keys(rules.basicEnergy) as EnergyType[];
+  const lines = evolutionLines(usable, rng).filter((l) => !l.stages.some((d) => d.name.startsWith('Shining ')));
+  const aroundDef = around ? defs(around) : undefined;
+
+  // The deck's types: the player's, or the ones its cards (and the card built around) use most, or picked.
+  const types = new Set(wanted.filter((t) => DECK_TYPES.includes(t)).slice(0, 3));
+  if (!types.size) {
+    const seen = new Map<EnergyType, number>();
+    const count = (t: EnergyType) => DECK_TYPES.includes(t) && seen.set(t, (seen.get(t) ?? 0) + 1);
+    for (const id of [...deck, ...(aroundDef ? [aroundDef.id] : [])]) {
+      const d = defs(id);
+      if (d?.kind === 'pokemon') [d.type, ...d.attacks.flatMap((a) => a.cost)].forEach(count);
+      for (const t of DECK_TYPES) if (rules.basicEnergy[t] === id) count(t);
+    }
+    for (const [t] of [...seen].sort((a, b) => b[1] - a[1]).slice(0, 2)) types.add(t);
+  }
+  if (aroundDef?.kind === 'pokemon' && DECK_TYPES.includes(aroundDef.type)) types.add(aroundDef.type);
+  if (!types.size) {
+    const mainTypes = DECK_TYPES.filter((t) => lines.some((l) => l.type === t && l.stages.length > 1));
+    if (mainTypes.length) types.add(pick(rng, mainTypes));
+    const others = DECK_TYPES.filter((t) => !types.has(t));
+    if (others.length && chance(rng, 0.6)) types.add(pick(rng, others));
+  }
+  const fits = (l: Line) => (types.has(l.type) || l.type === 'colorless') && [...l.needs].every((t) => types.has(t));
+
+  /** A line's cards, `copies` of each stage less the copies of its name the deck holds. */
+  const addLine = (line: Line, copies = LINE_COPIES[line.stages.length]!, keep = 0) =>
+    line.stages.forEach((d, i) => put(d.id, (copies[i] ?? 2) - named(d.name), keep));
+  const basicHeld = () => deck.filter((id) => basicIds.has(id)).length;
+  /** Room kept for the basic Energy still to come while Pokémon go in. */
+  const energyTarget = FILL_BASIC_ENERGY[Math.min(3, Math.max(1, types.size))]!;
+  const keepForRest = () => Math.max(0, energyTarget - basicHeld());
+  /** Copies a line would add (LINE_COPIES less what the deck holds of each stage). */
+  const lineSize = (l: Line) => l.stages.reduce((n, d, i) => n + Math.max(0, LINE_COPIES[l.stages.length]![i]! - named(d.name)), 0);
+
+  // The card built around: a Pokémon's longest line through it (its print in it), 4 copies of it and its lower stages.
+  if (aroundDef?.kind === 'pokemon') {
+    const through = lines.filter((l) => l.stages.some((d) => d.name === aroundDef.name && d.stage === aroundDef.stage)).sort((a, b) => b.stages.length - a.stages.length)[0];
+    if (through) {
+      const at = through.stages.findIndex((d) => d.name === aroundDef.name);
+      addLine({ ...through, stages: through.stages.map((d, i) => (i === at ? aroundDef : d)) }, through.stages.map((_, i) => (i <= at ? 4 : LINE_COPIES[through.stages.length]![i]!)));
+    } else put(aroundDef.id, 4);
+  } else if (aroundDef) put(aroundDef.id, 4);
+
+  // Evolution cards the deck holds without their lower stages: those stages, a copy more of each than the stage above.
+  for (const id of [...new Set(deck)]) {
+    const d = defs(id);
+    if (d?.kind !== 'pokemon' || d.stage === 'basic') continue;
+    const line = lines.find((l) => l.stages.some((s) => s.name === d.name && s.stage === d.stage));
+    if (!line) continue;
+    const at = line.stages.findIndex((s) => s.name === d.name);
+    for (let i = at - 1; i >= 0; i--) put(line.stages[i]!.id, Math.min(4, named(line.stages[i + 1]!.name) + 1) - named(line.stages[i]!.name), keepForRest());
+  }
+
+  // Medium-strength lines of the deck's types (evolving ones while there are few Pokémon), up to 20 Pokémon: only lines
+  // that fit under it. `cap`: the most Pokémon (none once Trainers have run out).
+  const addLines = (cap: number) => {
+    for (let tries = 0; ofKind('pokemon') < cap && tries < 20 && room() > keepForRest(); tries++) {
+      const fitting = lines.filter((l) => fits(l) && !named(l.stages[0]!.name) && lineSize(l) <= Math.min(cap - ofKind('pokemon'), room() - keepForRest()));
+      // The deck's own types first (not Colorless lines) until 10 of its Pokémon are of them, the type with the fewest
+      // Pokémon yet first, so a deck of two or three types has lines of each.
+      const ofType = (t: EnergyType) => deck.filter((id) => { const d = defs(id); return d?.kind === 'pokemon' && d.type === t; }).length;
+      const ofTypes = [...types].reduce((n, t) => n + ofType(t), 0);
+      const least = [...types].filter((t) => fitting.some((l) => l.type === t)).sort((a, b) => ofType(a) - ofType(b))[0];
+      const typed = fitting.filter((l) => l.type === least);
+      const open = (ofTypes < 10 || (types.size > 1 && least !== undefined && ofType(least) < 4)) && typed.length ? typed : fitting;
+      const evolving = open.filter((l) => l.stages.length > 1);
+      const line = mediumLine(rng, ofKind('pokemon') <= 14 && evolving.length ? evolving : open);
+      if (!line) break;
+      addLine(line, undefined, keepForRest());
+    }
+  };
+  addLines(FILL_POKEMON);
+
+  // Basic Energy up to 15, 20 or 24 in all (FILL_BASIC_ENERGY; the deck's own counted): two types split by the Energy
+  // symbols of each in the deck's attacks (at least 5 of each), three 8 each; Double Colorless besides when Colorless
+  // symbols are common, as generateDeck does.
+  const symbols = new Map<EnergyType, number>();
+  let colorless = 0;
+  for (const id of deck) {
+    const d = defs(id);
+    if (d?.kind !== 'pokemon') continue;
+    for (const t of d.attacks.flatMap((a) => a.cost)) {
+      if (t === 'colorless') colorless++;
+      else if (DECK_TYPES.includes(t)) symbols.set(t, (symbols.get(t) ?? 0) + 1);
+    }
+  }
+  const energyTypes = types.size ? [...types].sort((a, b) => (symbols.get(b) ?? 0) - (symbols.get(a) ?? 0)) : [DECK_TYPES[0]!];
+  const typed = energyTypes.reduce((n, t) => n + (symbols.get(t) ?? 0), 0);
+  if (rules.doubleColorless && colorless / (colorless + typed + 1) > 0.3 && room() > 10) put(rules.doubleColorless, between(rng, 1, 2) - held(rules.doubleColorless));
+  const shares =
+    energyTypes.length === 2
+      ? (() => {
+          const first = typed ? Math.max(5, Math.min(energyTarget - 5, Math.round((energyTarget * (symbols.get(energyTypes[0]!) ?? 0)) / typed))) : energyTarget / 2;
+          return [first, energyTarget - first];
+        })()
+      : energyTypes.map(() => Math.floor(energyTarget / energyTypes.length));
+  energyTypes.forEach((t, i) => put(rules.basicEnergy[t]!, Math.min(shares[i]! - held(rules.basicEnergy[t]!), energyTarget - basicHeld())));
+  put(rules.basicEnergy[energyTypes[0]!]!, energyTarget - basicHeld());
+
+  // Trainers for the rest: the generation's, as generateDeck plans them; then more copies of those, up to 4; then the
+  // pool's other Trainers, 2 of each.
+  const trainerIds = new Map<string, string>();
+  for (const c of usable) if (c.def.kind !== 'pokemon' || c.def.trainerText) trainerIds.set(nameKey(c.def.name), trainerIds.get(nameKey(c.def.name)) ?? c.def.id);
+  const trainer = (name: string) => trainerIds.get(nameKey(name));
+  const plan: [string, number][] = [...rules.core];
+  if (rules.breeder && deck.some((id) => defs(id)?.kind === 'pokemon' && (defs(id) as PokemonCardDef).stage === 'stage2')) plan.push([rules.breeder, 1]);
+  for (const [owner, list] of Object.entries(rules.owners)) if (deck.filter((id) => defs(id)?.name.startsWith(`${owner}'s `)).length >= 4) plan.push(...list);
+  for (const t of types) plan.push(...(rules.types[t] ?? []));
+  const extra = [...rules.extra, ...rules.gymLeaderExtra];
+  plan.push(...sample(rng, extra, extra.length));
+  const planned = plan.flatMap(([name, copies]) => {
+    const id = trainer(name);
+    return id ? [[id, copies] as const] : [];
+  });
+  for (const [id, copies] of planned) put(id, copies - named(defs(id)!.name));
+  for (const [id] of planned) put(id, 4 - named(defs(id)!.name));
+  const others = sample(rng, [...new Set(trainerIds.values())], trainerIds.size).filter((id) => defs(id)?.kind === 'trainer');
+  for (const id of others) put(id, 2 - named(defs(id)!.name));
+
+  // Not enough Trainers to fill it: more Pokémon, then basic Energy.
+  if (room()) addLines(DECK_SIZE);
+  put(rules.basicEnergy[energyTypes[0]!]!, room());
+  return deck;
+}
+
 /**
  * Whether `deck` with one `give` taken out can take a copy of `get` and still follow the copy limits: 4 of a name (a δ Pokémon
  * under its base name), 1 of a Shining Pokémon, Pokémon ☆ (any name), Miracle Energy and ACE SPEC (any name), 4 Basic Pokémon

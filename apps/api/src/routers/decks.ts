@@ -1,9 +1,12 @@
 import { TRPCError } from '@trpc/server';
-import { isAceSpec } from '@poke-tcg/campaign';
+import { fillDeck, generation, isAceSpec, rngFrom } from '@poke-tcg/campaign';
 import { prisma, type Card } from '@poke-tcg/db';
-import { DECK_NAME_LENGTH, DECK_SIZE, MAX_UNOWN, maxCopiesOf, copiesOfName, unownCount, deckIdInput, deckImportInput, deckOrderInput, deckProblems, deckRenameInput, deckSaveInput, favoriteCardInput, favoriteDeckInput, type DeckRuleCard } from '@poke-tcg/shared';
+import { DECK_NAME_LENGTH, DECK_SIZE, MAX_UNOWN, maxCopiesOf, copiesOfName, unownCount, deckAutoFillInput, deckIdInput, deckImportInput, deckOrderInput, deckProblems, deckRenameInput, deckSaveInput, favoriteCardInput, favoriteDeckInput, type DeckRuleCard } from '@poke-tcg/shared';
 import { ensureUser, type AuthUser } from '../auth.js';
-import { catalogCards, catalogIndex, isBasicEnergyCard } from '../cards.js';
+import { catalogCards, catalogIndex, holoEnergyStyle, isBasicEnergyCard } from '../cards.js';
+import { newSeed } from '../games.js';
+import { cardPool } from '../pool.js';
+import { unlockedPacks } from '../progress.js';
 import { decodeDeck, encodeDeck, plainCards, withOwnHolos, type DeckList } from '../deck-codes.js';
 import { parseDeckText, resolveDeckText } from '../deck-text.js';
 import { protectedProcedure, router } from '../trpc.js';
@@ -168,6 +171,28 @@ export const decksRouter = router({
    * deck holds no more than were pulled). Basic Energy always is, so it isn't listed.
    */
   unlocked: protectedProcedure.query(async ({ ctx }) => Object.fromEntries(await unlockedIds(ctx.user.id)) as Record<string, number>),
+
+  /**
+   * The deck builder's Auto-fill (the user's, 2026-11-28): the open deck's cards (an empty deck too) filled up to 60 by
+   * fillDeck from the generation's cards: the user's own (a counted holo only as many as they have), or with `sets` any
+   * card of the sets whose packs they've unlocked too (4 of each). Only reads: the builder shows the cards and the player
+   * saves the deck as usual.
+   */
+  autoFill: protectedProcedure.input(deckAutoFillInput).query(async ({ ctx, input }) => {
+    const [pool, unlocked, twins, packs, rows] = await Promise.all([cardPool(input.generation), unlockedIds(ctx.user.id), holoTwins(), input.source === 'sets' ? unlockedPacks(ctx.user.id) : new Set<string>(), catalogIndex()]);
+    if (input.around && !pool.some((c) => c.def.id === input.around)) throw new TRPCError({ code: 'BAD_REQUEST', message: "That card isn't one of this generation's" });
+    const limited = (id: string) => twins.has(id) || holoEnergyStyle(rows.get(id) ?? { data: {} }) !== null;
+    const available = (id: string) => {
+      const owned = unlocked.get(id);
+      if (owned !== undefined) return limited(id) ? owned : 4;
+      return !limited(id) && packs.has(id.slice(0, id.lastIndexOf('-'))) ? 4 : 0;
+    };
+    const start = input.cards.flatMap((c) => Array<string>(c.quantity).fill(c.cardId));
+    const deck = fillDeck(pool, rngFrom(newSeed()), start, { rules: generation(input.generation).deckRules, available, types: input.types, ...(input.around && { around: input.around }) });
+    const counts = new Map<string, number>();
+    for (const id of deck) counts.set(id, (counts.get(id) ?? 0) + 1);
+    return [...counts].map(([cardId, quantity]) => ({ cardId, quantity }));
+  }),
 
   /** The ids of the cards the user has marked as favorites, the latest first. */
   favorites: protectedProcedure.query(async ({ ctx }) =>
