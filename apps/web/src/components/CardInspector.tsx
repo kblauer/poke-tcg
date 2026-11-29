@@ -36,6 +36,7 @@ export function CardInspector({
   card,
   locked,
   deck,
+  buildAround,
   craft,
   favorite,
   unlocked,
@@ -45,6 +46,8 @@ export function CardInspector({
   card: CatalogCard;
   locked: boolean;
   deck?: { name: string; copies: number; blocked: string | null; onChange: (by: 1 | -1) => void };
+  /** The deck builder's Auto-fill around this card (AutoFillDialog), and why it can't be now (or null). */
+  buildAround?: { blocked: string | null; onClick: () => void };
   /** The deck builder's crafting: the card's Stardust cost, the Stardust held, and why it can't be crafted (or null). */
   craft?: { cost: number; stardust: number; blocked: string | null; pending: boolean; error?: string; onCraft: () => void };
   /** Whether the card is one of the account's favorites, and adding or taking it out. */
@@ -141,6 +144,18 @@ export function CardInspector({
           </div>
         )}
         {deck?.blocked && <p className="text-xs text-amber-300">{deck.blocked}.</p>}
+        {/* Auto-fill around this card (the user's, 2026-11-28: AutoFillDialog), on its own so it shows with no deck open too. */}
+        {buildAround && (
+          <button
+            data-keep-open
+            className="rounded-lg bg-slate-700 px-3 py-1.5 text-sm ring-1 ring-slate-600 transition hover:bg-slate-600 disabled:opacity-40 disabled:hover:bg-slate-700"
+            disabled={buildAround.blocked !== null}
+            title={buildAround.blocked ?? 'Auto-fill a deck around this card'}
+            onClick={buildAround.onClick}
+          >
+            Build a deck around it
+          </button>
+        )}
         {craft && (
           <div data-keep-open className="flex items-center gap-3 rounded-lg bg-slate-800 px-3 py-2 text-sm ring-1 ring-slate-600">
             <span className="text-slate-400">

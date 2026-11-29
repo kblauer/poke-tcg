@@ -1,7 +1,7 @@
 import { canPayCost, cardImplemented, isBasicPokemon, isPokemonCard, TRAINER_CPU_ENERGY, TRAINER_CPU_PLAYS, TRAINER_CPU_RULES, type PokemonCardDef } from '@poke-tcg/game-engine';
 import { describe, expect, it } from 'vitest';
 import { BOSSES, HOENN_ELITE_FOUR, HOENN_GYMS, JOHTO_ELITE_FOUR, JOHTO_GYMS, SINNOH_ELITE_FOUR, SINNOH_GYMS, slotIds, UNOVA_ELITE_FOUR, UNOVA_GYMS } from './bosses.js';
-import { DECK_SIZE, deckErrors, expandDeck, GEN1_DECK_RULES, GEN2_DECK_RULES, GEN3_DECK_RULES, GEN4_DECK_RULES, GEN5_DECK_RULES, generateDeck, STARTER_DECK, STARTER_DECKS, STARTER_IDS, takesCopy, trainerFavorites } from './decks.js';
+import { DECK_SIZE, deckErrors, expandDeck, GEN1_DECK_RULES, GEN2_DECK_RULES, GEN3_DECK_RULES, GEN4_DECK_RULES, GEN5_DECK_RULES, fillDeck, generateDeck, STARTER_DECK, STARTER_DECKS, STARTER_IDS, takesCopy, trainerFavorites } from './decks.js';
 import { GEN2_SETS, GEN3_SETS, GEN4_SETS, GEN5_SETS, nameKey } from './pool.js';
 import { rngFrom } from './random.js';
 import { catalogDef, GEN2_TEST_POOL, GEN3_TEST_POOL, GEN4_TEST_POOL, GEN5_TEST_POOL, TEST_POOL, testDef } from './test-pool.js';
@@ -278,5 +278,83 @@ describe('generateDeck for Gen 5', () => {
       total += liked;
     }
     expect(total / 20, id).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe('fillDeck (the deck builder\'s Auto-fill)', () => {
+  const first = (name: string) => TEST_POOL.find((c) => c.def.name === name && !c.def.id.endsWith('-reverse'))!.def;
+  const all = () => 4;
+  const copies = (deck: string[], id: string) => deck.filter((x) => x === id).length;
+
+  it('builds a legal 60-card deck from scratch, every generation', () => {
+    for (const [pool, rules] of [[TEST_POOL, GEN1_DECK_RULES], [GEN2_TEST_POOL, GEN2_DECK_RULES], [GEN3_TEST_POOL, GEN3_DECK_RULES], [GEN4_TEST_POOL, GEN4_DECK_RULES], [GEN5_TEST_POOL, GEN5_DECK_RULES]] as const) {
+      for (let seed = 0; seed < 20; seed++) {
+        const deck = fillDeck(pool, rngFrom(seed), [], { rules, available: all });
+        expect(deck).toHaveLength(DECK_SIZE);
+        expect(deckErrors(deck, catalogDef)).toEqual([]);
+        expect(deck.filter((id) => catalogDef(id).kind === 'pokemon').length).toBeGreaterThanOrEqual(12);
+      }
+    }
+  });
+
+  it("puts in at most 20 Pokémon and 15/20/24 basic Energy by its types, Trainers for the rest (the user's)", () => {
+    for (const [pool, rules] of [[TEST_POOL, GEN1_DECK_RULES], [GEN2_TEST_POOL, GEN2_DECK_RULES], [GEN3_TEST_POOL, GEN3_DECK_RULES], [GEN4_TEST_POOL, GEN4_DECK_RULES], [GEN5_TEST_POOL, GEN5_DECK_RULES]] as const) {
+      const basic = new Set(Object.values(rules.basicEnergy));
+      for (let seed = 0; seed < 20; seed++) {
+        const deck = fillDeck(pool, rngFrom(seed), [], { rules, available: all });
+        const kinds = deck.map((id) => catalogDef(id).kind);
+        expect(kinds.filter((k) => k === 'pokemon').length).toBeLessThanOrEqual(20);
+        const energy = deck.filter((id) => basic.has(id));
+        expect(energy.length).toBeLessThanOrEqual(({ 1: 15, 2: 20, 3: 24 } as Record<number, number>)[new Set(energy).size]!);
+        expect(kinds.filter((k) => k === 'trainer').length).toBeGreaterThanOrEqual(15);
+      }
+    }
+  });
+
+  it('puts in 20 basic Energy for two types (at least 5 of each), 24 for three (8 of each)', () => {
+    const e = GEN1_DECK_RULES.basicEnergy;
+    for (let seed = 0; seed < 10; seed++) {
+      const two = fillDeck(TEST_POOL, rngFrom(seed), [], { rules: GEN1_DECK_RULES, available: all, types: ['fire', 'water'] });
+      const [fire, water] = [copies(two, e.fire!), copies(two, e.water!)];
+      expect(fire + water).toBe(20);
+      expect(Math.min(fire, water)).toBeGreaterThanOrEqual(5);
+      const three = fillDeck(TEST_POOL, rngFrom(seed), [], { rules: GEN1_DECK_RULES, available: all, types: ['fire', 'water', 'grass'] });
+      expect([copies(three, e.fire!), copies(three, e.water!), copies(three, e.grass!)]).toEqual([8, 8, 8]);
+      for (const deck of [two, three]) expect(deckErrors(deck, testDef)).toEqual([]);
+    }
+  });
+
+  it('keeps the cards it starts with and fills in their lower stages', () => {
+    const charizard = first('Charizard');
+    const deck = fillDeck(TEST_POOL, rngFrom(1), [charizard.id, charizard.id], { rules: GEN1_DECK_RULES, available: all });
+    expect(deck).toHaveLength(DECK_SIZE);
+    expect(copies(deck, charizard.id)).toBe(2);
+    const names = deck.map((id) => testDef(id).name);
+    expect(names.filter((n) => n === 'Charmeleon').length).toBeGreaterThanOrEqual(3);
+    expect(names.filter((n) => n === 'Charmander').length).toBeGreaterThanOrEqual(4);
+    expect(deck).toContain(GEN1_DECK_RULES.basicEnergy.fire);
+  });
+
+  it('builds around a card: 4 of it with its line, of its type', () => {
+    const kadabra = first('Kadabra');
+    const deck = fillDeck(TEST_POOL, rngFrom(2), [], { rules: GEN1_DECK_RULES, available: all, around: kadabra.id });
+    expect(copies(deck, kadabra.id)).toBe(4);
+    expect(deck.filter((id) => testDef(id).name === 'Abra').length).toBe(4);
+    expect(deck).toContain(GEN1_DECK_RULES.basicEnergy.psychic);
+    expect(deckErrors(deck, testDef)).toEqual([]);
+  });
+
+  it('uses only the copies it may (the player\'s cards), and the types asked for', () => {
+    const owned = new Map(TEST_POOL.filter((_, i) => i % 3 === 0).map((c) => [c.def.id, c.def.kind === 'pokemon' ? 2 : 1]));
+    for (let seed = 0; seed < 20; seed++) {
+      const deck = fillDeck(TEST_POOL, rngFrom(seed), [], { rules: GEN1_DECK_RULES, available: (id) => owned.get(id) ?? 0, types: ['water'] });
+      const basic = new Set(Object.values(GEN1_DECK_RULES.basicEnergy));
+      for (const id of new Set(deck)) if (!basic.has(id)) expect(copies(deck, id), id).toBeLessThanOrEqual(owned.get(id) ?? 0);
+      for (const id of deck) {
+        const d = testDef(id);
+        if (d.kind === 'pokemon') expect(['water', 'colorless'], d.name).toContain(d.type);
+      }
+      expect(deck).toHaveLength(DECK_SIZE);
+    }
   });
 });

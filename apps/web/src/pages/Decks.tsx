@@ -5,6 +5,7 @@ import { DECK_SIZE } from '@poke-tcg/shared';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import { CardGrid } from '../components/CardGrid';
+import { AutoFillDialog } from '../components/AutoFillDialog';
 import { CardInspector } from '../components/CardInspector';
 import { DeckFilters } from '../components/DeckFilters';
 import { CurrentDeck, DeckList } from '../components/DeckList';
@@ -140,7 +141,9 @@ export function DecksPage() {
   /** Why the last card clicked couldn't be added, or that adding it locked the deck (lockedWarning). */
   const [blocked, setBlocked] = useState<string | null>(null);
   /** The Share dialog (the open deck's) or the Import one is open. */
-  const [dialog, setDialog] = useState<'share' | 'import' | null>(null);
+  const [dialog, setDialog] = useState<'share' | 'import' | 'autofill' | null>(null);
+  /** Auto-fill's card to build around (Build around in a card's right-click view). */
+  const [around, setAround] = useState<CatalogCard | null>(null);
   /** The deck picked with the deck list's Publish icon, whose Share dialog is open. */
   const [sharedId, setSharedId] = useState<string | null>(null);
   /** The card opened with a right-click (CardInspector). */
@@ -347,6 +350,12 @@ export function DecksPage() {
       Rarity up
     </button>
   );
+  // Auto-fill (the user's, 2026-11-28): the deck filled up to 60, or built from scratch (AutoFillDialog).
+  const autoFillButton = !readOnly && (
+    <button className={`${button} bg-slate-600 hover:bg-slate-500`} disabled={loading || deckSize(entries) >= DECK_SIZE} title={deckSize(entries) >= DECK_SIZE ? 'The deck already has 60 cards' : 'Fill the deck up to 60 cards, or build one from scratch'} onClick={() => setDialog('autofill')}>
+      Auto-fill
+    </button>
+  );
   // Shares the saved deck, so changes are saved first.
   const shareButton = deckId && (
     <button className={`${button} bg-slate-600 hover:bg-slate-500`} disabled={loading || dirty} title={dirty ? 'Save the deck to share it' : 'Copy its deck code, or publish it to Community Decks'} onClick={() => setDialog('share')}>
@@ -422,6 +431,7 @@ export function DecksPage() {
           {shareButton}
           {craftAllButton}
           {rarityButton}
+          {autoFillButton}
           {loading ? <span className="text-xs text-slate-400">Loading the deck…</span> : dirty && <span className="text-xs text-slate-400">Unsaved changes</span>}
         </div>
         )}
@@ -503,6 +513,20 @@ export function DecksPage() {
           card={inspected}
           locked={isLocked(inspected)}
           deck={editing && !loading && !readOnly ? { name, copies: counts.get(inspected.id) ?? 0, blocked: blockedFor(inspected), onChange: (by) => change(inspected, by) } : undefined}
+          // Build around (Auto-fill): with no deck open, a new one is started for it.
+          buildAround={
+            inspected.basicEnergy
+              ? undefined
+              : {
+                  blocked: loading ? 'The deck is loading' : editing && readOnly ? READ_ONLY : editing && deckSize(entries) >= DECK_SIZE ? 'The open deck already has 60 cards' : null,
+                  onClick: () => {
+                    if (!editing) open(null);
+                    setAround(inspected);
+                    setInspected(null);
+                    setDialog('autofill');
+                  },
+                }
+          }
           favorite={{ on: favorites.isFavorite(inspected.id), onToggle: () => favorites.toggle(inspected.id) }}
           unlocked={holoCopies(inspected)}
           craft={
@@ -523,6 +547,22 @@ export function DecksPage() {
       )}
       {dialog === 'share' && deckId && <ShareDeckDialog deckId={deckId} name={name} problem={ruleProblems[0]} onClose={() => setDialog(null)} />}
       {sharedDeck && <ShareDeckDialog deckId={sharedDeck.id} name={sharedDeck.name} problem={problemsOf(sharedDeck.cards, byId)[0]} onClose={() => setSharedId(null)} />}
+      {dialog === 'autofill' && (
+        <AutoFillDialog
+          entries={entries}
+          byId={byId}
+          around={around}
+          onClearAround={() => setAround(null)}
+          onClose={() => setDialog(null)}
+          onFilled={(filled, added) => {
+            setDialog(null);
+            setAround(null);
+            setEntries(filled);
+            setDirty(true);
+            setBlocked(added ? `Auto-filled: ${added} card${added === 1 ? '' : 's'} added` : "Auto-fill found nothing to add with those choices");
+          }}
+        />
+      )}
       {dialog === 'import' && (
         <ImportDeckDialog
           onClose={() => setDialog(null)}
