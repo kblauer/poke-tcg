@@ -113,7 +113,8 @@ describe('the Johto areas', () => {
   it("stand every step on a walkable tile of the game's collision, water only where the leg surfs, never on someone", () => {
     for (const a of johto.walks) {
       a.legs.forEach((leg, li) => {
-        const surfs = leg.track.some(([, , , , tile]) => tile[0] === 'w');
+        // (Surfing: a step with water's wild Pokémon, or on water's battle terrain where a leg has none: Lugia's walk-up.)
+        const surfs = leg.track.some(([, , , , tile]) => tile[0] === 'w' || tile[1] === 'w');
         leg.track.forEach(([m, x, y, flags, tile], i) => {
           const c = JOHTO_COLLISION[leg.maps[m]!]!;
           const where = `${a.id} ${leg.maps[m]} step ${i} (${x}, ${y})`;

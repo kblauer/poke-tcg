@@ -149,8 +149,9 @@ def main():
         if a['kind'] not in ('route', 'dungeon'):
             continue
         for sec in a['sections']:
-            # A town's section is never a route's; New Bark Town, with no town area of its own, is Route 29's.
-            if sec in town_sections:
+            # A town's section is never a route's (New Bark Town, with no town area of its own, is Route 29's), but an
+            # area off the main road on a town's place is the town's place's too (the Dragon's Den, Blackthorn City's: johto_areas.py's OFF_MAP).
+            if sec in town_sections and not a['opens']:
                 continue
             if sec not in places:
                 places[sec] = [a['id']]

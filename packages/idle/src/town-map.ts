@@ -80,16 +80,19 @@ export const habitatText = (species: number): string[] =>
 
 /**
  * A zone's name in its place: the map's name less the place's ("SafariZone_Center" Center, "MtMoon_B1F" B1F, Johto's
- * "IcePathB1f" B1F, "MeteorFalls_B1F_1R" B1F 1R), words split and floors in capitals.
+ * "IcePathB1f" B1F, "MeteorFalls_B1F_1R" B1F 1R, "MountSilverCave2f" in Mt. Silver Cave 2F), words split and floors in
+ * capitals; the place's own map, nothing left of its name, Outside (Mt. Silver's, the Ruins of Alph's grounds).
  */
 export function zoneLabel(map: string, placeName: string): string {
   const words = (s: string) => s.replace(/([a-z])([A-Z0-9])/g, '$1 $2').replace(/([0-9])([A-Z][a-z])/g, '$1 $2').split(/[\s_]+/).filter(Boolean);
-  const place = words(placeName.replace(/[^A-Za-z0-9 ]/g, '')).map((w) => w.toLowerCase());
+  // (HGSS's map names spell out "Mount" where the place's name has "Mt.".)
+  const key = (w: string) => w.toLowerCase().replace(/[^a-z0-9]/g, '').replace(/^mount$/, 'mt');
+  const place = words(placeName.replace(/[^A-Za-z0-9 ]/g, '')).map(key);
   const rest = map.includes('_') ? words(map.slice(map.indexOf('_') + 1)) : words(map);
   // Johto's names start with their place's (Ice Path's): those words left out.
   let i = 0;
-  while (i < rest.length && i < place.length && rest[i]!.toLowerCase().replace(/[^a-z0-9]/g, '') === place[i]!.replace(/[^a-z0-9]/g, '')) i++;
-  return (rest.slice(i).join(' ') || map).replace(/\b(B?\d+)f\b/g, '$1F');
+  while (i < rest.length && i < place.length && key(rest[i]!) === place[i]) i++;
+  return (rest.slice(i).join(' ') || 'Outside').replace(/\b(B?\d+)f\b/g, '$1F');
 }
 
 /** Each place's maps with wild Pokémon, by section (zoneLabel's zones). */

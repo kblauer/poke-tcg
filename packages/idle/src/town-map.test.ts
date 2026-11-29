@@ -119,5 +119,16 @@ describe('the Town Map', () => {
     expect(inGeneration(2, () => habitatText(220))).toEqual(['Ice Path: 1F, B1F, B2F, B3F']);
     expect(zoneLabel('MeteorFalls_B1F_1R', 'METEOR FALLS')).toBe('B1F 1R');
     expect(zoneLabel('ShoalCave_LowTideIceRoom', 'SHOAL CAVE')).toBe('Low Tide Ice Room');
+    expect(zoneLabel('MountSilverCave2f', 'Mt. Silver')).toBe('Cave 2F');
+    expect(zoneLabel('RuinsOfAlph', 'Ruins of Alph')).toBe('Outside');
+  });
+
+  it("finds Johto's Pokémon off the main road (the user's, 2026-11-29: Larvitar on Mt. Silver)", () => {
+    inGeneration(2, () => {
+      expect(habitat(246).map((p) => p.name)).toEqual(['Mt. Silver']);
+      expect(habitatText(201)).toEqual(['Ruins of Alph: Underground Hall']);
+      expect(habitat(147).map((p) => p.name)).toEqual(['Blackthorn City']);
+      expect(habitat(227).map((p) => p.name)).toContain('Route 45');
+    });
   });
 });

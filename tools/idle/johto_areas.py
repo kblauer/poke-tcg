@@ -38,6 +38,8 @@ _FLAG_LINES = open(os.path.join(SRC, 'src', 'metatile_behavior.c'), encoding='ut
 _FLAG_VALUE = {'TILE_BEHAVIOR_FLAG_NONE': 0, 'TILE_BEHAVIOR_FLAG_SURFABLE': 1, 'TILE_BEHAVIOR_FLAG_ENCOUNTER': 2, 'TILE_BEHAVIOR_FLAG_SURFABLE_ENCOUNTER': 3}
 _ENUM = [l.strip().rstrip(',').split(' ')[0] for l in open(os.path.join(SRC, 'include', 'constants', 'metatile_behavior.h'), encoding='utf8').read().split('enum TILE_BEHAVIOR {')[1].split('}')[0].splitlines() if l.strip().startswith('TILE_BEHAVIOR_')]
 BEHAVIOR_FLAGS = {_ENUM.index(b): _FLAG_VALUE[f] for b, f in re.findall(r'\[(TILE_BEHAVIOR_\w+)\]\s*=\s*(TILE_BEHAVIOR_FLAG_\w+)', _FLAG_LINES) if b in _ENUM}
+# Rock Climb's walls (HGSS's HM08), climbed only off the main road (the road never needs it).
+ROCK_CLIMB = {_ENUM.index('TILE_BEHAVIOR_ROCK_CLIMB_NORTH_SOUTH'), _ENUM.index('TILE_BEHAVIOR_ROCK_CLIMB_EAST_WEST')}
 # Trainers the road leaves out (the user's: no rival or Team Rocket).
 SKIP_TRAINER = ('rival', 'team-rocket', 'executive')
 
@@ -85,7 +87,7 @@ class Grid:
     """A map's walkable tiles for an area: water when it surfs, people in the way (not the Cut trees, Strength
     boulders and item balls, walked through or ignored as Kanto's), `fixes` adding tiles."""
 
-    def __init__(self, m, surf, fixes=(), floors=None, blocked=(), slides=True):
+    def __init__(self, m, surf, fixes=(), floors=None, blocked=(), slides=True, gone=False, clear=()):
         self.m = m
         self.surf = surf
         # Ice slid across (the user's: as the game, where the leg can still be planned): onto it, on until a tile that
@@ -96,7 +98,10 @@ class Grid:
         self.floors = floors
         e = m.events
         # People in the way, but the story's (hgss_maps: shown only for a scene), walked through as Kanto's story blocks.
-        self.blocked = {(p['x'], p['y']) for p in e['people'] if not p.get('story')} | {(t['x'], t['y']) for t in e['trainers']} | set(blocked)
+        # (Off the main road, `gone`: the trainers the road leaves out, Team Rocket's, gone after the story, not in the way.)
+        self.blocked = {(p['x'], p['y']) for p in e['people'] if not p.get('story')} | {(t['x'], t['y']) for t in e['trainers'] if not (gone and hm.trainer_key(t['trainer']).startswith(SKIP_TRAINER))} | set(blocked)
+        # (People who step aside in the game, `clear`: Cliff Edge Gate's workmen.)
+        self.blocked -= set(clear)
         self.warp_tiles = {(w['x'], w['y']) for w in e['warps']}
 
     def ledge(self, x, y):
@@ -324,7 +329,9 @@ def plan_leg(leg, trainers_seen, report):
 
 def plan_leg_once(leg, trainers_seen, report, walked=()):
     names = leg['maps']
-    grids = [Grid(load(n), leg.get('surf', False), leg.get('fixes', {}).get(n, ()), leg.get('floors', {}).get(n), leg.get('blocked', {}).get(n, ()), n not in walked) for n in names]
+    # Off the main road (`every_table`), Rock Climb's walls are climbed: tiles walked by a fix (collision.ts's `fixed`).
+    climb = lambda n: {(x, y) for y in range(load(n).h) for x in range(load(n).w) if load(n).behavior(x, y) in ROCK_CLIMB} if leg.get('every_table') else set()
+    grids = [Grid(load(n), leg.get('surf', False), set(leg.get('fixes', {}).get(n, ())) | climb(n), leg.get('floors', {}).get(n), leg.get('blocked', {}).get(n, ()), n not in walked, leg.get('every_table', False), leg.get('clear', {}).get(n, ())) for n in names]
     links = build_links(names, grids, leg.get('links', ()))
     start = spec_tile(names, grids, leg['start'])
     end = spec_tile(names, grids, leg['end'])
@@ -411,6 +418,69 @@ def plan_leg_once(leg, trainers_seen, report, walked=()):
                     walk(detour)
                     break
                 tiles.discard(detour[-1][0])
+        if leg.get('every_table'):
+            # Off the main road (kanto_areas.py's, the user's: every Pokémon of the place can be grinded for): into a
+            # patch of each of its maps' wild tables (land, and water where it surfs) the track hasn't walked yet, nearest first.
+            def reach(node):
+                """Every tile a walk from `node` can get to (ledges one way)."""
+                seen, q = {node}, collections.deque([node])
+                while q:
+                    n = q.popleft()
+                    for to, _ in neighbours(grids, links, n):
+                        if to not in seen:
+                            seen.add(to)
+                            q.append(to)
+                return seen
+
+            def into_patch(tiles, keep=()):
+                """Into the middle of the nearest patch of `tiles` the leg's end, and each of `keep`'s tile sets, can still be
+                reached from (the Ruins of Alph's west grass is above ledges: never walked into its water first); the tile
+                reached, or None."""
+                # Each wild tile's steps from the patch's edge (an edge tile: one with a walkable tile beside it that isn't wild).
+                depth = {}
+                q = collections.deque()
+                for n in tiles:
+                    mi, x, y = n
+                    if any(grids[mi].walkable(x + dx, y + dy) and (mi, x + dx, y + dy) not in tiles for dx, dy in DIRS.values()):
+                        depth[n] = 0
+                        q.append(n)
+                while q:
+                    n = q.popleft()
+                    mi, x, y = n
+                    for dx, dy in DIRS.values():
+                        o = (mi, x + dx, y + dy)
+                        if o in tiles and o not in depth:
+                            depth[o] = depth[n] + 1
+                            q.append(o)
+                deep = {n for n, d in depth.items() if d >= 2}
+                patch = deep or {n for n, d in depth.items() if d >= 1} or set(tiles)
+                while patch:
+                    detour = bfs(grids, links, here, patch)
+                    if detour is None:
+                        return None
+                    there = reach(detour[-1][0]) if keep else ()
+                    if bfs(grids, links, detour[-1][0], {end}) is not None and all(there & k for k in keep):
+                        walk(detour)
+                        return detour[-1][0]
+                    patch.discard(detour[-1][0])
+                return None
+
+            def met(mi, e):
+                return any(n[0] == mi and wild_kind(grids[mi].m, n[1], n[2]) == e for n, _ in track)
+            missed = set()
+            while True:
+                groups = [(mi, e) for mi, g in enumerate(grids) for e in wild_tables(g.m) if (e == 1 or g.surf) and (mi, e) not in missed and not met(mi, e)]
+                if not groups:
+                    break
+                each = {(mi, e): {(mi, x, y) for y in range(grids[mi].m.h) for x in range(grids[mi].m.w) if grids[mi].walkable(x, y) and wild_kind(grids[mi].m, x, y) == e} for mi, e in groups}
+                # Each table a patch of its own, the nearest first, into one whose detour leaves the others still
+                # reachable from here reachable (the Ruins of Alph's grass, above ledges, before its water).
+                now = reach(here)
+                nearest = sorted(groups, key=lambda g: len(bfs(grids, links, here, each[g]) or ()) if each[g] & now else 1e9)
+                done = next((g for g in nearest if each[g] & now and into_patch(each[g], [each[o] for o in groups if o != g and each[o] & now]) is not None), None)
+                if done is None:
+                    report.extend(f"{names[mi]}: its {'land' if e == 1 else 'water'} Pokémon out of reach" for mi, e in groups)
+                    missed.update(groups)
         path = bfs(grids, links, here, {end})
         if path is None:
             raise SystemExit(f'{names}: no way from {here} to the end {end}')
@@ -510,6 +580,43 @@ def town(area_id, name, m, gym=None, **kw):
     return {'id': area_id, 'name': name, 'kind': 'town', 'map': m, 'gym': gym, **kw}
 
 
+def legend(area_id, name, m, dex, level, sprite, model, steps=4, surf=False):
+    """A legendary Pokémon (WalkArea.legend, kanto_areas.py's): once the run reaches the Indigo Plateau, picked on the
+    Town Map; the run walks `steps` tiles up to it where the game has it (its map's person with the sprite `sprite`, a
+    SPRITE_ constant), meeting nothing on the way, and battles it at HeartGold's level (`level`: its script's, by the
+    game's version, or the roamers' field_roamer.c's). `model` is its overworld model (an MMODEL_ name, hgss_people.py's)."""
+    g = Grid(load(m), surf)
+    # (The first with a walkable tile in front: the Burned Tower's Suicune in its pen faces a wall, its other one doesn't.)
+    face_of = lambda p: hm.FIXED_FACING.get(p['movement'], p['face'])
+    who = next(p for p in load(m).events['people'] if p['sprite'] == sprite and g.walkable(p['x'] + DIRS[face_of(p)][0], p['y'] + DIRS[face_of(p)][1]))
+    x, y, face = who['x'], who['y'], face_of(who)
+    g.blocked.add((x, y))
+    dx, dy = DIRS[face]
+    stand = (x + dx, y + dy)
+    dist = {stand: 0}
+    q = collections.deque([stand])
+    while q:
+        cx, cy = q.popleft()
+        for ex, ey in DIRS.values():
+            n = (cx + ex, cy + ey)
+            if n not in dist and g.walkable(*n):
+                dist[n] = dist[(cx, cy)] + 1
+                q.append(n)
+    # In front of it, the most straight ahead (never behind it, coming round).
+    ahead = lambda n: (n[0] - x) * dx + (n[1] - y) * dy
+    far = [n for n, d in dist.items() if d == steps and ahead(n) > 0] or [max((n for n in dist if ahead(n) > 0), key=dist.get)]
+    start = min(far, key=lambda n: (abs((n[0] - x) * dy) + abs((n[1] - y) * dx), -ahead(n), n))
+    return {'id': area_id, 'name': name, 'kind': 'dungeon', 'opens': 'indigo-plateau',
+            'legend': {'species': dex, 'level': level, 'map': 0, 'x': x, 'y': y, 'face': face, 'sprite': 'hgss/' + model},
+            'legs': [leg([m], (m, 'tile', *start), (m, 'tile', *stand), no_wild=True, surf=surf, blocked={m: [(x, y)]})]}
+
+
+def optional(area_id, name, kind, opens, legs):
+    """An area off the main road (WalkArea.opens, kanto_areas.py's): grinded in from the Town Map once the run has reached
+    `opens`, its legs walking into every wild table of their maps (`every_table`)."""
+    return {'id': area_id, 'name': name, 'kind': kind, 'opens': opens, 'legs': [{**lg, 'every_table': True} for lg in legs]}
+
+
 AREAS = [
     # A run starts coming out of Professor Elm's lab, on its door (as Kanto's from Oak's), then west down Route 29.
     route('route-29', 'Route 29', [leg(['MAP_NEW_BARK', 'MAP_ROUTE_29'], warp('MAP_NEW_BARK', 'MAP_NEW_BARK_ELMS_LAB_1F'), edge('MAP_ROUTE_29', 'left'))]),
@@ -552,6 +659,74 @@ AREAS = [
     league('bruno', "Bruno's room", 'MAP_POKEMON_LEAGUE_BRUNO_ROOM', 'elite-four-bruno'),
     league('karen', "Karen's room", 'MAP_POKEMON_LEAGUE_KAREN_ROOM', 'elite-four-karen'),
     league('lance', "Lance's room", 'MAP_POKEMON_LEAGUE_LANCE_ROOM', 'champion-lance', sprite='SPRITE_WATARU'),
+    # Off the main road (the user's, 2026-11-29: Kanto's rule, every Johto place with wild Pokémon the road doesn't
+    # walk; Mt. Silver first, Larvitar's only home), after the Champion: never walked on to, only grinded in from the
+    # Town Map once the run reaches the area that opens it (mine, to check with the user: the road's area the game reaches
+    # each from). HMs never needed, story blocks walked through as on the road. Left out: Kanto's side of HGSS, the
+    # Safari Zone (its blocks are the player's to lay out), the Bug-Catching Contest's National Park, the legendaries'
+    # rooms, the towns' own water and Red on Mt. Silver's summit.
+    optional('sprout-tower', 'Sprout Tower', 'dungeon', 'violet-city', [
+        leg(['MAP_SPROUT_TOWER_1F', 'MAP_SPROUT_TOWER_2F', 'MAP_SPROUT_TOWER_3F'], warp('MAP_SPROUT_TOWER_1F', 'MAP_VIOLET'), warp('MAP_SPROUT_TOWER_1F', 'MAP_VIOLET'), via=('MAP_SPROUT_TOWER_2F', 'MAP_SPROUT_TOWER_3F'))]),
+    # Union Cave's lower floors (the road crosses its 1F only), down from its 1F.
+    optional('union-cave-depths', 'Union Cave (lower floors)', 'dungeon', 'union-cave', [
+        leg(['MAP_UNION_CAVE_1F', 'MAP_UNION_CAVE_B1F', 'MAP_UNION_CAVE_B2F'], warp('MAP_UNION_CAVE_1F', 'MAP_ROUTE_32'), warp('MAP_UNION_CAVE_1F', 'MAP_ROUTE_32'), via=('MAP_UNION_CAVE_B1F', 'MAP_UNION_CAVE_B2F'), surf=True)]),
+    # The Ruins of Alph: in through Union Cave (down to B2F and up to 1F's north) to its west side (its grass, Natu's and
+    # Smeargle's, reached only so), down its ledges to Route 32's gatehouse; then through the hall's entrance to the
+    # Unown's underground hall and back (a leg of its own: the west side is above ledges, never reached from the hall).
+    # (Listed after Union Cave's lower floors, so their trainers stay theirs.)
+    optional('ruins-of-alph', 'Ruins of Alph', 'dungeon', 'union-cave', [
+        leg(['MAP_UNION_CAVE_1F', 'MAP_UNION_CAVE_B1F', 'MAP_UNION_CAVE_B2F', 'MAP_RUINS_OF_ALPH'], warp('MAP_UNION_CAVE_1F', 'MAP_ROUTE_32'), warp('MAP_RUINS_OF_ALPH', 'MAP_ROUTE_32_RUINS_OF_ALPH_GATEHOUSE'),
+            via=('MAP_RUINS_OF_ALPH',), surf=True),
+        leg(['MAP_RUINS_OF_ALPH', 'MAP_RUINS_OF_ALPH_HALL_ENTRANCE', 'MAP_RUINS_OF_ALPH_UNDERGROUND_HALL'], warp('MAP_RUINS_OF_ALPH', 'MAP_ROUTE_32_RUINS_OF_ALPH_GATEHOUSE'), warp('MAP_RUINS_OF_ALPH', 'MAP_ROUTE_32_RUINS_OF_ALPH_GATEHOUSE'),
+            via=('MAP_RUINS_OF_ALPH_UNDERGROUND_HALL',), surf=True)]),
+    optional('slowpoke-well', 'Slowpoke Well', 'dungeon', 'azalea-town', [
+        leg(['MAP_SLOWPOKE_WELL_ENTRANCE', 'MAP_SLOWPOKE_WELL_B1F', 'MAP_SLOWPOKE_WELL_B2F'], warp('MAP_SLOWPOKE_WELL_ENTRANCE', 'MAP_AZALEA'), warp('MAP_SLOWPOKE_WELL_ENTRANCE', 'MAP_AZALEA'), via=('MAP_SLOWPOKE_WELL_B2F',), surf=True)]),
+    optional('burned-tower', 'Burned Tower', 'dungeon', 'ecruteak-city', [
+        leg(['MAP_BURNED_TOWER_1F', 'MAP_BURNED_TOWER_B1F'], warp('MAP_BURNED_TOWER_1F', 'MAP_ECRUTEAK'), warp('MAP_BURNED_TOWER_1F', 'MAP_ECRUTEAK'), via=('MAP_BURNED_TOWER_B1F',))]),
+    # The Bell Tower up to its 10F (its roof, Ho-Oh's, left out), opened once Mahogany's gym is reached (the game's Clear
+    # Bell comes after the Radio Tower: mine, to check with the user).
+    optional('bell-tower', 'Bell Tower', 'dungeon', 'mahogany-gym', [
+        leg(['MAP_BELL_TOWER_1F', 'MAP_BELL_TOWER_2F', 'MAP_BELL_TOWER_3F', 'MAP_BELL_TOWER_4F', 'MAP_BELL_TOWER_5F', 'MAP_BELL_TOWER_6F', 'MAP_BELL_TOWER_7F', 'MAP_BELL_TOWER_8F', 'MAP_BELL_TOWER_9F', 'MAP_BELL_TOWER_10F'],
+            warp('MAP_BELL_TOWER_1F', 'MAP_BELLCHIME_TOWER'), warp('MAP_BELL_TOWER_1F', 'MAP_BELLCHIME_TOWER'), via=('MAP_BELL_TOWER_10F',))]),
+    optional('mt-mortar', 'Mt. Mortar', 'dungeon', 'route-42', [
+        leg(['MAP_MOUNT_MORTAR_1F_ENTRANCE', 'MAP_MOUNT_MORTAR_1F_BACK', 'MAP_MOUNT_MORTAR_2F', 'MAP_MOUNT_MORTAR_B1F'], warp('MAP_MOUNT_MORTAR_1F_ENTRANCE', 0), warp('MAP_MOUNT_MORTAR_1F_ENTRANCE', 0),
+            via=('MAP_MOUNT_MORTAR_1F_BACK', 'MAP_MOUNT_MORTAR_2F', 'MAP_MOUNT_MORTAR_B1F'), surf=True)]),
+    # North from Mahogany Town's gatehouse up Route 43 (through its middle gatehouse) to the Lake of Rage.
+    optional('lake-of-rage', 'Route 43 and the Lake of Rage', 'route', 'mahogany-town', [
+        leg(['MAP_ROUTE_43', 'MAP_LAKE_OF_RAGE'], warp('MAP_ROUTE_43', 'MAP_ROUTE_43_MAHOGANY_GATEHOUSE'), warp('MAP_ROUTE_43', 'MAP_ROUTE_43_MAHOGANY_GATEHOUSE'), via=('MAP_LAKE_OF_RAGE',), surf=True)]),
+    # In from Route 41's water (its northeast island), through its floors to B3F (Lugia's cave left out).
+    optional('whirl-islands', 'Whirl Islands', 'dungeon', 'route-40', [
+        leg(['MAP_WHIRL_ISLANDS_1F', 'MAP_WHIRL_ISLANDS_B1F', 'MAP_WHIRL_ISLANDS_B2F', 'MAP_WHIRL_ISLANDS_B3F'], warp('MAP_WHIRL_ISLANDS_1F', 0), warp('MAP_WHIRL_ISLANDS_1F', 0),
+            via=('MAP_WHIRL_ISLANDS_B1F', 'MAP_WHIRL_ISLANDS_B2F', 'MAP_WHIRL_ISLANDS_B3F'), surf=True)]),
+    # Dark Cave from Route 31's side, through to its Route 45 side.
+    optional('dark-cave', 'Dark Cave', 'dungeon', 'route-30', [
+        leg(['MAP_DARK_CAVE_ROUTE_31_SIDE', 'MAP_DARK_CAVE_ROUTE_45_SIDE'], warp('MAP_DARK_CAVE_ROUTE_31_SIDE', 'MAP_ROUTE_31'), warp('MAP_DARK_CAVE_ROUTE_31_SIDE', 'MAP_ROUTE_31'), via=('MAP_DARK_CAVE_ROUTE_45_SIDE',), surf=True)]),
+    # Route 46 down its ledges from Dark Cave's door to Route 29's gatehouse; Route 45 down from Blackthorn City (its ledges one way).
+    optional('route-46', 'Route 46', 'route', 'route-29', [leg(['MAP_ROUTE_46'], warp('MAP_ROUTE_46', 'MAP_DARK_CAVE_ROUTE_31_SIDE'), warp('MAP_ROUTE_46', 'MAP_ROUTE_29_ROUTE_46_GATEHOUSE'))]),
+    optional('route-45', 'Route 45', 'route', 'blackthorn-city', [leg(['MAP_ROUTE_45'], edge('MAP_ROUTE_45', 'up'), edge('MAP_ROUTE_45', 'left'), surf=True)]),
+    # The Dragon's Den behind Blackthorn Gym, once Clair is reached (the game's after her badge).
+    optional('dragons-den', "Dragon's Den", 'dungeon', 'blackthorn-gym', [
+        leg(['MAP_DRAGONS_DEN_ENTRANCE', 'MAP_DRAGONS_DEN'], warp('MAP_DRAGONS_DEN_ENTRANCE', 'MAP_BLACKTHORN'), warp('MAP_DRAGONS_DEN_ENTRANCE', 'MAP_BLACKTHORN'), via=('MAP_DRAGONS_DEN',), surf=True)]),
+    # West of Cianwood City by the Cliff Edge Gate (its workmen stepped aside, as once the game's Route 47 is open): Route 47, its Cliff Cave, and Route 48 up to the Safari Zone's gate.
+    optional('route-47', 'Routes 47 and 48', 'route', 'cianwood-city', [
+        leg(['MAP_CLIFF_EDGE_GATE', 'MAP_ROUTE_47', 'MAP_CLIFF_CAVE', 'MAP_ROUTE_48'], warp('MAP_CLIFF_EDGE_GATE', 'MAP_CIANWOOD'), warp('MAP_CLIFF_EDGE_GATE', 'MAP_CIANWOOD'), via=('MAP_ROUTE_47', 'MAP_CLIFF_CAVE', 'MAP_ROUTE_48'), surf=True,
+            clear={'MAP_CLIFF_EDGE_GATE': [(30, 21), (30, 22)]})]),
+    # Mt. Silver (Larvitar's only home), after the League's gate: Route 28 west to the mountain, then its cave's floors
+    # (Moltres's chamber's Pokémon too, Moltres not; its summit, Red's, left out).
+    optional('mt-silver', 'Mt. Silver', 'dungeon', 'indigo-plateau', [
+        leg(['MAP_ROUTE_28', 'MAP_MOUNT_SILVER'], warp('MAP_ROUTE_28', 'MAP_ROUTE_22_POKEMON_LEAGUE_RECEPTION_GATE'), warp('MAP_ROUTE_28', 'MAP_ROUTE_22_POKEMON_LEAGUE_RECEPTION_GATE'), via=('MAP_MOUNT_SILVER',), surf=True),
+        leg(['MAP_MOUNT_SILVER_CAVE_1F', 'MAP_MOUNT_SILVER_CAVE_LOWER_MOUNTAINSIDE', 'MAP_MOUNT_SILVER_CAVE_EXPERT_BELT_CHAMBER', 'MAP_MOUNT_SILVER_CAVE_MOLTRES_CHAMBER', 'MAP_MOUNT_SILVER_CAVE_2F', 'MAP_MOUNT_SILVER_CAVE_UPPER_MOUNTAINSIDE', 'MAP_MOUNT_SILVER_CAVE_3F'],
+            warp('MAP_MOUNT_SILVER_CAVE_1F', 'MAP_MOUNT_SILVER'), warp('MAP_MOUNT_SILVER_CAVE_1F', 'MAP_MOUNT_SILVER'),
+            via=('MAP_MOUNT_SILVER_CAVE_LOWER_MOUNTAINSIDE', 'MAP_MOUNT_SILVER_CAVE_EXPERT_BELT_CHAMBER', 'MAP_MOUNT_SILVER_CAVE_MOLTRES_CHAMBER', 'MAP_MOUNT_SILVER_CAVE_2F', 'MAP_MOUNT_SILVER_CAVE_UPPER_MOUNTAINSIDE', 'MAP_MOUNT_SILVER_CAVE_3F'), surf=True)]),
+    # The legendary Pokémon (the user's, 2026-11-29: Kanto's rule), after the Indigo Plateau: walked up to and battled once
+    # a run, at HeartGold's levels. Ho-Oh on the Bell Tower's roof and Lugia in the Whirl Islands' deepest cave (surfed up to), where
+    # the game has them; Raikou, Entei and Suicune, who roam in the game (Suicune met last on Route 25), where they sleep in
+    # the Burned Tower's basement (mine, to check with the user). Celebi (an event's, as Kanto's Mew) not yet.
+    legend('ho-oh', 'Ho-Oh (Bell Tower)', 'MAP_BELL_TOWER_ROOF', 250, 45, 'SPRITE_HOU_OBJ01', 'hou_obj01'),
+    legend('lugia', 'Lugia (Whirl Islands)', 'MAP_WHIRL_ISLANDS_B3F_LUGIA_CAVE', 249, 70, 'SPRITE_LUG_OBJ01', 'lug_obj01', steps=6, surf=True),
+    legend('raikou', 'Raikou (Burned Tower)', 'MAP_BURNED_TOWER_B1F', 243, 40, 'SPRITE_FOLLOWER_MON_STATIC_RAIKOU', 'follower_mon_raikou', steps=2),
+    legend('entei', 'Entei (Burned Tower)', 'MAP_BURNED_TOWER_B1F', 244, 40, 'SPRITE_FOLLOWER_MON_STATIC_ENTEI', 'follower_mon_entei', steps=2),
+    legend('suicune', 'Suicune (Burned Tower)', 'MAP_BURNED_TOWER_B1F', 245, 40, 'SPRITE_FOLLOWER_MON_STATIC_SUICUNE', 'follower_mon_suicune', steps=2),
 ]
 
 
@@ -565,6 +740,17 @@ def ts_keys(path, pattern):
 ENC_KINDS = {k: set(re.findall(r'\b(land|water|oldRod|goodRod|superRod|rockSmash): \{', v)) for k, v in ts_keys('encounters.ts', r"^  '(\w+)': (\{.*\}),$").items()}
 MART_CLERKS = {k: re.findall(r"'([\w-]+)'", v) for k, v in ts_keys('marts.ts', r"^  '(\w+)': (\[.*\]),$").items()}
 TRAINER_KEYS = set(ts_keys('trainers.ts', r"^  '([\w-]+)': (\{.*)$"))
+
+
+def wild_tables(m):
+    """A map's wild tables walked into (1 land, 2 water), by its table's kinds."""
+    kinds = ENC_KINDS.get(m.header['encounters'] or '', set())
+    return [e for e, k in ((1, 'land'), (2, 'water')) if k in kinds]
+
+
+def wild_kind(m, x, y):
+    """A tile's wild table as wild_tables numbers it (wild_letter's 'l' 1, 'w' 2), 0 none."""
+    return {'l': 1, 'w': 2}.get(wild_letter(m, x, y), 0)
 
 
 def wild_letter(m, x, y):
@@ -698,6 +884,12 @@ def mart_of(town, stores=None):
     return name, lists, {'map': map_key(name), 'x': clerk['x'] + 2 * dx, 'y': clerk['y'] + 2 * dy, 'face': back, 'people': people}
 
 
+# Map sections with no cell on the Pokégear's map (inside another place in the game), as the place they're on (maps.ts's
+# `section`, so the Town Map, its grinds and the Pokédex's habitats find them there): the Dragon's Den behind Blackthorn
+# City, Route 47's Cliff Edge Gate and Cliff Cave, Mt. Silver's cave.
+OFF_MAP = {'dragons-den': 'blackthorn-city', 'cliff-edge-gate': 'route-47', 'cliff-cave': 'route-47', 'mt-silver-cave': 'mt-silver'}
+
+
 def js(v):
     if isinstance(v, str):
         return "'" + v.replace('\\', '\\\\').replace("'", "\\'") + "'"
@@ -721,6 +913,8 @@ def main():
     used_maps = {}
     # Tiles walked only by the user's fixes (gym floors and links, the League's shut doors), by map, for collision.ts.
     fixed = {}
+    # The people who step aside (a leg's `clear`), by map: not in the way in collision.ts either.
+    cleared = {}
     # The last walked area's legs (where a gym's town grinds: its last leg with a loop, as Kanto's).
     last_legs = []
     for a in AREAS:
@@ -751,6 +945,8 @@ def main():
             if lg['end'] is None:
                 lg['end'] = lg['start']
             names, grids, track, order = plan_leg(lg, seen, report)
+            for n, tiles in lg.get('clear', {}).items():
+                cleared.setdefault(n, set()).update(tiles)
             for n, g in zip(names, grids):
                 used_maps.setdefault(n, g.m)
                 fixed.setdefault(n, set()).update((x, y) for x, y in g.fixes | (g.floors or set()) if g.m.inside(x, y) and g.m.char(x, y) != '.')
@@ -792,7 +988,7 @@ def main():
         area = {'id': a['id'], 'name': a['name'], 'kind': a['kind'], 'legs': legs, 'trainers': trainers}
         if fishing_maps:
             area['fishing'] = list(fishing_maps.values())
-        for k in ('town', 'badge', 'leader'):
+        for k in ('town', 'badge', 'leader', 'opens', 'legend'):
             if a.get(k):
                 area[k] = a[k]
         if a['kind'] in ('gym', 'league') and not any(t['key'] == a['leader'] for t in trainers):
@@ -813,6 +1009,9 @@ def main():
     for n in ('MAP_NEW_BARK_ELMS_LAB_1F',):
         used_maps.setdefault(n, load(n))
     out_maps = {}
+    # The legendaries' rooms are silent until their scene (SEQ_SILENCE_FIELD): the floor below's song (the Bell Tower's,
+    # the Whirl Islands').
+    SONG_OF = {'MAP_BELL_TOWER_ROOF': J.header('MAP_BELL_TOWER_10F'), 'MAP_WHIRL_ISLANDS_B3F_LUGIA_CAVE': J.header('MAP_WHIRL_ISLANDS_B3F')}
     BRIDGES = {n: b for a in AREAS for lg in a.get('legs', []) for n, b in lg.get('bridges', {}).items()}
     for n, m in used_maps.items():
         h = m.header
@@ -824,9 +1023,9 @@ def main():
             'height': m.h,
             'encounters': h['encounters'] or '',
             'scene': h['battleBg'],
-            'section': h['mapsec'],
-            'music': h['dayMusic'],
-            **({'nightMusic': h['nightMusic']} if h['nightMusic'] and h['nightMusic'] != h['dayMusic'] else {}),
+            'section': OFF_MAP.get(h['mapsec'], h['mapsec']),
+            'music': SONG_OF.get(n, h)['dayMusic'],
+            **({'nightMusic': SONG_OF.get(n, h)['nightMusic']} if SONG_OF.get(n, h)['nightMusic'] and SONG_OF.get(n, h)['nightMusic'] != SONG_OF.get(n, h)['dayMusic'] else {}),
             # What's drawn over the player under it (Goldenrod Gym's bridges), cut from the picture by hgss_render.py.
             **({'overhead': '/idle/gen2/maps/' + n[len('MAP_'):].lower() + '_overhead.png', 'bridges': [list(b) for b in BRIDGES[n]]} if n in BRIDGES else {}),
             # Its treetops over the player, always (hgss_render.py's <map>_top.png: run it first, then this again).
@@ -845,7 +1044,7 @@ def main():
     for n, m in used_maps.items():
         e = m.events
         collision[map_key(n)] = {'rows': m.rows, 'warps': sorted([w['x'], w['y']] for w in e['warps']),
-                                 'people': sorted([p['x'], p['y']] for p in e['people'] if not p.get('story')),
+                                 'people': sorted([p['x'], p['y']] for p in e['people'] if not p.get('story') and (p['x'], p['y']) not in cleared.get(n, ())),
                                  'fixed': sorted([x, y] for x, y in fixed.get(n, ()))}
     open(os.path.join(OUT_TS, 'collision.ts'), 'w', encoding='utf8', newline='\n').write(
         head + "/** The collision of the HeartGold maps the Johto areas walk (maps.ts's), only for areas.test.ts: each map's tiles by row ('.' walkable, '#' not, '~' water, '<', '>', '^', 'v' a ledge), warps, the people in the way and the tiles walkable by the user's fixes. */\nexport const JOHTO_COLLISION: Record<string, { rows: string[]; warps: [number, number][]; people: [number, number][]; fixed: [number, number][] }> = {\n"
