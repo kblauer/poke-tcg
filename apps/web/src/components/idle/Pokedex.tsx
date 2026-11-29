@@ -1,4 +1,4 @@
-import { DEX_SIZE, dexSpecies, generation, STAT_NAMES } from '@poke-tcg/idle';
+import { DEX_SIZE, dexSpecies, evolutionText, generation, IDLE_GENERATIONS, inGeneration, species, STAT_NAMES } from '@poke-tcg/idle';
 import { useState } from 'react';
 import type { IdleOverview } from '../../hooks/useIdle';
 import { useIsPhone } from '../../hooks/useIsPhone';
@@ -34,6 +34,18 @@ const FILTERS = [
 type Filter = (typeof FILTERS)[number]['id'];
 
 const dexNo = (id: number) => String(id).padStart(3, '0');
+
+/**
+ * A species' evolutions in each region that has it (evolutionText: as the runs do them), one list when every region's is
+ * the same (Kanto's keep only evolutions into its 151, Johto's are HGSS's, so some differ).
+ */
+function evolutionsByRegion(id: number) {
+  const lists = IDLE_GENERATIONS.flatMap((gen) =>
+    inGeneration(gen, () => (generation().species[id - 1] ? [{ region: generation().region, evolutions: species(id).evolutions.map((e) => ({ into: e.into, text: evolutionText(id, e) })) }] : [])),
+  );
+  const same = lists.every((l) => JSON.stringify(l.evolutions) === JSON.stringify(lists[0]!.evolutions));
+  return same ? lists.slice(0, 1).map((l) => ({ ...l, region: null })) : lists;
+}
 
 /** Each region's Champion Ribbon (the Badge Challenge's pictures), by generation. */
 const CHAMPION_RIBBONS: Record<number, string> = { 1: 'champion-ribbon', 2: 'johto-champion-ribbon', 3: 'hoenn-champion-ribbon', 4: 'sinnoh-champion-ribbon' };
@@ -90,7 +102,7 @@ export function Pokedex({
   const shown = all.filter((s) => (query ? matches(s) : inTab(s)) && keep(byId.get(s.id)));
   const caughtIn = (r: (typeof REGIONS)[number]) => dex.filter((d) => d.caught && d.species >= r.from && d.species <= r.to).length;
   const sel = open !== null ? all[open - 1]! : null;
-  const entry = sel && <DexEntry sel={sel} rec={byId.get(sel.id)} starters={starters} shinyStarters={shinyStarters} onPick={onPick} busy={busy} alwaysCatch={alwaysCatch} onAlwaysCatch={onAlwaysCatch} />;
+  const entry = sel && <DexEntry sel={sel} rec={byId.get(sel.id)} seen={(id) => !!byId.get(id)?.seen} starters={starters} shinyStarters={shinyStarters} onPick={onPick} busy={busy} alwaysCatch={alwaysCatch} onAlwaysCatch={onAlwaysCatch} />;
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -189,6 +201,7 @@ export function Pokedex({
 function DexEntry({
   sel,
   rec,
+  seen,
   starters,
   shinyStarters,
   onPick,
@@ -198,6 +211,7 @@ function DexEntry({
 }: {
   sel: Species;
   rec?: DexRow;
+  seen: (species: number) => boolean;
   starters?: number[];
   shinyStarters: number[];
   onPick?: (species: number, shiny: boolean) => void;
@@ -284,6 +298,31 @@ function DexEntry({
             </tr>
           </tbody>
         </table>
+      )}
+      {/* Its evolution conditions once it's caught (the user's, 2026-11-29); a species evolved into not yet seen is ???. */}
+      {rec?.caught && (
+        <div className="space-y-1 border-t border-slate-700 pt-2">
+          <h3 className="text-sm font-semibold">Evolution</h3>
+          {evolutionsByRegion(sel.id).map((l) => (
+            <div key={l.region ?? 'all'} className="text-sm">
+              {l.region && <div className="text-xs text-slate-500">{l.region}</div>}
+              {l.evolutions.length === 0 ? (
+                <p className="text-slate-400">Doesn't evolve{l.region ? ' here' : ''}.</p>
+              ) : (
+                <ul className="space-y-0.5">
+                  {l.evolutions.map((e) => (
+                    <li key={`${e.into}-${e.text}`} className="flex items-center gap-1.5">
+                      <img src={dexPic(e.into)} alt="" className={`size-8 [image-rendering:pixelated] ${seen(e.into) ? '' : 'brightness-0'}`} draggable={false} />
+                      <span>
+                        <span className="font-semibold">{seen(e.into) ? dexSpecies(e.into).name : '???'}</span> <span className="text-slate-300">{e.text}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          ))}
+        </div>
       )}
       {rec?.caught && (
         <div className="space-y-1 border-t border-slate-700 pt-2">

@@ -26,12 +26,13 @@ describe("Johto's evolutions", () => {
       // Mantyke with a Remoraid in the party.
       expect(levelEvolution({ species: 458, level: 10 }, { party: [{ species: 458 }] })).toBeNull();
       expect(levelEvolution({ species: 458, level: 10 }, { party: [{ species: 458 }, { species: 223 }] })).toBe(226);
-      // The set levels (the user's): Golbat into Crobat at 35; Onix into Steelix at 35; Eevee by the time of day at 25.
+      // The set levels (the user's): Golbat into Crobat at 35; Onix into Steelix at 35; Eevee never by levelling (the user's, 2026-11-29: by stones).
       expect(levelEvolution({ species: 42, level: 34 })).toBeNull();
       expect(levelEvolution({ species: 42, level: 35 })).toBe(169);
       expect(levelEvolution({ species: 95, level: 35 })).toBe(208);
-      expect(levelEvolution({ species: 133, level: 25 }, { time: 'day' })).toBe(196);
-      expect(levelEvolution({ species: 133, level: 25 }, { time: 'night' })).toBe(197);
+      expect(levelEvolution({ species: 133, level: 100 }, { time: 'day' })).toBeNull();
+      expect(levelEvolution({ species: 133, level: 100 }, { time: 'night' })).toBeNull();
+      expect(stoneEvolution({ species: 133 }, 'ice-stone')).toBe(471);
       // Sneasel into Weavile only at night.
       expect(levelEvolution({ species: 215, level: 35 }, { time: 'day' })).toBeNull();
       expect(levelEvolution({ species: 215, level: 35 }, { time: 'night' })).toBe(461);

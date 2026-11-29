@@ -189,6 +189,8 @@ for n, c in sorted(item_consts.items()):
         **({'flingPower': int(r['flingPower'])} if int(r['flingPower']) else {}),
         **({'naturalGift': [int(r['naturalGiftPower']), TYPES.get(r['naturalGiftType']) or TYPE_BY_ID[int(r['naturalGiftType'])]]} if int(r['naturalGiftPower']) else {}),
     }
+# The Ice Stone (Gen 5's, which HGSS lacks: the user's, 2026-11-29, Glaceon's stone), as the Leaf Stone but its pattern.
+items['ice-stone'] = {**items['leaf-stone'], 'name': 'Ice Stone', 'description': items['leaf-stone']['description'].replace('It has a leaf pattern.', 'It has a snowflake pattern.')}
 write('items.ts', 'files/itemtool/itemdata/item_data.csv, msg_0221, msg_0222',
       "import type { ItemData } from '../../types.js';\n\n/** Every item, by key (ITEM_POKE_BALL: 'poke-ball'; Kanto's key where a Kanto item has its name): its name, price, pocket, hold effect, Fling's power, Natural Gift's power and type, and description (the game's lines). */\nexport const ITEMS: Record<string, ItemData> = {\n"
       + ''.join(f'  {js(k)}: {js(v)},\n' for k, v in items.items()) + '};\n')
@@ -239,10 +241,19 @@ def learnset(n):
     return out
 
 
+# Every Eeveelution by a stone (the user's, 2026-11-29: Eevee never evolves by levelling), as Hoenn's (emerald_data.py's
+# STONE_INSTEAD): Espeon the Sun Stone, Umbreon the Moon Stone, Leafeon the Leaf Stone (the Moss Rock's), Glaceon the Ice
+# Stone (the Ice Rock's).
+STONE_INSTEAD = {'SPECIES_ESPEON': 'sun-stone', 'SPECIES_UMBREON': 'moon-stone', 'SPECIES_LEAFEON': 'leaf-stone', 'SPECIES_GLACEON': 'ice-stone'}
+
+
 def evolutions(c):
     out = []
     for e in evo.get(c, []):
         if e['method'] == 'EVO_NONE':
+            continue
+        if c == 'SPECIES_EEVEE' and e['target'] in STONE_INSTEAD:
+            out.append({'method': 'item', 'into': species_id[e['target']], 'item': STONE_INSTEAD[e['target']]})
             continue
         # A stone is Kanto's 'item' (EVO_ITEM: stoneEvolution); every other method EVO_'s, lower case.
         method = 'item' if e['method'] == 'EVO_STONE' else e['method'][len('EVO_'):].lower()
@@ -490,8 +501,8 @@ for f in sorted(os.listdir(script_dir)):
     if sold:
         clerks[m.group(1)] = sold
 # The evolution stones at Goldenrod's Department Store 4F, as Celadon's sells them in Kanto (the user's, 2026-11-15: HGSS's
-# marts sell none, so a Johto run never evolved by a stone): Kanto's five, then the Sun Stone and Gen 4's three.
-marts['stones'] = [item(f'ITEM_{s}') for s in ('FIRE_STONE', 'THUNDERSTONE', 'WATER_STONE', 'LEAF_STONE', 'MOON_STONE', 'SUN_STONE', 'SHINY_STONE', 'DUSK_STONE', 'DAWN_STONE')]
+# marts sell none, so a Johto run never evolved by a stone): Kanto's five, then the Sun Stone, Gen 4's three and the Ice Stone.
+marts['stones'] = [item(f'ITEM_{s}') for s in ('FIRE_STONE', 'THUNDERSTONE', 'WATER_STONE', 'LEAF_STONE', 'MOON_STONE', 'SUN_STONE', 'SHINY_STONE', 'DUSK_STONE', 'DAWN_STONE')] + ['ice-stone']
 clerks['T25R1004'].append('stones')
 write('marts.ts', 'src/scrcmd_mart.c, files/fielddata/script/scr_seq/*.s',
       "/** The Poké Marts' stock: by the run's badge count ('badges-0' to 'badges-8', ScrCmd_MartBuy's tiers) and each special list ('special-<n>', SpecialMartBuy's), in the game's order. */\nexport const MARTS: Record<string, string[]> = {\n"
