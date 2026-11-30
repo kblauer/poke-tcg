@@ -1,4 +1,4 @@
-import { generation, areas, areaIndex, areaOpen, atProgress, isTown, legendError, mapGrindPlan, mapView, loopMode, modeOf, reachedArea, runLegendOf, species, townMapGrid, townMapPlaces, townMapArea, townMapAreas, townMapPlaceOf, travelError, wildSpots, type IdleAction, type IdleMode, type TownMapPlace } from '@poke-tcg/idle';
+import { generation, areas, areaIndex, areaOpen, atProgress, isTown, legendError, mapGrindPlan, mapView, loopMode, modeOf, reachedArea, runLegendOf, species, townMapGrid, townMapPlaces, townMapArea, townMapAreas, shortLabel, townMapPlaceOf, travelError, wildSpots, type IdleAction, type IdleMode, type TownMapPlace } from '@poke-tcg/idle';
 import { useState } from 'react';
 import { useEscape } from '../../hooks/useEscape';
 import type { ClientIdleRun } from '../../hooks/useIdle';
@@ -118,7 +118,7 @@ export function TownMap({ view, busy, gender, onAct }: { view: ClientIdleRun['vi
     : [];
   // Each kind's word, and its map's name when the place has more than one of that kind (a dungeon's floors).
   const kindOf = (s: { water: boolean; fish?: true }) => (s.fish ? 'Fishing' : s.water ? 'Surf grind' : 'Wild grind');
-  const spotLabel = (s: { label: string; water: boolean; fish?: true }) => (spots.filter((t) => kindOf(t) === kindOf(s)).length > 1 ? `${kindOf(s)}: ${s.label}` : kindOf(s));
+  const spotLabel = (s: { label: string; water: boolean; fish?: true }) => (spots.filter((t) => kindOf(t) === kindOf(s)).length > 1 ? `${kindOf(s)}: ${shortLabel(s.label, spots.map((t) => t.label))}` : kindOf(s));
   // Its legendary Pokémon, once the run has reached the region's League town (the user's): walked up to and battled
   // (LEGEND); Southern Island's only the run's one of Latias and Latios (runLegendOf).
   const legends = picked
@@ -128,8 +128,9 @@ export function TownMap({ view, busy, gender, onAct }: { view: ClientIdleRun['vi
       })
     : [];
   const choices = picked ? [picked.place.name, 'Trainer grind', ...(spots.length ? spots.map(spotLabel) : ['Wild grind']), ...legends.map((l) => l.name), ...(picked.town !== null ? [`Go to ${areas()[picked.town]!.name}`] : [])] : [];
-  const choiceW = Math.max(CHOICE_W, ...choices.map((c) => c.length * CHAR_W + 10));
-  const choiceH = 4 + 10 + (choices.length + 1) * CHOICE_ROW;
+  // At most the screen's width (Mt. Silver's floors' names are longer: the user's, 2026-11-30), a longer choice wrapping.
+  const choiceW = Math.min(gameSize().w - 4, Math.max(CHOICE_W, ...choices.map((c) => c.length * CHAR_W + 10)));
+  const choiceH = 4 + 10 + choices.reduce((n, c) => n + Math.ceil((c.length * CHAR_W + 10) / choiceW), 1) * CHOICE_ROW;
   const title = (picked?.place ?? hover ?? here)?.name ?? generation().region.toUpperCase();
 
   return (
@@ -269,11 +270,11 @@ export function TownMap({ view, busy, gender, onAct }: { view: ClientIdleRun['vi
               className="absolute flex flex-col overflow-y-auto overscroll-contain [&>*]:shrink-0"
               style={{
                 ...BOX,
-                left: px(Math.min(Math.max(cellX(picked.x) + 4 - choiceW / 2, 2), 240 - choiceW - 2)),
+                left: px(Math.min(Math.max(cellX(picked.x) + 4 - choiceW / 2, 2), gameSize().w - choiceW - 2)),
                 // Inside the map, top and bottom; a list taller than it (the Safari Zone's, the user's, 2026-11-18) from its
                 // top, scrolled.
-                top: px(Math.max(Math.min(Math.max(cellY(picked.y) < 90 ? cellY(picked.y) + 10 : cellY(picked.y) - 2 - choiceH, 2), 160 - choiceH - 2), 2)),
-                maxHeight: px(160 - 4),
+                top: px(Math.max(Math.min(Math.max(cellY(picked.y) < gameSize().h / 2 + 10 ? cellY(picked.y) + 10 : cellY(picked.y) - 2 - choiceH, 2), gameSize().h - choiceH - 2), 2)),
+                maxHeight: px(gameSize().h - 4),
                 width: px(choiceW),
                 padding: px(2),
                 gap: px(2),
@@ -329,12 +330,13 @@ function MapButton({ label, title, on, disabled, onClick }: { label: string; tit
       title={title}
       disabled={disabled}
       aria-pressed={on}
-      className="block w-full whitespace-nowrap text-left disabled:cursor-default"
+      className="block w-full text-left disabled:cursor-default"
       style={{
         ...TEXT,
         ...(on ? {} : BOX),
-        height: px(12),
-        padding: `0 ${px(4)}`,
+        // A line high, or more where a long choice wraps (Mt. Silver's floors).
+        minHeight: px(12),
+        padding: `${px(1)} ${px(4)}`,
         borderRadius: px(3),
         color: on ? '#ffffff' : disabled ? '#a0a0a0' : '#404040',
         background: on ? FRAME.on : '#ffffff',

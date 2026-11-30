@@ -245,6 +245,10 @@ def learnset(n):
 # STONE_INSTEAD): Espeon the Sun Stone, Umbreon the Moon Stone, Leafeon the Leaf Stone (the Moss Rock's), Glaceon the Ice
 # Stone (the Ice Rock's).
 STONE_INSTEAD = {'SPECIES_ESPEON': 'sun-stone', 'SPECIES_UMBREON': 'moon-stone', 'SPECIES_LEAFEON': 'leaf-stone', 'SPECIES_GLACEON': 'ice-stone'}
+# The held-item trades whose other branch levelling always took first (the user's, 2026-11-30: Slowbro at 37 before
+# Slowking, Huntail before Gorebyss), their items used as stones instead: Slowking the King's Rock, Huntail the Deep Sea
+# Tooth, Gorebyss the Deep Sea Scale.
+ITEM_INSTEAD = {'SPECIES_SLOWKING', 'SPECIES_HUNTAIL', 'SPECIES_GOREBYSS'}
 
 
 def evolutions(c):
@@ -255,8 +259,8 @@ def evolutions(c):
         if c == 'SPECIES_EEVEE' and e['target'] in STONE_INSTEAD:
             out.append({'method': 'item', 'into': species_id[e['target']], 'item': STONE_INSTEAD[e['target']]})
             continue
-        # A stone is Kanto's 'item' (EVO_ITEM: stoneEvolution); every other method EVO_'s, lower case.
-        method = 'item' if e['method'] == 'EVO_STONE' else e['method'][len('EVO_'):].lower()
+        # A stone is Kanto's 'item' (EVO_ITEM: stoneEvolution), as are ITEM_INSTEAD's; every other method EVO_'s, lower case.
+        method = 'item' if e['method'] == 'EVO_STONE' or e['target'] in ITEM_INSTEAD else e['method'][len('EVO_'):].lower()
         x = {'method': method, 'into': species_id[e['target']]}
         p = e['param']
         if e['method'] in LEVELLED or e['method'] == 'EVO_BEAUTY':
@@ -501,8 +505,9 @@ for f in sorted(os.listdir(script_dir)):
     if sold:
         clerks[m.group(1)] = sold
 # The evolution stones at Goldenrod's Department Store 4F, as Celadon's sells them in Kanto (the user's, 2026-11-15: HGSS's
-# marts sell none, so a Johto run never evolved by a stone): Kanto's five, then the Sun Stone, Gen 4's three and the Ice Stone.
-marts['stones'] = [item(f'ITEM_{s}') for s in ('FIRE_STONE', 'THUNDERSTONE', 'WATER_STONE', 'LEAF_STONE', 'MOON_STONE', 'SUN_STONE', 'SHINY_STONE', 'DUSK_STONE', 'DAWN_STONE')] + ['ice-stone']
+# marts sell none, so a Johto run never evolved by a stone): Kanto's five, then the Sun Stone, Gen 4's three and the Ice Stone, then
+# ITEM_INSTEAD's items (the King's Rock, the Deep Sea Tooth and Scale).
+marts['stones'] = [item(f'ITEM_{s}') for s in ('FIRE_STONE', 'THUNDERSTONE', 'WATER_STONE', 'LEAF_STONE', 'MOON_STONE', 'SUN_STONE', 'SHINY_STONE', 'DUSK_STONE', 'DAWN_STONE')] + ['ice-stone'] + [item(f'ITEM_{s}') for s in ('KINGS_ROCK', 'DEEPSEATOOTH', 'DEEPSEASCALE')]
 clerks['T25R1004'].append('stones')
 write('marts.ts', 'src/scrcmd_mart.c, files/fielddata/script/scr_seq/*.s',
       "/** The Poké Marts' stock: by the run's badge count ('badges-0' to 'badges-8', ScrCmd_MartBuy's tiers) and each special list ('special-<n>', SpecialMartBuy's), in the game's order. */\nexport const MARTS: Record<string, string[]> = {\n"

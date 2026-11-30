@@ -17,14 +17,15 @@ export const TRADE_LEVELS: Record<number, number> = { 64: 36, 67: 37, 75: 37, 93
  * may add friendship later), by the species evolved into: friendship (Crobat, Pikachu, Clefairy, Jigglypuff, Marill (Azurill's,
  * at the other babies' level: it had none, so never evolved; issue #226), Togetic,
  * Blissey, Roselia, Lucario, Chimecho, Lopunny, Snorlax), a trade with a held item
- * (Steelix, Scizor, Kingdra, Politoed, Slowking, Porygon2, Porygon-Z, Electivire, Magmortar, Rhyperior, Dusknoir,
- * Huntail, Gorebyss), a held item by night or day (Weavile, Gliscor, Chansey from Happiny), a Sinnoh place (Magnezone,
- * Probopass) and Beauty (Milotic). Where a Pokémon has two ways, the game's first in its list comes first. Every
- * Eeveelution is a stone's instead (the user's, 2026-11-29: Eevee never evolves by levelling; hgss_data.py's STONE_INSTEAD).
+ * (Steelix, Scizor, Kingdra, Politoed, Porygon2, Porygon-Z, Electivire, Magmortar, Rhyperior, Dusknoir), a held item
+ * by night or day (Weavile, Gliscor, Chansey from Happiny), a Sinnoh place (Magnezone, Probopass) and Beauty (Milotic).
+ * Where a Pokémon has two ways, the game's first in its list comes first. Every Eeveelution is a stone's instead (the
+ * user's, 2026-11-29: Eevee never evolves by levelling; hgss_data.py's STONE_INSTEAD), and so are Slowking, Huntail and
+ * Gorebyss, by their held items (the user's, 2026-11-30: their other branch always came first; ITEM_INSTEAD).
  */
 export const SET_LEVELS: Record<number, number> = {
   169: 35, 25: 10, 35: 10, 39: 10, 183: 10, 176: 15, 242: 40, 315: 15, 448: 25, 358: 20, 428: 25, 143: 30,
-  208: 35, 212: 35, 230: 45, 186: 40, 199: 40, 233: 30, 474: 45, 466: 45, 467: 45, 464: 50, 477: 45, 367: 30, 368: 30,
+  208: 35, 212: 35, 230: 45, 186: 40, 233: 30, 474: 45, 466: 45, 467: 45, 464: 50, 477: 45,
   461: 35, 472: 35, 113: 20, 462: 40, 476: 35, 350: 30,
 };
 const SET_LEVEL_METHODS = new Set(['friendship', 'friendship_day', 'friendship_night', 'trade_item', 'item_day', 'item_night', 'coronet', 'beauty']);
@@ -114,21 +115,9 @@ export function evolve(mon: Mon, into: number, bag: Record<string, number> = {})
   return { mon: next, learned };
 }
 
-/** The games' ways these runs replace with a set level (SET_LEVELS), as the Pokédex words them. */
-const SET_LEVEL_WAYS: Record<string, (e: Evolution) => string> = {
-  friendship: () => 'by friendship',
-  friendship_day: () => 'by friendship',
-  friendship_night: () => 'by friendship',
-  trade_item: (e) => `traded holding a ${itemData(e.item!).name}`,
-  item_day: (e) => `holding a ${itemData(e.item!).name}`,
-  item_night: (e) => `holding a ${itemData(e.item!).name}`,
-  coronet: () => 'at Mt. Coronet',
-  beauty: () => 'with high Beauty',
-};
-
 /**
  * How a species evolves into `e.into` in the active generation's runs, for the Pokédex (the user's, 2026-11-29: shown once
- * it's caught): as levelEvolution and stoneEvolution do it, the games' own way after it where these runs set a level instead.
+ * it's caught): as levelEvolution and stoneEvolution do it, never the games' own way (the user's, 2026-11-30).
  */
 export function evolutionText(from: number, e: Evolution): string {
   const by = e.method.endsWith('_day') ? ', by day' : e.method.endsWith('_night') ? ', at night' : '';
@@ -139,7 +128,7 @@ export function evolutionText(from: number, e: Evolution): string {
     case 'level_shedinja':
       return `Left behind as it evolves at level ${e.level}, with room in the party and a Poké Ball`;
     case 'trade':
-      return `Level ${TRADE_LEVELS[from] ?? '?'} (by trade in the games)`;
+      return `Level ${TRADE_LEVELS[from] ?? '?'}`;
     case 'has_move':
       return `Levelling up knowing ${moveData(e.move!).name}`;
     case 'level_male':
@@ -162,6 +151,5 @@ export function evolutionText(from: number, e: Evolution): string {
     case 'stone_female':
       return `${itemData(e.item!).name}, ${e.method === 'stone_male' ? 'male' : 'female'}`;
   }
-  const way = SET_LEVEL_WAYS[e.method];
-  return way ? `Level ${SET_LEVELS[e.into] ?? '?'}${by} (${way(e)} in the games)` : e.method;
+  return SET_LEVEL_METHODS.has(e.method) ? `Level ${SET_LEVELS[e.into] ?? '?'}${by}` : e.method;
 }

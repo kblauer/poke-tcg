@@ -780,9 +780,13 @@ def terrain(m, x, y):
         return 'n'
     if b in CAVE_FLOOR:
         return 'c'
+    # Water: 'w', surfed, only on water ('~'); a walkable tile with water's behaviour (Routes 26's and 40's shores) and the
+    # ocean's background on land (Routes 26, 40, 47 and 48's) 'o', water in battle but walked, not surfed (the user's,
+    # 2026-11-30: the scene surfed on 'w').
     if BEHAVIOR_FLAGS.get(b, 0) & SURFABLE:
-        return 'w'
-    return BG_TERRAIN.get(m.header['battleBg'], '.')
+        return 'w' if m.char(x, y) == '~' else 'o'
+    t = BG_TERRAIN.get(m.header['battleBg'], '.')
+    return 'o' if t == 'w' else t
 
 
 # ---- Auto-grind (the user's): a loop near the exit of the area before a gym's town, as Kanto's ----
