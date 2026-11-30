@@ -156,10 +156,18 @@ describe('auto-catch', () => {
     expect(choosePlayerAction(battle(['growl', 'ember'], 'slot'))).toEqual({ kind: 'move', move: 'scratch' });
   });
 
-  it('puts the wild Pokémon to sleep or paralyses it whenever the move is ready, from the first hit on', () => {
-    // Oddish: Absorb first, then Sleep Powder before the next hit.
+  it('puts the wild Pokémon to sleep or paralyses it whenever the move is ready, from the first turn, before any hit or ball', () => {
+    // Oddish: Sleep Powder on the first turn, then Absorb (the user's, 2026-11-30: it hit first before).
     const oddish = mon(43, 12, { moves: ['sleep-powder', 'absorb', 'tackle'], slots: ['sleep-powder', 'absorb'], autoSlots: false });
-    expect(actions(oddish, mon(16, 10), 3).slice(0, 2)).toEqual(['absorb', 'sleep-powder']);
+    expect(actions(oddish, mon(16, 10), 3).slice(0, 2)).toEqual(['sleep-powder', 'absorb']);
+    // A first turn with no hit it may use (it could Knock it Out): the status move, not a ball.
+    const hypno = new Battle(setup([mon(97, 60, { moves: ['hypnosis', 'psychic'], slots: ['hypnosis', 'psychic'], autoSlots: false })], [mon(16, 3)], { bag: { 'poke-ball': 5 }, settings: { autoHeal: false, tryCatch: true } }), rngFrom(1));
+    expect(choosePlayerAction(hypno)).toEqual({ kind: 'move', move: 'hypnosis' });
+    // Never a status that could Knock it Out (Toxic, Will-O-Wisp, Confuse Ray): a ball.
+    for (const move of ['toxic', 'will-o-wisp', 'confuse-ray']) {
+      const b = new Battle(setup([mon(94, 60, { moves: [move], slots: [move], autoSlots: false })], [mon(16, 3)], { bag: { 'poke-ball': 5 }, settings: { autoHeal: false, tryCatch: true } }), rngFrom(1));
+      expect(choosePlayerAction(b), move).toEqual({ kind: 'ball', item: 'poke-ball' });
+    }
     // In the ball phase too: Thunder Wave once it's ready and the foe has no status, a ball otherwise.
     const pikachu = mon(25, 12, { moves: ['thunder-wave', 'thunder-shock'], slots: ['thunder-wave'], autoSlots: false });
     const b = new Battle(setup([pikachu], [mon(143, 60)], { bag: { 'poke-ball': 5 }, settings: { autoHeal: false, tryCatch: true } }), rngFrom(1));
