@@ -7,6 +7,7 @@ import { species } from './data.js';
 import { EXTRA_PERCENT, FISH_BITE_PERCENT } from './encounters-emerald.js';
 import { abilityOf } from './mon.js';
 import type { EncounterSlots, EncounterTable, Mon, TypeName } from './types.js';
+import { rollWeighted, slotWeights } from './wild-odds.js';
 
 /** HGSS's times of day for wild Pokémon (gf_rtc.c's GF_RTC_GetTimeOfDayWildParamByHour): 04–09 morning, 10–19 day (its evening too), 20–03 night. */
 export type TimeOfDay = 'morning' | 'day' | 'night';
@@ -96,9 +97,15 @@ export function pickWild4(rng: Rng, kind: 'land' | 'water' | (typeof ROD_TABLES)
   }
   const ss = table.soulSilver && int(rng, 2) === 1;
   const base = kind === 'land' ? (time === 'morning' ? (table.morning ?? table.mons) : time === 'night' ? (table.night ?? table.mons) : table.mons) : table.mons;
-  const slots = base.map((s) => [...s] as [number, number, number]);
-  if (ss) for (const [i, lo, hi, id] of table.soulSilver![kind === 'land' ? time : 'day'] ?? []) slots[i] = [lo, hi, id];
-  if (time === 'night' && tables.nightFish && (kind === 'goodRod' || kind === 'superRod')) slots[kind === 'goodRod' ? 3 : 1]![2] = tables.nightFish;
+  // HeartGold's slots and SoulSilver's (where they differ), the night's fished Pokémon in both.
+  const version = (soulSilver: boolean) => {
+    const slots = base.map((s) => [...s] as [number, number, number]);
+    if (soulSilver) for (const [i, lo, hi, id] of table.soulSilver![kind === 'land' ? time : 'day'] ?? []) slots[i] = [lo, hi, id];
+    if (time === 'night' && tables.nightFish && (kind === 'goodRod' || kind === 'superRod')) slots[kind === 'goodRod' ? 3 : 1]![2] = tables.nightFish;
+    return slots;
+  };
+  const slots = version(!!ss);
+  const both = table.soulSilver?.[kind === 'land' ? time : 'day']?.length ? [version(false), version(true)] : [slots];
   const odds = kind === 'land' ? LAND_ODDS : kind === 'water' ? WATER_ODDS : ROD_ODDS;
   const ability = abilityOf(lead);
   // Magnet Pull, then Static (EncounterSlot_AbilityInfluenceOnSlotChoiceCheck): one R(2) for the lead's own.
@@ -108,17 +115,8 @@ export function pickWild4(rng: Rng, kind: 'land' | 'water' | (typeof ROD_TABLES)
     return found.length > 0 && found.length < slots.length ? found[int(rng, found.length)]! : null;
   };
   let slot = ability === 'magnet-pull' ? coerced('steel') : ability === 'static' ? coerced('electric') : null;
-  if (slot === null) {
-    let r = int(rng, 100);
-    slot = odds.length - 1;
-    for (let i = 0; i < odds.length; i++) {
-      r -= odds[i]!;
-      if (r < 0) {
-        slot = i;
-        break;
-      }
-    }
-  }
+  // By the game's odds, no Pokémon under MIN_ENCOUNTER_PERCENT (slotWeights, the user's, 2026-11-30), over both versions.
+  if (slot === null) slot = rollWeighted(rng, slotWeights(odds, both.map((v) => v.map((s) => s[2])), EXTRA_PERCENT * extra.length)[both.length > 1 && ss ? 1 : 0]!);
   const raises = ability === 'hustle' || ability === 'vital-spirit' || ability === 'pressure';
   let [lo, hi, id] = slots[slot]!;
   let level: number;

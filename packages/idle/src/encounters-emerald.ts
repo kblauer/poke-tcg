@@ -7,6 +7,7 @@ import { int, type Rng } from '@poke-tcg/campaign';
 import { species } from './data.js';
 import { abilityOf } from './mon.js';
 import type { EncounterSlots, Mon, TypeName } from './types.js';
+import { rollWeighted, slotWeights } from './wild-odds.js';
 
 /** The step counters: `steps` the steps since the last battle or map change (sWildEncounterImmunitySteps, none on the first 4), `prev` the last tile's code, `map` the map it's on. */
 export interface EncounterStateE {
@@ -70,13 +71,9 @@ export interface WildE {
 }
 
 /** The slot picked by its odds (ChooseWildMonIndex_Land, _WaterRock, _Fishing: FireRed's). */
-function bySlotOdds(rng: Rng, odds: readonly number[], first: number): number {
-  let r = int(rng, 100);
-  for (let i = 0; i < odds.length; i++) {
-    r -= odds[i]!;
-    if (r < 0) return first + i;
-  }
-  return first + odds.length - 1;
+function bySlotOdds(rng: Rng, odds: readonly number[], first: number, table: EncounterSlots): number {
+  const ids = table.mons.slice(first, first + odds.length).map((s) => s[2]);
+  return first + rollWeighted(rng, slotWeights(odds, [ids], EXTRA_PERCENT * (table.extra?.length ?? 0))[0]!);
 }
 
 /**
@@ -86,7 +83,7 @@ function bySlotOdds(rng: Rng, odds: readonly number[], first: number): number {
  * but the slot's; else on land Magnet Pull (Steel), then Static (Electric), on the water Static,
  * each half the time picking one of the slots of that type alike, whatever their odds (when some but not all are: the
  * table's own slots, not the 12 land ones the game reads past a water table's end, a bug); else a slot by `odds` (from
- * `first`, a rod's); the level rolled in the slot's range (ChooseWildMonLevel), Hustle, Vital Spirit or Pressure half the
+ * `first`, a rod's), no Pokémon under MIN_ENCOUNTER_PERCENT (slotWeights, the user's, 2026-11-30); the level rolled in the slot's range (ChooseWildMonLevel), Hustle, Vital Spirit or Pressure half the
  * time the highest; then, not when fishing, Keen Eye or Intimidate, a lead above level 5, half the time no Pokémon 5 or
  * more levels below it; Cute Charm two times in three the other gender (a species with both), Synchronize half the time
  * the lead's nature.
@@ -104,7 +101,7 @@ export function pickWildE(rng: Rng, table: EncounterSlots, odds: readonly number
   let slot: number | null = null;
   if (!extraSlot && kind === 'land' && ability === 'magnet-pull') slot = byType('steel');
   if (!extraSlot && slot === null && kind !== 'fishing' && ability === 'static') slot = byType('electric');
-  if (!extraSlot && slot === null) slot = bySlotOdds(rng, odds, first);
+  if (!extraSlot && slot === null) slot = bySlotOdds(rng, odds, first, table);
   let [lo, hi, id] = extraSlot ?? table.mons[slot!]!;
   if (lo > hi) [lo, hi] = [hi, lo];
   let r = int(rng, 65536) % (hi - lo + 1);

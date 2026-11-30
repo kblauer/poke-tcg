@@ -51,12 +51,12 @@ describe("Emerald's wild encounters", () => {
       // Leads with each ability (their first), at 50: Pikachu Static, Togepi Hustle, Pidgey Keen Eye, Abra Synchronize, Clefairy Cute Charm; Treecko none of these.
       const LEADS: Record<string, number> = { static: 25, hustle: 175, 'keen-eye': 16, synchronize: 63, 'cute-charm': 35, overgrow: 252 };
       const lead = (ability: string, o: Partial<Mon> = {}) => mon(LEADS[ability]!, 50, o);
-      // Static: half the time one of the Electric slots (Electrike, #309, in the 1% slot), whatever its odds.
+      // Static: half the time one of the Electric slots (Electrike, #309, in the 1% slot: 5% by the floor, MIN_ENCOUNTER_PERCENT), whatever its odds.
       const electric = count(1000, (s) => pickWildE(rngFrom(s), table(309), odds, 'land', lead('static'))!.species === 309);
       expect(electric).toBeGreaterThan(400);
-      expect(count(1000, (s) => pickWildE(rngFrom(s), table(309), odds, 'land', lead('overgrow'))!.species === 309)).toBeLessThan(40);
+      expect(count(1000, (s) => pickWildE(rngFrom(s), table(309), odds, 'land', lead('overgrow'))!.species === 309)).toBeLessThan(80);
       // Fishing never takes Static's slots.
-      expect(count(1000, (s) => pickWildE(rngFrom(s), table(309), odds, 'fishing', lead('static'))!.species === 309)).toBeLessThan(40);
+      expect(count(1000, (s) => pickWildE(rngFrom(s), table(309), odds, 'fishing', lead('static'))!.species === 309)).toBeLessThan(80);
       // Hustle: half the time the highest level.
       const top = (ability: string) => count(1000, (s) => pickWildE(rngFrom(s), table(263, [2, 10]), odds, 'land', lead(ability))!.level === 10);
       expect(top('hustle')).toBeGreaterThan(450);

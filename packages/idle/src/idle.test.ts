@@ -351,10 +351,10 @@ describe('an idle run', () => {
   });
 
   it('a white-out on a route with no grind on goes back to its start and starts a wild grind there', () => {
-    // A level-2 Magikarp knowing only Splash, on Route 2: the first battle whites it out.
+    // A level-2 Magikarp knowing only Splash, on Route 2, with no balls (none caught to fight for it): the first battle whites it out.
     const area = areas().findIndex((a) => a.id === 'route-2');
     const base = createIdleRun({ species: 129 }, 3);
-    let s: IdleState = { ...base, area, step: 40, party: [{ ...base.party[0]!, level: 2, moves: ['splash'], slots: [] }] };
+    let s: IdleState = { ...base, area, step: 40, bag: {}, party: [{ ...base.party[0]!, level: 2, moves: ['splash'], slots: [] }] };
     for (let i = 0; i < 100 && !s.totals.whiteOuts; i++) s = simulateSegment(s, MANUAL, new Set())!.state;
     expect(s.totals.whiteOuts).toBe(1);
     expect(s.loop).toMatchObject({ kind: 'pace', resume: { area, leg: 0, step: 0 } });
