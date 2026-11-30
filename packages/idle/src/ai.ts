@@ -5,7 +5,7 @@
 //   policy (the last one standing, any fainted, boss battles, the lead; none, never);
 // - auto-catch (the user's, 2026-10-27): the basic move (or the first slot's, a setting) once, more hits by the share of the wild Pokémon's HP it took
 //   (up to 30%: as many as it survives; up to 50%: one more; above: none), then the best ball owned every turn, a
-//   sleep or paralysis move whenever it's ready from the first hit on;
+//   sleep or paralysis move whenever it's ready from the first turn on, before any hit or ball;
 // - a trainer's items (the game's AI_SwitchOrUseItem, simplified): a healing item at a quarter of its HP or less, a
 //   status cure for a status.
 import { MEDICINE, type Battle, type Battler, type StatusKind } from './battle.js';
@@ -110,7 +110,10 @@ export const CATCH_MANY = 0.3;
 export const CATCH_TWO = 0.5;
 export const CATCH_MARGIN = 0.03;
 
-/** Status moves that make a catch likelier without hurting the wild Pokémon (the user's): sleep and paralysis (Yawn's sleep too). */
+/**
+ * Status moves that make a catch likelier without hurting the wild Pokémon (the user's): sleep and paralysis (Yawn's sleep
+ * too); never poison, burn or confusion (Toxic, Will-O-Wisp, Confuse Ray), which could Knock it Out (the user's, 2026-11-30).
+ */
 const CATCH_STATUS = new Set(['sleep', 'paralyze', 'yawn']);
 
 /**
@@ -144,9 +147,9 @@ function catchHitMove(b: Battle, me: Battler, target: Battler): string | null {
 /**
  * Auto-catch's action for the tick (the user's, 2026-10-27, replacing 2026-10-25's two hits above 60%): its hitting
  * move (catchHitMove: the basic move or the first slot's) until it has hit once, then more hits by what it did
- * (catchHit), then the best ball owned every turn; once it has hit (or the balls have started), a slot move that puts
- * the wild Pokémon to sleep or paralyses it, whenever it's ready (off cooldown and able to work), before the next hit
- * or ball. A move that can't be used or could Knock it Out first time (its highest roll, no critical hit) is skipped,
+ * (catchHit), then the best ball owned every turn; from the first turn (the user's, 2026-11-30: before it had to hit
+ * once), a slot move that puts the wild Pokémon to sleep or paralyses it, whenever it's ready (off cooldown and able to
+ * work), before the next hit or ball. A move that can't be used or could Knock it Out first time (its highest roll, no critical hit) is skipped,
  * for the basic move or the balls; no more hits once they start. Out of balls, the battle goes on as any other.
  */
 function autoCatch(b: Battle, me: Battler): Action | null {
@@ -155,12 +158,11 @@ function autoCatch(b: Battle, me: Battler): Action | null {
   const ball = b.bestBall();
   if (!ball) return null;
   if (me.v.charging || me.v.rampage || me.v.rollout || me.v.uproar || me.v.bide || me.v.recharging) return null;
-  if (b.catchHits > 0 || b.catchBalls) {
-    const status = me.slots.find((k) => CATCH_STATUS.has(moveData(k).effect) && b.ready(me, k));
-    if (status) {
-      b.startCooldown(me, status);
-      return { kind: 'move', move: status };
-    }
+  // From the first turn, before any hit or ball (the user's, 2026-11-30).
+  const status = me.slots.find((k) => CATCH_STATUS.has(moveData(k).effect) && b.ready(me, k));
+  if (status) {
+    b.startCooldown(me, status);
+    return { kind: 'move', move: status };
   }
   const hit = b.catchBalls ? null : catchHitMove(b, me, target);
   if (hit) return { kind: 'move', move: hit };
