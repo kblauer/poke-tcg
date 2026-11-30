@@ -1546,8 +1546,27 @@ export const mapLabel = (map: string) => {
     .replace(/_(\d+)R$/, '_Room$1')
     .replace(/_/g, ' ')
     .replace(/([a-z])([A-Z0-9])/g, '$1 $2')
-    .replace(/^Stevens /, "Steven's ");
+    .replace(/^Stevens /, "Steven's ")
+    .replace(/ Of /g, ' of ');
 };
+
+/**
+ * A map's name in a place's menu without the words it starts with in common with another of the place's maps (the user's,
+ * 2026-11-30: Mt. Silver's and the Ruins of Alph's menus ran off the screen): "Mount Silver Cave Expert Belt Chamber"
+ * beside "Mount Silver Cave Moltres Chamber" is "Expert Belt Chamber"; a name that is all shared words stays whole.
+ */
+export function shortLabel(label: string, all: readonly string[]) {
+  const words = label.split(' ');
+  let cut = 0;
+  for (const other of all) {
+    if (other === label) continue;
+    const theirs = other.split(' ');
+    let k = 0;
+    while (k < words.length && k < theirs.length && words[k] === theirs[k]) k++;
+    if (k >= 2 && k < words.length) cut = Math.max(cut, k);
+  }
+  return words.slice(cut).join(' ');
+}
 
 /**
  * The wild tables an area's grinds can pace on, in the track's order: each map's land and water Pokémon its track walks

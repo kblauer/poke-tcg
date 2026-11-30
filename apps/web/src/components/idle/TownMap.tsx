@@ -1,4 +1,4 @@
-import { generation, areas, areaIndex, areaOpen, atProgress, isTown, legendError, mapGrindPlan, mapView, loopMode, modeOf, reachedArea, runLegendOf, species, townMapGrid, townMapPlaces, townMapArea, townMapAreas, townMapPlaceOf, travelError, wildSpots, type IdleAction, type IdleMode, type TownMapPlace } from '@poke-tcg/idle';
+import { generation, areas, areaIndex, areaOpen, atProgress, isTown, legendError, mapGrindPlan, mapView, loopMode, modeOf, reachedArea, runLegendOf, species, townMapGrid, townMapPlaces, townMapArea, townMapAreas, shortLabel, townMapPlaceOf, travelError, wildSpots, type IdleAction, type IdleMode, type TownMapPlace } from '@poke-tcg/idle';
 import { useState } from 'react';
 import { useEscape } from '../../hooks/useEscape';
 import type { ClientIdleRun } from '../../hooks/useIdle';
@@ -118,7 +118,7 @@ export function TownMap({ view, busy, gender, onAct }: { view: ClientIdleRun['vi
     : [];
   // Each kind's word, and its map's name when the place has more than one of that kind (a dungeon's floors).
   const kindOf = (s: { water: boolean; fish?: true }) => (s.fish ? 'Fishing' : s.water ? 'Surf grind' : 'Wild grind');
-  const spotLabel = (s: { label: string; water: boolean; fish?: true }) => (spots.filter((t) => kindOf(t) === kindOf(s)).length > 1 ? `${kindOf(s)}: ${s.label}` : kindOf(s));
+  const spotLabel = (s: { label: string; water: boolean; fish?: true }) => (spots.filter((t) => kindOf(t) === kindOf(s)).length > 1 ? `${kindOf(s)}: ${shortLabel(s.label, spots.map((t) => t.label))}` : kindOf(s));
   // Its legendary Pokémon, once the run has reached the region's League town (the user's): walked up to and battled
   // (LEGEND); Southern Island's only the run's one of Latias and Latios (runLegendOf).
   const legends = picked

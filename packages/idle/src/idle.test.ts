@@ -7,7 +7,7 @@ import type { BattleEvent } from './battle.js';
 import { catchTextFrame, FRAME_MS, openingMs } from './battle-timing.js';
 import { townMapPlaces, townMapArea } from './town-map.js';
 import { inGeneration } from './generation.js';
-import { applyIdleAction, shouldCatch, atProgress, legendError, rodsOf, starters, BATTLE_HOLD_MS, BATTLE_MS, catchUp, cutSegment, mapGrindPlan, progressOf, reachedArea, repairState, travelError, wildSpots, mapLabel, createIdleRun, DEFAULT_IDLE_SETTINGS, FADE_MS, grindTarget, idleView, meetStep, loopMode, modeOf, playing, previousRoute, routeGrindPlan, starterOptions, TICK_MS, TOWN_WAIT_MS, simulateSegment, storeStock, sellable, sellPrice, topLevel, visitStore, type IdleSettings, type IdleState, type SegmentEvent } from './idle.js';
+import { applyIdleAction, shouldCatch, atProgress, legendError, rodsOf, starters, BATTLE_HOLD_MS, BATTLE_MS, catchUp, cutSegment, mapGrindPlan, progressOf, reachedArea, repairState, travelError, wildSpots, mapLabel, shortLabel, createIdleRun, DEFAULT_IDLE_SETTINGS, FADE_MS, grindTarget, idleView, meetStep, loopMode, modeOf, playing, previousRoute, routeGrindPlan, starterOptions, TICK_MS, TOWN_WAIT_MS, simulateSegment, storeStock, sellable, sellPrice, topLevel, visitStore, type IdleSettings, type IdleState, type SegmentEvent } from './idle.js';
 
 type BattleSeg = Extract<SegmentEvent, { t: 'battle' }>;
 
@@ -757,6 +757,12 @@ describe('an idle run', () => {
 
     it("names each wild table by everything after its place's name, so no two of a place share one", () => {
       expect(['PokemonTower_3F', 'SafariZone_East', 'MeteorFalls_B1F_2R', 'MeteorFalls_StevensCave', 'ShoalCave_LowTideInnerRoom', 'SeafloorCavern_Room4', 'IcePathB1f', 'VictoryRoad2f', 'ViridianForest'].map(mapLabel)).toEqual(['3F', 'East', 'B1F Room 2', "Steven's Cave", 'Low Tide Inner Room', 'Room 4', 'B1F', '2F', 'Viridian Forest']);
+      expect(mapLabel('RuinsOfAlphUndergroundHall')).toBe('Ruins of Alph Underground Hall');
+      // On the Town Map, a place's maps without the words they share (Mt. Silver's and the Ruins of Alph's menus).
+      const silver = ['Mount Silver', '1F', 'Mount Silver Cave Lower Mountainside', 'Mount Silver Cave Expert Belt Chamber', 'Mount Silver Cave Moltres Chamber'];
+      expect(silver.map((l) => shortLabel(l, silver))).toEqual(['Mount Silver', '1F', 'Lower Mountainside', 'Expert Belt Chamber', 'Moltres Chamber']);
+      const ruins = ['Ruins of Alph', 'Ruins of Alph Underground Hall', 'B1F'];
+      expect(ruins.map((l) => shortLabel(l, ruins))).toEqual(['Ruins of Alph', 'Underground Hall', 'B1F']);
     });
 
     it('never offers two wild tables of one kind with the same name on a Town Map place, in any region', () => {
