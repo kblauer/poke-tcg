@@ -14,6 +14,7 @@ import { generation, inGeneration, perGeneration, type IdleGen } from './generat
 import { evolve, leavesShedinja, levelEvolution, SHEDINJA, stoneEvolution, usableStones } from './evolution.js';
 import { fishBite4, pickWild4, ROD_TABLES, timeOfDay, wildCheck4, type TimeOfDay } from './encounters4.js';
 import { EXTRA_PERCENT, FISH_BITE_PERCENT, fishBiteE, pickWildE, wildCheckE } from './encounters-emerald.js';
+import { rollWeighted, slotWeights } from './wild-odds.js';
 import { abilityOf, autoSlots, basicFor, createMon, familyMovesUpTo, isBaseForm, newUid } from './mon.js';
 import { MAX_LEVEL } from './stats.js';
 import { isMachine, machinePrice, slotMoves } from './tms.js';
@@ -1201,24 +1202,22 @@ export { EXTRA_PERCENT, FISH_BITE_PERCENT };
 
 /**
  * A wild Pokémon of a table: [min level, max level, dex number]. One of its extra slots EXTRA_PERCENT of the time each,
- * else a slot by the game's odds, LeafGreen's Pokémon there half the time where its differs (the user's, 2026-10-27).
+ * else FireRed's or LeafGreen's slots half the time each where LeafGreen's differ (the user's, 2026-10-27), a slot by the
+ * game's odds with no Pokémon under MIN_ENCOUNTER_PERCENT (slotWeights, the user's, 2026-11-30).
  */
 function pickWild(rng: Rng, table: EncounterSlots, odds: number[], first = 0): [number, number, number] {
   const extra = table.extra ?? [];
   if (extra.length && int(rng, 100) < EXTRA_PERCENT * extra.length) return extra[int(rng, extra.length)]!;
-  const slot = first + pickSlot(rng, odds);
-  const lg = table.leafGreen?.find((s) => s[0] === slot);
-  if (lg && int(rng, 2)) return [lg[1], lg[2], lg[3]];
-  return table.mons[slot]!;
-}
-
-function pickSlot(rng: Rng, odds: number[]): number {
-  let r = int(rng, 100);
-  for (let i = 0; i < odds.length; i++) {
-    r -= odds[i]!;
-    if (r < 0) return i;
-  }
-  return odds.length - 1;
+  const fr = table.mons.slice(first, first + odds.length);
+  const lgSlots = (table.leafGreen ?? []).filter(([i]) => i >= first && i < first + odds.length);
+  const lg = fr.map((s, i): [number, number, number] => {
+    const l = lgSlots.find(([j]) => j === first + i);
+    return l ? [l[1], l[2], l[3]] : s;
+  });
+  const variants = lgSlots.length ? [fr, lg] : [fr];
+  const v = variants.length > 1 ? int(rng, 2) : 0;
+  const weights = slotWeights(odds, variants.map((slots) => slots.map((s) => s[2])), EXTRA_PERCENT * extra.length);
+  return variants[v]![rollWeighted(rng, weights[v]!)]!;
 }
 
 /**
