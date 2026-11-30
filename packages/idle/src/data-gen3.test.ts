@@ -42,6 +42,9 @@ describe("Hoenn's data", () => {
     // Eevee's Espeon and Umbreon by the Sun and Moon Stones, never by friendship (the user's, 2026-11-15: no time of day).
     expect(SPECIES[132]!.evolutions).toEqual(expect.arrayContaining([{ method: 'item', into: 196, item: 'sun-stone' }, { method: 'item', into: 197, item: 'moon-stone' }]));
     expect(SPECIES[132]!.evolutions.some((e) => e.method.startsWith('friendship'))).toBe(false);
+    // Slowking, Huntail and Gorebyss by their held items, used as stones (the user's, 2026-11-30).
+    expect(SPECIES[78]!.evolutions).toContainEqual({ method: 'item', into: 199, item: 'kings-rock' });
+    expect(SPECIES[365]!.evolutions).toEqual([{ method: 'item', into: 367, item: 'deep-sea-tooth' }, { method: 'item', into: 368, item: 'deep-sea-scale' }]);
     // Every evolution the runs can't do as the game does has its set level (evolution.ts's SET_LEVELS).
     for (const s of SPECIES) for (const e of s.evolutions) if (/^friendship|^trade_item$|^beauty$/.test(e.method)) expect(SET_LEVELS[e.into], `${s.name} into ${e.into}`).toBeDefined();
     inGeneration(3, () => {
@@ -107,7 +110,7 @@ describe("Hoenn's data", () => {
     expect(ENCOUNTERS['ROUTE101']!.land!.mons.map(([, , d]) => d)).toEqual(expect.arrayContaining([261, 263, 265]));
     expect(ENCOUNTERS['GRANITE_CAVE_1F']!.land).toBeDefined();
     // The stones Lilycove's Department Store sells (the user's: Emerald's marts sell none), the Moon Stone at their price.
-    expect(MARTS['LilycoveCity_DepartmentStore_Stones']).toEqual(['fire-stone', 'thunder-stone', 'water-stone', 'leaf-stone', 'moon-stone', 'sun-stone']);
+    expect(MARTS['LilycoveCity_DepartmentStore_Stones']).toEqual(['fire-stone', 'thunder-stone', 'water-stone', 'leaf-stone', 'moon-stone', 'sun-stone', 'kings-rock', 'deep-sea-tooth', 'deep-sea-scale']);
     expect(ITEMS['moon-stone']!.price).toBe(ITEMS['fire-stone']!.price);
   });
 

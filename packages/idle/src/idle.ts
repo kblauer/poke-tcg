@@ -797,11 +797,12 @@ function autoBuyBalls(state: IdleState, settings: IdleSettings, events: SegmentE
 
 /**
  * The species auto-evolve never evolves by a stone (the user's, 2026-11-15): Eevee, whose stones each give another
- * Pokémon, is left to the player (its stone bought and used from the party menu, USE_STONE).
+ * Pokémon, is left to the player (its stone bought and used from the party menu, USE_STONE); so are Slowpoke (Slowbro by
+ * level, Slowking by the King's Rock) and Clamperl (Huntail or Gorebyss by its Deep Sea item; the user's, 2026-11-30).
  */
-export const NO_AUTO_STONE: readonly number[] = [133];
+export const NO_AUTO_STONE: readonly number[] = [133, 79, 366];
 
-/** Buys and uses a stone for each party Pokémon that can use one the store sells (auto-evolve), while the money lasts; never Eevee's (NO_AUTO_STONE). */
+/** Buys and uses a stone for each party Pokémon that can use one the store sells (auto-evolve), while the money lasts; never Eevee's, Slowpoke's or Clamperl's (NO_AUTO_STONE). */
 function autoStones(state: IdleState, stock: string[], events: SegmentEvent[]) {
   for (let i = 0; i < state.party.length; i++) {
     const mon = state.party[i]!;

@@ -158,7 +158,7 @@ def emerald_main():
                 sp[x, y] = (std[2] if c == 1 else std[3]) + (255,)
     sign.save(os.path.join(OUT, 'pokedollar.png'))
     # Every item a Hoenn Poké Mart sells (emerald_data.py's marts: each `pokemart` list up to its `pokemartlistend`), by
-    # its itemId (the machines' ITEM_TM_FIRE_BLAST is ITEM_TM38), the stones emerald_data.py adds at Lilycove, every TM and HM.
+    # its itemId (the machines' ITEM_TM_FIRE_BLAST is ITEM_TM38), the stones (and the evolution items) emerald_data.py adds at Lilycove, every TM and HM.
     ids = dict(re.findall(r'\[(ITEM_\w+)\]\s*=\s*\{[^}]*?\.itemId\s*=\s*(ITEM_\w+)', read('src/data/items.h'), re.S))
     sold = set()
     for d in os.listdir(os.path.join(SRC, 'data', 'maps')):
@@ -170,7 +170,7 @@ def emerald_main():
             m = re.search(r'^' + re.escape(label) + r':+\s*(.*?)pokemartlistend', t, re.S | re.M)
             if m:
                 sold.update(ids.get(c, c)[5:] for c in re.findall(r'\.2byte (ITEM_\w+)', m.group(1)))
-    sold.update(['FIRE_STONE', 'THUNDER_STONE', 'WATER_STONE', 'LEAF_STONE', 'MOON_STONE', 'SUN_STONE'])
+    sold.update(['FIRE_STONE', 'THUNDER_STONE', 'WATER_STONE', 'LEAF_STONE', 'MOON_STONE', 'SUN_STONE', 'KINGS_ROCK', 'DEEP_SEA_TOOTH', 'DEEP_SEA_SCALE'])
     sold.update([f'TM{n:02}' for n in range(1, 51)] + [f'HM{n:02}' for n in range(1, 9)])
     table = {c: (pic, pal) for c, pic, pal in re.findall(r'\[ITEM_(\w+)\]\s*=\s*\{(gItemIcon_\w+), (gItemIconPalette_\w+)\}', read('src/data/item_icon_table.h'))}
     table['COUNT'] = re.search(r'\[ITEMS_COUNT\]\s*=\s*\{(gItemIcon_\w+), (gItemIconPalette_\w+)\}', read('src/data/item_icon_table.h')).groups()

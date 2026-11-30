@@ -226,8 +226,8 @@ export function areaOpen(index: number, reached: number): boolean {
   return isOptional(index) ? areaIndex((a as WalkArea).opens!) <= reached : index <= reached;
 }
 
-/** The terrain letters of a track step's tile. */
-export const TERRAIN_LETTERS = { g: 'grass', L: 'longgrass', s: 'sand', w: 'water', u: 'underwater', p: 'pond', m: 'mountain', c: 'cave', b: 'building', n: 'snow', i: 'ice', '.': 'plain' } as const;
+/** The terrain letters of a track step's tile: 'o' the ocean's battle background on land (Johto's coastal routes), water in battle but walked. */
+export const TERRAIN_LETTERS = { g: 'grass', L: 'longgrass', s: 'sand', w: 'water', o: 'water', u: 'underwater', p: 'pond', m: 'mountain', c: 'cave', b: 'building', n: 'snow', i: 'ice', '.': 'plain' } as const;
 
 /** The badges in order (each gym's), for the run's badge count and FireRed's badge boosts. */
 export const badgeList = perGeneration((g) => g.areas.filter((a): a is WalkArea => a.kind === 'gym').map((a) => a.badge!));

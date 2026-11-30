@@ -221,6 +221,9 @@ EVO_NAMES = {'EVO_LEVEL_SILCOON': 'level_pid_lo', 'EVO_LEVEL_CASCOON': 'level_pi
 # Eevee's day and night friendship evolutions, by a stone instead (the user's, 2026-11-15: Emerald has no time of day,
 # so the stores sell a stone for each, Espeon the Sun Stone's and Umbreon the Moon Stone's, and none evolves by friendship).
 STONE_INSTEAD = {('EVO_FRIENDSHIP_DAY', 'SPECIES_ESPEON'): 'sun-stone', ('EVO_FRIENDSHIP_NIGHT', 'SPECIES_UMBREON'): 'moon-stone'}
+# The held-item trades whose other branch levelling always took first (the user's, 2026-11-30: Slowbro at 37 before
+# Slowking, Huntail before Gorebyss), their items used as stones instead (hgss_data.py's ITEM_INSTEAD).
+STONE_INSTEAD |= {('EVO_TRADE_ITEM', 'SPECIES_SLOWKING'): 'kings-rock', ('EVO_TRADE_ITEM', 'SPECIES_HUNTAIL'): 'deep-sea-tooth', ('EVO_TRADE_ITEM', 'SPECIES_GOREBYSS'): 'deep-sea-scale'}
 species = []
 for n in range(1, 387):
     c = species_consts[n]
@@ -414,7 +417,7 @@ for d in sorted(os.listdir(os.path.join(SRC, 'data', 'maps'))):
             marts[label] = [item_key(x) for x in re.findall(r'\.2byte (ITEM_\w+)', m.group(1))]
 # The evolution stones at Lilycove's Department Store (the user's, 2026-11-15: Emerald's marts sell none), as Celadon's in
 # Kanto and Goldenrod's in Johto: all six of Emerald's (the Sun and Moon Stones Eevee's Espeon and Umbreon here too).
-marts['LilycoveCity_DepartmentStore_Stones'] = ['fire-stone', 'thunder-stone', 'water-stone', 'leaf-stone', 'moon-stone', 'sun-stone']
+marts['LilycoveCity_DepartmentStore_Stones'] = ['fire-stone', 'thunder-stone', 'water-stone', 'leaf-stone', 'moon-stone', 'sun-stone', 'kings-rock', 'deep-sea-tooth', 'deep-sea-scale']
 write('marts.ts', 'data/maps/*/scripts.inc',
       "/** Every Poké Mart's stock, by its list's label (OldaleTown_Mart_Pokemart_Basic), in the game's order. */\nexport const MARTS: Record<string, string[]> = {\n"
       + ''.join(f'  {k}: {js(v)},\n' for k, v in marts.items()) + '};\n')

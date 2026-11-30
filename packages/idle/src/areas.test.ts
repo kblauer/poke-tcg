@@ -121,6 +121,8 @@ describe('the Johto areas', () => {
           const ch = c.rows[y]![x]!;
           expect(ch === '.' || (ch === '~' && surfs) || at(c.warps, x, y) || at(c.fixed, x, y), `${where}: '${ch}'`).toBe(true);
           if (tile[0] === 'w') expect(ch, where).toBe('~');
+          // Surfed (the scene's surfing sprite, on 'w' terrain) only on water: the ocean's background on land is 'o' (the user's, 2026-11-30: Routes 47 and 48).
+          if (tile[1] === 'w') expect(ch, `${where}: surfed on land`).toBe('~');
           expect(at(c.people, x, y), `${where}: someone's there`).toBe(false);
           // Under Goldenrod Gym's bridges (flag 8), a trainer may stand on the bridge above.
           if (!(flags & 8)) expect(a.trainers.some((t) => t.leg === li && t.map === m && t.x === x && t.y === y), `${where}: a trainer's there`).toBe(false);
