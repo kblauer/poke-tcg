@@ -249,12 +249,15 @@ STONE_INSTEAD = {'SPECIES_ESPEON': 'sun-stone', 'SPECIES_UMBREON': 'moon-stone',
 # Slowking, Huntail before Gorebyss), their items used as stones instead: Slowking the King's Rock, Huntail the Deep Sea
 # Tooth, Gorebyss the Deep Sea Scale.
 ITEM_INSTEAD = {'SPECIES_SLOWKING', 'SPECIES_HUNTAIL', 'SPECIES_GOREBYSS'}
+# Johto's runs stop at Gen 2 (the user's, 2026-12-01): no evolution out of Johto's 251 into a later generation's Pokémon
+# (Yanmega, Togekiss, Weavile, Magnezone…), which come with the later regions' runs.
+JOHTO_DEX = 251
 
 
 def evolutions(c):
     out = []
     for e in evo.get(c, []):
-        if e['method'] == 'EVO_NONE':
+        if e['method'] == 'EVO_NONE' or (species_id[c] <= JOHTO_DEX < species_id[e['target']]):
             continue
         if c == 'SPECIES_EEVEE' and e['target'] in STONE_INSTEAD:
             out.append({'method': 'item', 'into': species_id[e['target']], 'item': STONE_INSTEAD[e['target']]})
@@ -456,6 +459,52 @@ def trainer_key(c):
     return '-'.join(words + tail)
 
 
+# Johto's trainers keep to Johto's 251 (JOHTO_DEX, the user's, 2026-12-01): a later generation's Pokémon in a party is a
+# Gen 1 or 2 one instead, by dex number: its own Gen 1 or 2 pre-evolution where it has one (Yanmega Yanma, Magnezone
+# Magneton…), else one of a type and stage like it (mine, to check with the user); TRAINER_SWAP_IN for a trainer whose
+# party would otherwise hold the same Pokémon twice. Its set moves it can learn (by level or machine) kept, the rest its
+# latest level-up moves; no ability slot (the new species' first).
+TRAINER_SWAP = {
+    263: 161, 264: 162, 270: 43, 273: 191, 275: 71, 276: 21, 277: 22, 278: 163, 279: 226, 282: 65, 285: 46, 286: 214,
+    287: 216, 290: 204, 291: 193, 292: 168, 293: 39, 296: 66, 297: 68, 301: 53, 302: 93, 307: 56, 308: 106, 309: 179,
+    310: 135, 311: 25, 312: 180, 313: 166, 314: 12, 315: 44, 316: 88, 317: 89, 321: 131, 322: 218, 323: 219, 324: 38,
+    325: 96, 326: 97, 327: 190, 334: 142, 336: 24, 344: 203, 350: 134, 359: 229, 362: 225, 365: 87, 366: 90, 369: 139,
+    370: 118, 373: 230, 376: 208, 395: 131, 396: 21, 398: 18, 399: 183, 400: 162, 403: 179, 406: 43, 407: 182, 409: 141,
+    412: 11, 416: 15, 417: 101, 418: 54, 419: 55, 420: 187, 421: 192, 424: 190, 426: 93, 429: 200, 430: 198, 433: 177,
+    435: 110, 436: 81, 437: 82, 441: 83, 442: 94, 445: 248, 448: 107, 451: 48, 452: 168, 453: 33, 454: 34, 455: 71,
+    460: 221, 461: 215, 462: 82, 463: 108, 464: 112, 465: 114, 466: 125, 467: 126, 468: 176, 469: 193, 473: 221,
+    474: 233, 475: 65, 477: 94, 478: 124,
+}
+TRAINER_SWAP_IN = {
+    'picnicker-erin-4': {421: 189}, 'firebreather-walt-4': {467: 59}, 'elite-four-koga-2': {317: 24},
+    'elite-four-bruno-2': {297: 62, 448: 57}, 'elite-four-karen-2': {359: 248}, 'leader-falkner-2': {398: 85},
+    'leader-pryce-2': {460: 91, 365: 131}, 'leader-jasmine-2': {376: 205, 437: 212}, 'leader-chuck-2': {308: 237},
+    'leader-brock-2': {369: 112, 409: 142}, 'leader-lt-surge-2': {417: 181}, 'leader-erika-2': {275: 103, 407: 45},
+    'leader-janine-2': {452: 24}, 'leader-sabrina-2': {475: 97}, 'leader-blaine-2': {323: 59},
+}
+machine_moves = {n: {move_key[c] for c, m in tm_moves if m.lower() in learners[n]} for n in range(1, JOHTO_DEX + 1)}
+
+
+def swapped(mon, trainer):
+    """A party Pokémon with a later generation's species swapped for TRAINER_SWAP's (TRAINER_SWAP_IN's for this trainer)."""
+    if mon['species'] <= JOHTO_DEX:
+        return mon
+    into = TRAINER_SWAP_IN.get(trainer, {}).get(mon['species'], TRAINER_SWAP[mon['species']])
+    out = {k: v for k, v in mon.items() if k != 'abilitySlot'}
+    out['species'] = into
+    if 'moves' in mon:
+        levelled = [m for lv, m in learnset(into) if lv <= mon['level']]
+        known = {m for _, m in learnset(into)} | machine_moves[into]
+        moves = [m for m in mon['moves'] if m in known]
+        for m in reversed(levelled):
+            if len(moves) >= 4:
+                break
+            if m not in moves:
+                moves.append(m)
+        out['moves'] = moves
+    return out
+
+
 trainers = {}
 for n, t in enumerate(load('files/poketool/trainer/trainers.json')['trainers']):
     if n == 0 or n not in trainer_consts:
@@ -472,6 +521,10 @@ for n, t in enumerate(load('files/poketool/trainer/trainers.json')['trainers']):
             mon['abilitySlot'] = 0 if p['abilityOverride'].endswith('_1') else 1
         party.append(mon)
     k = trainer_key(trainer_consts[n])
+    party = [swapped(m, k) for m in party]
+    twice = [m['species'] for i, m in enumerate(party) if any(o['species'] == m['species'] for o in party[:i])]
+    if twice and len({m['species'] for m in t['party']}) == len(t['party']):
+        print(f"{k}: {[species[d - 1]['name'] for d in twice]} twice after TRAINER_SWAP: {[species[m['species'] - 1]['name'] for m in party]}")
     assert k not in trainers, k
     trainers[k] = {
         'class': class_names[class_id[cls]], 'name': t['name'].replace('{TRNAME}', ''), 'money': prize.get(cls, 4),
@@ -505,9 +558,10 @@ for f in sorted(os.listdir(script_dir)):
     if sold:
         clerks[m.group(1)] = sold
 # The evolution stones at Goldenrod's Department Store 4F, as Celadon's sells them in Kanto (the user's, 2026-11-15: HGSS's
-# marts sell none, so a Johto run never evolved by a stone): Kanto's five, then the Sun Stone, Gen 4's three and the Ice Stone, then
-# ITEM_INSTEAD's items (the King's Rock, the Deep Sea Tooth and Scale).
-marts['stones'] = [item(f'ITEM_{s}') for s in ('FIRE_STONE', 'THUNDERSTONE', 'WATER_STONE', 'LEAF_STONE', 'MOON_STONE', 'SUN_STONE', 'SHINY_STONE', 'DUSK_STONE', 'DAWN_STONE')] + ['ice-stone'] + [item(f'ITEM_{s}') for s in ('KINGS_ROCK', 'DEEPSEATOOTH', 'DEEPSEASCALE')]
+# marts sell none, so a Johto run never evolved by a stone): Kanto's five, then the Sun Stone, then ITEM_INSTEAD's King's
+# Rock; only what evolves Johto's 251 (JOHTO_DEX: Gen 4's stones, the Ice Stone and the Deep Sea Tooth and Scale come with
+# the later regions' runs, the user's, 2026-12-01).
+marts['stones'] = [item(f'ITEM_{s}') for s in ('FIRE_STONE', 'THUNDERSTONE', 'WATER_STONE', 'LEAF_STONE', 'MOON_STONE', 'SUN_STONE', 'KINGS_ROCK')]
 clerks['T25R1004'].append('stones')
 write('marts.ts', 'src/scrcmd_mart.c, files/fielddata/script/scr_seq/*.s',
       "/** The Poké Marts' stock: by the run's badge count ('badges-0' to 'badges-8', ScrCmd_MartBuy's tiers) and each special list ('special-<n>', SpecialMartBuy's), in the game's order. */\nexport const MARTS: Record<string, string[]> = {\n"

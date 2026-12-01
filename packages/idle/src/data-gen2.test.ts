@@ -26,8 +26,14 @@ describe("Johto's data", () => {
     expect(chikorita.learnset.slice(0, 3)).toEqual([[1, 'tackle'], [1, 'growl'], [6, 'razor-leaf']]);
     expect(chikorita.evolutions).toEqual([{ method: 'level', into: 153, level: 16 }]);
     expect(SPECIES[171]!.evolutions).toEqual([{ method: 'friendship', into: 25 }]);
-    // Every Eeveelution by a stone (the user's, 2026-11-29), the Ice Stone added.
-    expect(SPECIES[132]!.evolutions).toEqual(expect.arrayContaining([{ method: 'item', into: 196, item: 'sun-stone' }, { method: 'item', into: 197, item: 'moon-stone' }, { method: 'item', into: 470, item: 'leaf-stone' }, { method: 'item', into: 471, item: 'ice-stone' }]));
+    // Every Eeveelution by a stone (the user's, 2026-11-29), Johto's only (the user's, 2026-12-01: no Leafeon or Glaceon).
+    expect(SPECIES[132]!.evolutions).toEqual(expect.arrayContaining([{ method: 'item', into: 196, item: 'sun-stone' }, { method: 'item', into: 197, item: 'moon-stone' }]));
+    // Nothing of Johto's 251 evolves into a later generation's Pokémon (the user's, 2026-12-01: they come with those regions' runs).
+    for (const s of SPECIES.slice(0, 251)) for (const e of s.evolutions) expect(e.into, `${s.name} into ${SPECIES[e.into - 1]!.name}`).toBeLessThanOrEqual(251);
+    expect(SPECIES[192]!.evolutions).toEqual([]);
+    // Nor does any trainer's party hold one (hgss_data.py's TRAINER_SWAP: Bugsy's rematch Yanmega a Yanma, Lance's Garchomp a Tyranitar).
+    for (const [k, t] of Object.entries(TRAINERS)) for (const p of t.party) expect(p.species, k).toBeLessThanOrEqual(251);
+    expect(TRAINERS['leader-bugsy-2']!.party.map((p) => p.species)).toContain(193);
     expect(SPECIES[132]!.evolutions.every((e) => e.method === 'item')).toBe(true);
     expect(SPECIES[94]!.evolutions).toEqual([{ method: 'trade_item', into: 208, item: 'metal-coat' }]);
     expect(SPECIES[24]!.evolutions).toEqual([{ method: 'item', into: 26, item: 'thunder-stone' }]);

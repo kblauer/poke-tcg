@@ -15,9 +15,10 @@ const johto = <T>(run: () => T) => inGeneration(2, run);
 describe("Johto's evolutions", () => {
   it('evolves by a known move, gender, Tyrogue\'s stats, a party member and the set levels', () => {
     johto(() => {
-      // Aipom into Ambipom knowing Double Hit.
-      expect(levelEvolution({ species: 190, level: 30, moves: ['scratch'] })).toBeNull();
-      expect(levelEvolution({ species: 190, level: 30, moves: ['double-hit'] })).toBe(424);
+      // Bonsly into Sudowoodo knowing Mimic (Aipom no longer into Ambipom: Johto's runs stop at Gen 2, the user's, 2026-12-01).
+      expect(levelEvolution({ species: 438, level: 30, moves: ['scratch'] })).toBeNull();
+      expect(levelEvolution({ species: 438, level: 30, moves: ['mimic'] })).toBe(185);
+      expect(levelEvolution({ species: 190, level: 30, moves: ['double-hit'] })).toBeNull();
       // Combee into Vespiquen only as a female.
       expect(levelEvolution({ species: 415, level: 21, gender: 'male' })).toBeNull();
       expect(levelEvolution({ species: 415, level: 21, gender: 'female' })).toBe(416);
@@ -32,10 +33,9 @@ describe("Johto's evolutions", () => {
       expect(levelEvolution({ species: 95, level: 35 })).toBe(208);
       expect(levelEvolution({ species: 133, level: 100 }, { time: 'day' })).toBeNull();
       expect(levelEvolution({ species: 133, level: 100 }, { time: 'night' })).toBeNull();
-      expect(stoneEvolution({ species: 133 }, 'ice-stone')).toBe(471);
-      // Sneasel into Weavile only at night.
-      expect(levelEvolution({ species: 215, level: 35 }, { time: 'day' })).toBeNull();
-      expect(levelEvolution({ species: 215, level: 35 }, { time: 'night' })).toBe(461);
+      expect(stoneEvolution({ species: 133 }, 'ice-stone')).toBeNull();
+      // Sneasel no longer into Weavile, by day or night.
+      expect(levelEvolution({ species: 215, level: 35 }, { time: 'night' })).toBeNull();
       // Nincada leaves a Shedinja; the Dawn Stone by gender.
       expect(leavesShedinja(290)).toBe(true);
       expect(stoneEvolution({ species: 281, gender: 'male' }, 'dawn-stone')).toBe(475);
@@ -76,8 +76,10 @@ describe("Johto's run", () => {
       expect(tmShopOpen(at([], 'goldenrod-city'))).toBe(true);
       // The evolution stones at Goldenrod's Department Store (the user's, 2026-11-15: HGSS's marts sell none), and only there.
       const goldenrod = areaById('goldenrod-city') as TownArea;
-      const stones = ['fire-stone', 'thunder-stone', 'water-stone', 'leaf-stone', 'moon-stone', 'sun-stone', 'shiny-stone', 'dusk-stone', 'dawn-stone'];
+      const stones = ['fire-stone', 'thunder-stone', 'water-stone', 'leaf-stone', 'moon-stone', 'sun-stone', 'kings-rock'];
       expect(storeStock(goldenrod, at([], 'goldenrod-city'))).toEqual(expect.arrayContaining(stones));
+      // None that evolves only a later generation's Pokémon (the user's, 2026-12-01).
+      for (const later of ['shiny-stone', 'dusk-stone', 'dawn-stone', 'ice-stone', 'deep-sea-tooth', 'deep-sea-scale']) expect(storeStock(goldenrod, at([], 'goldenrod-city'))).not.toContain(later);
       expect(storeStock(violet, at([]))).not.toContain('fire-stone');
     });
   });

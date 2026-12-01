@@ -40,7 +40,7 @@ export const MARTS: Record<string, string[]> = {
   'special-27': ['poke-doll', 'fresh-water', 'soda-pop', 'lemonade', 'repel', 'heart-mail'],
   'special-28': ['tiny-mushroom', 'poke-ball', 'potion'],
   'special-29': ['great-ball', 'super-potion', 'hyper-potion', 'antidote', 'paralyze-heal', 'super-repel', 'revive', 'air-mail'],
-  'stones': ['fire-stone', 'thunder-stone', 'water-stone', 'leaf-stone', 'moon-stone', 'sun-stone', 'shiny-stone', 'dusk-stone', 'dawn-stone', 'ice-stone', 'kings-rock', 'deep-sea-tooth', 'deep-sea-scale'],
+  'stones': ['fire-stone', 'thunder-stone', 'water-stone', 'leaf-stone', 'moon-stone', 'sun-stone', 'kings-rock'],
 };
 
 /** What each mart map's clerks sell (by map code, its scripts' order): 'badges' (the badge count's list) or a special list. */
