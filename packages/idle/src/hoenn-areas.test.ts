@@ -116,7 +116,7 @@ describe('the Hoenn areas', () => {
     inGeneration(3, () => {
       const town = (id: string) => hoenn.areas.find((a) => a.id === id) as TownArea;
       const state = (badges: number): Pick<IdleState, 'reached' | 'area' | 'loop' | 'badges'> => ({ reached: 0, area: 0, badges: hoenn.badges.slice(0, badges) });
-      expect(storeStock(town('lilycove-city'), state(6))).toEqual(expect.arrayContaining(['fire-stone', 'thunder-stone', 'water-stone', 'leaf-stone', 'moon-stone', 'sun-stone']));
+      expect(storeStock(town('lilycove-city'), state(6))).toEqual(expect.arrayContaining(['fire-stone', 'thunder-stone', 'water-stone', 'leaf-stone', 'moon-stone', 'sun-stone', 'kings-rock', 'deep-sea-tooth', 'deep-sea-scale']));
       expect(storeStock(town('rustboro-city'), state(0))).not.toContain('repeat-ball');
       expect(storeStock(town('rustboro-city'), state(1))).toContain('repeat-ball');
       expect(storeStock(town('petalburg-city'), state(3))).not.toContain('great-ball');
