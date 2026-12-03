@@ -498,7 +498,8 @@ function martStock(town: TownArea, badges: number): string[] {
   return out;
 }
 
-const STONES = new Set(['fire-stone', 'water-stone', 'thunder-stone', 'leaf-stone', 'moon-stone', 'sun-stone', 'shiny-stone', 'dusk-stone', 'dawn-stone']);
+/** What a store sells to evolve with (USE_STONE): the stones, Johto's Ice Stone too, and the held items used as stones (ITEM_INSTEAD's: the King's Rock, the Deep Sea Tooth and Scale; left out until 2026-12-01, so never sold). */
+const STONES = new Set(['fire-stone', 'water-stone', 'thunder-stone', 'leaf-stone', 'moon-stone', 'sun-stone', 'shiny-stone', 'dusk-stone', 'dawn-stone', 'ice-stone', 'kings-rock', 'deep-sea-tooth', 'deep-sea-scale']);
 
 /** Whether the run's current town's gym (or the League) is beaten, so it can go on. */
 function townDone(state: IdleState, town: TownArea): boolean {
