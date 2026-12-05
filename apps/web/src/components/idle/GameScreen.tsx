@@ -17,6 +17,8 @@ export const screenPx = (n: number) => `${(n * 100) / gameSize().w}cqw`;
 export const DIALOGUE_TEXT = 6;
 /** The window's height the game screen leaves for the page around it (the header and tick meter above, the move bars below). */
 const RESERVED_HEIGHT = 200;
+/** The gap between screens stacked one under the other (useGameScale's `screens`), in CSS pixels: Tailwind's `space-y-1`. */
+export const SCREEN_GAP = 4;
 /** The least it's given of the window's height, however short the window. */
 const MIN_HEIGHT = 320;
 /** On a dense screen (2 or more device pixels a CSS pixel), how much of the room a whole number of device pixels must fill before the screen gives that up and fills it all. */
@@ -29,9 +31,11 @@ const DENSE_FILL = 0.9;
  * whole number of device pixels and nothing shimmers as the map pans. At least 1 device pixel. But on a dense screen (a
  * phone's) where that leaves more than a tenth of the room empty, it fills the room exactly (the user's, 2026-11-07:
  * a phone's 3.9 device pixels a game pixel shown at 3 left wide margins; a part of a device pixel's difference between
- * game pixels doesn't show there). Measured again as the width, the window or the display scaling changes.
+ * game pixels doesn't show there). Measured again as the width, the window or the display scaling changes. `screens`:
+ * how many screens are stacked one under the other (HeartGold's buy screen, the DS's two with `SCREEN_GAP` between: the
+ * user's, 2026-12-05, the whole of it in the window), all of them fitting the height.
  */
-export function useGameScale() {
+export function useGameScale(screens = 1) {
   const ref = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0);
   const { w, h: gameH } = gameSize();
@@ -40,8 +44,8 @@ export function useGameScale() {
     if (!el) return;
     const fit = () => {
       const dpr = window.devicePixelRatio || 1;
-      const h = Math.max(MIN_HEIGHT, window.innerHeight - RESERVED_HEIGHT);
-      const exact = Math.min((el.clientWidth * dpr) / w, (h * dpr) / gameH);
+      const h = Math.max(MIN_HEIGHT, window.innerHeight - RESERVED_HEIGHT) - SCREEN_GAP * (screens - 1);
+      const exact = Math.min((el.clientWidth * dpr) / w, (h * dpr) / (gameH * screens));
       const device = Math.max(1, Math.floor(exact));
       setScale((dpr >= 2 && device < exact * DENSE_FILL ? exact : device) / dpr);
     };
@@ -53,7 +57,7 @@ export function useGameScale() {
       observer.disconnect();
       window.removeEventListener('resize', fit);
     };
-  }, [w, gameH]);
+  }, [w, gameH, screens]);
   return { ref, scale };
 }
 
