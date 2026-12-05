@@ -70,9 +70,9 @@ function Choice({ x, y, label, onClick, disabled = false }: { x: number; y: numb
 
 /**
  * Where the touch screen sits in the top screen off a phone (the user's, 2026-12-05: the space right of Goldenrod's
- * clerks), in the top screen's pixels: its right side, its foot just above the description's band (y 142), 88 wide.
+ * clerks), in the top screen's pixels: against its right edge (the user's, 2026-12-05), its foot just above the description's band (y 142), 88 wide.
  */
-const TOUCH_INSET = { x: 166, y: 74, w: 88 };
+const TOUCH_INSET = { x: DS_WIDTH - 88, y: 74, w: 88 };
 
 /** A Pokédollar amount: the sign and the number (FireRed's sign picture: the DS font isn't ported). */
 const dollars = (n: number) => `₱${n}`;
