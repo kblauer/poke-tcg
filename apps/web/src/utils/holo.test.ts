@@ -35,5 +35,7 @@ describe('holoAttributes', () => {
     // Generation 4's and 5's layouts (wotc.css).
     expect(['dp1-1', 'pl2-5', 'dpp-DP54', 'hgss1-5', 'col1-2', 'hgssp-HGSS01', 'bw1-12', 'dv1-1', 'base1-4'].map((id) => holoAttributes({ ...card, id }).era)).toEqual(['dp', 'dp', 'dp', 'hgss', 'hgss', 'hgss', 'bw', 'bw', 'wotc']);
     expect(holoAttributes({ ...card, id: 'bw4-5', name: 'Shaymin-EX' }).pokemonEX).toBe(true);
+    // Black & White's full art and secret rare prints and the Radiant Collection: foil across the whole card.
+    expect(['bw1-114', 'bw1-115', 'bw3-101', 'bw9-122', 'bw11-RC1', 'bw1-112', 'bw11-113', 'dv1-1', 'hgss1-5'].map((id) => holoAttributes({ ...card, id }).fullCard)).toEqual([true, true, true, true, true, false, false, false, false]);
   });
 });

@@ -77,3 +77,18 @@ function searchText(card: Pick<CatalogCard, 'name' | 'attacks'>) {
 export const matchesSearch = (card: Pick<CatalogCard, 'name' | 'attacks' | 'stadium'>, search: string) =>
   searchText(card).includes(search) || (card.stadium && search.length >= 3 && STADIUM.startsWith(search));
 
+
+/**
+ * A Pokémon LEGEND half's other half, the two in the order their art joins (the user's, 2026-12-05: View connected art):
+ * the halves are the set's two cards of that name one number apart, the lower on the left. Null for any other card, or
+ * when the other half isn't in `byId` (the catalog).
+ */
+export function legendHalves<C extends Pick<CatalogCard, 'id' | 'name'>>(card: C, byId: ReadonlyMap<string, C> | null): [C, C] | null {
+  const match = / LEGEND$/.test(card.name) && /^(.+)-(\d+)$/.exec(card.id);
+  if (!match || !byId) return null;
+  const [, set, n] = match;
+  for (const other of [byId.get(`${set}-${Number(n) - 1}`), byId.get(`${set}-${Number(n) + 1}`)]) {
+    if (other?.name === card.name) return Number(other.id.slice(set!.length + 1)) < Number(n) ? [other, card] : [card, other];
+  }
+  return null;
+}
