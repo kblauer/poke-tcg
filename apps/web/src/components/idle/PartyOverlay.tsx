@@ -1,7 +1,7 @@
 import { closestCenter, DndContext, MouseSensor, TouchSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { arrayMove, SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { generation, basicFor, calcStats, cooldownTicks, machineMoves, moveData, species, usableStones, type IdleAction, type Mon } from '@poke-tcg/idle';
+import { generation, abilityOf, basicFor, calcStats, cooldownTicks, machineMoves, moveData, species, usableStones, type IdleAction, type Mon } from '@poke-tcg/idle';
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { useEscape } from '../../hooks/useEscape';
 import { useIsPhone, useTouchScreen } from '../../hooks/useIsPhone';
@@ -488,7 +488,9 @@ export function MonPanel({
           <StatHex stats={stats} height={phone ? 30 : 40} />
         </div>
       </div>
-      <div style={{ ...TEXT, ...small, marginTop: px(2) }}>Basic: {moveData(basic).name}</div>
+      {/* Its ability, under its stats (the user's, 2026-11-30), in the game's words. */}
+      <div style={{ ...TEXT, ...small, marginTop: px(2) }}>Ability: {generation().abilityNames[abilityOf(mon)] ?? abilityOf(mon)}</div>
+      <div style={{ ...TEXT, ...small, marginTop: px(1) }}>Basic: {moveData(basic).name}</div>
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
         <SortableContext items={shown} strategy={verticalListSortingStrategy} disabled={busy}>
           {[0, 1, 2].map((slot) => {
