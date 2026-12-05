@@ -72,7 +72,7 @@ const dollars = (n: number) => `₱${n}`;
 
 /**
  * HeartGold's buy screen (issue #170, step 5; src/overlay_03/shop_menu.c on the top screen, overlay 31 on the touch
- * screen; the spec's numbers), the DS's two screens one under the other at the game screen's scale: on top the mart (the
+ * screen; the spec's numbers), the DS's two screens one under the other, both fitting the window (useGameScale's `screens`): on top the mart (the
  * map round the player at the counter) under its band, the item pointed at's description and icon; on the touch screen
  * the money, the stock in pages of 6 panels (2 columns by 3 rows: icon, name, price), the page arrows and number, the
  * exit (CANCEL), the red cursor. Choosing an item: "{item}? Certainly. How many would you like?", In Bag, the quantity's
@@ -85,7 +85,8 @@ const dollars = (n: number) => `₱${n}`;
 export function HgssBuyScreen({ run, player, busy, onBuy, onClose, machines, sell = false, children }: { run: ClientIdleRun; player: string; busy: boolean; onBuy: (item: string, count: number) => Promise<boolean>; onClose: () => void; machines?: string[]; sell?: boolean; children?: ReactNode }) {
   // An item's price: a TM's or HM's machinePrice (HMs' a placeholder), after the Mart discount upgrade (martPrice); selling, what the Mart pays.
   const priceOf = (item: string) => (sell ? sellPrice(run.view, item) : martPrice(run.view, item));
-  const { ref, scale } = useGameScale();
+  // Both screens in the window (the user's, 2026-12-05: the touch screen was below it), so each at half the height's scale.
+  const { ref, scale } = useGameScale(2);
   const town = areas()[run.view.area] as TownArea;
   const mart = town.mart!;
   const map = mapView(mart.map);
