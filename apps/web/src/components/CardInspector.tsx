@@ -5,14 +5,15 @@ import StarIcon from '@mui/icons-material/Star';
 import StarBorderIcon from '@mui/icons-material/StarBorder';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { EFFECT_MOMENTS, flairFor, FLAIR_SLOTS, holoPattern, isEffectSlot, type EffectMoment, type FlairSlot } from '@poke-tcg/campaign';
-import { useRef, useState } from 'react';
+import { useContext, useRef, useState } from 'react';
 import { useEscape } from '../hooks/useEscape';
 import { useIsPhone } from '../hooks/useIsPhone';
 import { useScrollLock } from '../hooks/useScrollLock';
-import type { CatalogCard } from '../utils/cardList';
-import { CardViewer } from './CardViewer';
+import { legendHalves, type CatalogCard } from '../utils/cardList';
+import { CardViewer, LegendArtViewer } from './CardViewer';
 import { FlairEffect, type Box } from './FlairEffect';
 import { FlairPicker } from './FlairPicker';
+import { CatalogContext } from './InspectContext';
 
 const small = 'flex rounded bg-slate-600 p-1 hover:bg-slate-500 disabled:opacity-30';
 
@@ -30,7 +31,8 @@ const KEEP_OPEN = 'button, input, a, [data-keep-open]';
  * `unlocked` is how many copies the account has (see useUnlocked's `holoCopies`), shown above it. Under it, the card
  * flair the card can be given (FlairPicker: a holo's patterns, a low-rarity card's borders, a Pokémon's effects), previewed on the card:
  * only in the Collection's view (`flair`, the user's, 2026-11-06), and on a phone in one Card flair box, closed until opened, so
- * the card has the room.
+ * the card has the room. A Pokémon LEGEND half has View connected art (the user's, 2026-12-05): both halves side by side,
+ * completing the art (`LegendArtViewer`), and View single card back.
  */
 export function CardInspector({
   card,
@@ -68,6 +70,9 @@ export function CardInspector({
   const phone = useIsPhone();
   /** On a phone, the flair box opened (closed, it drops every preview). */
   const [flairOpen, setFlairOpen] = useState(false);
+  /** A LEGEND's two halves, in order (legendHalves), and whether they're shown together. */
+  const halves = legendHalves(card, useContext(CatalogContext));
+  const [connected, setConnected] = useState(false);
   const slots = flair ? FLAIR_SLOTS.filter((slot) => flairFor(card, slot).length) : [];
   const play = (slot: FlairSlot, effect: string) => {
     // Over the card itself (the holo card in the viewer), not the room around it.
@@ -109,13 +114,27 @@ export function CardInspector({
         <CloseIcon />
       </button>
       {/* The window's height: the card shrinks to leave room for its text and controls (CardViewer). */}
-      <div className="mx-auto flex h-full w-full max-w-lg flex-col items-center gap-3">
-        <CardViewer
-          card={card}
-          locked={locked}
-          pattern={preview.pattern === undefined ? undefined : (holoPattern(preview.pattern) ?? null)}
-          border={preview.border}
-        />
+      <div className={`mx-auto flex h-full w-full flex-col items-center gap-3 ${halves && connected ? 'max-w-4xl' : 'max-w-lg'}`}>
+        {halves && connected ? (
+          <LegendArtViewer halves={halves} />
+        ) : (
+          <CardViewer
+            card={card}
+            locked={locked}
+            pattern={preview.pattern === undefined ? undefined : (holoPattern(preview.pattern) ?? null)}
+            border={preview.border}
+          />
+        )}
+        {halves && (
+          <button
+            data-keep-open
+            className="rounded-lg bg-slate-700 px-3 py-1.5 text-sm ring-1 ring-slate-600 transition hover:bg-slate-600"
+            aria-pressed={connected}
+            onClick={() => setConnected(!connected)}
+          >
+            {connected ? 'View single card' : 'View connected art'}
+          </button>
+        )}
         {unlocked !== undefined && (
           <p className="text-sm text-slate-300">
             Unlocked: <span className="font-semibold tabular-nums text-fuchsia-300">{unlocked}</span> {unlocked === 1 ? 'copy' : 'copies'}

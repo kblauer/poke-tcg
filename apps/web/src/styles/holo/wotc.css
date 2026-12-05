@@ -146,12 +146,14 @@
   --clip-trainer-invert: polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%, 0% 50.9%, 10% 50.9%, 89.5% 50.9%, 89.5% 13.9%, 10% 13.9%, 10% 50.9%, 0% 50.9%);
 }
 
-/* Foil across the whole card (data-full-card): Black & White's Pokémon-EX, and the Pokémon LEGEND halves (HGSS), their art filling the card. */
+/* Foil across the whole card (data-full-card): Black & White's Pokémon-EX, full art, secret rare and Radiant Collection prints (Trainers too), and the Pokémon LEGEND halves (HGSS), their art filling the card. */
 .card[data-era][data-full-card="true"] {
   --clip: none;
   --clip-invert: none;
   --clip-stage: none;
   --clip-stage-invert: none;
+  --clip-trainer: none;
+  --clip-trainer-invert: none;
 }
 
 /* Pokémon-ex: the foil is the border around the frame and the art window (evenodd: the frame is a hole, the art inside it filled again). */

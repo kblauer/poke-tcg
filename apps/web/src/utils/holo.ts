@@ -35,8 +35,9 @@ export interface HoloAttributes {
   /** A Black & White Pokémon-EX ("Shaymin-EX"): foil across the whole card (wotc.css). */
   pokemonEX: boolean;
   /**
-   * Foil across the whole card (data-full-card, wotc.css): a Black & White Pokémon-EX, and a Pokémon LEGEND's half, whose
-   * art fills the card (the user's, 2026-11-28: Entei & Raikou LEGEND's foil was the HGSS art window's).
+   * Foil across the whole card (data-full-card, wotc.css): a Black & White Pokémon-EX, a Pokémon LEGEND's half, whose
+   * art fills the card (the user's, 2026-11-28: Entei & Raikou LEGEND's foil was the HGSS art window's), and Black & White's
+   * full art, secret rare and Radiant Collection prints (`BW_FULL_ART`).
    */
   fullCard: boolean;
   /** The Trainer Gallery styles (data-trainer-gallery). */
@@ -59,6 +60,15 @@ export interface HoloAttributes {
  */
 export const setEra = (set: string): HoloAttributes['era'] =>
   set.startsWith('ecard') ? 'ecard' : /^ex\d/.test(set) ? 'ex' : /^(dp|pl)/.test(set) ? 'dp' : /^(hgss|col)/.test(set) ? 'hgss' : /^(bw|dv)/.test(set) ? 'bw' : 'wotc';
+
+/**
+ * Black & White's full art and secret rare prints (TCGdex's Ultra Rare and Secret Rare: the full art Pokémon and
+ * Supporters, the shiny Pokémon, the gold Items), the end of each set from these numbers on, and Legendary Treasures'
+ * Radiant Collection (RC1–RC25): foil across the whole card, their art filling it (the user's, 2026-12-05: Zekrom 114/114's
+ * foil was the art window's).
+ */
+const BW_FULL_ART: Record<string, number> = { bw1: 113, bw2: 97, bw3: 97, bw4: 94, bw5: 103, bw6: 119, bw7: 141, bw8: 131, bw9: 109, bw10: 96, bw11: 114 };
+const bwFullArt = (set: string, number: string) => (set === 'bw11' && /^rc/i.test(number)) || (/^\d+$/.test(number) && Number(number) >= (BW_FULL_ART[set] ?? Infinity));
 
 const SUBTYPES: Record<string, string> = { basic: 'basic', baby: 'basic', stage1: 'stage 1', stage2: 'stage 2', 'level-up': 'level-up' };
 
@@ -86,7 +96,7 @@ export function holoAttributes(card: HoloSource, pattern?: HoloPattern | null): 
     era: setEra(set),
     pokemonEx: kind === 'pokemon' && / ex$/.test(card.name ?? ''),
     pokemonEX: kind === 'pokemon' && /-EX$/.test(card.name ?? ''),
-    fullCard: kind === 'pokemon' && /(-EX| LEGEND)$/.test(card.name ?? ''),
+    fullCard: (kind === 'pokemon' && /(-EX| LEGEND)$/.test(card.name ?? '')) || bwFullArt(set, id.slice(split + 1)),
     trainerGallery: style?.trainerGallery ?? false,
     holoEnergy: !!card.holoEnergy,
     galaxyArt,
