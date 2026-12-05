@@ -1,6 +1,7 @@
 import { generation, areas, isMachine, machineMove, martPrice, mapView, moveData, sellable, sellPrice, type TownArea } from '@poke-tcg/idle';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useEscape } from '../../hooks/useEscape';
+import { useIsPhone } from '../../hooks/useIsPhone';
 import { useDragSteps, useOutsideTap } from './martGestures';
 import type { ClientIdleRun } from '../../hooks/useIdle';
 import { OverworldSprite } from '../run/RouteSprites';
@@ -67,6 +68,12 @@ function Choice({ x, y, label, onClick, disabled = false }: { x: number; y: numb
   );
 }
 
+/**
+ * Where the touch screen sits in the top screen off a phone (the user's, 2026-12-05: the space right of Goldenrod's
+ * clerks), in the top screen's pixels: its right side, its foot just above the description's band (y 142), 88 wide.
+ */
+const TOUCH_INSET = { x: 166, y: 74, w: 88 };
+
 /** A Pokédollar amount: the sign and the number (FireRed's sign picture: the DS font isn't ported). */
 const dollars = (n: number) => `₱${n}`;
 
@@ -85,8 +92,11 @@ const dollars = (n: number) => `₱${n}`;
 export function HgssBuyScreen({ run, player, busy, onBuy, onClose, machines, sell = false, children }: { run: ClientIdleRun; player: string; busy: boolean; onBuy: (item: string, count: number) => Promise<boolean>; onClose: () => void; machines?: string[]; sell?: boolean; children?: ReactNode }) {
   // An item's price: a TM's or HM's machinePrice (HMs' a placeholder), after the Mart discount upgrade (martPrice); selling, what the Mart pays.
   const priceOf = (item: string) => (sell ? sellPrice(run.view, item) : martPrice(run.view, item));
-  // Both screens in the window (the user's, 2026-12-05: the touch screen was below it), so each at half the height's scale.
-  const { ref, scale } = useGameScale(2);
+  // On a phone both screens one under the other, fitting the window (the user's, 2026-12-05: the touch screen was below
+  // it); elsewhere the top screen at the game screen's own size, the touch screen inset in it (TOUCH_INSET), so opening the
+  // shop doesn't change the screen's size (the user's, 2026-12-05: jarring).
+  const phone = useIsPhone();
+  const { ref, scale } = useGameScale(phone ? 2 : 1);
   const town = areas()[run.view.area] as TownArea;
   const mart = town.mart!;
   const map = mapView(mart.map);
@@ -178,9 +188,7 @@ export function HgssBuyScreen({ run, player, busy, onBuy, onClose, machines, sel
       {over}
     </div>
   );
-  return (
-    <div ref={ref} className="w-full space-y-1 [animation:idle-fade-in_300ms]">
-      {screen(
+  const top = (
         <>
           <img src={map.image} alt="" draggable={false} className="absolute max-w-none" style={{ left: ox, top: oy, width: map.width * 16, height: map.height * 16 }} />
           <div className="absolute isolate" style={{ left: ox, top: oy, width: map.width * 16, height: map.height * 16 }}>
@@ -198,10 +206,9 @@ export function HgssBuyScreen({ run, player, busy, onBuy, onClose, machines, sel
               <img src={`${SHOP}/items/${item}.png`} alt="" draggable={false} className="absolute" style={{ left: 6, top: 156 }} />
             </>
           )}
-        </>,
-        children,
-      )}
-      {screen(
+        </>
+  );
+  const touch = (
         <>
           <img src={`${SHOP}/${background}.png`} alt="" draggable={false} className="absolute left-0 top-0" />
           {/* The money window (8,0; the amount right-aligned to 80). */}
@@ -311,7 +318,25 @@ export function HgssBuyScreen({ run, player, busy, onBuy, onClose, machines, sel
               <MessageBox x={16} y={8} w={216} h={32} text={step.text} />
             </button>
           )}
+        </>
+  );
+  return phone ? (
+    <div ref={ref} className="w-full space-y-1 [animation:idle-fade-in_300ms]">
+      {screen(top, children)}
+      {screen(touch)}
+    </div>
+  ) : (
+    <div ref={ref} className="w-full [animation:idle-fade-in_300ms]">
+      {screen(
+        <>
+          {top}
+          <div className="absolute overflow-hidden rounded-sm ring-[0.5px] ring-slate-400/60" style={{ left: TOUCH_INSET.x, top: TOUCH_INSET.y, width: TOUCH_INSET.w, height: (TOUCH_INSET.w * DS_HEIGHT) / DS_WIDTH }}>
+            <div className="absolute left-0 top-0 origin-top-left" style={{ width: DS_WIDTH, height: DS_HEIGHT, transform: `scale(${TOUCH_INSET.w / DS_WIDTH})` }}>
+              {touch}
+            </div>
+          </div>
         </>,
+        children,
       )}
     </div>
   );
