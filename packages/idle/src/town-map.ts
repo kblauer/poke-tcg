@@ -33,15 +33,15 @@ export function townMapPlaceAt(x: number, y: number): TownMapPlace | null {
  * City with its gym once there), a route's or dungeon's own (one off the main road once its `opens` is reached; a
  * main-road route's first, Route 21's before its tall grass: townMapAreas has both); null when none is reached yet.
  */
-export function townMapArea(place: TownMapPlace, reached: number): number | null {
-  const indices = townMapAreas(place, reached);
+export function townMapArea(place: TownMapPlace, reached: number, badges: readonly string[]): number | null {
+  const indices = townMapAreas(place, reached, badges);
   if (!indices.length) return null;
   return isTown(areas()[indices[0]!]!) ? indices[indices.length - 1]! : indices[0]!;
 }
 
-/** Every area of a place a run that has reached `reached` can go to (a route's grinds are offered in each: Route 21's and its tall grass's). */
-export function townMapAreas(place: TownMapPlace, reached: number): number[] {
-  return place.areas.map(areaIndex).filter((i) => i >= 0 && areaOpen(i, reached));
+/** Every area of a place a run that has reached `reached` with `badges` can go to (a route's grinds are offered in each: Route 21's and its tall grass's). */
+export function townMapAreas(place: TownMapPlace, reached: number, badges: readonly string[]): number[] {
+  return place.areas.map(areaIndex).filter((i) => i >= 0 && areaOpen(i, reached, badges));
 }
 
 /**

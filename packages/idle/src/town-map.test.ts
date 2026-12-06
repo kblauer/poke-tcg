@@ -69,18 +69,18 @@ describe('the Town Map', () => {
     expect(townMapPlaceAt(10, 3)?.name).toBe('ROUTE 4');
     expect(townMapPlaceAt(0, 0)).toBeNull();
     const viridian = townMapPlaces().find((p) => p.section === 'viridian_city')!;
-    expect(townMapArea(viridian, areaIndex('pewter-city'))).toBe(areaIndex('viridian-city'));
-    expect(townMapArea(viridian, areaIndex('viridian-gym'))).toBe(areaIndex('viridian-city-gym'));
-    expect(townMapArea(townMapPlaces().find((p) => p.section === 'cerulean_city')!, areaIndex('pewter-city'))).toBeNull();
+    expect(townMapArea(viridian, areaIndex('pewter-city'), [])).toBe(areaIndex('viridian-city'));
+    expect(townMapArea(viridian, areaIndex('viridian-gym'), [])).toBe(areaIndex('viridian-city-gym'));
+    expect(townMapArea(townMapPlaces().find((p) => p.section === 'cerulean_city')!, areaIndex('pewter-city'), [])).toBeNull();
   });
 
   it('puts the places off the main road on their cells: a dungeon over its town, Route 21 with its tall grass', () => {
     expect(townMapPlaceAt(18, 6)?.name).toBe('POKéMON TOWER');
     expect(townMapPlaces().find((p) => p.cells.some(([x, y, l]) => x === 18 && y === 6 && l === 'map'))?.name).toBe('LAVENDER TOWN');
     const route21 = townMapPlaces().find((p) => p.section === 'route_21')!;
-    expect(townMapArea(route21, areaIndex('route-21'))).toBe(areaIndex('route-21'));
-    expect(townMapAreas(route21, areaIndex('route-21'))).toEqual([areaIndex('route-21'), areaIndex('route-21-grass')]);
-    expect(townMapAreas(route21, areaIndex('cinnabar-island'))).toEqual([]);
+    expect(townMapArea(route21, areaIndex('route-21'), [])).toBe(areaIndex('route-21'));
+    expect(townMapAreas(route21, areaIndex('route-21'), [])).toEqual([areaIndex('route-21'), areaIndex('route-21-grass')]);
+    expect(townMapAreas(route21, areaIndex('cinnabar-island'), [])).toEqual([]);
   });
 
   it("puts the run on its own map's place (Route 17 of Routes 16, 17 and 18), Pallet Town's on Route 1's first leg", () => {

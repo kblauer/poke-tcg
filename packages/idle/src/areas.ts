@@ -219,11 +219,17 @@ export const isOptional = (index: number) => !!(areas()[index] as WalkArea | und
 /** An area's legendary Pokémon (WalkArea.legend), if it has one. */
 export const legendOf = (index: number) => (areas()[index] as WalkArea | undefined)?.legend ?? null;
 
-/** Whether a run that has reached `reached` (areas()' index, the main road's) can go to an area: a main-road one up to it, an optional one once its `opens` is. */
-export function areaOpen(index: number, reached: number): boolean {
+/**
+ * Whether a run that has reached `reached` (areas()' index, the main road's) with `badges` can go to an area: a main-road
+ * one up to it, an optional one once its `opens` is; one the League town opens (the legendaries, Cerulean Cave, Mt.
+ * Silver) once the region's last badge is won instead (the user's, 2026-12-06: not on reaching Victory Road).
+ */
+export function areaOpen(index: number, reached: number, badges: readonly string[]): boolean {
   const a = areas()[index];
   if (!a) return false;
-  return isOptional(index) ? areaIndex((a as WalkArea).opens!) <= reached : index <= reached;
+  if (!isOptional(index)) return index <= reached;
+  const opens = (a as WalkArea).opens!;
+  return opens === generation().league.town ? badges.includes(badgeList().at(-1)!) : areaIndex(opens) <= reached;
 }
 
 /** The terrain letters of a track step's tile: 'o' the ocean's battle background on land (Johto's coastal routes), water in battle but walked. */

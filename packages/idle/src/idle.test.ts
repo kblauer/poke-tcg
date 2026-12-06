@@ -743,8 +743,8 @@ describe('an idle run', () => {
       expect('error' in mapGrindPlan(fuchsia, index('safari-zone'), 'wild')).toBe(false);
       expect(mapGrindPlan(fuchsia, index('cerulean-cave'), 'wild')).toEqual({ error: 'Not reached yet' });
       const place = townMapPlaces().find((p) => p.section === 'kanto_safari_zone')!;
-      expect(townMapArea(place, index('celadon-city'))).toBeNull();
-      expect(townMapArea(place, index('fuchsia-city'))).toBe(index('safari-zone'));
+      expect(townMapArea(place, index('celadon-city'), fuchsia.badges)).toBeNull();
+      expect(townMapArea(place, index('fuchsia-city'), fuchsia.badges)).toBe(index('safari-zone'));
       let s = act(fuchsia, { type: 'GRIND_AT', area: index('safari-zone'), kind: 'wild' });
       for (let i = 0; i < 4; i++) s = simulateSegment(s, MANUAL, new Set())!.state;
       expect(s.area).toBe(index('safari-zone'));
@@ -926,9 +926,9 @@ describe('an idle run', () => {
       return { s, events };
     };
 
-    it('open from the Indigo Plateau, on their places of the Town Map', () => {
+    it('open from the Earth Badge on, on their places of the Town Map', () => {
       const fuchsia: IdleState = { ...base, area: index('fuchsia-city'), phase: 'town', reached: index('fuchsia-city') };
-      expect(legendError(fuchsia, index('articuno'))).toBe('Reach the Indigo Plateau first');
+      expect(legendError(fuchsia, index('articuno'))).toBe('Win the Earth Badge first');
       expect(legendError(plateau, index('articuno'))).toBeNull();
       expect(legendError(plateau, index('seafoam-islands'))).toBe('No legendary Pokémon there');
       expect(townMapPlaces().find((p) => p.areas.includes('mewtwo'))?.section).toBe('cerulean_cave');
@@ -959,6 +959,21 @@ describe('an idle run', () => {
       const stopped = act(act(plateau, { type: 'LEGEND', area: index('zapdos') }), { type: 'SET_MODE', mode: 'stop' });
       expect(stopped).toMatchObject({ area: index('indigo-plateau'), phase: 'town' });
       expect(stopped.stopped).toBeFalsy();
+    });
+
+    // The user's, 2026-12-06: with the last badge, not on reaching Victory Road or the Indigo Plateau.
+    it('open, with Cerulean Cave, once the Earth Badge is won; before the Indigo Plateau, back to Viridian City', () => {
+      const viridian: IdleState = { ...plateau, area: index('viridian-city-gym'), reached: index('viridian-gym') };
+      const sevenBadges: IdleState = { ...viridian, badges: viridian.badges.slice(0, 7) };
+      expect(legendError(sevenBadges, index('mewtwo'))).toBe('Win the Earth Badge first');
+      expect(mapGrindPlan(sevenBadges, index('cerulean-cave'), 'wild')).toEqual({ error: 'Not reached yet' });
+      expect(legendError(viridian, index('mewtwo'))).toBeNull();
+      expect('error' in mapGrindPlan(viridian, index('cerulean-cave'), 'wild')).toBe(false);
+      const stopped = act(act(viridian, { type: 'LEGEND', area: index('zapdos') }), { type: 'SET_MODE', mode: 'stop' });
+      expect(stopped).toMatchObject({ area: index('viridian-city-gym'), phase: 'town' });
+      const { s: after } = untilTown(act(viridian, { type: 'LEGEND', area: index('articuno') }));
+      expect(after).toMatchObject({ area: index('viridian-city-gym'), phase: 'town' });
+      expect(reachedArea(after)).toBe(index('viridian-gym'));
     });
   });
 
@@ -1202,7 +1217,7 @@ describe('an idle run', () => {
     expect(travelError(s, index('indigo-plateau'))).toBe('Not reached yet');
     for (let i = 0; i < 5 && s.phase !== 'town' && s.phase !== 'grinding'; i++) s = simulateSegment(s, MANUAL, new Set())!.state;
     expect(s.area).toBe(index('indigo-plateau'));
-    expect(townMapArea(townMapPlaces().find((p) => p.section === 'indigo_plateau')!, reachedArea(s))).toBe(index('indigo-plateau'));
+    expect(townMapArea(townMapPlaces().find((p) => p.section === 'indigo_plateau')!, reachedArea(s), s.badges)).toBe(index('indigo-plateau'));
     expect(travelError({ ...s, area: index('celadon-city'), phase: 'town' }, index('indigo-plateau'))).toBeNull();
     // Every store's items in Viridian City's store now, as in any other.
     const all = new Set(areas().filter(isTown).flatMap((t) => storeStock(t)));

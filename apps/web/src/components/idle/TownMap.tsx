@@ -86,7 +86,7 @@ export function TownMap({ view, busy, gender, onAct }: { view: ClientIdleRun['vi
   const click = (places: TownMapPlace[], x: number, y: number) => {
     if (locked) return;
     const open = places.flatMap((place) => {
-      const index = townMapArea(place, reached);
+      const index = townMapArea(place, reached, view.badges);
       return index === null ? [] : [{ place, index }];
     });
     const walk = open.find((o) => !isTown(areas()[o.index]!));
@@ -112,17 +112,17 @@ export function TownMap({ view, busy, gender, onAct }: { view: ClientIdleRun['vi
   // 17 and 18): walked, surfed and fished, by its areas (Route 21's tall grass too) or any other open area walking its
   // maps (Route 4's grass, walked out of Mt. Moon).
   const spots = picked
-    ? [...townMapAreas(picked.place, reached), ...areas().map((_, i) => i).filter((i) => areaOpen(i, reached))]
+    ? [...townMapAreas(picked.place, reached, view.badges), ...areas().map((_, i) => i).filter((i) => areaOpen(i, reached, view.badges))]
         .flatMap((area) => wildSpots(area).map((spot) => ({ ...spot, area })))
         .filter((s, i, all) => all.findIndex((t) => t.id === s.id) === i && mapView(s.map).section === picked.place.section)
     : [];
   // Each kind's word, and its map's name when the place has more than one of that kind (a dungeon's floors).
   const kindOf = (s: { water: boolean; fish?: true }) => (s.fish ? 'Fishing' : s.water ? 'Surf grind' : 'Wild grind');
   const spotLabel = (s: { label: string; water: boolean; fish?: true }) => (spots.filter((t) => kindOf(t) === kindOf(s)).length > 1 ? `${kindOf(s)}: ${shortLabel(s.label, spots.map((t) => t.label))}` : kindOf(s));
-  // Its legendary Pokémon, once the run has reached the region's League town (the user's): walked up to and battled
+  // Its legendary Pokémon, once the run has won the region's last badge (the user's, 2026-12-06): walked up to and battled
   // (LEGEND); Southern Island's only the run's one of Latias and Latios (runLegendOf).
   const legends = picked
-    ? townMapAreas(picked.place, reached).flatMap((area) => {
+    ? townMapAreas(picked.place, reached, view.badges).flatMap((area) => {
         const legend = runLegendOf(view, area);
         return legend ? [{ area, name: species(legend.species).name }] : [];
       })
@@ -209,7 +209,7 @@ export function TownMap({ view, busy, gender, onAct }: { view: ClientIdleRun['vi
 
           {/* The places: a cell each, darkened until one there is reached, the place pointed at outlined. */}
           {cells.map(({ places, x, y }) => {
-            const open = places.filter((place) => townMapArea(place, reached) !== null);
+            const open = places.filter((place) => townMapArea(place, reached, view.badges) !== null);
             const top = open[0] ?? places[0]!;
             const lit = places.some((place) => hover === place || picked?.place === place);
             return (
