@@ -22,7 +22,7 @@ import type { MatSet } from '../../utils/typeMats';
 import { PeekCard } from '../PowerPanel';
 import { PreviewContext } from '../PreviewContext';
 import { StadiumCard } from '../StadiumCard';
-import { Toasts } from '../Toasts';
+import { Toasts, TOAST_LOOK } from '../Toasts';
 import { PhoneOppHand, PhonePiles, PhonePrizes } from './PhonePiles';
 import { PhoneTable } from './PhoneTable';
 
@@ -184,6 +184,14 @@ export function PhoneBoard({
                   ) : (
                     statusBar(true)
                   )}
+                  {/* The move in progress's instruction (the user's, 2026-12-06): between the two Actives, from the ☰ to End turn, not over the Bench. */}
+                  {prompt && (
+                    <div className="pointer-events-none absolute inset-y-0 left-12 right-[4.75rem] z-[1100] flex items-center justify-center">
+                      <div role="status" className={`${TOAST_LOOK} bg-amber-300 px-3 py-2 text-center text-xs`}>
+                        {prompt}
+                      </div>
+                    </div>
+                  )}
                   {self.peek && (
                     <div className="absolute bottom-full left-0 z-10 mb-1 [--card-sm:var(--card-pile)]">
                       <PeekCard view={view} />
@@ -239,7 +247,7 @@ export function PhoneBoard({
         )}
         {dragOverlay}
       </DndContext>
-      <Toasts toasts={toasts.toasts} prompt={prompt} />
+      <Toasts toasts={toasts.toasts} />
       {remindersDialog}
     </PreviewContext.Provider>
   );
