@@ -150,11 +150,11 @@ describe("Hoenn's Pokémon", () => {
     });
   });
 
-  it('open the legendaries from Ever Grande City; walked up to and battled at their level, then back to Ever Grande City', () => {
+  it('open the legendaries from the Rain Badge; walked up to and battled at their level, then back to Ever Grande City', () => {
     inGeneration(3, () => {
       const base = createIdleRun({ species: 258 }, 4, 3);
       const mossdeep: IdleState = { ...base, area: index('mossdeep-city'), phase: 'town', reached: index('mossdeep-city'), badges: BADGES.slice(0, 6) };
-      expect(legendError(mossdeep, index('groudon'))).toBe('Reach Ever Grande City first');
+      expect(legendError(mossdeep, index('groudon'))).toBe('Win the Rain Badge first');
       const town: IdleState = { ...base, area: index('ever-grande-city'), phase: 'town', reached: index('ever-grande-city'), badges: BADGES, party: [{ ...base.party[0]!, level: 100 }] };
       const other = base.eon === 380 ? 'latios' : 'latias';
       expect(legendError(town, index(other))).toBe('No legendary Pokémon there');

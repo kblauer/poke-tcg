@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { areaById, areas, legendOf, mapView, type TownArea } from './areas.js';
+import { areaById, areas, badgeList, legendOf, mapView, type TownArea } from './areas.js';
 import { catchTextFrame, HGSS_SHAKES_AT, INTRO_MS, introMs } from './battle-timing.js';
 import { leavesShedinja, levelEvolution, stoneEvolution } from './evolution.js';
 import { inGeneration } from './generation.js';
@@ -138,8 +138,10 @@ describe("Johto's run", () => {
     const index = (id: string) => johto(() => areas().findIndex((a) => a.id === id));
     const base = createIdleRun({ species: 155 }, 4, 2);
     const party = [johto(() => createMon(rngFrom(1), { species: 157, level: 100 }))];
-    const at = (town: string): IdleState => ({ ...base, area: index(town), phase: 'town', party, reached: index(town), progress: { area: index(town), leg: 0, step: 0, beaten: [] } });
-    expect(johto(() => applyIdleAction(at('blackthorn-city'), { type: 'GRIND_AT', area: index('mt-silver'), kind: 'wild' })).ok).toBe(false);
+    const at = (town: string): IdleState => ({ ...base, area: index(town), phase: 'town', party, reached: index(town), badges: johto(() => [...badgeList()]), progress: { area: index(town), leg: 0, step: 0, beaten: [] } });
+    // Open with the Rising Badge (the user's, 2026-12-06), not before.
+    expect(johto(() => applyIdleAction({ ...at('blackthorn-city'), badges: at('blackthorn-city').badges.slice(0, 7) }, { type: 'GRIND_AT', area: index('mt-silver'), kind: 'wild' })).ok).toBe(false);
+    expect(johto(() => applyIdleAction(at('blackthorn-city'), { type: 'GRIND_AT', area: index('mt-silver'), kind: 'wild' })).ok).toBe(true);
     const r = johto(() => applyIdleAction(at('indigo-plateau'), { type: 'GRIND_AT', area: index('mt-silver'), kind: 'wild' }));
     expect(r.ok).toBe(true);
     let s = (r as { state: IdleState }).state;
