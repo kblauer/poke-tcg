@@ -22,7 +22,8 @@ import type { MatSet } from '../../utils/typeMats';
 import { PeekCard } from '../PowerPanel';
 import { PreviewContext } from '../PreviewContext';
 import { StadiumCard } from '../StadiumCard';
-import { Toasts, TOAST_LOOK } from '../Toasts';
+import { Toasts } from '../Toasts';
+import { BarPrompt } from '../StatusBar';
 import { PhoneOppHand, PhonePiles, PhonePrizes } from './PhonePiles';
 import { PhoneTable } from './PhoneTable';
 
@@ -173,24 +174,20 @@ export function PhoneBoard({
                   <StadiumCard view={view} send={send} busy={busy} notify={(message) => toasts.push('warning', message)} compact />
                   {/* Choosing several of the CPU's Benched Pokémon (Tunneling): the Active's panel steps aside so they can be tapped, so it's confirmed here. */}
                   {benchMany ? (
-                    <button
-                      data-keep-action
-                      className="ml-auto rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-500 active:scale-95 disabled:opacity-40"
-                      disabled={busy || attack.benchPicked.length !== benchMany}
-                      onClick={() => attack.answer(attack.benchPicked)}
-                    >
-                      Attack ({attack.benchPicked.length}/{benchMany})
-                    </button>
+                    <>
+                      {/* The move in progress's instruction between the Actives, clear of the button (BarPrompt; the user's, 2026-12-06). */}
+                      <BarPrompt prompt={prompt} />
+                      <button
+                        data-keep-action
+                        className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-500 active:scale-95 disabled:opacity-40"
+                        disabled={busy || attack.benchPicked.length !== benchMany}
+                        onClick={() => attack.answer(attack.benchPicked)}
+                      >
+                        Attack ({attack.benchPicked.length}/{benchMany})
+                      </button>
+                    </>
                   ) : (
                     statusBar(true)
-                  )}
-                  {/* The move in progress's instruction (the user's, 2026-12-06): between the two Actives, from the ☰ to End turn, not over the Bench. */}
-                  {prompt && (
-                    <div className="pointer-events-none absolute inset-y-0 left-12 right-[4.75rem] z-[1100] flex items-center justify-center">
-                      <div role="status" className={`${TOAST_LOOK} bg-amber-300 px-3 py-2 text-center text-xs`}>
-                        {prompt}
-                      </div>
-                    </div>
                   )}
                   {self.peek && (
                     <div className="absolute bottom-full left-0 z-10 mb-1 [--card-sm:var(--card-pile)]">

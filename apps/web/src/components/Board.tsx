@@ -251,7 +251,9 @@ export function Board({
   const boardEnergy = self.pendingChoice?.kind === 'pickAttached' && self.pendingChoice.options.length > 0 && self.pendingChoice.options.every((o) => ownEnergy.has(o.uid)) ? self.pendingChoice : null;
   /** A question answered on the board (no dialog in the middle of the table). */
   const boardChoice = pendingPick ?? boardEnergy;
-  const prompt = pendingPick ? pendingPick.prompt : boardEnergy ? `${boardEnergy.prompt}: ${phone ? 'tap' : 'click'} a highlighted Energy on your Pokémon` : selected ? 'Click a highlighted slot (Esc to cancel)' : trainer.prompt;
+  /** Energy moved one at a time until Done (Leaf Tornado): its own prompt, Done in End turn's place (the user's, 2026-12-06). */
+  const moveMany = boardChoice?.moveMany ? boardChoice : null;
+  const prompt = moveMany ? (phone ? moveMany.prompt : moveMany.prompt.replace(/\btap\b/g, 'click').replace(/\bTap\b/g, 'Click')) : pendingPick ? pendingPick.prompt : boardEnergy ? `${boardEnergy.prompt}: ${phone ? 'tap' : 'click'} a highlighted Energy on your Pokémon` : selected ? 'Click a highlighted slot (Esc to cancel)' : trainer.prompt;
   useEffect(() => {
     if (error) toasts.push('error', error);
   }, [error, errorAt]);
@@ -332,7 +334,8 @@ export function Board({
   /** An attack, power or Trainer asking for a Pokémon in play: it's chosen by clicking the Pokémon. */
   const pokemonPick: PokemonPick | null =
     pendingPick
-      ? { side: pendingPick.kind === 'ownPokemon' ? 'own' : 'opp', options: pendingPick.options, pick: (target) => send({ type: 'RESOLVE_CHOICE', target }) }
+      ? // Energy being moved (Leaf Tornado): its own Pokémon is highlighted too, and clicking it puts the Energy back (`back`).
+        { side: pendingPick.kind === 'ownPokemon' ? 'own' : 'opp', options: pendingPick.back === undefined ? pendingPick.options : [...pendingPick.options, pendingPick.back], pick: (target) => send({ type: 'RESOLVE_CHOICE', target }) }
       : attack.spec?.kind === 'opponentBench' || attack.spec?.kind === 'ownBench'
         ? // "You may switch" (Pull In, Spiral Aura, Teleport Blast): -1, not switching, is the Active Pokémon, highlighted with the Bench.
           { side: attack.spec.kind === 'ownBench' ? 'own' : 'opp', options: [...(attack.spec.optional && !attack.spec.options.includes(-1) ? [-1] : []), ...attack.spec.options].map((s): Target => (s === -1 ? 'active' : s)), pick: (t) => attack.answer(t === 'active' ? -1 : t) }
@@ -701,12 +704,14 @@ export function Board({
           send({ type: 'END_TURN' });
         })
       }
+      done={moveMany && { onDone: () => send({ type: 'RESOLVE_CHOICE' }), disabled: !moveMany.optional }}
+      prompt={compact ? prompt : null}
       pending={pending}
       send={send}
     />
   );
   /** Floats over the CPU's side: the Trainer being played, or Skip/Done for a choice of Pokémon that can be left (Sneak Attack can be skipped; Fairy Power is done whenever the player says so). */
-  const oppDialog = boardChoice?.optional ? (
+  const oppDialog = boardChoice?.optional && !moveMany ? (
     <div className="rounded-lg bg-slate-800 p-2 ring-1 ring-slate-600">
       <button className={CHOICE_BUTTON} disabled={busy} onClick={() => send({ type: 'RESOLVE_CHOICE' })}>
         {boardChoice.kind === 'ownPokemon' ? 'Done' : 'Skip'}

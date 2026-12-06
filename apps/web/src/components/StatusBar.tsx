@@ -2,6 +2,7 @@ import type { GameAction } from '@poke-tcg/game-engine';
 import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useEscape } from '../hooks/useEscape';
+import { TOAST_LOOK } from './Toasts';
 import { registerSetting, saveSetting } from '../utils/accountSettings';
 
 /** Something the player could still do this turn, which End turn reminds them of first. */
@@ -135,16 +136,39 @@ export function useTurnReminders(reminders: EndTurnReminder[], active: boolean):
  * the result). The button row keeps its height (it stays when there's no button), so the button never moves.
  * `setup`: while placing Pokémon before the battle, the
  * Reset cards (take them all back) and Start battle buttons. `endTurn`: what End turn does, through useTurnReminders'
- * `check` (which asks first while the player could still attach Energy, use the Stadium or a Pokémon Power). `compact` (the phone layout): one row, the
+ * `check` (which asks first while the player could still attach Energy, use the Stadium or a Pokémon Power). `done`: Done
+ * in End turn's place while Energy is moved one at a time (Leaf Tornado; the user's, 2026-12-06), disabled mid-move (the Energy's own Pokémon puts it back). `prompt`
+ * (the phone's): the move in progress's instruction, in the room between what's left of the bar and its buttons, so it
+ * never covers them (the user's, 2026-12-06). `compact` (the phone layout): one row, the
  * text (up to two lines) centred on the screen, between the two Active Pokémon, and the buttons, smaller, on the right, where the thumb is;
  * during setup no text (Board's SetupBanner shows it) and Start battle centred on the screen, Reset cards on its right.
  * The turn and setup banners pass behind the buttons, their text either side of them (`data-banner-row`, `data-banner-avoid`).
  */
+/**
+ * The phone bar's room between what's on its left (the ☰, the Stadium) and its buttons, with the move in progress's
+ * instruction in it: taller than the bar if it must be (over the Actives' edges), never wider, so it never covers a button.
+ */
+export function BarPrompt({ prompt }: { prompt: string | null }) {
+  return (
+    <span className="relative flex-1 self-stretch">
+      {prompt && (
+        <span className="pointer-events-none absolute inset-0 z-[1100] flex items-center justify-center">
+          <span role="status" className={`${TOAST_LOOK} bg-amber-300 px-3 py-2 text-center text-xs`}>
+            {prompt}
+          </span>
+        </span>
+      )}
+    </span>
+  );
+}
+
 export function StatusBar({
   status,
   canEndTurn,
   setup = null,
   endTurn,
+  done = null,
+  prompt = null,
   pending,
   send,
   compact = false,
@@ -154,6 +178,8 @@ export function StatusBar({
   /** `ticket`: a First Ticket in the hand, which may be played as the battle starts (Dragon Vault: go first). */
   setup?: { canReset: boolean; canStart: boolean; ticket?: boolean } | null;
   endTurn: () => void;
+  done?: { onDone: () => void; disabled: boolean } | null;
+  prompt?: string | null;
   pending: GameAction | null;
   send: (a: GameAction) => void;
   compact?: boolean;
@@ -170,8 +196,8 @@ export function StatusBar({
         // Centred on the screen, in line with the Active Pokémon above and below it (the bar is its containing block; agreed),
         // with room left beside it for the Stadium and the buttons.
         <>
-          <p className="pointer-events-none absolute left-1/2 top-1/2 line-clamp-2 w-[38%] -translate-x-1/2 -translate-y-1/2 text-center text-xs font-semibold leading-4">{status}</p>
-          <span className="flex-1" />
+          {!prompt && <p className="pointer-events-none absolute left-1/2 top-1/2 line-clamp-2 w-[38%] -translate-x-1/2 -translate-y-1/2 text-center text-xs font-semibold leading-4">{status}</p>}
+          <BarPrompt prompt={prompt} />
         </>
       ) : (
         // No line above the buttons (the user's): they're the bar's middle, where the banner centres; a message shows in
@@ -216,7 +242,17 @@ export function StatusBar({
             )}
           </span>
         )}
-        {canEndTurn && (
+        {done ? (
+          <button
+            data-banner-avoid
+            className={`${big} relative z-[960] rounded-lg bg-emerald-600 font-semibold shadow-lg shadow-black/40 transition enabled:hover:bg-emerald-500 active:scale-95 disabled:bg-slate-700 disabled:text-slate-400 disabled:shadow-none`}
+            disabled={busy || done.disabled}
+            title={done.disabled ? 'Choose a Pokémon to move it to, or its own to put it back' : undefined}
+            onClick={done.onDone}
+          >
+            Done
+          </button>
+        ) : canEndTurn && (
           <button
             data-banner-avoid
             className={`${big} relative z-[960] rounded-lg bg-blue-600 font-semibold shadow-lg shadow-black/40 transition hover:bg-blue-500 active:scale-95 disabled:cursor-progress`}

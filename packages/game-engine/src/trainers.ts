@@ -1763,12 +1763,19 @@ export function mindGamesFlips(state: GameState, owner: PlayerState, player: Pla
 
 /** What the player choosing sees of a pending search. */
 export type PendingChoiceView =
-  /** Click a card to take it. `optional`: the player may also take nothing (Chain Reaction). */
-  | { kind: 'pickFromDeck' | 'pickFromDiscard' | 'pickFromHand' | 'pickAttached'; prompt: string; options: CardInstance[]; optional?: boolean }
-  /** Click one of the player's Pokémon on the board. `optional`: or be done (Fairy Power). */
-  | { kind: 'ownPokemon'; purpose: 'heal' | 'attach' | 'switchIn' | 'benchDamage' | 'return'; prompt: string; options: Target[]; optional?: boolean }
-  /** Click one of the opponent's Pokémon on the board (Sneak Attack), or skip. */
-  | { kind: 'oppPokemon'; prompt: string; options: Target[]; optional?: boolean }
+  /**
+   * Click a card to take it. `optional`: the player may also take nothing (Chain Reaction). `moveMany`: one Energy of
+   * several moved between Pokémon, one at a time until Done (Leaf Tornado: the board's Done in End turn's place).
+   */
+  | { kind: 'pickFromDeck' | 'pickFromDiscard' | 'pickFromHand' | 'pickAttached'; prompt: string; options: CardInstance[]; optional?: boolean; moveMany?: true }
+  /**
+   * Click one of the player's Pokémon on the board. `optional`: or be done (Fairy Power). `moveMany`: where the Energy
+   * picked goes (above); `back`, the Pokémon it's on, clicked puts it back unmoved, to pick another or be done (the
+   * user's, 2026-12-06; not an option, so the CPUs never go round it).
+   */
+  | { kind: 'ownPokemon'; purpose: 'heal' | 'attach' | 'switchIn' | 'benchDamage' | 'return'; prompt: string; options: Target[]; optional?: boolean; moveMany?: true; back?: Target }
+  /** Click one of the opponent's Pokémon on the board (Sneak Attack), or skip. `moveMany`, `back`: as ownPokemon's (Psyjamming). */
+  | { kind: 'oppPokemon'; prompt: string; options: Target[]; optional?: boolean; moveMany?: true; back?: Target }
   | { kind: 'arrangeTop'; prompt: string; cards: CardInstance[] }
   /** Accept or decline (Challenge!), answered with count 1 or 0. */
   | { kind: 'challenge'; prompt: string }
@@ -2689,17 +2696,20 @@ function skyridgeView(state: GameState, choice: SkyridgeChoice): PendingChoiceVi
       const label = choice.oppSpecial ? 'Special Energy' : choice.type ? `${typeName(choice.type)} Energy` : 'Energy';
       // Psyjamming: the opponent's Pokémon's (whose Energy Brock's Protection keeps where it is).
       const side = choice.oppSpecial ? state.players[opponentOfChoice(state, choice)]! : player;
-      const whose = choice.oppSpecial ? "your opponent's" : 'your';
       const holder = choice.picked ? [side.active, ...side.bench].find((p) => p?.energy.some((e) => e.uid === choice.picked)) : undefined;
+      // One prompt for both steps (the user's, 2026-12-06); the board says click for tap off a phone.
+      const prompt = `${choice.source}: Tap ${label} to select, then tap a Pokémon to move it. Select Done when finished.`;
       if (holder) {
-        const options = [...(side.active ? (['active'] as Target[]) : []), ...side.bench.flatMap((p, i) => (p ? [i] : []))].filter((t) => atTarget(side, t) !== holder);
-        if (choice.oppSpecial) return { kind: 'oppPokemon', prompt: `${choice.source}: move the ${label} to which of ${whose} Pokémon?`, options };
-        return { kind: 'ownPokemon', purpose: 'attach', prompt: `${choice.source}: move the ${label} to which of your Pokémon?`, options };
+        const all = [...(side.active ? (['active'] as Target[]) : []), ...side.bench.flatMap((p, i) => (p ? [i] : []))];
+        const options = all.filter((t) => atTarget(side, t) !== holder);
+        const back = all.find((t) => atTarget(side, t) === holder)!;
+        if (choice.oppSpecial) return { kind: 'oppPokemon', prompt, options, moveMany: true, back };
+        return { kind: 'ownPokemon', purpose: 'attach', prompt, options, moveMany: true, back };
       }
       const pokemon = [side.active, ...side.bench].filter((p): p is InPlayPokemon => !!p);
       const fits = (p: InPlayPokemon, e: CardInstance) => (choice.oppSpecial ? isSpecialEnergy(state.cards, e) && !energyProtected(state.cards, p) : !choice.type || isEnergyCardOf(e, state.cards, choice.type));
       const options = pokemon.length < 2 ? [] : pokemon.flatMap((p) => p.energy.filter((e) => fits(p, e)));
-      return { kind: 'pickAttached', prompt: `${choice.source}: you may move ${label} between ${whose} Pokémon, one at a time (none when you're done)`, options, optional: true };
+      return { kind: 'pickAttached', prompt, options, optional: true, moveMany: true };
     }
     case 'moveAttached': {
       const to = atTarget(player, choice.target);
@@ -3392,8 +3402,9 @@ function resolveSkyridge(state: GameState, me: PlayerState, choice: SkyridgeChoi
       const side = choice.oppSpecial ? opp : me;
       const from = [side.active, ...side.bench].find((p) => p?.energy.some((e) => e.uid === choice.picked));
       const to = answer.target === undefined ? undefined : atTarget(side, answer.target);
-      if (!from) return again(next);
-      if (!to || to === from) return retry(choice, 'Choose another of the Pokémon to move it to');
+      // Its own Pokémon clicked (the view's `back`): put back unmoved, to pick another or be done.
+      if (!from || to === from) return again(next);
+      if (!to) return retry(choice, 'Choose another of the Pokémon to move it to');
       const energy = from.energy.find((e) => e.uid === choice.picked)!;
       from.energy = from.energy.filter((e) => e !== energy);
       to.energy.push(energy);
