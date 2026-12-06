@@ -76,6 +76,19 @@ describe('attacks', () => {
     expect(after.pendingChoice).toBeUndefined();
   });
 
+  it("Leaf Tornado: an Energy picked goes back unmoved when its own Pokémon is clicked (the view's `back`; the user's, 2026-12-06)", () => {
+    const s = duel('serperior', 'samurott', { energy: ['grass', 'grass'], bench: ['charmander'] });
+    let after = attack(s, 0);
+    const [first] = ash(after).active!.energy;
+    after = act(after, 'ash', { type: 'RESOLVE_CHOICE', cardUid: first!.uid });
+    expect(getPlayerView(after, 'ash').self.pendingChoice).toMatchObject({ kind: 'ownPokemon', options: [0], moveMany: true, back: 'active' });
+    after = act(after, 'ash', { type: 'RESOLVE_CHOICE', target: 'active' });
+    expect(ash(after).active!.energy.map((e) => e.uid)).toContain(first!.uid);
+    expect(getPlayerView(after, 'ash').self.pendingChoice).toMatchObject({ kind: 'pickAttached', optional: true });
+    after = act(after, 'ash', { type: 'RESOLVE_CHOICE' });
+    expect(after.pendingChoice).toBeUndefined();
+  });
+
   it('Pickup: an Item card from the discard pile (agreed: any Trainer but a Supporter or a Stadium), not a Supporter', () => {
     const s = duel('lillipup', 'samurott', { energy: ['fire'] });
     ash(s).discard.push({ uid: 'juniper-x', defId: id('juniper') }, { uid: 'potion-x', defId: id('potionBW') }, { uid: 'switch-x', defId: id('switch') });
