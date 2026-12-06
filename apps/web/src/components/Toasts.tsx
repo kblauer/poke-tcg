@@ -1,7 +1,8 @@
 import { FADE_MS, type Toast } from '../hooks/useToasts';
 
 // Dark text on amber and red, which no theme changes: gray, not slate (a light theme turns slate-900 near white).
-const toast = 'toast-in rounded-lg px-5 py-3 text-sm font-medium text-gray-900 shadow-lg shadow-black/50';
+export const TOAST_LOOK = 'toast-in rounded-lg font-medium text-gray-900 shadow-lg shadow-black/50';
+const TOAST = `${TOAST_LOOK} px-5 py-3 text-sm`;
 
 /**
  * The messages from useToasts in the bottom right of the page, newest at the bottom: amber for warnings
@@ -17,14 +18,14 @@ export function Toasts({ toasts, prompt = null }: { toasts: Toast[]; prompt?: st
         <div
           key={t.id}
           role={t.kind === 'error' ? 'alert' : 'status'}
-          className={`${toast} transition-opacity ${t.kind === 'error' ? 'bg-red-400' : 'bg-amber-300'} ${t.leaving ? 'opacity-0' : 'opacity-100'}`}
+          className={`${TOAST} transition-opacity ${t.kind === 'error' ? 'bg-red-400' : 'bg-amber-300'} ${t.leaving ? 'opacity-0' : 'opacity-100'}`}
           style={{ transitionDuration: `${FADE_MS}ms` }}
         >
           {t.text}
         </div>
       ))}
       {prompt && (
-        <div role="status" className={`${toast} bg-amber-300`}>
+        <div role="status" className={`${TOAST} bg-amber-300`}>
           {prompt}
         </div>
       )}
