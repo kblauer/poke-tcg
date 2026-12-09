@@ -1552,6 +1552,8 @@ export const mapLabel = (map: string) => {
     .replace(/_/g, ' ')
     .replace(/([a-z])([A-Z0-9])/g, '$1 $2')
     .replace(/^Stevens /, "Steven's ")
+    // A numbered room as R and its number (the user's, 2026-12-09: Meteor Falls' "1F R1").
+    .replace(/\bRoom (\d+)/g, 'R$1')
     .replace(/ Of /g, ' of ');
 };
 
@@ -1560,7 +1562,14 @@ export const mapLabel = (map: string) => {
  * 2026-11-30: Mt. Silver's and the Ruins of Alph's menus ran off the screen): "Mount Silver Cave Expert Belt Chamber"
  * beside "Mount Silver Cave Moltres Chamber" is "Expert Belt Chamber"; a name that is all shared words stays whole.
  */
-export function shortLabel(label: string, all: readonly string[]) {
+export function shortLabel(label: string, all: readonly string[]): string {
+  // Kept whole when another's cut comes out the same (the user's, 2026-12-09: Meteor Falls' "1F Room 1" and "B1F Room 1"
+  // were both "1").
+  const short = cutShared(label, all);
+  return all.some((other) => other !== label && cutShared(other, all) === short) ? label : short;
+}
+
+function cutShared(label: string, all: readonly string[]) {
   const words = label.split(' ');
   let cut = 0;
   for (const other of all) {
