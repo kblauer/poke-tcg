@@ -7,7 +7,7 @@ import type { BattleEvent } from './battle.js';
 import { catchTextFrame, FRAME_MS, openingMs } from './battle-timing.js';
 import { townMapPlaces, townMapArea } from './town-map.js';
 import { inGeneration } from './generation.js';
-import { applyIdleAction, shouldCatch, atProgress, legendError, rodsOf, starters, BATTLE_HOLD_MS, BATTLE_MS, catchUp, cutSegment, mapGrindPlan, progressOf, reachedArea, repairState, travelError, wildSpots, mapLabel, shortLabel, createIdleRun, DEFAULT_IDLE_SETTINGS, FADE_MS, grindTarget, idleView, meetStep, loopMode, modeOf, playing, previousRoute, routeGrindPlan, starterOptions, TICK_MS, TOWN_WAIT_MS, simulateSegment, storeStock, sellable, sellPrice, topLevel, visitStore, type IdleSettings, type IdleState, type SegmentEvent } from './idle.js';
+import { applyIdleAction, shouldCatch, atProgress, legendError, rodsOf, starters, BATTLE_HOLD_MS, BATTLE_MS, catchUp, cutSegment, mapGrindPlan, progressOf, reachedArea, repairState, travelError, wildSpots, mapLabel, shortLabel, createIdleRun, DEFAULT_IDLE_SETTINGS, FADE_MS, grindTarget, idleView, meetStep, loopMode, modeOf, playing, previousRoute, routeGrindPlan, starterOptions, TICK_MS, TOWN_WAIT_MS, simulateSegment, storeStock, sellable, sellPrice, topLevel, visitStore, type IdleSettings, type IdleState, type SegmentEvent, type WildSpot } from './idle.js';
 
 type BattleSeg = Extract<SegmentEvent, { t: 'battle' }>;
 
@@ -756,13 +756,34 @@ describe('an idle run', () => {
     });
 
     it("names each wild table by everything after its place's name, so no two of a place share one", () => {
-      expect(['PokemonTower_3F', 'SafariZone_East', 'MeteorFalls_B1F_2R', 'MeteorFalls_StevensCave', 'ShoalCave_LowTideInnerRoom', 'SeafloorCavern_Room4', 'IcePathB1f', 'VictoryRoad2f', 'ViridianForest'].map(mapLabel)).toEqual(['3F', 'East', 'B1F Room 2', "Steven's Cave", 'Low Tide Inner Room', 'Room 4', 'B1F', '2F', 'Viridian Forest']);
+      expect(['PokemonTower_3F', 'SafariZone_East', 'MeteorFalls_B1F_2R', 'MeteorFalls_StevensCave', 'ShoalCave_LowTideInnerRoom', 'SeafloorCavern_Room4', 'IcePathB1f', 'VictoryRoad2f', 'ViridianForest'].map(mapLabel)).toEqual(['3F', 'East', 'B1F R2', "Steven's Cave", 'Low Tide Inner Room', 'R4', 'B1F', '2F', 'Viridian Forest']);
       expect(mapLabel('RuinsOfAlphUndergroundHall')).toBe('Ruins of Alph Underground Hall');
       // On the Town Map, a place's maps without the words they share (Mt. Silver's and the Ruins of Alph's menus).
       const silver = ['Mount Silver', '1F', 'Mount Silver Cave Lower Mountainside', 'Mount Silver Cave Expert Belt Chamber', 'Mount Silver Cave Moltres Chamber'];
       expect(silver.map((l) => shortLabel(l, silver))).toEqual(['Mount Silver', '1F', 'Lower Mountainside', 'Expert Belt Chamber', 'Moltres Chamber']);
       const ruins = ['Ruins of Alph', 'Ruins of Alph Underground Hall', 'B1F'];
       expect(ruins.map((l) => shortLabel(l, ruins))).toEqual(['Ruins of Alph', 'Underground Hall', 'B1F']);
+      // Kept whole when two would come out the same (Meteor Falls' rooms).
+      const falls = ['1F R1', '1F R2', 'B1F R1', 'B1F R2', "Steven's Cave"];
+      expect(falls.map((l) => shortLabel(l, falls))).toEqual(falls);
+    });
+
+    it('never shows two wild tables of one kind under the same short name on a Town Map place, in any region', () => {
+      for (const gen of [1, 2, 3] as const) {
+        inGeneration(gen, () => {
+          // A place's menu: every area's spots on its section's maps, once each (TownMap).
+          const bySection = new Map<string, WildSpot[]>();
+          for (const [i] of areas().entries()) for (const s of wildSpots(i)) {
+            const list = bySection.get(mapView(s.map).section) ?? [];
+            if (!list.some((t) => t.id === s.id)) bySection.set(mapView(s.map).section, [...list, s]);
+          }
+          for (const [section, spots] of bySection) for (const kind of ['f', 'w', 'l']) {
+            const mine = spots.filter((s) => (s.fish ? 'f' : s.water ? 'w' : 'l') === kind);
+            const shown = mine.map((s) => shortLabel(s.label, spots.map((t) => t.label)));
+            expect(new Set(shown).size, `gen ${gen}: ${section} ${kind}: ${shown.join(', ')}`).toBe(new Set(mine.map((s) => s.map)).size);
+          }
+        });
+      }
     });
 
     it('never offers two wild tables of one kind with the same name on a Town Map place, in any region', () => {
