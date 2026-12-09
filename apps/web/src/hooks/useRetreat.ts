@@ -1,4 +1,4 @@
-import { energyProvided, hasBenched, retreatCost, retreatError, type CardInstance, type GameAction, type PlayerView } from '@poke-tcg/game-engine';
+import { hasBenched, retreatAmount, retreatCost, retreatError, type CardInstance, type GameAction, type PlayerView } from '@poke-tcg/game-engine';
 import { useEffect, useState } from 'react';
 import { occupiedSlots, toTarget, type SlotId } from '../utils/slots';
 import { useEscape } from './useEscape';
@@ -17,7 +17,8 @@ export function useRetreat({ view, send, busy }: { view: PlayerView; send: (a: G
   // Both sides, for powers that change it (Retreat Aid), and the Stadium (The Rocket's Training Gym).
   const cost = active ? retreatCost(active, view.cards, [view.self, view.opponent], view.stadium?.card) : 0;
   const energy = active?.energy ?? [];
-  const amount = (e: CardInstance) => energyProvided(e, view.cards).amount;
+  // Psychic Mirage's and Wild Growth's 2 too (retreatAmount).
+  const amount = (e: CardInstance) => (active ? retreatAmount(active, e, view.cards) : 0);
   const total = energy.reduce((sum, e) => sum + amount(e), 0);
   // Only ask which energy to discard when the choice changes what's left.
   const types = new Set(energy.map((e) => e.defId));

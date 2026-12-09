@@ -1,4 +1,4 @@
-import { energyProvided, lookupCard, type CardLibrary, type GameAction, type InPlayPokemon } from '@poke-tcg/game-engine';
+import { energyProvided, lookupCard, retreatAmount, type CardLibrary, type GameAction, type InPlayPokemon } from '@poke-tcg/game-engine';
 import type { Retreat } from '../hooks/useRetreat';
 import { EnergyIcon } from './EnergyIcon';
 import { MOVE_BUTTON } from '../utils/styles';
@@ -49,7 +49,9 @@ export function RetreatPanel({
           <div className="flex flex-wrap gap-1">
             {pokemon.energy.map((e) => {
               const def = lookupCard(cards, e.defId);
-              const { type, amount } = energyProvided(e, cards);
+              const { type } = energyProvided(e, cards);
+              // What it pays toward the cost (Psychic Mirage's 2: retreatAmount).
+              const amount = retreatAmount(pokemon, e, cards);
               const picked = chosen.includes(e.uid);
               return (
                 <button

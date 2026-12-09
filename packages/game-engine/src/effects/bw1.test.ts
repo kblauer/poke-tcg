@@ -89,6 +89,12 @@ describe('attacks', () => {
     expect(after.pendingChoice).toBeUndefined();
   });
 
+  it("Leaf Tornado: not asked when no Energy can move (no Benched Pokémon; the user's, 2026-12-09)", () => {
+    const after = attack(duel('serperior', 'samurott', { energy: ['grass', 'grass'] }), 0);
+    expect(after.pendingChoice).toBeUndefined();
+    expect(after.log!.map((l) => l.text)).toContain('Leaf Tornado: no Energy to move.');
+  });
+
   it('Pickup: an Item card from the discard pile (agreed: any Trainer but a Supporter or a Stadium), not a Supporter', () => {
     const s = duel('lillipup', 'samurott', { energy: ['fire'] });
     ash(s).discard.push({ uid: 'juniper-x', defId: id('juniper') }, { uid: 'potion-x', defId: id('potionBW') }, { uid: 'switch-x', defId: id('switch') });
