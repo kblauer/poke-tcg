@@ -34,6 +34,7 @@ const CARD_DEFS: CardDef[] = [
   mon('bwt-big', 'Snorlax', C, 200, [['Body Slam', [C], 100], ['Tackle', [C], 30]], { retreatCost: 4 }),
   mon('bwt-small', 'Pichu', C, 30, [['Tackle', [C], 10]], { retreatCost: 1 }),
   mon('bwt-psy', 'Kirlia', P, 80, [['Psyshock', [P, P], 30]], { stage: 'stage1', evolvesFrom: 'Ralts' }),
+  mon('bwt-psy2', 'Gothorita', P, 80, [['Psyshock', [P, P], 30]], { stage: 'stage1', evolvesFrom: 'Gothita', retreatCost: 2 }),
   mon('bwt-psy-basic', 'Ralts', P, 60, [['Psyshock', [P, P], 30]]),
   { id: 'bw4-86', kind: 'trainer', name: 'Cilan', imageUrl: null, text: '' },
   { id: 'bw4-87', kind: 'trainer', name: 'Exp. Share', imageUrl: null, text: '' },
@@ -197,6 +198,15 @@ describe('Abilities', () => {
     };
     expect(misty(attack(attached(['bw4-57']), 0)).active!.damage).toBe(30);
     expect(applyAction(attached([]), 'ash', { type: 'ATTACK', attackIndex: 0 }).ok).toBe(false);
+  });
+  it('Psychic Mirage: one basic Psychic Energy pays a retreat cost of 2', () => {
+    const retreat = (bench: string[]) => {
+      const s = game('bwt-psy2', 'bwt-big', { bench: ['bwt-small', ...bench] });
+      const after = act(s, 'ash', { type: 'ATTACH_ENERGY', cardUid: hand(s, 'ash', 'psychic'), target: 'active' });
+      return applyAction(after, 'ash', { type: 'RETREAT', slot: 0, energyUids: ash(after).active!.energy.map((e) => e.uid) });
+    };
+    expect(retreat(['bw4-57']).ok).toBe(true);
+    expect(retreat([]).ok).toBe(false);
   });
 
   it('Forewarn: one of the top 2 cards into the hand, the other stays on top', () => {

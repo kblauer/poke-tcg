@@ -1471,7 +1471,7 @@ function act(prev: GameState, playerId: PlayerId, action: GameAction): ActionRes
         return fail('Discard energy attached to your active Pokémon');
       }
       // Enough energy to pay, and no card more than needed (a card worth 2 can pay a cost of 1).
-      const amounts = me.active.energy.filter((e) => uids.has(e.uid)).map((e) => energyProvided(e, state.cards).amount);
+      const amounts = me.active.energy.filter((e) => uids.has(e.uid)).map((e) => retreatAmount(me.active!, e, state.cards));
       const total = amounts.reduce((a, b) => a + b, 0);
       if (total < cost || amounts.some((a) => total - a >= cost)) return fail(`Retreating costs ${cost} energy`);
       // Mirage Stadium: a flip first; tails, it can't retreat this turn and no Energy is discarded.
@@ -2077,6 +2077,12 @@ export const energyPool = (pokemon: InPlayPokemon, cards: CardLibrary): PoolEner
   if (pokemon.psychicMirage) pool.push(...pokemon.energy.filter((e) => !e.provides && !e.converted && isBasicPsychic(cards, e)).map((): PoolEnergy => 'psychic'));
   return pokemonPower(pokemon)?.photosynthesis && pokemon.powerOffUntil === undefined ? pool.map(() => 'grass') : pool;
 };
+
+/**
+ * How much Energy one attached card pays toward a retreat: its share of the Pokémon's pool (energyPool), so Wild Growth's and
+ * Psychic Mirage's 2 count (the user's, 2026-12-09: Gardevoir's one Psychic Energy couldn't pay its retreat cost of 2).
+ */
+export const retreatAmount = (pokemon: InPlayPokemon, e: CardInstance, cards: CardLibrary) => energyPool({ ...pokemon, energy: [e] }, cards).length;
 
 /** The Energy one attached card provides, before Crystal Beach and Chlorophyll (energyPool). */
 export function cardEnergy(pokemon: InPlayPokemon, e: CardInstance, cards: CardLibrary): PoolEnergy[] {

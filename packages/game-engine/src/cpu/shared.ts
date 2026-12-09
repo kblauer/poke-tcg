@@ -4,7 +4,7 @@
 // effects decide what an attack does.
 import { answerChoice, attackError, attackSituation, performAttack, resolveChoices, situationAttacks, traceDamage, type AttackChoices, type AttackSituation, type ChoiceSpec } from '../attacks.js';
 import { evolutionName, evolvesFromName, isBasicEnergy, isBasicPokemon, isLegend, namesMatch, isPokemonCard, isTrainerCard, lookupCard, type CardDef, type CardLibrary, type EnergyType, type PokemonCardDef } from '../cards.js';
-import { applyAction, cloneState, energyPool, resolveKnockouts, energyProvided, payCost, type PoolEnergy, evolveError, opponentOf, retreatCost, retreatError, type CardInstance, type GameAction, type GameState, type InPlayPokemon, type PlayerId, type PlayerState, type Target } from '../engine.js';
+import { applyAction, cloneState, energyPool, resolveKnockouts, energyProvided, payCost, retreatAmount, type PoolEnergy, evolveError, opponentOf, retreatCost, retreatError, type CardInstance, type GameAction, type GameState, type InPlayPokemon, type PlayerId, type PlayerState, type Target } from '../engine.js';
 import { trainerEffect } from '../effects/index.js';
 import { pokemonPower } from '../powers.js';
 import { nextRandom } from '../rng.js';
@@ -144,7 +144,7 @@ function retreatPayment(cards: CardLibrary, p: InPlayPokemon, cost: number): Car
   let best: { picked: CardInstance[]; score: number } | null = null;
   for (let n = 1; n <= Math.min(cost, p.energy.length); n++) {
     for (const picked of combinations(p.energy, n)) {
-      const amounts = picked.map((e) => energyProvided(e, cards).amount);
+      const amounts = picked.map((e) => retreatAmount(p, e, cards));
       const total = amounts.reduce((a, b) => a + b, 0);
       if (total < cost || amounts.some((a) => total - a >= cost)) continue;
       const score = energyValue(cards, p, p.energy.filter((e) => !picked.includes(e))) * 10 - picked.filter((e) => isSpecial(cards, e)).length;
