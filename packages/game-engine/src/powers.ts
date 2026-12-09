@@ -1598,6 +1598,9 @@ export function askChoice(state: GameState, choice: PendingChoice, pollen = fals
   if (pollen && discardsLocked(state.playerOrder.map((id) => state.players[id]!), state.cards) && (DISCARD_PILE_KINDS.includes(choice.kind) || pendingChoiceView(state, choice).kind === 'pickFromDiscard')) {
     return addLog(state, `Allergic Pollen: cards in discard piles are not affected (${choice.source}).`, choice.player);
   }
+  // Moving Energy any way (Leaf Tornado, Psyjamming) with none that can move isn't asked (the user's, 2026-12-09).
+  const first = choice.kind === 'energyAnyWay' && !choice.picked ? pendingChoiceView(state, choice) : null;
+  if (first?.kind === 'pickAttached' && !first.options.length) return addLog(state, `${choice.source}: no Energy to move.`, choice.player);
   const held = state.pendingChoice?.source === 'Sticky Hold' ? state.pendingChoice : null;
   state.pendingChoice = choice;
   if (held) (state.queuedChoices ??= []).push(held);
