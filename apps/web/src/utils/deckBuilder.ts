@@ -39,11 +39,15 @@ export interface DeckFilter {
   /** Show cards the engine fully implements, or the ones it doesn't (only implemented ones by default; both off or both on shows all). */
   implemented: boolean;
   notImplemented: boolean;
-  /** Only holo cards: holo, galaxy foil or holo Energy (isHoloCard). */
+  /**
+   * Holo cards (holo, galaxy foil or holo Energy, never a reverse holo) and reverse holos: each on shows its cards, both
+   * on both (the user's, 2026-12-13: independent); with neither on every card shows but the reverse holos.
+   */
   holoOnly: boolean;
+  reverseHolo: boolean;
   /** Only the account's favorite cards. */
   favorites: boolean;
-  /** Show unlocked cards, or locked ones (both off, the default, or both on shows all). */
+  /** Show unlocked cards, or locked ones (both off, or both on, shows all; Unlocked on by default, the user's, 2026-12-13). */
   unlocked: boolean;
   locked: boolean;
 }
@@ -60,8 +64,9 @@ export const EMPTY_DECK_FILTER: DeckFilter = {
   implemented: false,
   notImplemented: false,
   holoOnly: false,
+  reverseHolo: false,
   favorites: false,
-  unlocked: false,
+  unlocked: true,
   locked: false,
 };
 
@@ -92,7 +97,7 @@ export function filterForDeck(
     if (f.sets && !f.sets.includes(c.setName)) return false;
     // Like the kind toggles: neither on shows every card.
     if ((f.implemented || f.notImplemented) && !(c.implemented ? f.implemented : f.notImplemented)) return false;
-    if (f.holoOnly && !isHoloCard(c)) return false;
+    if (f.holoOnly || f.reverseHolo ? !(c.reverseHolo ? f.reverseHolo : f.holoOnly && isHoloCard(c)) : c.reverseHolo) return false;
     if (f.favorites && !isFavorite(c.id)) return false;
     if ((f.unlocked || f.locked) && !(isLocked(c) ? f.locked : f.unlocked)) return false;
     if (f.kinds.length && !f.kinds.includes(c.kind)) return false;
@@ -268,26 +273,34 @@ export function featuredPokemon(entries: DeckEntry[], byId: Map<string, CatalogC
   return picked;
 }
 /** A version's place in Rarity up's order (the user's): a holo above a reverse holo above the plain print. */
-const rarityRank = (card: CatalogCard) => (card.reverseHolo ? 1 : card.holo ? 2 : 0);
+const rarityRank = (card: CatalogCard) => (card.reverseHolo || card.holoEnergy ? 1 : card.holo ? 2 : 0);
+
+/** Rarity up's group of a basic Energy card or a holo Energy: every one of its type, whatever its set (`versions`' key). */
+export const energyGroup = (card: Pick<CatalogCard, 'basicEnergy' | 'energyType'>) => (card.basicEnergy && card.energyType ? `energy:${card.energyType}` : null);
 
 /**
  * The deck with each card turned into its rarest version the account has (the user's, 2026-11-07: Rarity up, only
  * what's owned): a card's copies (its plain print's, special holo's and reverse holo's together, `versions` by the plain
  * print's id) go to its holo as far as the holos gained go, then its reverse holo, then the plain print; any left over
- * (versions not gained) stay as they were, the rarest first. Unchanged entries keep their places.
+ * (versions not gained) stay as they were, the rarest first. Basic Energy goes to the holo Energy of its type pulled
+ * (`versions` by `energyGroup`), the later packs' first (the user's, 2026-12-13), then the most pulled; the rest stay
+ * basic Energy. Unchanged entries keep their places.
  */
 export function rarityUp(entries: DeckEntry[], byId: Map<string, CatalogCard>, versions: Map<string, string[]>, isLocked: (card: CatalogCard) => boolean, pulled: (cardId: string) => number): DeckEntry[] {
-  const baseOf = (id: string) => byId.get(id)?.twinOf ?? id;
+  const baseOf = (id: string) => {
+    const card = byId.get(id);
+    return (card && energyGroup(card)) ?? card?.twinOf ?? id;
+  };
   const groups = new Map<string, DeckEntry[]>();
   for (const e of entries) groups.set(baseOf(e.cardId), [...(groups.get(baseOf(e.cardId)) ?? []), e]);
   const out: DeckEntry[] = [];
   for (const [base, group] of groups) {
     const cards = [base, ...(versions.get(base) ?? [])].map((id) => byId.get(id)).filter((c): c is CatalogCard => !!c);
-    if (cards.length < 2) {
+    if (cards.length < (base.startsWith('energy:') ? 1 : 2)) {
       out.push(...group);
       continue;
     }
-    const byRank = (a: CatalogCard, b: CatalogCard) => rarityRank(b) - rarityRank(a);
+    const byRank = (a: CatalogCard, b: CatalogCard) => rarityRank(b) - rarityRank(a) || (a.holoEnergy && b.holoEnergy ? b.order - a.order || pulled(b.id) - pulled(a.id) : 0);
     let left = group.reduce((n, e) => n + e.quantity, 0);
     const got = new Map<string, number>();
     for (const card of [...cards].sort(byRank)) {

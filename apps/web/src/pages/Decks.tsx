@@ -20,7 +20,7 @@ import { useUnlocked } from '../hooks/useUnlocked';
 import { useWindowFill } from '../hooks/useWindowFill';
 import { useTRPC } from '../lib/trpc';
 import { isVersion, setGroups, type CatalogCard } from '../utils/cardList';
-import { EMPTY_DECK_FILTER, LOCKED_DECK_PROBLEM, cantAdd, changeCount, deckSize, filterForDeck, hasLockedCards, lockedWarning, missingCrafts, problemsOf, rarityUp, sortForDeck, type DeckEntry, type DeckFilter, type DeckSort } from '../utils/deckBuilder';
+import { EMPTY_DECK_FILTER, LOCKED_DECK_PROBLEM, cantAdd, changeCount, deckSize, energyGroup, filterForDeck, hasLockedCards, lockedWarning, missingCrafts, problemsOf, rarityUp, sortForDeck, type DeckEntry, type DeckFilter, type DeckSort } from '../utils/deckBuilder';
 import { preloadHolos } from '../utils/holoPreload';
 import { PAGE_WIDTH } from '../utils/layout';
 import { PAGE_BUTTON as button } from '../utils/styles';
@@ -137,7 +137,7 @@ export function DecksPage() {
   /** Bumped each time a deck is (re)opened, so its saved cards load even when they're already cached. */
   const [opened, setOpened] = useState(0);
   const [filter, setFilter] = useState<DeckFilter>(EMPTY_DECK_FILTER);
-  const [sort, setSort] = useState<DeckSort>('set');
+  const [sort, setSort] = useState<DeckSort>('dex');
   /** Why the last card clicked couldn't be added, or that adding it locked the deck (lockedWarning). */
   const [blocked, setBlocked] = useState<string | null>(null);
   /** The Share dialog (the open deck's) or the Import one is open. */
@@ -238,10 +238,13 @@ export function DecksPage() {
         : null;
 
   const byId = useMemo(() => new Map((catalog.data ?? []).map((c) => [c.id, c])), [catalog.data]);
-  /** Each plain print's special holo and reverse holo (Rarity up). */
+  /** Each plain print's special holo and reverse holo, and each Energy type's holo Energy (Rarity up). */
   const versions = useMemo(() => {
     const out = new Map<string, string[]>();
-    for (const c of catalog.data ?? []) if (c.twinOf) out.set(c.twinOf, [...(out.get(c.twinOf) ?? []), c.id]);
+    for (const c of catalog.data ?? []) {
+      const key = c.twinOf ?? (c.holoEnergy ? energyGroup(c) : null);
+      if (key) out.set(key, [...(out.get(key) ?? []), c.id]);
+    }
     return out;
   }, [catalog.data]);
   const sets = useMemo(() => (catalog.data ? setGroups(catalog.data) : []), [catalog.data]);
@@ -340,7 +343,7 @@ export function DecksPage() {
     <button
       className={`${button} bg-slate-600 hover:bg-slate-500`}
       disabled={loading || !rarityChanges}
-      title={rarityChanges ? 'Turn every card into its rarest version you have: holo, then reverse holo' : 'Every card is already its rarest version you have'}
+      title={rarityChanges ? 'Turn every card into its rarest version you have: holo, then reverse holo, and basic Energy into holo Energy' : 'Every card is already its rarest version you have'}
       onClick={() => {
         setEntries(rarer);
         setDirty(true);
