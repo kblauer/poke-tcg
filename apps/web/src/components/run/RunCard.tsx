@@ -9,7 +9,7 @@ const RARITY: Record<string, string> = { common: 'Common', uncommon: 'Uncommon',
 
 /**
  * A card offered or owned in a run: its image (hovering with a mouse shows the large preview, as on the game board; a tap doesn't), name
- * and rarity, with an optional footer (a price) and corner badge. Clickable when `onClick` is set; right-clicking
+ * and rarity (with the copies unlocked under it, `unlocked`), with an optional footer (a price) and corner badge. Clickable when `onClick` is set; right-clicking
  * opens it in the CardInspector. `fluid` (a phone's reward row): it shrinks to share the row, at most its usual size.
  */
 export function RunCard({
@@ -21,6 +21,7 @@ export function RunCard({
   badge,
   fluid = false,
   width: size,
+  unlocked,
 }: {
   def: (CardDef & { rarity?: string }) | undefined;
   footer?: ReactNode;
@@ -32,6 +33,8 @@ export function RunCard({
   fluid?: boolean;
   /** A width class in place of RUN_CARD (the pack window's larger cards). */
   width?: string;
+  /** The copies of it the account has unlocked, shown under its rarity (a card on offer already unlocked). */
+  unlocked?: number;
 }) {
   const width = size ?? (fluid ? RUN_CARD_FLUID : RUN_CARD);
   const setPreview = useContext(PreviewContext);
@@ -54,6 +57,7 @@ export function RunCard({
       </div>
       <span className={`${width} truncate text-center text-xs text-slate-200`}>{def?.name ?? 'Unknown card'}</span>
       {def?.rarity && <span className="text-[10px] uppercase tracking-wide text-slate-500">{RARITY[def.rarity]}</span>}
+      {unlocked !== undefined && <span className="text-[10px] text-slate-400">{unlocked} unlocked</span>}
       {footer}
     </>
   );
