@@ -1,7 +1,8 @@
 // Downloads the card pool from TCGdex into a JSON snapshot that `prisma/seed.ts` loads into the database: the Wizards of
 // the Coast era (1999–2003), Generation 3's EX series, EX Ruby & Sapphire to EX Power Keepers (2003–2007), Generation 4's
 // Diamond & Pearl and Platinum series (2007–2009), the HeartGold & SoulSilver series with Call of Legends (2010–2011;
-// Generation 4's cards too, for Gen 4 runs only, never Gen 2's: the user's), and Generation 5's Black & White series (2011–2013).
+// Generation 4's cards too, for Gen 4 runs only, never Gen 2's: the user's), Generation 5's Black & White series (2011–2013)
+// and Generation 6's XY series (2013–2016).
 //
 //   pnpm --filter @poke-tcg/db cards:fetch
 //   pnpm --filter @poke-tcg/db cards:fetch -- dp1 dp2     (only these sets, merged into the snapshot: every other card
@@ -51,6 +52,13 @@ export const HGSS_SETS = ['hgss1', 'hgssp', 'hgss2', 'hgss3', 'hgss4', 'col1'];
  * Treasures' Radiant Collection, a set of its own on TCGdex).
  */
 export const GEN5_SETS = ['bw1', 'bw2', 'bw3', 'bw4', 'bw5', 'bw6', 'dv1', 'bw7', 'bw8', 'bw9', 'bw10', 'bw11'];
+
+/**
+ * Generation 6's sets (Kalos), in release order: the XY series, the Kalos Starter Set to Evolutions with Double Crisis,
+ * Generations (its Radiant Collection's `RC` cards in it) and the XY Black Star Promos (every one the user's, 2026-12-13,
+ * issue #300). Not in it: `xya` (Yellow A Alternate, six alternate-art reprints).
+ */
+export const GEN6_SETS = ['xy0', 'xyp', 'xy1', 'xy2', 'xy3', 'xy4', 'xy5', 'dc1', 'xy6', 'xy7', 'xy8', 'xy9', 'g1', 'xy10', 'xy11', 'xy12'];
 
 const CARD_FIELDS = `
   id localId name image category rarity illustrator hp types stage evolveFrom dexId retreat suffix
@@ -136,7 +144,7 @@ async function fetchCards(ids: string[]): Promise<TcgdexCard[]> {
 const only = process.argv.slice(2).filter((a) => !a.startsWith('-'));
 const sets: TcgdexSet[] = [];
 const cardIds: string[] = [];
-for (const id of only.length ? only : [...WOTC_SETS, ...EX_SETS, ...GEN4_SETS, ...HGSS_SETS, ...GEN5_SETS]) {
+for (const id of only.length ? only : [...WOTC_SETS, ...EX_SETS, ...GEN4_SETS, ...HGSS_SETS, ...GEN5_SETS, ...GEN6_SETS]) {
   const result = await fetchSet(id);
   sets.push(result.set);
   cardIds.push(...result.cardIds);
@@ -176,6 +184,39 @@ async function markGen5Holos(all: TcgdexCard[]) {
   for (const c of gen5) if (holoByPrinting(c) || holofoilOnly.has(c.id)) c.variants = { firstEdition: false, reverse: false, ...c.variants, holo: true, normal: false };
 }
 await markGen5Holos(cards);
+
+/**
+ * Generation 6's holos and reverse holos, which TCGdex's `variants` don't tell (they say "normal" for nearly every XY card):
+ * by TCGdex's own TCGplayer prices of the card, a holo is sold as holofoil and not normal, and a card has a reverse holo
+ * when it's sold as reverse-holofoil. Cards with no prices go by the rule the series was printed by: holo are every
+ * Pokémon-EX (Mega Evolutions too), Pokémon BREAK, Ultra and Secret Rare, and Generations' Radiant Collection (`RC`);
+ * a reverse holo is printed of every other card numbered in a set but the promos and basic Energy.
+ */
+async function markGen6Prints(all: TcgdexCard[], official: Map<string, number>) {
+  const gen6 = all.filter((c) => GEN6_SETS.includes(c.set.id));
+  const printings = new Map<string, string[]>();
+  let done = 0;
+  for (let i = 0; i < gen6.length; i += 8) {
+    await Promise.all(
+      gen6.slice(i, i + 8).map(async (c) => {
+        const raw = await request<{ pricing?: { tcgplayer?: Record<string, unknown> } }>(`${API}/en/cards/${encodeURIComponent(c.id)}`);
+        printings.set(c.id, Object.keys(raw.pricing?.tcgplayer ?? {}).filter((k) => k !== 'unit' && k !== 'updated'));
+        process.stdout.write(`\rGen 6 cards' printings: ${++done}/${gen6.length}`);
+      }),
+    );
+  }
+  if (gen6.length) process.stdout.write('\n');
+  const holoByPrinting = (c: TcgdexCard) => c.suffix === 'EX' || c.stage === 'BREAK' || c.rarity === 'Ultra Rare' || c.rarity === 'Secret Rare' || c.localId.startsWith('RC');
+  const reverseByRule = (c: TcgdexCard) =>
+    c.set.id !== 'xyp' && /^[0-9]+$/.test(c.localId) && Number(c.localId) <= (official.get(c.set.id) ?? 0) && !holoByPrinting(c) && !(c.category === 'Energy' && c.energyType === 'Normal');
+  for (const c of gen6) {
+    const sold = printings.get(c.id) ?? [];
+    const holo = sold.length ? sold.includes('holofoil') && !sold.includes('normal') : holoByPrinting(c);
+    const reverse = sold.length ? sold.includes('reverse-holofoil') : reverseByRule(c);
+    c.variants = { firstEdition: false, ...c.variants, holo, normal: !holo, reverse };
+  }
+}
+await markGen6Prints(cards, new Map(sets.map((s) => [s.id, s.cardCount.official])));
 
 // Cards without art can't be shown in the UI, so leave them out, along with any set left empty.
 const withImages = cards.filter((c) => c.image);

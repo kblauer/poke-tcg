@@ -146,7 +146,8 @@ export const testDef = (id: string) => {
 /**
  * As the seed's reverseHoloCard: TCGdex's reverse prints up to EX Unseen Forces and in Gen 4's sets, the rule after it in
  * the later EX sets (not Pokémon-ex, Gold Stars or secret rares), and Gen 5's rule (every card numbered in the set but
- * the Pokémon-EX, Ultra and Secret Rares and basic Energy; none in Dragon Vault or the Radiant Collection).
+ * the Pokémon-EX, Ultra and Secret Rares and basic Energy; none in Dragon Vault or the Radiant Collection); Gen 6's
+ * (the XY series, Double Crisis, Generations) from `variants.reverse`, which the fetch sets (markGen6Prints).
  */
 const reverseHolo = (r: Row) => {
   const set = r.id.split('-')[0]!;
@@ -155,7 +156,7 @@ const reverseHolo = (r: Row) => {
     const official = sets.find((s) => s.id === set)?.cardCount.official ?? Infinity;
     return /^[0-9]+$/.test(number) && Number(number) <= official && r.suffix !== 'EX' && r.rarity !== 'Ultra Rare' && r.rarity !== 'Secret Rare' && !(r.category === 'Energy' && r.energyType === 'Normal');
   }
-  if (!/^(ex|dp|pl|hgss|col)[0-9]+$/.test(set)) return false;
+  if (!/^(ex|dp|pl|hgss|col|xy|dc|g)[0-9]+$/.test(set)) return false;
   if (r.variants?.reverse) return true;
   if (!set.startsWith('ex')) return false;
   const official = sets.find((s) => s.id === set)?.cardCount.official ?? Infinity;
@@ -168,7 +169,7 @@ export function testPackSet(setId: string): PackSet {
   for (const r of rows) {
     if (r.id.split('-')[0] !== setId || (r.category === 'Energy' && r.name !== 'Double Colorless Energy')) continue;
     set[rarity(r) === 'holo' ? 'holo' : rarity(r)].push(r.id);
-    // The reverse-holo prints the seed makes of the EX, Gen 4 and Gen 5 cards (reverseHoloCard in packages/db/prisma/holo-energy.ts).
+    // The reverse-holo prints the seed makes of the EX, Gen 4, Gen 5 and Gen 6 cards (reverseHoloCard in packages/db/prisma/holo-energy.ts).
     if (reverseHolo(r)) (set.reverse ??= []).push(`${r.id}-reverse`);
   }
   return set;

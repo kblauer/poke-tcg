@@ -4,11 +4,17 @@ import { describe, expect, it } from 'vitest';
 import { parseDeckText } from './deck-text.js';
 
 describe('parseDeckText set codes', () => {
-  it.each([...PACK_SETS])('"%s" resolves to its own set', (id) => {
+  // Generations' TCGdex id is Gym Heroes' decklist code (G1, which stays Gym Heroes'): Generations is GEN.
+  it.each(PACK_SETS.filter((id) => id !== 'g1'))('"%s" resolves to its own set', (id) => {
     for (const code of [id, id.toUpperCase()]) {
       const parsed = parseDeckText(`4 Pikachu ${code} 74`);
       expect(parsed && 'lines' in parsed ? parsed.lines[0] : parsed, code).toMatchObject({ name: 'Pikachu', setId: id, number: '74' });
     }
+  });
+
+  it('reads G1 as Gym Heroes and GEN as Generations', () => {
+    expect(parseDeckText('4 Pikachu G1 74')).toMatchObject({ lines: [{ setId: 'gym1' }] });
+    expect(parseDeckText('4 Pikachu GEN 26')).toMatchObject({ lines: [{ setId: 'g1' }] });
   });
 
   it('keeps the decklist sites\' codes, and takes an unknown code for part of the name', () => {

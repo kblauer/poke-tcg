@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { cardImplemented } from '@poke-tcg/game-engine';
 import { describe, expect, it } from 'vitest';
 import { isGalaxyFoil, isHolo } from './card-fixes.js';
+import { GEN6_SETS } from './pool.js';
 import { catalogDef } from './test-pool.js';
 
 const rows: { id: string; name: string; category: string }[] = JSON.parse(readFileSync(new URL('../../db/prisma/data/tcgdex-wotc.json', import.meta.url), 'utf8')).cards;
@@ -23,7 +24,10 @@ describe.each(DONE)('%s', (set) => {
 // e-Card and EX sets were checked, so an attack renamed in the snapshot could drop a Base Set card from the pool with
 // no test failing). A set added to the snapshot is checked from the day it's fetched: until its effects are done, its
 // cards go in NOT_DONE.
-const OTHER_SETS = [...new Set(rows.map((r) => r.id.split('-')[0]!))].filter((set) => !DONE.includes(set) && !/^ecard/.test(set));
+/** Whole sets whose card effects are still to come: Gen 6's (issue #300, step 3). Each comes out as its effects are done. */
+const NOT_DONE_SETS: string[] = GEN6_SETS;
+
+const OTHER_SETS = [...new Set(rows.map((r) => r.id.split('-')[0]!))].filter((set) => !DONE.includes(set) && !/^ecard/.test(set) && !NOT_DONE_SETS.includes(set));
 
 /** Cards knowingly not implemented, each with why; one that is implemented must come out. */
 const NOT_DONE: Record<string, string> = {
@@ -43,6 +47,10 @@ describe('every other set', () => {
 
   it('the cards listed as not done still are not', () => {
     expect(Object.keys(NOT_DONE).filter((id) => cardImplemented(catalogDef(id)))).toEqual([]);
+  });
+
+  it('the sets listed as not done are in the snapshot and still have a card not done', () => {
+    expect(NOT_DONE_SETS.filter((set) => !rows.some((r) => r.id.startsWith(`${set}-`) && !cardImplemented(catalogDef(r.id))))).toEqual([]);
   });
 });
 

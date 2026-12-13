@@ -103,6 +103,7 @@
 .card.darkness    { --card-glow: hsl(189, 77%,  27%); }
 .card.metal       { --card-glow: hsl(184, 20%,  70%); }
 .card.dragon      { --card-glow: hsl(51, 60%, 35%); }
+.card.fairy       { --card-glow: hsl(330, 70%, 62%); }
 .card.fairy       { --card-glow: hsl(323, 100%, 89%); }
 
 .card,

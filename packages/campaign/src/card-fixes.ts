@@ -7,9 +7,9 @@
 import { attackEffect, energyEffect, powerEffect, trainerEffect, type Attack, type CardDef, type EnergyType, type PokemonCardDef, type Stage } from '@poke-tcg/game-engine';
 import { GEN2_SETS, GEN3_SETS, POOL_SETS, type Rarity } from './pool.js';
 
-const ENERGY_TYPES = new Set<EnergyType>(['grass', 'fire', 'water', 'lightning', 'psychic', 'fighting', 'darkness', 'metal', 'colorless', 'dragon']);
+const ENERGY_TYPES = new Set<EnergyType>(['grass', 'fire', 'water', 'lightning', 'psychic', 'fighting', 'darkness', 'metal', 'colorless', 'dragon', 'fairy']);
 // A Restored Pokémon (Black & White series) is unevolved in play, as a Basic, but marked `restored` (no Basic Pokémon).
-const STAGES: Record<string, Stage> = { Basic: 'basic', Baby: 'basic', Stage1: 'stage1', Stage2: 'stage2', 'LEVEL-UP': 'levelUp', RESTORED: 'basic' };
+const STAGES: Record<string, Stage> = { Basic: 'basic', Baby: 'basic', Stage1: 'stage1', Stage2: 'stage2', 'LEVEL-UP': 'levelUp', RESTORED: 'basic', MEGA: 'mega', BREAK: 'break' };
 
 /** A card's printing's id: a reverse-holo print's ("<card id>-reverse") is its card's. */
 const printId = (id: string) => id.replace(/-reverse$/, '');

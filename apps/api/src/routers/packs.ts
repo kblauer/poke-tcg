@@ -61,8 +61,10 @@ async function packEnergy(setId: string): Promise<{ energy: Card[]; holoEnergy: 
   const basic = rows.filter((r) => packBasicEnergy(r) && (!generation || generation.packs.includes(r.setId)));
   const time = (r: (typeof rows)[number]) => r.set.releaseDate?.getTime() ?? 0;
   const own = basic.filter((r) => r.setId === setId);
-  const earlier = basic.filter((r) => time(r) <= (target.releaseDate?.getTime() ?? 0));
-  const latest = Math.max(...earlier.map(time));
+  const before = basic.filter((r) => time(r) <= (target.releaseDate?.getTime() ?? 0));
+  // A set from before its generation's first basic Energy (the Kalos Starter Set and the XY promos, before XY) gets that first one.
+  const earlier = before.length ? before : basic;
+  const latest = before.length ? Math.max(...earlier.map(time)) : Math.min(...earlier.map(time));
   const energy = own.length ? own : earlier.filter((r) => time(r) === latest && r.setId === earlier.find((e) => time(e) === latest)!.setId);
   const ids = new Set(energy.map((r) => r.id));
   const holoEnergy = rows.filter((r) => holoEnergyStyle(r) && ids.has(r.id.replace(/-holo-[a-z-]+$/, '')));

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { boss } from './bosses.js';
 import { PACK_SETS } from './packs.js';
-import { bossSummary, bossTypes, generation, generationBadges, generationLock, loadRunMaps, nextPack, PACK_GENERATIONS, RUN_TYPE_IDS, RUN_TYPE_INFO, RUN_TYPES, runFinalBoss, runType, runTypeLock } from './run-types.js';
-import { DP_SETS, EX_SETS, GEN4_SETS, GEN5_SETS } from './pool.js';
+import { bossSummary, bossTypes, generation, GENERATIONS, generationBadges, generationLock, loadRunMaps, nextPack, PACK_GENERATIONS, RUN_TYPE_IDS, RUN_TYPE_INFO, RUN_TYPES, runFinalBoss, runType, runTypeLock } from './run-types.js';
+import { DP_SETS, EX_SETS, GEN4_SETS, GEN5_SETS, GEN6_SETS } from './pool.js';
 
 const kanto = generation(1);
 const none = { badges: new Set<string>(), beaten: new Set<string>() };
@@ -121,7 +121,10 @@ describe('unlocking run types', () => {
 describe('generation packs', () => {
   it("the generations' packs are every pack set, each in one generation, one at a time in release order", () => {
     expect(Object.values(PACK_GENERATIONS).flatMap((g) => g.packs).sort()).toEqual([...PACK_SETS].sort());
-    expect([...kanto.packs, ...generation(2).packs, ...generation(3).packs, ...generation(4).packs, ...generation(5).packs].sort()).toEqual([...PACK_SETS].sort());
+    expect([...kanto.packs, ...generation(2).packs, ...generation(3).packs, ...generation(4).packs, ...generation(5).packs, ...GEN6_SETS].sort()).toEqual([...PACK_SETS].sort());
+    // Gen 6's packs come before its runs, locked until they exist (issue #300).
+    expect(PACK_GENERATIONS[6]).toEqual({ region: 'Kalos', packs: GEN6_SETS });
+    expect(GENERATIONS[6]).toBeUndefined();
     // Gen 5's runs unlock the Black & White series' packs, from Black & White.
     expect(generation(5).packs).toEqual(GEN5_SETS);
     expect(PACK_GENERATIONS[5]).toEqual({ region: 'Unova', packs: GEN5_SETS });

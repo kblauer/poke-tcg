@@ -33,7 +33,7 @@ import {
   type BossSlot,
 } from './bosses.js';
 import { GEN1_DECK_RULES, GEN2_DECK_RULES, GEN3_DECK_RULES, GEN4_DECK_RULES, GEN5_DECK_RULES, type DeckRules } from './decks.js';
-import { BASIC_ENERGY, GEN2_BASIC_ENERGY, GEN2_DONE_SETS, GEN2_SETS, GEN3_BASIC_ENERGY, GEN3_DONE_SETS, GEN3_SETS, GEN4_BASIC_ENERGY, GEN4_DONE_SETS, GEN4_SETS, GEN5_BASIC_ENERGY, GEN5_DONE_SETS, GEN5_SETS, POOL_SETS } from './pool.js';
+import { BASIC_ENERGY, GEN2_BASIC_ENERGY, GEN2_DONE_SETS, GEN2_SETS, GEN3_BASIC_ENERGY, GEN3_DONE_SETS, GEN3_SETS, GEN4_BASIC_ENERGY, GEN4_DONE_SETS, GEN4_SETS, GEN5_BASIC_ENERGY, GEN5_DONE_SETS, GEN5_SETS, GEN6_BASIC_ENERGY, GEN6_SETS, POOL_SETS } from './pool.js';
 import type { Route } from './routes.js';
 
 /** `Id` narrows the bosses to a region's (KantoBossId…), so a run of bosses back to back can't miss one's room (bossMaps). */
@@ -354,8 +354,14 @@ export const GENERATIONS: Record<number, Generation> = {
   5: { region: 'Unova', gyms: UNOVA_GYMS, gymChallenge: 'unovaGyms', packs: GEN5_SETS, poolSets: GEN5_SETS, implementedSets: GEN5_DONE_SETS, deckRules: GEN5_DECK_RULES },
 };
 
-/** Every generation's booster packs, by generation (GENERATIONS'), for the Packs tab. */
-export const PACK_GENERATIONS: Record<number, { region: string; packs: string[] }> = Object.fromEntries(Object.entries(GENERATIONS).map(([id, g]) => [id, { region: g.region, packs: g.packs }]));
+/** Generations whose packs come before their runs: on the Packs tab, locked until the runs exist (Gen 6's, issue #300). */
+const UPCOMING_PACKS: Record<number, { region: string; packs: string[] }> = { 6: { region: 'Kalos', packs: GEN6_SETS } };
+
+/** Every generation's booster packs, by generation (GENERATIONS', and UPCOMING_PACKS'), for the Packs tab. */
+export const PACK_GENERATIONS: Record<number, { region: string; packs: string[] }> = {
+  ...Object.fromEntries(Object.entries(GENERATIONS).map(([id, g]) => [id, { region: g.region, packs: g.packs }])),
+  ...UPCOMING_PACKS,
+};
 
 /** Battle Points a pack costs in the Battle Tower's BP Shop per generation of its set (the user's, 2026-11-17). */
 export const BP_PER_GENERATION = 1;
@@ -410,7 +416,7 @@ export function runTypeLock(type: RunTypeInfo, account: { badges: ReadonlySet<st
 
 /** The type of a basic Energy card of any generation's printings (pool.ts), or undefined. */
 const basicEnergyType = (id: string): EnergyType | undefined =>
-  [BASIC_ENERGY, GEN2_BASIC_ENERGY, GEN3_BASIC_ENERGY, GEN4_BASIC_ENERGY, GEN5_BASIC_ENERGY].map((set) => Object.entries(set).find(([, e]) => e === id)).find(Boolean)?.[0] as EnergyType | undefined;
+  [BASIC_ENERGY, GEN2_BASIC_ENERGY, GEN3_BASIC_ENERGY, GEN4_BASIC_ENERGY, GEN5_BASIC_ENERGY, GEN6_BASIC_ENERGY].map((set) => Object.entries(set).find(([, e]) => e === id)).find(Boolean)?.[0] as EnergyType | undefined;
 
 /** The types a boss's deck is built around: the ones it names (`types`), or its basic Energy's, the most first. */
 export function bossTypes(b: Boss): EnergyType[] {

@@ -46,6 +46,13 @@ export const GEN4_DONE_SETS = GEN4_SETS;
 export const GEN5_SETS = ['bw1', 'bw2', 'bw3', 'bw4', 'bw5', 'bw6', 'dv1', 'bw7', 'bw8', 'bw9', 'bw10', 'bw11'];
 export const GEN5_DONE_SETS = GEN5_SETS;
 
+/**
+ * Generation 6's sets (Kalos), in release order: the XY series, the Kalos Starter Set to Evolutions with Double Crisis,
+ * Generations and the XY Black Star Promos (every one the user's, 2026-12-13, issue #300, on the `gen-6-packs` branch).
+ * Their packs only for now, locked until Gen 6 runs exist; no card effects yet.
+ */
+export const GEN6_SETS = ['xy0', 'xyp', 'xy1', 'xy2', 'xy3', 'xy4', 'xy5', 'dc1', 'xy6', 'xy7', 'xy8', 'xy9', 'g1', 'xy10', 'xy11', 'xy12'];
+
 /** The Gen 2 sets whose card effects the engine has (every one of them now): Gen 2 runs take only the cards it plays fully from these. */
 export const GEN2_DONE_SETS = GEN2_SETS;
 
@@ -111,6 +118,19 @@ export const GEN5_BASIC_ENERGY: Partial<Record<EnergyType, string>> = {
   metal: 'bw1-112',
 };
 export const GEN5_DOUBLE_COLORLESS = 'bw4-92';
+
+/** Gen 6's basic Energy (XY printings), Fairy's too (the user's, 2026-12-13: Fairy a type of its own, with its basic Energy). */
+export const GEN6_BASIC_ENERGY: Partial<Record<EnergyType, string>> = {
+  grass: 'xy1-132',
+  fire: 'xy1-133',
+  water: 'xy1-134',
+  lightning: 'xy1-135',
+  psychic: 'xy1-136',
+  fighting: 'xy1-137',
+  darkness: 'xy1-138',
+  metal: 'xy1-139',
+  fairy: 'xy1-140',
+};
 
 /** Types with a basic Energy card, the ones decks are built around. */
 export const DECK_TYPES = Object.keys(BASIC_ENERGY) as EnergyType[];

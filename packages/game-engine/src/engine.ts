@@ -1875,6 +1875,8 @@ export function evolveError(
   /** The Stadium in play (Broken Time-Space). */
   stadium?: CardInstance | null,
 ): string | null {
+  // Gen 6's Mega Evolutions and Pokémon BREAK: not playable until their rules are in (issue #300, step 2).
+  if (evolution.stage === 'mega' || evolution.stage === 'break') return `${evolution.name} can't be played yet: ${evolution.stage === 'mega' ? 'Mega Evolution' : 'Pokémon BREAK'} isn't in the game yet`;
   const blocked = evolutionBlocked(sides, cards, true);
   if (blocked) return blocked;
   if (shapeshiftCard(target)) return `${lookupCard(cards, target.card.defId).name} can't evolve while Shapeshift is in use`;
