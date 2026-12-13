@@ -13,7 +13,7 @@ import { isBasicInPlay, hasType, isBasicEnergy, lookupCard, typesOf } from '../c
 import { retireStadium, counts, energyPool, energyProvided, evolvesOnto, isEnergyCardOf, isSpecialEnergy, type CardInstance } from '../engine.js';
 import { shuffle } from '../rng.js';
 import { inPlayDef, pokemonName } from '../status.js';
-import { benchedSlots, energyCanMove, opponentBenchChoice } from './common.js';
+import { benchedSlots, energyCanMove, flipToInflict, opponentBenchChoice } from './common.js';
 import { energyAmount } from './ex1.js';
 import { discardOwn, inPlay, mayDiscardFor, putCounters, typeCards } from './ex2.js';
 import { pullDown } from './ex4.js';
@@ -424,6 +424,8 @@ export const EX5: Record<string, Record<string, AttackEffect>> = {
       },
     },
   },
+  // Oddish – Poisonpowder: no damage as printed (TCGdex lists 10; the user's, 2026-12-13).
+  'ex5-68': { Poisonpowder: { ...flipToInflict(0, 'poisoned'), damage: '' } },
   // Plusle – Plus Energy: heads, a Lightning Energy card from the hand to one of the player's Pokémon.
   'ex5-69': {
     'Plus Energy': {

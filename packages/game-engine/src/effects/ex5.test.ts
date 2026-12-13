@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CardDef, PokemonCardDef } from '../cards.js';
-import { applyAction, type GameState, type InPlayPokemon, type Target } from '../index.js';
-import { act, attack, duel, endTurn, id, mon, C, FI, G, P, W } from './test-kit.js';
+import { applyAction, attackEffect, type GameState, type InPlayPokemon, type Target } from '../index.js';
+import { act, attack, duel, endTurn, flips, id, mon, C, FI, G, P, W } from './test-kit.js';
 
 const ash = (s: GameState) => s.players.ash!;
 const misty = (s: GameState) => s.players.misty!;
@@ -32,6 +32,13 @@ describe('EX Hidden Legends', () => {
     put(s, 'misty', 'active', mon('ex5-93', 'Groudon ex', FI, 100, [], { ex: true, ...power('Mark of Antiquity') }));
     const res = applyAction(s, 'ash', { type: 'ATTACK', attackIndex: 0 });
     expect(!res.ok && res.error).toContain('Mark of Antiquity');
+  });
+
+  it("Oddish's Poisonpowder: no damage as printed (TCGdex lists 10), only the flip", () => {
+    expect(attackEffect('ex5-68', 'Poisonpowder')?.damage).toBe('');
+    const s = duel('charmander', 'onix');
+    put(s, 'ash', 'active', mon('ex5-68', 'Oddish', G, 50, [['Poisonpowder', [C], 0]]), ['grass']);
+    expect(misty(attack(flips(s, false), 0)).active!.damage).toBe(0);
   });
 
   it('Power Diffusion: as the Active Pokémon, no attack damage to its owner\'s Benched Pokémon', () => {
