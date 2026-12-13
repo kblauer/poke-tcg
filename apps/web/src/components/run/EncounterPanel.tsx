@@ -1,9 +1,11 @@
 import { Link } from '@tanstack/react-router';
+import { useContext } from 'react';
 import type { RunControl, RunViewData } from '../../hooks/useRun';
 import { isBossKind } from '@poke-tcg/campaign';
 import { ENCOUNTER_STYLE, EncounterBadge } from './encounterIcons';
 import { useIsPhone } from '../../hooks/useIsPhone';
 import { useUnlocked } from '../../hooks/useUnlocked';
+import { CatalogContext } from '../InspectContext';
 import { RunCard } from './RunCard';
 import { WhosThatEvent } from './WhosThatEvent';
 import { commas } from '../../utils/math';
@@ -14,10 +16,12 @@ const primary = 'rounded bg-blue-600 px-4 py-2 font-semibold transition hover:bg
 
 /**
  * The encounter being played: a battle to start or go back to, a shop, a gift, a trade, an event, a Pokémon
- * Center, or a battle's reward. Cards on offer that aren't unlocked yet are tagged NEW.
+ * Center, or a battle's reward. Cards on offer that aren't unlocked yet are tagged NEW; the others show the copies unlocked
+ * under their rarity (the user's, 2026-12-13).
  */
 export function EncounterPanel({ view, run }: { view: RunViewData; run: RunControl }) {
-  const { isLocked } = useUnlocked();
+  const { isLocked, copies } = useUnlocked();
+  const catalog = useContext(CatalogContext);
   // On a phone the reward's and the free card's cards shrink to share one row, the card shop's two rows.
   const phone = useIsPhone();
   const e = view.encounter;
@@ -27,6 +31,16 @@ export function EncounterPanel({ view, run }: { view: RunViewData; run: RunContr
   const newTag = (id: string) => {
     const def = card(id);
     return def && isLocked({ id, basicEnergy: def.kind === 'energy' && def.basic !== false }) ? 'NEW' : undefined;
+  };
+  /**
+   * The copies unlocked of a card on offer the account already has: a counted card's (a holo with a non-holo twin, a holo
+   * Energy, a reverse holo) as many as were gained, any other's the 4 a deck can hold. None on a locked card (it's NEW) or
+   * basic Energy (always unlocked).
+   */
+  const unlockedCopies = (id: string) => {
+    const entry = catalog?.get(id);
+    if (!entry || newTag(id) || (entry.basicEnergy && !entry.holoEnergy)) return undefined;
+    return entry.limitedCopies ? copies(id) : 4;
   };
   const leave = (label: string) => (
     <button className={button} disabled={run.busy} onClick={() => run.send({ type: 'LEAVE' })}>
@@ -79,7 +93,7 @@ export function EncounterPanel({ view, run }: { view: RunViewData; run: RunContr
           </p>
           <div className={phone ? 'flex gap-1' : 'flex flex-wrap gap-3'}>
             {e.offers.map((id, i) => (
-              <RunCard key={i} def={card(id)} badge={newTag(id)} disabled={run.busy} onClick={() => run.send({ type: 'PICK', index: i })} fluid={phone} />
+              <RunCard key={i} def={card(id)} badge={newTag(id)} unlocked={unlockedCopies(id)} disabled={run.busy} onClick={() => run.send({ type: 'PICK', index: i })} fluid={phone} />
             ))}
           </div>
           {leave('Take nothing')}
@@ -96,7 +110,7 @@ export function EncounterPanel({ view, run }: { view: RunViewData; run: RunContr
           <p className="text-sm text-slate-300">A collector has spares to give away. Take one:</p>
           <div className={phone ? 'flex gap-1' : 'flex flex-wrap gap-3'}>
             {e.offers.map((id, i) => (
-              <RunCard key={i} def={card(id)} badge={newTag(id)} disabled={run.busy} onClick={() => run.send({ type: 'PICK', index: i })} fluid={phone} />
+              <RunCard key={i} def={card(id)} badge={newTag(id)} unlocked={unlockedCopies(id)} disabled={run.busy} onClick={() => run.send({ type: 'PICK', index: i })} fluid={phone} />
             ))}
           </div>
           {leave('Take nothing')}
@@ -122,6 +136,7 @@ export function EncounterPanel({ view, run }: { view: RunViewData; run: RunContr
                 fluid={phone}
                 def={card(s.cardId)}
                 badge={s.sold ? undefined : newTag(s.cardId)}
+                unlocked={s.sold ? undefined : unlockedCopies(s.cardId)}
                 disabled={run.busy || s.sold || view.pokedollars < s.price}
                 onClick={() => run.send({ type: 'BUY', index: i })}
                 footer={<span className={`text-sm font-semibold ${s.sold ? 'text-slate-500' : 'text-yellow-300'}`}>{s.sold ? 'Sold' : `₱${s.price}`}</span>}
