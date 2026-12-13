@@ -3,6 +3,7 @@ import {
   lookupCard,
   nextTrainerChoice,
   trainerError,
+  xyFirstTurn,
   type CardInstance,
   type GameAction,
   type PlayerView,
@@ -34,6 +35,7 @@ export function useTrainer({ view, send, busy }: { view: PlayerView; send: (a: G
     stadium: view.stadium?.card ?? null,
     oppFaceDownPrizes: faceDownPrizes(view.opponent.prizeCount, view.opponent.faceUpPrizes),
     prizes: { me: view.self.prizeCount, opp: view.opponent.prizeCount },
+    xyFirstTurn: xyFirstTurn(view.rules),
   });
 
   const cancel = () => setPlaying(null);

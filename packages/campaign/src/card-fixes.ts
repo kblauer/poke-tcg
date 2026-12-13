@@ -4,7 +4,7 @@
 // printings), the owners' and Dark and Light evolution lines, Trainers played as Pokémon, the special Energy cards, and
 // a card's rarity for the pool. The seed's own fixes (TCGDEX_FIXES, printed names, Pokémon-ex stages: packages/db/prisma/
 // seed.ts) are made before the catalog is written, so they aren't here; the test pool copies the ones it needs.
-import { attackEffect, energyEffect, powerEffect, trainerEffect, type Attack, type CardDef, type EnergyType, type PokemonCardDef, type Stage } from '@poke-tcg/game-engine';
+import { ANCIENT_TRAITS, attackEffect, energyEffect, powerEffect, trainerEffect, type AncientTrait, type Attack, type CardDef, type EnergyType, type PokemonCardDef, type Stage } from '@poke-tcg/game-engine';
 import { GEN2_SETS, GEN3_SETS, POOL_SETS, type Rarity } from './pool.js';
 
 const ENERGY_TYPES = new Set<EnergyType>(['grass', 'fire', 'water', 'lightning', 'psychic', 'fighting', 'darkness', 'metal', 'colorless', 'dragon', 'fairy']);
@@ -184,6 +184,18 @@ function gen4Rarity(card: Pick<CatalogCard, 'id' | 'rarity' | 'data'>): Rarity |
 export const cardRarity = (card: Pick<CatalogCard, 'id' | 'rarity' | 'data'>): Rarity =>
   gen4Rarity(card) ?? (isHolo(card) || isGalaxyFoil(card) ? 'holo' : card.rarity === 'Rare' ? 'rare' : card.rarity === 'Uncommon' ? 'uncommon' : 'common');
 
+/** TCGdex's kind for an Ancient Trait, listed with the abilities: never the card's power (the engine's `trait`). */
+const ANCIENT_TRAIT = 'Ancient Trait';
+
+/** A card's printed powers (Pokémon Powers, Poké-Powers and Bodies, Abilities): its abilities but its Ancient Trait. */
+const powers = (data: CardData) => (data.abilities ?? []).filter((a) => a.type !== ANCIENT_TRAIT);
+
+/** A card's Ancient Trait (ANCIENT_TRAITS), if it has one. */
+const traitOf = (data: CardData): AncientTrait | undefined => {
+  const name = data.abilities?.find((a) => a.type === ANCIENT_TRAIT)?.name;
+  return name && name in ANCIENT_TRAITS ? ANCIENT_TRAITS[name as keyof typeof ANCIENT_TRAITS] : undefined;
+};
+
 function energyType(tcgdexType: string): EnergyType {
   const type = tcgdexType.toLowerCase() as EnergyType;
   if (!ENERGY_TYPES.has(type)) throw new Error(`Unknown energy type: ${tcgdexType}`);
@@ -198,7 +210,7 @@ export function baseDamage(damage: string | number | null): number {
 
 /** The card's Pokémon Power, if it has one, with the printed name and text where TCGdex's differ (the power's effect carries them: Downpour, Unown [M]). */
 function power(data: CardData, cardId: string): PokemonCardDef['power'] {
-  const [ability] = data.abilities ?? [];
+  const [ability] = powers(data);
   const effect = powerEffect(cardId);
   return ability ? { name: effect?.name ?? ability.name, text: effect?.text ?? ability.effect } : null;
 }
@@ -237,7 +249,7 @@ export function isImplemented(card: Pick<CatalogCard, 'id' | 'name' | 'kind' | '
   const data = card.data as CardData;
   if (card.kind === 'POKEMON') {
     const attacks = printedAttacks(data).every((a) => !a.effect || attackEffect(card.id, attackName(a)));
-    return attacks && (!data.abilities?.length || powerEffect(card.id) !== undefined);
+    return attacks && (!powers(data).length || powerEffect(card.id) !== undefined) && (data.abilities ?? []).every((a) => a.type !== ANCIENT_TRAIT || a.name in ANCIENT_TRAITS);
   }
   if (card.kind === 'TRAINER') return trainerEffect(card.id) !== undefined;
   return isBasicEnergyCard(card) || card.name === 'Double Colorless Energy' || energyEffect(card.id) !== undefined;
@@ -303,6 +315,7 @@ export function catalogCardDef(card: CatalogCard, length?: string): CardDef {
       ...(restored && { restored }),
       ...(teamPlasma && { teamPlasma }),
       ...(length && { length }),
+      ...(traitOf(data) && { trait: traitOf(data) }),
     };
   }
   if (card.kind === 'ENERGY') {

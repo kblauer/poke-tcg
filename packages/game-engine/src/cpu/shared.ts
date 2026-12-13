@@ -4,7 +4,7 @@
 // effects decide what an attack does.
 import { answerChoice, attackError, attackSituation, performAttack, resolveChoices, situationAttacks, traceDamage, type AttackChoices, type AttackSituation, type ChoiceSpec } from '../attacks.js';
 import { evolutionName, evolvesFromName, isBasicEnergy, isBasicPokemon, isLegend, namesMatch, isPokemonCard, isTrainerCard, lookupCard, type CardDef, type CardLibrary, type EnergyType, type PokemonCardDef } from '../cards.js';
-import { applyAction, cloneState, energyPool, resolveKnockouts, energyProvided, payCost, retreatAmount, type PoolEnergy, evolveError, opponentOf, retreatCost, retreatError, type CardInstance, type GameAction, type GameState, type InPlayPokemon, type PlayerId, type PlayerState, type Target } from '../engine.js';
+import { applyAction, cloneState, energyPool, megaEndsTurn, resolveKnockouts, energyProvided, payCost, retreatAmount, type PoolEnergy, evolveError, opponentOf, retreatCost, retreatError, type CardInstance, type GameAction, type GameState, type InPlayPokemon, type PlayerId, type PlayerState, type Target } from '../engine.js';
 import { trainerEffect } from '../effects/index.js';
 import { pokemonPower } from '../powers.js';
 import { nextRandom } from '../rng.js';
@@ -857,13 +857,30 @@ export function pleadAnswer(state: GameState, cpuId: PlayerId): number {
   return active && hpLeft(state.cards, active) <= 20 ? 0 : 1;
 }
 
-/** Evolves whatever can evolve: the Active Pokémon first, then the Bench in order. */
+/** Evolves whatever can evolve: the Active Pokémon first, then the Bench in order. Never a Mega Evolution that ends the turn (megaEvolution). */
 export function evolve(t: Turn): GameAction | null {
   for (const [target, p] of inPlay(t.me)) {
     for (const card of t.me.hand) {
       const evolution = t.def(card);
-      if (evolution.kind !== 'pokemon' || evolution.stage === 'basic') continue;
+      if (evolution.kind !== 'pokemon' || evolution.stage === 'basic' || megaEndsTurn(evolution, p)) continue;
       if (evolveError(evolution, p, t.state.cards, t.state.turn, [t.me, t.opp], t.state.stadium?.card) === null) return { type: 'EVOLVE', cardUid: card.uid, target };
+    }
+  }
+  return null;
+}
+
+/**
+ * A Mega Evolution that ends the turn (every difficulty), made in place of attacking or ending the turn (cpuFor): the Active
+ * Pokémon first, then the Bench in order. Null when there's none.
+ */
+export function megaEvolution(state: GameState, cpuId: PlayerId): GameAction | null {
+  const me = state.players[cpuId]!;
+  const sides = state.playerOrder.map((id) => state.players[id]!);
+  for (const [target, p] of inPlay(me)) {
+    for (const card of me.hand) {
+      const evolution = lookupCard(state.cards, card.defId);
+      if (!megaEndsTurn(evolution, p) || evolution.kind !== 'pokemon') continue;
+      if (evolveError(evolution, p, state.cards, state.turn, sides, state.stadium?.card) === null) return { type: 'EVOLVE', cardUid: card.uid, target };
     }
   }
   return null;

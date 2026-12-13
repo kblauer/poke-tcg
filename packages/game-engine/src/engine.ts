@@ -4,7 +4,7 @@ import { hasPowerOrBody, attachBlocked, greenAroma, stickyHold, timeAura, discar
 import { evolvesFromEevee, isPokemonSP, evolveWith, swapActive, pendingChoiceView, playTrainer, resolvePending, stadiumError, trainerLockError, type PendingChoice, type TrainerChoices } from './trainers.js';
 import { energyEffect, powerEffect, trainerEffect } from './effects/index.js';
 import { evolvesFromName, isBasicInPlay, conditionProof, givesTwoPrizes, hasOwner, isLegend, hasType, holonEnergy, namesMatch, isBasicEnergy, isBasicPokemon, isBenchable, isTrainerCard, lookupCard, type Attack, type CardDef, type CardLibrary, type EnergyType, type PokemonCardDef } from './cards.js';
-import { addLog, baseUid, cleanCard, legendPair, clearOnLeavingActive, logConditionDamage, clearSpecialConditions, effectId, evolvedFromName, isDelta, isPlasmaPokemon, evolvedHook, hasSpecialCondition, shapeshiftCard, flipCoin, inPlayDef, logTool, openBenchSlot, pokemonName, revealFaceDown, sameCards, type LogEntry, isEvolved, cardsOf } from './status.js';
+import { addLog, baseUid, cleanCard, traitOf, legendPair, clearOnLeavingActive, logConditionDamage, clearSpecialConditions, effectId, evolvedFromName, isDelta, isPlasmaPokemon, evolvedHook, hasSpecialCondition, shapeshiftCard, flipCoin, inPlayDef, logTool, openBenchSlot, pokemonName, revealFaceDown, sameCards, type LogEntry, isEvolved, cardsOf } from './status.js';
 import { shuffle } from './rng.js';
 import type { CpuDifficulty } from './cpu/index.js';
 
@@ -70,7 +70,12 @@ export type BattleRule = (
   | { kind: 'conditionGuard'; player: PlayerId; conditions: Exclude<Affliction, 'toxic'>[] }
   | { kind: 'openingHand'; player: PlayerId; cards: number }
   | { kind: 'luckyFlips'; player: PlayerId; flips: number }
+  /** Generation 6's rules (the XY era's first turn, the user's, 2026-12-13): the first player may play a Supporter on turn 1 (attacking still not). Gen 6 runs' and Battle Tower floors' games, never Training's. */
+  | { kind: 'xyFirstTurn' }
 ) & { label?: string };
+
+/** Whether the game plays by the XY era's first-turn rule (BattleRule `xyFirstTurn`). */
+export const xyFirstTurn = (rules: readonly BattleRule[] | undefined) => !!rules?.some((r) => r.kind === 'xyFirstTurn');
 
 /**
  * Lasting effects of attacks on a Pokémon. Turn numbers are the last turn the effect applies
@@ -252,6 +257,8 @@ export interface PokemonEffects {
   crunch?: number;
   /** Seal Off: no Poké-Powers or Poké-Bodies through this turn. */
   sealed?: number;
+  /** Gastro Acid: it has no Abilities through this turn (garbotoxinStops). */
+  noAbilities?: number;
   /** Cheerful Voice: its attacks do 60 more to the Defending Pokémon during this turn. */
   cheerfulVoice?: number;
   /** Octazooka: until it leaves the Active Spot, a coin for each attack, tails it does nothing. */
@@ -260,6 +267,8 @@ export interface PokemonEffects {
   midnightEyes?: number;
   /** Link Lightning: the turn it used Voltage Shoot and may attack once more. */
   linkLightning?: number;
+  /** Ω Barrage (an Ancient Trait): the turn it attacked once and may attack again. */
+  omegaBarrage?: number;
   /** Moonlight Fang: attacks of the opponent's Pokémon with a Poké-Power or Poké-Body do nothing to it, through this turn. */
   moonlightFang?: number;
   /** Headwind: its attacks cost 2 Colorless more, through this turn. */
@@ -351,6 +360,8 @@ export interface InPlayPokemon {
   evolvedAsleep?: number;
   /** A Pokémon LV.X: the card id of its previous level, whose Poké-Power or Poké-Body it can use too (pokemonPower), while that card is still under it. */
   levelUpFrom?: string;
+  /** A Pokémon BREAK: the card id of the Evolution it was put onto, whose attacks, Ability, Weakness, Resistance and Retreat Cost it keeps (breakBase, pokemonPower), while that card is still under it. */
+  breakFrom?: string;
   /** Lt. Surge's Secret Plan: a card from the hand put face down onto the Bench, treated as a Basic Pokémon until it's turned over (revealFaceDown). */
   faceDown?: boolean;
   /** Giovanni: the turn it may evolve even if it was played or evolved this turn, or on the first turn. */
@@ -571,6 +582,8 @@ export interface GameState {
   psychicProtector?: string[];
   /** Blaine: the Pokémon (baseUid) a Fire Energy card went to this turn as the free attachment, or 'done' after the second. */
   blaineAttach?: string;
+  /** α Growth: the Pokémon (its uid) the turn's first Energy card from the hand went to, which may take a second; 'done' once it can't. */
+  growthAttach?: string;
   /**
    * A Trainer card `player` holds for now but `owner` owns: it goes back to `owner`'s discard pile once played, or at
    * the end of the turn (Sabrina's Psychic Control, Chaos Gym on tails).
@@ -815,8 +828,9 @@ function healBlocked(state: GameState) {
 function healBlock(prev: GameState, state: GameState) {
   const moved = state.countersMoved ?? {};
   delete state.countersMoved;
-  if (state.phase === 'finished' || !healBlocked(prev)) return;
+  if (state.phase === 'finished') return;
   const before = new Map(prev.playerOrder.flatMap((id) => [prev.players[id]!.active, ...prev.players[id]!.bench].flatMap((p) => (p ? [[baseUid(p), p.damage] as const] : []))));
+  if (!healBlocked(prev)) return alphaRecovery(state, before, moved);
   let out = false;
   for (const id of state.playerOrder) {
     for (const p of [state.players[id]!.active, ...state.players[id]!.bench]) {
@@ -832,6 +846,23 @@ function healBlock(prev: GameState, state: GameState) {
   if (!out) return;
   const winner = resolveKnockouts(state, state.currentPlayer);
   if (winner) finish(state, winner);
+}
+
+/**
+ * α Recovery (an Ancient Trait; checked once each action is done, as Heal Block): a Pokémon healed during the action is
+ * healed as much again (damage counters moved off it aren't healing).
+ */
+function alphaRecovery(state: GameState, before: Map<string, number>, moved: Record<string, number>) {
+  for (const id of state.playerOrder) {
+    for (const p of [state.players[id]!.active, ...state.players[id]!.bench]) {
+      const was = p ? before.get(baseUid(p)) : undefined;
+      if (!p || was === undefined || traitOf(state.cards, p) !== 'alphaRecovery') continue;
+      const healed = Math.min(p.damage, was - p.damage - (moved[baseUid(p)] ?? 0));
+      if (healed <= 0) continue;
+      p.damage -= healed;
+      addLog(state, `α Recovery: ${pokemonName(state, p)} is healed ${healed} more.`, id);
+    }
+  }
 }
 
 /**
@@ -965,9 +996,11 @@ function act(prev: GameState, playerId: PlayerId, action: GameAction): ActionRes
   if (!prev.players[playerId]) return fail('Not a player in this game');
   if (prev.phase === 'finished') return fail('Game is over');
 
-  // Link Lightning's second attack: only an attack or ending the turn.
+  // Link Lightning's and Ω Barrage's second attack: only an attack or ending the turn.
   const linkWindow = prev.currentPlayer === playerId && linkLightningWindow(prev, playerId);
   if (linkWindow && !['ATTACK', 'END_TURN', 'CONCEDE', 'RESOLVE_CHOICE', 'PROMOTE'].includes(action.type)) return fail('Link Lightning: use another attack or end your turn');
+  const barrageWindow = prev.currentPlayer === playerId && omegaBarrageWindow(prev, playerId);
+  if (barrageWindow && !['ATTACK', 'END_TURN', 'CONCEDE', 'RESOLVE_CHOICE', 'PROMOTE'].includes(action.type)) return fail('Ω Barrage: attack again or end your turn');
   const state = cloneState(prev);
   // Games saved before Transform existed (or set up directly, in tests) may not have Ditto's copy yet.
   refreshTransforms(state);
@@ -1216,7 +1249,7 @@ function act(prev: GameState, playerId: PlayerId, action: GameAction): ActionRes
       if (played && card(played).kind === 'pokemon' && (card(played) as PokemonCardDef).restored) return fail(`${card(played).name} is a Restored Pokémon: only its Fossil puts it onto your Bench`);
       if (!played || !isBenchable(card(played))) return fail('Must play a Basic Pokémon from your hand');
       // A Trainer card played as a Pokémon (Clefairy Doll, the Fossils) obeys every Trainer lock an Item does.
-      const locked = isTrainerCard(card(played)) && trainerLockError({ me, opp, cards: state.cards, turn: state.turn, stadium: state.stadium?.card ?? null }, {});
+      const locked = isTrainerCard(card(played)) && trainerLockError({ me, opp, cards: state.cards, turn: state.turn, stadium: state.stadium?.card ?? null, xyFirstTurn: xyFirstTurn(state.rules) }, {});
       if (locked) return fail(locked);
       // A Pokémon LEGEND: both halves together, as one Pokémon.
       const half = legendPair(state.cards, played, me.hand);
@@ -1273,7 +1306,7 @@ function act(prev: GameState, playerId: PlayerId, action: GameAction): ActionRes
       const evolution = takeFromHand(me, action.cardUid);
       const evolutionDef = evolution && card(evolution);
       if (!evolution || evolutionDef?.kind !== 'pokemon' || evolutionDef.stage === 'basic') {
-        return fail('Must evolve with a Stage 1 or Stage 2 Pokémon (or level up with a Pokémon LV.X) from your hand');
+        return fail('Must evolve with a Stage 1 or Stage 2 Pokémon, a Mega Evolution or a Pokémon BREAK (or level up with a Pokémon LV.X) from your hand');
       }
       const error = evolveError(evolutionDef, target, state.cards, state.turn, [me, opp], state.stadium?.card);
       if (error) return fail(error);
@@ -1298,6 +1331,9 @@ function act(prev: GameState, playerId: PlayerId, action: GameAction): ActionRes
       // Evolving removes Special Conditions and the effects of attacks.
       addLog(state, `Evolved ${pokemonName(state, target)} into ${evolutionDef.name}.`, me.id);
       if (target.condition === 'asleep') target.evolvedAsleep = state.turn;
+      // The Mega Evolution rule (printed): the turn ends, unless a Spirit Link for it was attached to the Pokémon.
+      const megaEnds = megaEndsTurn(evolutionDef, target);
+      if (evolutionDef.stage === 'break') target.breakFrom = target.card.defId;
       target.evolvedFrom.push(target.card);
       target.card = evolution;
       target.playedTurn = state.turn;
@@ -1336,6 +1372,11 @@ function act(prev: GameState, playerId: PlayerId, action: GameAction): ActionRes
       // Its power may react to being played (Summon Minions…); then any Eevee's Chain Reaction, unless that's asking something.
       playedFromHand(state, me, target);
       if (!state.pendingChoice) offerChainReaction(state);
+      if (megaEnds) {
+        addLog(state, `${evolutionDef.name}: Mega Evolution ends the turn.`, me.id);
+        state.endTurnNow = true;
+        return afterTrainer(state, me, opp);
+      }
       // Sneak Attack can Knock Out.
       return afterOwnMove(state, me, opp);
     }
@@ -1347,7 +1388,9 @@ function act(prev: GameState, playerId: PlayerId, action: GameAction): ActionRes
       const fire = (c: CardInstance) => isBasicEnergy(card(c)) && (card(c) as { energyType?: EnergyType }).energyType === 'fire';
       const blaine = me.blaineTurn === state.turn && pokemonName(state, target).includes('Blaine');
       const second = state.energyAttachedThisTurn && blaine && state.blaineAttach === baseUid(target);
-      if (state.energyAttachedThisTurn && !second) return fail('Already attached energy this turn');
+      // α Growth (an Ancient Trait): a second Energy card from the hand to the Pokémon that got the turn's first.
+      const growth = state.energyAttachedThisTurn && state.growthAttach === baseUid(target) && traitOf(state.cards, target) === 'alphaGrowth';
+      if (state.energyAttachedThisTurn && !second && !growth) return fail('Already attached energy this turn');
       const handCard = me.hand.find((c) => c.uid === action.cardUid);
       if (second && handCard && !fire(handCard)) return fail('Blaine: the second Energy card must be a Fire Energy card');
       const energy = takeFromHand(me, action.cardUid);
@@ -1357,6 +1400,7 @@ function act(prev: GameState, playerId: PlayerId, action: GameAction): ActionRes
       if (!energy || (card(energy).kind !== 'energy' && !holon)) return fail('Must attach an energy card from your hand');
       if (holon === 'every' && !target.energy.some((e) => !e.provides)) return fail(`${card(energy).name} can only be attached to a Pokémon that already has an Energy card attached`);
       state.blaineAttach = second ? 'done' : blaine && fire(energy) ? baseUid(target) : 'done';
+      state.growthAttach = growth || second ? 'done' : traitOf(state.cards, target) === 'alphaGrowth' ? baseUid(target) : 'done';
       if ((me.noSpecialEnergyUntil ?? 0) >= state.turn && isSpecialEnergy(state.cards, energy)) return fail("Bind Pulse: you can't attach Special Energy cards from your hand this turn");
       if ((me.noAttachUntil ?? 0) >= state.turn) return fail("Emperor Aura: you can't attach Energy cards from your hand this turn");
       if (target.effects?.noEnergy !== undefined) return fail(`Energy cards can't be attached to ${pokemonName(state, target)} this turn`);
@@ -1641,6 +1685,14 @@ function attackAction(
     addLog(state, 'Link Lightning: Raichu may use another attack.', me.id);
     return afterOwnMove(state, me, opp);
   }
+  // Ω Barrage (an Ancient Trait): the Pokémon may attack once more (after the opponent's new Active Pokémon, if the first
+  // Knocked Out theirs); meanwhile only attacking or ending the turn (omegaBarrageWindow). Not if the attack Knocked it Out.
+  const barrage = me.active;
+  if (barrage && barrage.effects?.omegaBarrage !== state.turn && traitOf(state.cards, barrage) === 'omegaBarrage' && barrage.damage < inPlayDef(state.cards, barrage).hp) {
+    (barrage.effects ??= {}).omegaBarrage = state.turn;
+    addLog(state, `Ω Barrage: ${pokemonName(state, barrage)} may attack again.`, me.id);
+    return afterOwnMove(state, me, opp);
+  }
   // Attacking ends the turn.
   const winner = resolveKnockouts(state, me.id);
   return winner ? finish(state, winner) : endTurn(state);
@@ -1731,6 +1783,13 @@ function heatMetal(state: GameState, side: PlayerState) {
 
 /** Link Lightning: the player's Active Raichu LV.X used Voltage Shoot this turn and may attack once more (only attacking or ending the turn). */
 export const linkLightningWindow = (state: GameState, playerId: PlayerId) => state.players[playerId]?.active?.effects?.linkLightning === state.turn;
+
+/** The Mega Evolution rule: Mega Evolving `target` into `evolution` ends the turn, unless a Spirit Link for it is attached. */
+export const megaEndsTurn = (evolution: CardDef, target: InPlayPokemon) =>
+  evolution.kind === 'pokemon' && evolution.stage === 'mega' && !target.attached?.some((a) => a.tool && namesMatch(evolution.name, trainerEffect(a.card.defId)?.spiritLink ?? ''));
+
+/** Ω Barrage: the player's Active Pokémon attacked once this turn and may attack again (only attacking or ending the turn). */
+export const omegaBarrageWindow = (state: GameState, playerId: PlayerId) => state.players[playerId]?.active?.effects?.omegaBarrage === state.turn;
 
 /** Whether the Pokémon Tool on a Pokémon has an ability its player can use (Energy Link, USE_TOOL). */
 export const usableTool = (cards: CardLibrary, pokemon: InPlayPokemon) => {
@@ -1875,8 +1934,6 @@ export function evolveError(
   /** The Stadium in play (Broken Time-Space). */
   stadium?: CardInstance | null,
 ): string | null {
-  // Gen 6's Mega Evolutions and Pokémon BREAK: not playable until their rules are in (issue #300, step 2).
-  if (evolution.stage === 'mega' || evolution.stage === 'break') return `${evolution.name} can't be played yet: ${evolution.stage === 'mega' ? 'Mega Evolution' : 'Pokémon BREAK'} isn't in the game yet`;
   const blocked = evolutionBlocked(sides, cards, true);
   if (blocked) return blocked;
   if (shapeshiftCard(target)) return `${lookupCard(cards, target.card.defId).name} can't evolve while Shapeshift is in use`;
@@ -1901,6 +1958,8 @@ export function evolveError(
   if (target.condition === 'asleep' && bindingAura(sides, cards)) return `Binding Aura: ${current.name} is Asleep and can't evolve`;
   // Giovanni: no first-turn or played-this-turn limit for the Pokémon chosen, this turn.
   if (target.giovanniTurn === turn) return null;
+  // Δ Evolution (an Ancient Trait): this card may evolve a Pokémon on the first turn or the turn it was played.
+  if (evolution.trait === 'deltaEvolution') return null;
   // Turns 1 and 2 are each player's first turn.
   if (turn <= 2) return "You can't evolve on your first turn";
   // Broken Time-Space: a Pokémon played or evolved this turn may evolve again.
@@ -1917,6 +1976,12 @@ export function evolveError(
 export function evolvesOnto(evolution: PokemonCardDef, current: CardDef): boolean {
   // A Pokémon LV.X levels up a Pokémon of its own name (the Active one: evolveError), never another LV.X.
   if (evolution.stage === 'levelUp') return current.kind === 'pokemon' && current.stage !== 'levelUp' && current.name === evolution.name;
+  // A Mega Evolution (Primal Reversion too) evolves from its Pokémon-EX, a Basic Pokémon; a Pokémon BREAK from the Pokémon
+  // its "Evolves from" names, of any Stage (never a Pokémon LV.X, another Mega Evolution or BREAK).
+  if (evolution.stage === 'mega' || evolution.stage === 'break') {
+    if (current.kind !== 'pokemon' || !(evolution.stage === 'mega' ? current.stage === 'basic' : ['basic', 'stage1', 'stage2'].includes(current.stage))) return false;
+    return evolvesFromName(evolution, current.name);
+  }
   const evolvesFromStage = evolution.stage === 'stage2' ? 'stage1' : 'basic';
   if (current.kind !== 'pokemon' || current.stage !== evolvesFromStage || evolution.stage === 'basic') return false;
   return evolvesFromName(evolution, current.name) || !!evolution.alsoEvolvesFrom?.includes(current.name) || (current.name === 'Buried Fossil' && evolution.evolvesFrom === 'Mysterious Fossil');
@@ -1943,7 +2008,7 @@ export const retreatCost = (pokemon: InPlayPokemon, cards: CardLibrary, sides: P
       // Poké-Bodies: Extreme Speed, Heavyweight, Lightweight, Conductive Body, Gluey Slime.
       retreatBodies(pokemon, cards, sides) +
       (sides[0]?.active === pokemon ? stickyGoo(sides, cards) : 0) +
-      (stadium ? (trainerEffect(stadium.defId)?.retreatModifier?.(inPlayDef(cards, pokemon)) ?? 0) : 0),
+      (stadium ? (trainerEffect(stadium.defId)?.retreatModifier?.(inPlayDef(cards, pokemon), pokemon, cards) ?? 0) : 0),
   );
 
 /**
@@ -2252,6 +2317,7 @@ function beginNextTurn(state: GameState): ActionResult {
   state.energyAttachedThisTurn = false;
   state.retreatedThisTurn = false;
   delete state.blaineAttach;
+  delete state.growthAttach;
   const next = state.players[state.currentPlayer]!;
   for (const player of Object.values(state.players)) if (player.active) player.lastActive = baseUid(player.active);
   if (next.active) next.turnStartActive = baseUid(next.active);
@@ -2668,7 +2734,7 @@ export function afflictionBlocked(state: GameState, owner: PlayerId, pokemon: In
 function expireEffects(pokemon: InPlayPokemon, turn: number) {
   const e = pokemon.effects;
   if (!e) return;
-  for (const key of ['preventDamage', 'preventAll', 'harden', 'destinyBond', 'sandAttack', 'smokescreen', 'minimize', 'noRetreat', 'swordsDance', 'energyBurn', 'lightScreen', 'mirrorShell', 'noAttack', 'noEnergy', 'fireWall', 'focusEnergy', 'crosscounter', 'screech', 'endure', 'pollenShield', 'counter', 'secretePoison', 'slime', 'pursuit', 'lockOn', 'triggeredPoison', 'effectProof', 'pulseGuard', 'dodge', 'reflectShield', 'armorUp', 'noEvolve', 'heavier', 'tailwind', 'noPokePowers', 'conditionProof', 'stockpile', 'silverWind', 'cometPunch', 'evolvedProof', 'exProof', 'pokemonEXProof', 'pivot', 'hustle', 'fizzle', 'crunch', 'sealed', 'hoverHit', 'pressure', 'jetShoot', 'lvxProof', 'graffiti', 'moonlightFang', 'headwind', 'timeCircle'] as const) {
+  for (const key of ['preventDamage', 'preventAll', 'harden', 'destinyBond', 'sandAttack', 'smokescreen', 'minimize', 'noRetreat', 'swordsDance', 'energyBurn', 'lightScreen', 'mirrorShell', 'noAttack', 'noEnergy', 'fireWall', 'focusEnergy', 'crosscounter', 'screech', 'endure', 'pollenShield', 'counter', 'secretePoison', 'slime', 'pursuit', 'lockOn', 'triggeredPoison', 'effectProof', 'pulseGuard', 'dodge', 'reflectShield', 'armorUp', 'noEvolve', 'heavier', 'tailwind', 'noPokePowers', 'conditionProof', 'stockpile', 'silverWind', 'cometPunch', 'evolvedProof', 'exProof', 'pokemonEXProof', 'pivot', 'hustle', 'fizzle', 'crunch', 'sealed', 'hoverHit', 'pressure', 'jetShoot', 'lvxProof', 'graffiti', 'moonlightFang', 'headwind', 'timeCircle', 'noAbilities'] as const) {
     if (e[key] !== undefined && e[key] <= turn) delete e[key];
   }
   if (e.charm && e.charm.until <= turn) delete e.charm;
@@ -2763,10 +2829,12 @@ export function resolveKnockouts(state: GameState, favoured: PlayerId): PlayerId
       const fall = pokemon.knockedByAttack === state.turn && state.currentPlayer !== id && taker.doubleFallTurn === state.turn && !!taker.active && namesMatch(inPlayDef(state.cards, taker.active).name, 'Salamence') ? 1 : 0;
       // Space Virus: 1 more for a Pokémon the attack of the Pokémon with it Knocked Out this turn.
       const virus = pokemon.knockedByAttack === state.turn && state.currentPlayer !== id && !!taker.active && !!pokemonPower(taker.active)?.spaceVirus && powerActive(taker.active, state.cards, sides) ? 1 : 0;
+      // Δ Plus (an Ancient Trait): 1 more for a Pokémon the attack of the Pokémon with it Knocked Out this turn.
+      const plus = pokemon.knockedByAttack === state.turn && state.currentPlayer !== id && !!taker.active && traitOf(state.cards, taker.active) === 'deltaPlus' ? 1 : 0;
       // A Pokémon-ex, a Pokémon-EX or a Pokémon LEGEND gives up 2 Prize cards.
       // Life Dew: 1 fewer.
       const dew = toolOf(state.cards, pokemon)?.name === 'Life Dew' ? 1 : 0;
-      for (let n = (givesTwoPrizes(d) ? 2 : 1) + skip + belt + fall + virus - dew; n > 0; n--) {
+      for (let n = (givesTwoPrizes(d) ? 2 : 1) + skip + belt + fall + virus + plus - dew; n > 0; n--) {
         const prize = taker.prizes.pop();
         if (prize) taker.hand.push(prize);
       }
@@ -2797,8 +2865,8 @@ export function resolveKnockouts(state: GameState, favoured: PlayerId): PlayerId
         owner.discard.push(...top);
         addLog(state, `Burning Coat: discarded the top ${top.length} cards of the deck.`, id);
       }
-      // Aftermath, Final Wish, Spiteful Spirit: its own power reacting to the opponent's attack Knocking it Out.
-      if (pokemon.knockedByAttack === state.turn && state.currentPlayer !== id && powerActive(pokemon, state.cards, sides)) pokemonPower(pokemon)?.onKnockedOutByAttack?.(state, owner, pokemon, taker);
+      // Aftermath, Final Wish, Spiteful Spirit, Destiny Burst: its own power reacting to the opponent's attack Knocking it Out.
+      if (pokemon.knockedByAttack === state.turn && state.currentPlayer !== id && powerActive(pokemon, state.cards, sides) && pokemonPower(pokemon)?.onKnockedOutByAttack?.(state, owner, pokemon, taker)) resented = true;
       // Revenge: Knocked Out by damage from the opponent's attack, this turn. Revenge Seed: a Grass Pokémon.
       if (pokemon.knockedByAttack === state.turn && state.currentPlayer !== id) {
         // Retribution: which Pokémon they were, this turn.
@@ -3089,10 +3157,11 @@ function refreshHideout(state: GameState) {
       // Pump Up: 40 more HP while the opponent has 3 or fewer Prize cards left. Gravitation: 20 less, however many.
       if (pokemonPower(p)?.pumpUp && powerActive(p, state.cards, sides) && state.players[opponentOf(state, player.id)]!.prizes.length <= 3) p.hpPlus = (p.hpPlus ?? 0) + 40;
       if (sides.some((side) => [side.active, ...side.bench].some((q) => q && pokemonPower(q)?.gravitation && powerActive(q, state.cards, sides)))) p.hpPlus = (p.hpPlus ?? 0) - 20;
-      // Green Aroma: its player's Grass Pokémon lose every Special Condition.
-      if (hasSpecialCondition(p) && greenAroma(player, p, state.cards, sides)) {
+      // Green Aroma: its player's Grass Pokémon lose every Special Condition. Sweet Veil: those with Energy of its type attached.
+      const aroma = hasSpecialCondition(p) ? greenAroma(player, p, state.cards, sides) : null;
+      if (aroma) {
         clearSpecialConditions(p);
-        addLog(state, `Green Aroma: ${pokemonName(state, p)} has no Special Conditions.`, player.id);
+        addLog(state, `${aroma}: ${pokemonName(state, p)} has no Special Conditions.`, player.id);
       }
       // Thankfulness: its player's Grass Pokémon but Shaymin get 40 more HP (one, however many).
       if (hasType(inPlayDef(state.cards, p), 'grass') && !namesMatch(inPlayDef(state.cards, p).name, 'Shaymin') && [player.active, ...player.bench].some((q) => q && pokemonPower(q)?.thankfulness && powerActive(q, state.cards, sides))) p.hpPlus = (p.hpPlus ?? 0) + 40;

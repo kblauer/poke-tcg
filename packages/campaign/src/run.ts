@@ -11,7 +11,7 @@ import { expandDeck, generateDeck, takesCopy, trainerFavorites } from './decks.j
 import { activeEffects, battleRules, effectTotal, item, ITEMS, MAX_CONSUMABLES_PER_RUN, type ActiveEffect } from './items.js';
 import { byId, DECK_TYPES, offerable, PRICES, rarityWeight, type PoolCard, type Rarity } from './pool.js';
 import { between, chance, pick, random, rngFrom, sample, seed, weighted, type Rng } from './random.js';
-import { finalBoss, routeAt, runGeneration, runType, type RunType, type RunTypeId } from './run-types.js';
+import { finalBoss, generationRules, routeAt, runGeneration, runType, runTypeInfo, type RunType, type RunTypeId } from './run-types.js';
 import { travelAt, type Route, type RouteSpot } from './routes.js';
 import { WHOS_THAT_EXP, WHOS_THAT_RUN_MS } from './whos-that.js';
 
@@ -556,7 +556,7 @@ export function battleSetup(
 ): { deck: string[]; difficulty: CpuDifficulty; rules: BattleRule[]; opponent: string } {
   const e = battleOf(state);
   if (!e) throw new Error('No battle to start');
-  const rules = [...state.rules.map((r) => ({ ...r.rule, label: r.label })), ...(items ? battleRules(activeEffects(items.gear, state.consumables), items.player) : [])];
+  const rules = [...generationRules(runTypeInfo(state.type).generation), ...state.rules.map((r) => ({ ...r.rule, label: r.label })), ...(items ? battleRules(activeEffects(items.gear, state.consumables), items.player) : [])];
   const b = bossOf(state, e);
   if (isBossKind(e.kind)) return { deck: expandDeck(b!.deck), difficulty: 'gymLeader', rules, opponent: e.trainer };
   const deckRules = runGeneration(state.type).deckRules;

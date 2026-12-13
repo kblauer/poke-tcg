@@ -39,9 +39,11 @@ export function zoomPreview(e: WheelEvent) {
   }
 }
 
-/** Top-left corner for the preview: right of the pointer (left near the edge), vertically centred, kept on screen. */
-export function previewPosition(x: number, y: number, width: number) {
-  const height = width * CARD_ASPECT;
+/**
+ * Top-left corner for the preview: right of the pointer (left near the edge), vertically centred, kept on screen. `height`:
+ * the preview's, when it isn't a portrait card's (a Pokémon BREAK, shown landscape).
+ */
+export function previewPosition(x: number, y: number, width: number, height = width * CARD_ASPECT) {
   const fitsRight = x + PREVIEW_GAP + width <= window.innerWidth - VIEWPORT_MARGIN;
   const left = fitsRight ? x + PREVIEW_GAP : x - PREVIEW_GAP - width;
   const maxTop = window.innerHeight - height - VIEWPORT_MARGIN;

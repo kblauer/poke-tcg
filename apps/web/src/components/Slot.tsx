@@ -1,5 +1,5 @@
 import { useDroppable } from '@dnd-kit/core';
-import { inPlayDef, type CardLibrary, type InPlayPokemon } from '@poke-tcg/game-engine';
+import { breakBase, inPlayDef, type CardLibrary, type InPlayPokemon } from '@poke-tcg/game-engine';
 import { useEffect, useRef, type RefObject } from 'react';
 import { ENERGY_RGB, HEAL_RGB, MOTION_MS, dropIn, glow, hitShake, lunge as lungeAt } from '../utils/cardMotion';
 import { LARGE_CARD, SMALL_CARD } from '../utils/layout';
@@ -133,8 +133,8 @@ export function Slot({
       {/* The active spot is the biggest card on the board, so it gets the high-resolution image, and a holo shines (still). */}
       {pokemon && (
         <div ref={art}>
-          {/* A Transformed Ditto shows the card it's a copy of. */}
-          <Card def={inPlayDef(cards, pokemon)} inPlay={pokemon} cards={cards} small={!large} highRes={large} shine={large} holoRef={holo} mine={mine} />
+          {/* A Transformed Ditto shows the card it's a copy of; a Pokémon BREAK lies across the card it evolved from. */}
+          <Card def={inPlayDef(cards, pokemon)} under={breakBase(cards, pokemon)} inPlay={pokemon} cards={cards} small={!large} highRes={large} shine={large} holoRef={holo} mine={mine} />
         </div>
       )}
       {/* Its Pokémon Tool just worked (a Berry's heal): what it did, over the card (ToolPops). */}

@@ -191,4 +191,356 @@ export const BW_REPRINTS: Record<string, string> = {
   'bw11-RC23': 'bw6-45', // Emolga
   'bw11-RC24': 'bw6-46', // Mew-EX
   'bw11-RC25': 'bw11-RC11', // Meloetta-EX
+  'xy0-33': 'xy0-32', // Furfrou
+  'xy0-34': 'bw2-92', // Crushing Hammer
+  'xy0-35': 'bw1-97', // Poké Ball
+  'xy0-36': 'bw2-95', // Pokémon Catcher
+  'xy0-37': 'bw1-100', // Potion
+  'xy0-38': 'bw1-104', // Switch
+  'xy0-39': 'bw2-91', // Tierno
+  'xyp-XY101': 'xyp-XY100', // Mewtwo
+  'xyp-XY126': 'bw6-46', // Mew-EX
+  'xyp-XY149': 'xyp-XY07', // Xerneas-EX
+  'xyp-XY150': 'xyp-XY08', // Yveltal-EX
+  'xyp-XY152': 'xyp-XY129', // Zygarde
+  'xyp-XY177a': 'xyp-XY177', // Karen
+  'xyp-XY183': 'xyp-XY125', // Mewtwo-EX
+  'xyp-XY185': 'xyp-XY164', // Volcanion
+  'xyp-XY186': 'xyp-XY165', // Magearna
+  'xyp-XY189': 'xyp-XY117', // Victini
+  'xyp-XY190': 'xyp-XY113', // Manaphy
+  'xyp-XY191': 'xyp-XY118', // Keldeo
+  'xyp-XY193': 'xyp-XY120', // Meloetta
+  'xyp-XY194': 'xyp-XY114', // Darkrai
+  'xyp-XY196': 'xyp-XY119', // Genesect
+  'xyp-XY198a': 'xyp-XY198', // M Camerupt-EX
+  'xyp-XY200a': 'xyp-XY200', // M Sharpedo-EX
+  'xyp-XY204': 'xyp-XY203', // Gym Badge
+  'xyp-XY205': 'xyp-XY203', // Gym Badge
+  'xyp-XY206': 'xyp-XY203', // Gym Badge
+  'xyp-XY207': 'xyp-XY203', // Gym Badge
+  'xyp-XY208': 'xyp-XY203', // Gym Badge
+  'xyp-XY209': 'xyp-XY203', // Gym Badge
+  'xyp-XY210': 'xyp-XY203', // Gym Badge
+  'xyp-XY28': 'xyp-XY123', // Venusaur-EX
+  'xyp-XY30': 'xyp-XY122', // Blastoise-EX
+  'xyp-XY67a': 'xyp-XY67', // Jirachi
+  'xyp-XY69': 'xyp-XY66', // Rayquaza-EX
+  'xyp-XY84': 'xyp-XY124', // Pikachu-EX
+  'xyp-XY91': 'xyp-XY27', // Champions Festival
+  'xy1-1': 'xyp-XY123', // Venusaur-EX
+  'xy1-29': 'xyp-XY122', // Blastoise-EX
+  'xy1-78': 'xyp-XY06', // Yveltal
+  'xy1-79': 'xyp-XY08', // Yveltal-EX
+  'xy1-96': 'xyp-XY05', // Xerneas
+  'xy1-97': 'xyp-XY07', // Xerneas-EX
+  'xy1-118': 'bw2-93', // Great Ball
+  'xy1-122': 'bw1-101', // Professor Sycamore
+  'xy1-130': 'bw4-92', // Double Colorless Energy
+  'xy1-141': 'xyp-XY123', // Venusaur-EX
+  'xy1-142': 'xyp-XY122', // Blastoise-EX
+  'xy1-143': 'xy1-46', // Emolga-EX
+  'xy1-144': 'xyp-XY08', // Yveltal-EX
+  'xy1-145': 'xy1-80', // Skarmory-EX
+  'xy1-146': 'xyp-XY07', // Xerneas-EX
+  'xy2-11': 'xyp-XY29', // Charizard-EX
+  'xy2-71': 'xyp-XY10', // Dragalge
+  'xy2-87': 'xy0-32', // Furfrou
+  'xy2-88a': 'xy2-88', // Blacksmith
+  'xy2-99': 'bw5-102', // Ultra Ball
+  'xy2-100': 'xyp-XY29', // Charizard-EX
+  'xy2-101': 'xy2-35', // Magnezone-EX
+  'xy2-102': 'xy2-41', // Toxicroak-EX
+  'xy2-103': 'xy2-78', // Kangaskhan-EX
+  'xy2-104': 'xy2-90', // Lysandre
+  'xy2-105': 'xy2-93', // Pokémon Center Lady
+  'xy2-106': 'xy2-94', // Pokémon Fan Club
+  'xy2-107': 'xy2-13', // M Charizard-EX
+  'xy2-108': 'xy2-69', // M Charizard-EX
+  'xy2-109': 'xy2-79', // M Kangaskhan-EX
+  'xy3-46': 'xyp-XY13', // Machamp
+  'xy3-55a': 'xy3-55', // M Lucario-EX
+  'xy3-89': 'bw1-94', // Energy Switch
+  'xy3-93': 'bw1-95', // Full Heal
+  'xy3-100': 'bw1-103', // Super Scoop Up
+  'xy3-105': 'xy3-4', // Heracross-EX
+  'xy3-106': 'xy3-20', // Seismitoad-EX
+  'xy3-107': 'xy3-54', // Lucario-EX
+  'xy3-108': 'xy3-74', // Dragonite-EX
+  'xy3-109': 'xy3-88', // Battle Reporter
+  'xy3-110': 'xy3-92', // Fossil Researcher
+  'xy3-111': 'xy3-95', // Korrina
+  'xy3-112': 'xy3-5', // M Heracross-EX
+  'xy3-113': 'xy3-55', // M Lucario-EX
+  'xy4-24a': 'xy4-24', // M Manectric-EX
+  'xy4-61': 'xyp-XY21', // Bronzong
+  'xy4-65a': 'xy4-65', // Aegislash-EX
+  'xy4-75': 'xy2-72', // Goomy
+  'xy4-76': 'xy2-73', // Sliggoo
+  'xy4-90': 'xy0-32', // Furfrou
+  'xy4-94': 'bw5-94', // Enhanced Hammer
+  'xy4-101': 'bw1-101', // Professor Sycamore
+  'xy4-103': 'xy1-125', // Roller Skates
+  'xy4-104': 'xy1-127', // Shauna
+  'xy4-107': 'bw2-91', // Tierno
+  'xy4-111': 'bw4-92', // Double Colorless Energy
+  'xy4-113': 'xy4-23', // Manectric-EX
+  'xy4-114': 'xy4-34', // Gengar-EX
+  'xy4-115': 'xy4-58', // Malamar-EX
+  'xy4-116': 'xy4-67', // Florges-EX
+  'xy4-117': 'xy4-91', // AZ
+  'xy4-118': 'xy4-99', // Lysandre's Trump Card
+  'xy4-119': 'xy4-110', // Xerosic
+  'xy4-120': 'xy4-24', // M Manectric-EX
+  'xy4-121': 'xy4-35', // M Gengar-EX
+  'xy4-122': 'xy4-62', // Dialga-EX
+  'xy5-6': 'xyp-XY36', // Treecko
+  'xy5-25': 'xyp-XY37', // Torchic
+  'xy5-53': 'xyp-XY51', // Kyogre
+  'xy5-54': 'xyp-XY41', // Kyogre-EX
+  'xy5-84': 'xyp-XY52', // Groudon
+  'xy5-85': 'xyp-XY42', // Groudon-EX
+  'xy5-126': 'bw1-92', // Energy Retrieval
+  'xy5-127': 'bw8-120', // Escape Rope
+  'xy5-128': 'bw4-87', // Exp. Share
+  'xy5-135': 'bw5-100', // Rare Candy
+  'xy5-145': 'xy5-19', // Trevenant-EX
+  'xy5-146': 'xy5-29', // Camerupt-EX
+  'xy5-147': 'xy5-38', // Wailord-EX
+  'xy5-148': 'xyp-XY41', // Kyogre-EX
+  'xy5-149': 'xy5-55', // Primal Kyogre-EX
+  'xy5-150': 'xyp-XY42', // Groudon-EX
+  'xy5-151': 'xy5-86', // Primal Groudon-EX
+  'xy5-152': 'xy5-91', // Sharpedo-EX
+  'xy5-153': 'xy5-93', // Aggron-EX
+  'xy5-154': 'xy5-94', // M Aggron-EX
+  'xy5-155': 'xy5-105', // Gardevoir-EX
+  'xy5-156': 'xy5-106', // M Gardevoir-EX
+  'xy5-157': 'xy5-124', // Archie's Ace in the Hole
+  'xy5-158': 'xy5-133', // Maxie's Hidden Ball Trick
+  'xy5-159': 'xy5-134', // Professor Birch's Observations
+  'xy5-160': 'xy5-141', // Teammates
+  'xy5-161': 'xy5-125', // Dive Ball
+  'xy5-162': 'bw5-94', // Enhanced Hammer
+  'xy5-163': 'bw1-104', // Switch
+  'xy5-164': 'xy5-142', // Weakness Policy
+  'xy6-58': 'xyp-XY72', // Latios-EX
+  'xy6-60': 'xyp-XY73', // Rayquaza-EX
+  'xy6-77a': 'xy6-77', // Shaymin-EX
+  'xy6-88': 'bw1-102', // Revive
+  'xy6-91': 'bw1-104', // Switch
+  'xy6-92a': 'xy6-92', // Trainers' Mail
+  'xy6-93': 'bw5-102', // Ultra Ball
+  'xy6-98': 'xy6-26', // Thundurus-EX
+  'xy6-99': 'xy6-34', // Gallade-EX
+  'xy6-100': 'xy6-35', // M Gallade-EX
+  'xy6-101': 'xyp-XY72', // Latios-EX
+  'xy6-102': 'xy6-59', // M Latios-EX
+  'xy6-103': 'xy6-62', // Hydreigon-EX
+  'xy6-104': 'xy6-75', // Rayquaza-EX
+  'xy6-105': 'xy6-76', // M Rayquaza-EX
+  'xy6-106': 'xy6-77', // Shaymin-EX
+  'xy6-107': 'xy6-94', // Wally
+  'xy6-108': 'xy6-96', // Winona
+  'xy6-109': 'bw1-94', // Energy Switch
+  'xy6-110': 'xy4-109', // VS Seeker
+  'xy7-19': 'xyp-XY143', // Magikarp
+  'xy7-20': 'xyp-XY109', // Gyarados
+  'xy7-36': 'xyp-XY71', // Hoopa-EX
+  'xy7-75a': 'xy7-75', // Hex Maniac
+  'xy7-76': 'bw4-89', // Level Ball
+  'xy7-78': 'xy2-90', // Lysandre
+  'xy7-84': 'xy7-7', // Sceptile-EX
+  'xy7-85': 'xy7-8', // M Sceptile-EX
+  'xy7-86': 'xy7-25', // Kyurem-EX
+  'xy7-87': 'xy7-27', // Ampharos-EX
+  'xy7-88': 'xy7-28', // M Ampharos-EX
+  'xy7-89': 'xyp-XY71', // Hoopa-EX
+  'xy7-90': 'xy7-37', // Machamp-EX
+  'xy7-91': 'xy7-42', // Tyranitar-EX
+  'xy7-92': 'xy7-43', // M Tyranitar-EX
+  'xy7-93': 'xy7-57', // Giratina-EX
+  'xy7-94': 'xy7-68', // Lugia-EX
+  'xy7-95': 'xy6-90', // Steven
+  'xy7-99': 'bw1-92', // Energy Retrieval
+  'xy7-100': 'xy6-92', // Trainers' Mail
+  'xy8-23': 'xyp-XY131', // Pansear
+  'xy8-58': 'xyp-XY132', // Gastly
+  'xy8-61': 'xyp-XY125', // Mewtwo-EX
+  'xy8-62': 'xyp-XY107', // Mewtwo-EX
+  'xy8-124': 'xy6-73', // Swablu
+  'xy8-137': 'bw9-99', // Float Stone
+  'xy8-140': 'bw4-88', // Heavy Ball
+  'xy8-148': 'bw7-134', // Skyla
+  'xy8-150': 'bw7-136', // Town Map
+  'xy8-152': 'xy1-131', // Rainbow Energy
+  'xy8-153': 'xy8-21', // Houndoom-EX
+  'xy8-154': 'xy8-22', // M Houndoom-EX
+  'xy8-155': 'xy8-34', // Glalie-EX
+  'xy8-156': 'xy8-35', // M Glalie-EX
+  'xy8-157': 'xyp-XY125', // Mewtwo-EX
+  'xy8-158': 'xyp-XY107', // Mewtwo-EX
+  'xy8-159': 'xy8-63', // M Mewtwo-EX
+  'xy8-160': 'xy8-64', // M Mewtwo-EX
+  'xy8-161': 'xy8-134', // Brigette
+  'xy8-162': 'xy8-138', // Giovanni's Scheme
+  'xy8-163': 'xyp-XY125', // Mewtwo-EX
+  'xy8-164': 'xyp-XY107', // Mewtwo-EX
+  'xy9-38': 'xyp-XY138', // Froakie
+  'xy9-98a': 'xy9-98', // Delinquent
+  'xy9-98b': 'xy9-98', // Delinquent
+  'xy9-100': 'bw2-93', // Great Ball
+  'xy9-105': 'bw2-95', // Pokémon Catcher
+  'xy9-106': 'bw1-100', // Potion
+  'xy9-107': 'bw1-101', // Professor Sycamore
+  'xy9-107a': 'bw1-101', // Professor Sycamore
+  'xy9-112': 'bw2-91', // Tierno
+  'xy9-114': 'xy9-26', // Gyarados-EX
+  'xy9-115': 'xy9-27', // M Gyarados-EX
+  'xy9-116': 'xy9-32', // Manaphy-EX
+  'xy9-117': 'xy9-52', // Espeon-EX
+  'xy9-118': 'xy9-74', // Darkrai-EX
+  'xy9-119': 'xy9-76', // Scizor-EX
+  'xy9-120': 'xy9-77', // M Scizor-EX
+  'xy9-121': 'xy9-92', // Ho-Oh-EX
+  'xy9-122': 'bw7-134', // Skyla
+  'xy9-123': 'xy9-26', // Gyarados-EX
+  'g1-3': 'xy2-1', // Caterpie
+  'g1-4': 'xy2-2', // Metapod
+  'g1-5': 'xy2-3', // Butterfree
+  'g1-6': 'xy8-1', // Paras
+  'g1-7': 'xy8-2', // Parasect
+  'g1-8': 'xy5-4', // Tangela
+  'g1-9': 'xy8-3', // Pinsir
+  'g1-14': 'xy2-14', // Ponyta
+  'g1-15': 'xy2-15', // Rapidash
+  'g1-16': 'xy3-10', // Magmar
+  'g1-20': 'xy1-32', // Cloyster
+  'g1-22': 'xyp-XY143', // Magikarp
+  'g1-23': 'xyp-XY109', // Gyarados
+  'g1-25': 'xy6-16', // Articuno
+  'g1-26': 'xy1-42', // Pikachu
+  'g1-27': 'xy1-43', // Raichu
+  'g1-28a': 'g1-28', // Jolteon-EX
+  'g1-29': 'xy6-23', // Zapdos
+  'g1-30': 'xy4-31', // Zubat
+  'g1-31': 'xy4-32', // Golbat
+  'g1-33': 'xyp-XY132', // Gastly
+  'g1-34': 'xy8-59', // Haunter
+  'g1-35': 'xy8-60', // Gengar
+  'g1-36': 'xy3-37', // Jynx
+  'g1-38': 'xy1-58', // Diglett
+  'g1-39': 'xy1-59', // Dugtrio
+  'g1-42': 'xyp-XY13', // Machamp
+  'g1-43': 'xy2-45', // Geodude
+  'g1-44': 'xy2-46', // Graveler
+  'g1-45': 'xy2-47', // Golem
+  'g1-47': 'xy3-47', // Hitmonlee
+  'g1-48': 'xy3-48', // Hitmonchan
+  'g1-49': 'xy5-74', // Rhyhorn
+  'g1-50': 'xy3-69', // Clefairy
+  'g1-52': 'xy8-97', // Mr. Mime
+  'g1-53': 'xy8-114', // Meowth
+  'g1-54': 'xy7-62', // Persian
+  'g1-55': 'xy8-116', // Doduo
+  'g1-56': 'xy8-117', // Dodrio
+  'g1-57': 'xy1-100', // Tauros
+  'g1-58': 'xy2-80', // Snorlax
+  'g1-60': 'bw2-92', // Crushing Hammer
+  'g1-61': 'bw1-94', // Energy Switch
+  'g1-62': 'xy1-116', // Evosoda
+  'g1-64': 'xy3-96', // Maintenance
+  'g1-65': 'xy1-120', // Max Revive
+  'g1-67': 'bw1-97', // Poké Ball
+  'g1-68': 'xy2-93', // Pokémon Center Lady
+  'g1-69': 'xy2-94', // Pokémon Fan Club
+  'g1-71': 'xy1-124', // Red Card
+  'g1-72': 'xy1-127', // Shauna
+  'g1-74': 'bw4-92', // Double Colorless Energy
+  'g1-RC9': 'xy1-43', // Raichu
+  'g1-RC11': 'xy4-36', // Wobbuffet
+  'g1-RC15': 'xy2-43', // Meowstic
+  'g1-RC16': 'xyp-XY06', // Yveltal
+  'g1-RC18': 'xy2-65', // Floette
+  'g1-RC19': 'xy4-68', // Swirlix
+  'g1-RC22': 'xy4-71', // Diancie
+  'g1-RC23': 'xy6-73', // Swablu
+  'g1-RC27': 'xy6-94', // Wally
+  'g1-RC28': 'g1-RC6', // Flareon-EX
+  'g1-RC29': 'xy1-42', // Pikachu
+  'g1-RC30': 'xy5-105', // Gardevoir-EX
+  'g1-RC31': 'xy5-106', // M Gardevoir-EX
+  'g1-RC32': 'g1-RC21', // Sylveon-EX
+  'xy10-9': 'xyp-XY127', // Moltres
+  'xy10-12': 'xyp-XY161', // Braixen
+  'xy10-21': 'xyp-XY128', // White Kyurem
+  'xy10-43a': 'xy10-43', // Regirock-EX
+  'xy10-53': 'xyp-XY129', // Zygarde
+  'xy10-54a': 'xyp-XY151', // Zygarde-EX
+  'xy10-56': 'xyp-XY130', // Tyranitar
+  'xy10-100': 'xy1-117', // Fairy Garden
+  'xy10-105': 'bw3-92', // N
+  'xy10-105a': 'bw3-92', // N
+  'xy10-106': 'bw5-97', // Old Amber Aerodactyl
+  'xy10-107': 'xy2-94', // Pokémon Fan Club
+  'xy10-109': 'bw5-99', // Random Receiver
+  'xy10-110': 'xy5-138', // Scorched Earth
+  'xy10-111': 'xy1-127', // Shauna
+  'xy10-111a': 'xy1-127', // Shauna
+  'xy10-113': 'bw5-102', // Ultra Ball
+  'xy10-114': 'bw4-92', // Double Colorless Energy
+  'xy10-115': 'xy3-104', // Strong Energy
+  'xy10-116': 'xy10-20', // Glaceon-EX
+  'xy10-117': 'xy10-25', // Alakazam-EX
+  'xy10-118': 'xy10-26', // M Alakazam-EX
+  'xy10-119': 'xy10-55', // Umbreon-EX
+  'xy10-120': 'xy10-64', // Genesect-EX
+  'xy10-121': 'xy10-69', // M Altaria-EX
+  'xy10-122': 'xy10-73', // Kingdra-EX
+  'xy10-123': 'xy10-83', // Altaria-EX
+  'xy10-124': 'xy10-112', // Team Rocket's Handiwork
+  'xy10-125': 'xy10-25', // Alakazam-EX
+  'xy11-7': 'xyp-XY144', // Yanmega
+  'xy11-25': 'xyp-XY145', // Volcanion
+  'xy11-26': 'xyp-XY173', // Volcanion-EX
+  'xy11-34': 'xyp-XY146', // Clawitzer
+  'xy11-65': 'xyp-XY06', // Yveltal
+  'xy11-75': 'xyp-XY175', // Magearna-EX
+  'xy11-81': 'xyp-XY05', // Xerneas
+  'xy11-101': 'xy5-130', // Gardevoir Spirit Link
+  'xy11-107': 'xyp-XY173', // Volcanion-EX
+  'xy11-108': 'xy11-67', // Steelix-EX
+  'xy11-109': 'xy11-68', // M Steelix-EX
+  'xy11-110': 'xyp-XY175', // Magearna-EX
+  'xy11-111': 'xy11-78', // Gardevoir-EX
+  'xy11-112': 'xy11-79', // M Gardevoir-EX
+  'xy11-113': 'xy11-104', // Pokémon Ranger
+  'xy11-114': 'bw1-101', // Professor Sycamore
+  'xy11-115': 'xyp-XY173', // Volcanion-EX
+  'xy11-116': 'xy11-78', // Gardevoir-EX
+  'xy12-1': 'xyp-XY123', // Venusaur-EX
+  'xy12-2': 'xy1-2', // M Venusaur-EX
+  'xy12-12': 'xy2-12', // Charizard-EX
+  'xy12-13': 'xy2-13', // M Charizard-EX
+  'xy12-21': 'xyp-XY122', // Blastoise-EX
+  'xy12-22': 'xy1-30', // M Blastoise-EX
+  'xy12-76': 'xy10-95', // Devolution Spray
+  'xy12-77': 'bw1-92', // Energy Retrieval
+  'xy12-78': 'bw1-95', // Full Heal
+  'xy12-79': 'xy3-96', // Maintenance
+  'xy12-80': 'xy9-104', // Misty's Determination
+  'xy12-83': 'bw1-100', // Potion
+  'xy12-85': 'bw1-102', // Revive
+  'xy12-87': 'xy1-128', // Super Potion
+  'xy12-88': 'bw1-104', // Switch
+  'xy12-90': 'bw4-92', // Double Colorless Energy
+  'xy12-100': 'xy1-2', // M Venusaur-EX
+  'xy12-101': 'xy2-13', // M Charizard-EX
+  'xy12-102': 'xy1-30', // M Blastoise-EX
+  'xy12-103': 'xy12-52', // Mewtwo-EX
+  'xy12-104': 'xy12-64', // Pidgeot-EX
+  'xy12-105': 'xy12-65', // M Pidgeot-EX
+  'xy12-106': 'xy12-72', // Dragonite-EX
+  'xy12-107': 'xy12-74', // Brock's Grit
+  'xy12-108': 'xy9-104', // Misty's Determination
 };

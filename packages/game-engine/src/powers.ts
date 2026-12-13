@@ -734,6 +734,8 @@ export interface PowerEffect {
   unevolvedGuard?: number;
   /** Green Aroma: its player's Grass Pokémon have no Special Conditions and can't get any (greenAroma). */
   greenAroma?: boolean;
+  /** Sweet Veil (an Ability): its player's Pokémon with Energy of this type attached have no Special Conditions and can't get any (greenAroma). */
+  sweetVeil?: EnergyType;
   /** Compound Eyes: its attacks do 30 more to the opponent's Active Pokémon with a Poké-Body (attacks.ts). */
   compoundEyes?: boolean;
   /** Erasing Sound: its player's Pokémon have no Weakness (attacks.ts). */
@@ -822,9 +824,10 @@ export interface PowerEffect {
   brightVeil?: boolean;
   /**
    * Aftermath, Final Wish, Spiteful Spirit: Knocked Out by damage from the opponent's attack with it working, as it's Knocked
-   * Out (resolveKnockouts; it's still in its place). `taker`: the opponent. May queue a choice (`state.queuedChoices`).
+   * Out (resolveKnockouts; it's still in its place). `taker`: the opponent. May queue a choice (`state.queuedChoices`). True when it
+   * put damage counters on a Pokémon (Destiny Burst), so the Knock Outs are checked again.
    */
-  onKnockedOutByAttack?: (state: GameState, owner: PlayerState, pokemon: InPlayPokemon, taker: PlayerState) => void;
+  onKnockedOutByAttack?: (state: GameState, owner: PlayerState, pokemon: InPlayPokemon, taker: PlayerState) => boolean | void;
 }
 
 /** Bright Veil: `side`'s working Active Pokémon keeps the opponent's Item cards' effects off their Pokémon (why), or null. `sides`: both players'. */
@@ -969,13 +972,19 @@ function mergePowers(own: PowerEffect | undefined, previous: PowerEffect | undef
 
 const mergedPowers = new Map<string, PowerEffect | undefined>();
 
+/** The card under a Pokémon LV.X (`levelUpFrom`) or a Pokémon BREAK (`breakFrom`) whose power it has too, while it's still under it. */
+function underPower(pokemon: InPlayPokemon): string | null {
+  const under = pokemon.levelUpFrom ?? pokemon.breakFrom;
+  return !pokemon.transformed && under && pokemon.evolvedFrom.at(-1)?.defId === under ? under : null;
+}
+
 /**
  * The power effect of a Pokémon in play (a Transformed Ditto's copy's): for a Pokémon LV.X, its own and its previous level's
  * together (mergePowers; `levelUpFrom`, still the card under it).
  */
 export function pokemonPower(pokemon: InPlayPokemon): PowerEffect | undefined {
   const id = effectId(pokemon);
-  const previous = !pokemon.transformed && pokemon.levelUpFrom && pokemon.evolvedFrom.at(-1)?.defId === pokemon.levelUpFrom ? pokemon.levelUpFrom : null;
+  const previous = underPower(pokemon);
   if (!previous) return powerEffect(id);
   const key = `${id}+${previous}`;
   if (!mergedPowers.has(key)) mergedPowers.set(key, mergePowers(powerEffect(id), powerEffect(previous)));
@@ -993,7 +1002,7 @@ export function powerOf(pokemon: InPlayPokemon, cards: CardLibrary) {
  * Shadow Command; the user's, 2026-11-28); otherwise its own (powerOf).
  */
 export function usedPower(pokemon: InPlayPokemon, cards: CardLibrary) {
-  const previous = !pokemon.transformed && pokemon.levelUpFrom && pokemon.evolvedFrom.at(-1)?.defId === pokemon.levelUpFrom ? pokemon.levelUpFrom : null;
+  const previous = underPower(pokemon);
   const under = previous ? lookupCard(cards, previous) : null;
   const use = previous ? powerEffect(previous)?.use : undefined;
   if (under?.kind === 'pokemon' && under.power && use && pokemonPower(pokemon)?.use === use) return under.power;
@@ -1019,9 +1028,12 @@ export const toxicGas = (sides: Sides) =>
     return !hasSpecialCondition(p);
   });
 
-/** Garbotoxin: a Garbodor with a Pokémon Tool attached is in play (either player's), so `pokemon`'s Ability doesn't work (Garbotoxin itself excepted). */
+/**
+ * Garbotoxin: a Garbodor with a Pokémon Tool attached is in play (either player's), so `pokemon`'s Ability doesn't work (Garbotoxin
+ * itself excepted). Gastro Acid: it has no Abilities for a while (`noAbilities`).
+ */
 export const garbotoxinStops = (pokemon: InPlayPokemon, sides: Sides) =>
-  !pokemonPower(pokemon)?.garbotoxin && allInPlay(sides).some((p) => !!pokemonPower(p)?.garbotoxin && (p.attached ?? []).some((a) => a.tool));
+  pokemon.effects?.noAbilities !== undefined || (!pokemonPower(pokemon)?.garbotoxin && allInPlay(sides).some((p) => !!pokemonPower(p)?.garbotoxin && (p.attached ?? []).some((a) => a.tool)));
 
 /**
  * Whether the Pokémon's power is working: it has one, has no Special Condition (Poisoned and Burned included; only
@@ -1459,7 +1471,7 @@ export function powerError(s: PowerSituation): string | null {
   const power = usedPower(source, s.cards);
   if (!power || !effect?.use) return `${def.name} has no power to use`;
   // An Ability: used whatever its Pokémon's Special Conditions, and none of the older powers' stoppers apply (agreed).
-  if (effect.ability && garbotoxinStops(source, [s.me, s.opp])) return `Garbotoxin: ${def.name} has no Abilities`;
+  if (effect.ability && garbotoxinStops(source, [s.me, s.opp])) return `${source.effects?.noAbilities !== undefined ? 'Gastro Acid' : 'Garbotoxin'}: ${def.name} has no Abilities`;
   if (effect.ability) return effect.blocked?.(s) ??(effect.oncePerTurn && source.powerUsedTurn === s.turn ? `${def.name} has already used ${power.name} this turn` : null);
   // Powers that are used all stop working while their Pokémon has a Special Condition (Poisoned and Burned too, agreed),
   // unless they say otherwise (Unown B and Y).
@@ -1564,9 +1576,19 @@ export const situationCounts = (me: Pick<PlayerState, 'deck' | 'prizes' | 'faceU
 export const powerCanceller = (state: GameState, player: PlayerState, other: PlayerState) =>
   [player.active, ...player.bench].find((p) => !!p && !!pokemonPower(p)?.powerCancel && p.powerUsedTurn !== state.turn && powerActive(p, state.cards, [player, other])) ?? null;
 
-/** Green Aroma: `owner`'s working Venusaur keeps their Grass Pokémon `pokemon` free of Special Conditions. */
-export const greenAroma = (owner: Pick<PlayerState, 'active' | 'bench'>, pokemon: InPlayPokemon, cards: CardLibrary, sides: Sides) =>
-  hasType(inPlayDef(cards, pokemon), 'grass') && [owner.active, ...owner.bench].some((p) => !!p && !!pokemonPower(p)?.greenAroma && powerActive(p, cards, sides));
+/**
+ * Green Aroma: `owner`'s working Venusaur keeps their Grass Pokémon `pokemon` free of Special Conditions. Sweet Veil: their working
+ * Slurpuff, their Pokémon with Energy of its type attached. The power's name, or null.
+ */
+export const greenAroma = (owner: Pick<PlayerState, 'active' | 'bench'>, pokemon: InPlayPokemon, cards: CardLibrary, sides: Sides): string | null => {
+  const keeper = [owner.active, ...owner.bench].find((p) => {
+    const effect = p && pokemonPower(p);
+    if (!p || !effect || !(effect.greenAroma || effect.sweetVeil)) return false;
+    const kept = effect.greenAroma ? hasType(inPlayDef(cards, pokemon), 'grass') : energyPool(pokemon, cards).some((e) => counts(e, effect.sweetVeil!));
+    return kept && powerActive(p, cards, sides);
+  });
+  return keeper ? (powerOf(keeper, cards)?.name ?? 'Green Aroma') : null;
+};
 
 /**
  * Sticky Hold: `side`'s Pokémon now on the Bench in `slot`, switched or retreated there, may move its Energy cards to the new

@@ -147,7 +147,8 @@ const cardIds: string[] = [];
 for (const id of only.length ? only : [...WOTC_SETS, ...EX_SETS, ...GEN4_SETS, ...HGSS_SETS, ...GEN5_SETS, ...GEN6_SETS]) {
   const result = await fetchSet(id);
   sets.push(result.set);
-  cardIds.push(...result.cardIds);
+  // TCGdex lists a few cards twice in a set (Generations' 73a, Fates Collide's 54a): each id once.
+  cardIds.push(...result.cardIds.filter((c) => !cardIds.includes(c)));
   console.log(`${result.set.name.padEnd(28)} ${result.cardIds.length} cards`);
 }
 
@@ -217,6 +218,21 @@ async function markGen6Prints(all: TcgdexCard[], official: Map<string, number>) 
   }
 }
 await markGen6Prints(cards, new Map(sets.map((s) => [s.id, s.cardCount.official])));
+
+/**
+ * Generation 6's Pokémon-EX names as printed ("Mawile-EX", "M Mawile-EX", "Primal Kyogre-EX"): TCGdex writes many with a
+ * space ("Mawile EX") and evolves Mega Evolutions from the hyphenated name, and gives the Mega Evolutions no "EX" suffix
+ * (they're Pokémon-EX: the printed rule). Their `evolveFrom` names are made the same way.
+ */
+function fixGen6Names(all: TcgdexCard[]) {
+  const ex = (name: string) => name.replace(/[ -]EX$/, '-EX');
+  for (const c of all.filter((c) => GEN6_SETS.includes(c.set.id) && c.category === 'Pokemon')) {
+    c.name = ex(c.name);
+    if (c.evolveFrom) c.evolveFrom = ex(c.evolveFrom);
+    if (c.stage === 'MEGA') c.suffix = 'EX';
+  }
+}
+fixGen6Names(cards);
 
 // Cards without art can't be shown in the UI, so leave them out, along with any set left empty.
 const withImages = cards.filter((c) => c.image);

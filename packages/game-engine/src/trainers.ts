@@ -5,10 +5,10 @@
 import { applyWeaknessResistance, damageChosenActive, damageChosenBenched, performCopiedAttack, recallsAttacks, usableAttacks, type AttackChoices } from './attacks.js';
 import { conditionProof, evolvesFromName, hasType, isBasicEnergy, isBasicPokemon, isLegend, isPokemonCard, isTrainerCard, lookupCard, namesMatch, typeName, type Attack, type CardLibrary, type CardDef, type EnergyType, type PokemonCardDef } from './cards.js';
 import { powerEffect, trainerEffect } from './effects/index.js';
-import { activeLocked, afflictBetweenTurns, conditionLabel, discardTheirEnergy, isEnergyCardOf, isSpecialEnergy, retireStadium, discardTool, evolvesOnto, newInPlay, opponentOf, toolOf, type CardInstance, type GameState, type InPlayPokemon, type PlayerId, type PlayerState, type Target } from './engine.js';
+import { activeLocked, afflictBetweenTurns, xyFirstTurn, conditionLabel, discardTheirEnergy, isEnergyCardOf, isSpecialEnergy, retireStadium, discardTool, evolvesOnto, newInPlay, opponentOf, toolOf, type CardInstance, type GameState, type InPlayPokemon, type PlayerId, type PlayerState, type Target } from './engine.js';
 import { nextRandom, shuffle } from './rng.js';
 import { askChoice, conditionFree, stickyHold, discardsLocked, itemVeiled, offerChainReaction, powerActive, primalLocked, supportersVeiled, trainerProof, trainersBlocked, trainersDusted, pokemonPower, askPowerCancel, isPokePower, type PowerChoices } from './powers.js';
-import { addLog, baseUid, benchRoom, clearOnLeavingActive, clearSpecialConditions, countersMoved, devolvable, effectId, energyProtected, evolvedHook, flipCoin, inPlayDef, isDelta, isDeltaCard, isPlasmaPokemon, legendPair, openBenchSlot, pokemonName, removeTopCard, removeTopEvolution, sameCards, shapeshiftCard, isEvolved, cardsOf, cleanCard } from './status.js';
+import { addLog, baseUid, benchRoom, omegaBarrier, clearOnLeavingActive, clearSpecialConditions, countersMoved, devolvable, effectId, energyProtected, evolvedHook, flipCoin, inPlayDef, isDelta, isDeltaCard, isPlasmaPokemon, legendPair, openBenchSlot, pokemonName, removeTopCard, removeTopEvolution, sameCards, shapeshiftCard, isEvolved, cardsOf, cleanCard } from './status.js';
 
 /** Answers to a Trainer's questions. Each question names the field it fills. */
 export interface TrainerChoices {
@@ -60,6 +60,8 @@ export interface TrainerSituation {
   oppFaceDownPrizes: number[];
   /** How many Prize cards each player has left (Pow! Hand Extension). Missing = not known. */
   prizes?: { me: number; opp: number };
+  /** The game plays by the XY era's first-turn rule (BattleRule `xyFirstTurn`): the first player may play a Supporter on turn 1. */
+  xyFirstTurn?: boolean;
 }
 
 /** Which of the player's Prize cards are face down, by index, from the state or a view (Card-Flip Game). */
@@ -200,6 +202,8 @@ export type PendingChoice = {
       attachOnly?: { type?: EnergyType; name?: string; bench?: boolean; notEx?: boolean; /** Team Plasma Pokémon only (Colress Machine). */ plasma?: boolean };
       /** The card found is attached to the player's Active Pokémon, the attacker (Recharge), instead of going to the hand. */
       attachToActive?: boolean;
+      /** With `attachToActive`: if a card was attached, the player then switches their Active Pokémon with a Benched one (Energy Glide). */
+      thenSwitchIn?: boolean;
       /** The card found is attached to this Pokémon of the player's (Fire Boost), instead of going to the hand. */
       attachTo?: Target;
       /** A Pokémon Tool found may be attached to one of the player's Pokémon instead of going to the hand (Mining). */
@@ -437,6 +441,8 @@ export type PendingChoice = {
       kind: 'lookOppDeck';
       count: number;
       own?: boolean;
+      /** Mine: once the cards are seen ('look'), the player may have the opponent shuffle their deck ('ask'). */
+      mayShuffle?: 'look' | 'ask';
       /**
        * Up to `count` of their Prize cards instead (Investigate): with more Prizes than that, the player first picks which,
        * one at a time (`picked`, by index), and may stop after one; `looking` once they're shown.
@@ -1258,7 +1264,7 @@ export interface TrainerEffect {
   /** A Rocket's Secret Machine (Snatch and Run, Dark Aid and Litter look for them). */
   secretMachine?: boolean;
   /** A Stadium that changes what each Pokémon pays to retreat (The Rocket's Training Gym, Cerulean City Gym). */
-  retreatModifier?: (pokemon: PokemonCardDef) => number;
+  retreatModifier?: (pokemon: PokemonCardDef, inPlay: InPlayPokemon, cards: CardLibrary) => number;
   /** Team Galactic's Invention G-103 Power Spray: played during the opponent's turn as they use a Poké-Power (usePower). */
   powerSpray?: boolean;
   /** A Supporter that goes back into the hand at the end of the turn instead of the discard pile (Charon's Choice; endTurn). */
@@ -1271,6 +1277,8 @@ export interface TrainerEffect {
   freeAttacks?: (pokemon: PokemonCardDef) => boolean;
   /** A Pokémon Tool that sets its Pokémon's maximum HP (Crystal Wall; inPlayDef), or null. */
   toolHp?: (pokemon: PokemonCardDef) => number | null;
+  /** A Spirit Link (the XY series): the Mega Evolution it's for (its name), whose Mega Evolution rule doesn't end the turn when this is attached. */
+  spiritLink?: string;
   /** A Pokémon Tool's ability its player may use on their turn (Energy Link: USE_TOOL). */
   useTool?: { blocked?: (state: GameState, me: PlayerState, pokemon: InPlayPokemon) => string | null; run: (state: GameState, me: PlayerState, target: Target) => void };
   /** Why the Trainer can't be played now. */
@@ -1322,15 +1330,16 @@ export const def = (s: { cards: CardLibrary }, c: CardInstance): CardDef => look
  * A Trainer card played as a Pokémon (Clefairy Doll, the Fossils: PLAY_BENCH) is an Item: `kind` {}. View-safe.
  */
 export function trainerLockError(
-  s: Pick<TrainerSituation, 'me' | 'opp' | 'cards' | 'turn' | 'stadium'>,
+  s: Pick<TrainerSituation, 'me' | 'opp' | 'cards' | 'turn' | 'stadium' | 'xyFirstTurn'>,
   kind: Pick<TrainerEffect, 'supporter' | 'stadium' | 'tool' | 'technicalMachine'> & { aceSpec?: boolean },
 ): string | null {
   if (trainersLocked(s.me, s.turn)) return TRAINERS_LOCKED;
   // Dual Brains (the player's working Magnezone): a second Supporter card this turn.
   const dualBrains = () => s.me.secondSupporterTurn !== s.turn && [s.me.active, ...s.me.bench].some((p) => !!p && !!pokemonPower(p)?.dualBrains && powerActive(p, s.cards, [s.me, s.opp]));
   if (kind.supporter && s.me.supporterTurn === s.turn && !dualBrains()) return 'You can play only one Supporter card each turn';
-  // The Diamond & Pearl era's rule, for every set (agreed): the player going first plays no Supporter on their first turn.
-  if (kind.supporter && s.turn === 1) return "The first player can't play a Supporter card on turn 1";
+  // The Diamond & Pearl era's rule, for every set (agreed): the player going first plays no Supporter on their first turn; but
+  // in a game under Gen 6's rules (the XY era's, the user's, 2026-12-13), they may.
+  if (kind.supporter && s.turn === 1 && !s.xyFirstTurn) return "The first player can't play a Supporter card on turn 1";
   if (kind.supporter && (s.me.noSupportersUntil ?? 0) >= s.turn) return "Addictive Pollen: you can't play Supporter cards this turn";
   const hayFever = trainersBlocked([s.me, s.opp], s.cards);
   if (hayFever) return hayFever;
@@ -1408,6 +1417,13 @@ function withoutProof(s: TrainerSituation, spec: TrainerChoiceSpec): TrainerChoi
   // Bright Veil: an Item card can't choose the opponent's Pokémon, or their Energy, while their Active Togekiss has it working.
   const veiled = isItemCard(s.cards, s.card) && !!itemVeiled(s.opp, sides, s.cards);
   if (veiled && ((spec.kind === 'pokemon' && spec.side === 'opp') || (spec.kind === 'cards' && spec.field === 'oppEnergyUids'))) return { ...spec, options: [] };
+  // Ω Barrier: the opponent's Trainer cards (but Pokémon Tools; Stadiums never come here) can't choose that Pokémon or its Energy.
+  if (!trainerEffect(s.card.defId)?.tool) {
+    const barrier = (t: Target) => omegaBarrier(s.cards, atTarget(s.opp, t));
+    if (spec.kind === 'pokemon' && spec.side === 'opp' && spec.options.some(barrier)) spec = { ...spec, options: spec.options.filter((t) => !barrier(t)) };
+    const shielded = [s.opp.active, ...s.opp.bench].flatMap((p) => (p && omegaBarrier(s.cards, p) ? p.energy.map((e) => e.uid) : []));
+    if (spec.kind === 'cards' && spec.field === 'oppEnergyUids' && shielded.length) spec = { ...spec, options: spec.options.filter((e) => !shielded.includes(e.uid)) };
+  }
   if (spec.kind === 'pokemon') return trainerProof(spec.side === 'own' ? s.me : s.opp, sides, s.cards) ? { ...spec, options: spec.options.filter((t) => t !== 'active') } : spec;
   if (spec.kind !== 'cards' || (spec.field !== 'energyUids' && spec.field !== 'oppEnergyUids')) return spec;
   const proof = sides.flatMap((side) => (trainerProof(side, sides, s.cards) ? side.active!.energy.map((e) => e.uid) : []));
@@ -1477,7 +1493,7 @@ export function nextTrainerChoice(s: TrainerSituation, given: TrainerChoices): T
 /** What `me` sees when playing `card` from their hand (trainerError, resolveTrainerChoices). */
 export function trainerSituation(state: GameState, me: PlayerState, opp: PlayerState, card: CardInstance): TrainerSituation {
   const oppFaceDownPrizes = faceDownPrizes(opp.prizes.length, (i) => !!opp.faceUpPrizes?.includes(opp.prizes[i]!.uid));
-  return { card, me, opp, deckCount: me.deck.length, cards: state.cards, turn: state.turn, stadium: state.stadium?.card ?? null, oppFaceDownPrizes, prizes: { me: me.prizes.length, opp: opp.prizes.length } };
+  return { card, me, opp, deckCount: me.deck.length, cards: state.cards, turn: state.turn, stadium: state.stadium?.card ?? null, oppFaceDownPrizes, prizes: { me: me.prizes.length, opp: opp.prizes.length }, xyFirstTurn: xyFirstTurn(state.rules) };
 }
 
 /** Plays a Trainer card from the hand. Mutates `state`; returns an error instead if not allowed. */
@@ -2146,6 +2162,9 @@ export function pendingChoiceView(state: GameState, choice: PendingChoice): Pend
     }
     const cards = choice.looking ? choice.picked!.map((i) => pile[i]!) : pile.slice(0, choice.count);
     return { kind: 'oppHand', prompt: `${choice.source}: ${cards.length} of ${whose} Prize cards (they stay where they are)`, cards, options: [] };
+  }
+  if (choice.kind === 'lookOppDeck' && choice.mayShuffle === 'ask') {
+    return { kind: 'options', prompt: `${choice.source}: have your opponent shuffle their deck?`, labels: ['Shuffle their deck', 'Leave it'] };
   }
   if (choice.kind === 'lookOppDeck') {
     const cards = state.players[choice.own ? choice.player : opponentOfChoice(state, choice)]!.deck.slice(0, choice.count);
@@ -5070,6 +5089,17 @@ export function resolvePending(state: GameState, me: PlayerState, answer: { card
     const more = i === unpicked.length ? picked : [...picked, unpicked[i]!];
     state.pendingChoice = { ...choice, picked: more, ...((i === unpicked.length || more.length >= choice.count) && { looking: true }) };
     return null;
+  } else if (choice.kind === 'lookOppDeck' && choice.mayShuffle === 'look') {
+    // Mine: the card was shown; then whether the opponent shuffles their deck.
+    state.pendingChoice = { ...choice, mayShuffle: 'ask' };
+    return null;
+  } else if (choice.kind === 'lookOppDeck' && choice.mayShuffle === 'ask') {
+    if (answer.count !== 0 && answer.count !== 1) return 'Shuffle their deck, or leave it';
+    if (answer.count === 0) {
+      const opp = state.players[opponentOfChoice(state, choice)]!;
+      [opp.deck, state.rngState] = shuffle(opp.deck, state.rngState);
+      addLog(state, `${choice.source}: the opponent shuffled their deck.`, me.id);
+    }
   } else if (choice.kind === 'lookOppHand' || choice.kind === 'lookOppDeck') {
     // Nothing to do: the cards were shown.
   } else if (choice.kind === 'engage') {
@@ -5290,6 +5320,11 @@ export function resolvePending(state: GameState, me: PlayerState, answer: { card
       me.active = null;
       [me.deck, state.rngState] = shuffle([...me.deck, ...cardsOf(p)], state.rngState);
       addLog(state, `${name(p.card)} and all cards attached to it were shuffled into the deck.`, me.id);
+    }
+    // Energy Glide: a card attached to the Active Pokémon, it then switches with a Benched Pokémon of the player's pick.
+    if (picked && choice.thenSwitchIn && choice.attachToActive && me.bench.some(Boolean)) {
+      state.pendingChoice = { player: me.id, source: choice.source, ...(choice.afterAttack && { afterAttack: true }), kind: 'switchIn' };
+      return null;
     }
     // Pokémon Contest Hall: a Pokémon Tool from the deck for the Pokémon just benched.
     if (picked && choice.toBench && choice.thenTool && me.deck.some((c) => trainerEffect(c.defId)?.tool)) (state.queuedChoices ??= []).push({ player: me.id, source: choice.source, kind: 'pickFromDeck', filter: 'tool', toolTo: benchSlot, optional: true });

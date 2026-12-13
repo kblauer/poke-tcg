@@ -10,7 +10,7 @@ import { TOWER_TRAINERS, type TowerTrainer } from './battle-tower-trainers.js';
 import { generateDeck, trainerFavorites } from './decks.js';
 import type { PoolCard } from './pool.js';
 import { pick, rngFrom, seed, type Rng } from './random.js';
-import { generation, GENERATIONS } from './run-types.js';
+import { generation, generationRules, GENERATIONS } from './run-types.js';
 
 /** Floors a generation's opponents fill (the user's: 1–10 Gen 1, 11–20 Gen 2…). */
 const FLOORS_PER_GENERATION = 10;
@@ -183,7 +183,7 @@ export function towerBattleSetup(state: TowerState, pool: readonly PoolCard[]): 
   if (state.phase !== 'battle' || !o) throw new Error('No battle to start');
   const opponent = trainerKey(o);
   const deck = generateDeck(pool, rngFrom(o.deckSeed), { favorites: trainerFavorites(opponent), rules: generation(towerGeneration(state.floor)).deckRules, difficulty: 'gymLeader' });
-  return { deck, difficulty: 'gymLeader', rules: [], opponent };
+  return { deck, difficulty: 'gymLeader', rules: generationRules(towerGeneration(state.floor)), opponent };
 }
 
 /**

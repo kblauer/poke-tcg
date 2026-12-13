@@ -1,6 +1,6 @@
 import { hasType, isBasicPokemon, lookupCard } from '../cards.js';
 import { inPlayDef, openBenchSlot } from '../status.js';
-import { evolveError, type GameAction, type GameState, type PlayerId, type PlayerState } from '../engine.js';
+import { evolveError, megaEndsTurn, type GameAction, type GameState, type PlayerId, type PlayerState } from '../engine.js';
 import { pendingChoiceView } from '../trainers.js';
 import { acceptsChallenge, chooseActive, inPlay, lostWorldWin, optionalCost, pleadAnswer, rpsHand, turnOf } from './shared.js';
 
@@ -75,7 +75,7 @@ function turnAction(state: GameState, cpu: PlayerState): GameAction | null {
     const evolution = def(card.defId);
     if (evolution.kind !== 'pokemon' || evolution.stage === 'basic') continue;
     const sides = state.playerOrder.map((id) => state.players[id]!);
-    const target = inPlay(cpu).find(([, p]) => evolveError(evolution, p, state.cards, state.turn, sides, state.stadium?.card) === null);
+    const target = inPlay(cpu).find(([, p]) => !megaEndsTurn(evolution, p) && evolveError(evolution, p, state.cards, state.turn, sides, state.stadium?.card) === null);
     if (target) return { type: 'EVOLVE', cardUid: card.uid, target: target[0] };
   }
 

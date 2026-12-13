@@ -159,6 +159,7 @@ export function removeTopCard(pokemon: InPlayPokemon): CardInstance {
   const top = pokemon.card;
   pokemon.card = pokemon.evolvedFrom.pop()!;
   delete pokemon.levelUpFrom;
+  delete pokemon.breakFrom;
   return top;
 }
 
@@ -207,6 +208,28 @@ export function evolvedFromName(cards: CardLibrary, pokemon: InPlayPokemon, name
 export const lakeTrio = (cards: CardLibrary, side: Pick<PlayerState, 'active' | 'bench'>, names: string[]) =>
   names.every((n) => [side.active, ...side.bench].some((p) => p && namesMatch(inPlayDef(cards, p).name, n)));
 
+/**
+ * A Pokémon BREAK's previous Evolution: the card it was put onto (null for any other Pokémon). The BREAK Evolution rule
+ * (printed): it keeps that card's attacks, Ability, Weakness, Resistance and Retreat Cost; its HP is its own.
+ */
+export function breakBase(cards: CardLibrary, pokemon: InPlayPokemon): PokemonCardDef | null {
+  const top = lookupCard(cards, pokemon.card.defId);
+  const under = pokemon.evolvedFrom.at(-1);
+  if (top.kind !== 'pokemon' || top.stage !== 'break' || !under) return null;
+  const d = lookupCard(cards, under.defId);
+  return d.kind === 'pokemon' ? d : null;
+}
+
+/** Its Ancient Trait (cards.ts' ANCIENT_TRAITS), as the card in play has it: never stopped (the user's, 2026-12-13). */
+export const traitOf = (cards: CardLibrary, pokemon: InPlayPokemon) => (pokemon.faceDown ? undefined : inPlayDef(cards, pokemon).trait);
+
+/**
+ * Ω Barrier (an Ancient Trait): the opponent's Trainer cards but Pokémon Tools and Stadiums do nothing to it (the user's,
+ * 2026-12-13: Lysandre can't switch it either). Trainer choices skip it (trainers.ts' withoutProof); a Trainer reaching the
+ * opponent's Pokémon with no choice checks this.
+ */
+export const omegaBarrier = (cards: CardLibrary, pokemon: InPlayPokemon | null | undefined) => !!pokemon && traitOf(cards, pokemon) === 'omegaBarrier';
+
 /** A Pokémon LV.X's previous level: the card it was put onto (null for any other Pokémon). */
 export function previousLevel(cards: CardLibrary, pokemon: InPlayPokemon): PokemonCardDef | null {
   const top = lookupCard(cards, pokemon.card.defId);
@@ -249,6 +272,15 @@ export function inPlayDef(cards: CardLibrary, pokemon: InPlayPokemon): PokemonCa
   // A Pokémon LV.X shows the power it can use (pokemonPower): its own, or its previous level's when it has none or only a Poké-Body.
   const previous = !pokemon.transformed && pokemon.levelUpFrom ? previousLevel(cards, pokemon) : null;
   if (previous?.power && (!d.power || (powerEffect(own.id)?.body && powerEffect(previous.id)?.use))) d = { ...d, power: previous.power };
+  // A Pokémon BREAK: its previous Evolution's Ability, Weakness, Resistance and Retreat Cost.
+  const base = !pokemon.transformed && !shapeshiftCard(pokemon) ? breakBase(cards, pokemon) : null;
+  if (base) {
+    d = { ...d, power: d.power ?? base.power, weakness: base.weakness, resistance: base.resistance, retreatCost: base.retreatCost };
+    delete d.moreWeakness;
+    delete d.moreResistance;
+    if (base.moreWeakness) d.moreWeakness = base.moreWeakness;
+    if (base.moreResistance) d.moreResistance = base.moreResistance;
+  }
   // Strange Cave, Holon Fossil, Influence: a Stage 1 Fossil Pokémon put into play as a Basic Pokémon (while it's the top card).
   if (pokemon.asBasic && !pokemon.evolvedFrom.length) d = { ...d, stage: 'basic' };
   if (pokemon.effects?.giantGrowth) d = { ...d, hp: 80 };
