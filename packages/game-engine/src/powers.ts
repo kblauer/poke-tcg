@@ -822,6 +822,14 @@ export interface PowerEffect {
   plasmaSteel?: boolean;
   /** Bright Veil: as its player's Active Pokémon, the opponent's Item cards do nothing to their Pokémon (itemVeiled). */
   brightVeil?: boolean;
+  /** Adaptive Evolution (an Ability): it can evolve during its player's first turn or the turn it's played (evolveError). */
+  adaptiveEvolution?: boolean;
+  /** Intimidating Mane (an Ability): no damage to it from the opponent's Basic Pokémon's attacks (attacks.ts). */
+  basicDamageProof?: boolean;
+  /** Poison Barrier (an Ability): the opponent's Poisoned Active Pokémon can't retreat (poisonBarred). */
+  poisonBarrier?: boolean;
+  /** Stir and Snooze (an Ability): while it's Asleep, 2 coins between turns, and it wakes up only on 2 heads (betweenTurns). */
+  stirAndSnooze?: boolean;
   /**
    * Aftermath, Final Wish, Spiteful Spirit: Knocked Out by damage from the opponent's attack with it working, as it's Knocked
    * Out (resolveKnockouts; it's still in its place). `taker`: the opponent. May queue a choice (`state.queuedChoices`). True when it
@@ -1303,6 +1311,14 @@ export function spiraledBy(sides: Sides, cards: CardLibrary): string | null {
   const opposing = opponent?.active;
   if (owner?.active?.condition !== 'confused' || !opposing || !pokemonPower(opposing)?.spiral || !powerActive(opposing, cards, sides)) return null;
   return powerOf(opposing, cards)!.name;
+}
+
+/** The opponent's (`sides[1]`'s) working Poison Barrier keeping `sides[0]`'s Poisoned Active Pokémon from retreating: its name, or null. */
+export function poisonBarred(sides: Sides, cards: CardLibrary): string | null {
+  const [owner, opponent] = sides;
+  if (!owner?.active?.poison || !opponent) return null;
+  const barrier = [opponent.active, ...opponent.bench].find((p) => p && pokemonPower(p)?.poisonBarrier && powerActive(p, cards, sides));
+  return barrier ? powerOf(barrier, cards)!.name : null;
 }
 
 /** Enervating Pollen is working: a Pokémon with it anywhere in play. */

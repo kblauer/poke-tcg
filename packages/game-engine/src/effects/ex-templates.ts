@@ -6,15 +6,16 @@
 // rulings ("each Defending Pokémon" is the Active one only;
 // "Energy attached" counts the Energy provided, "not used to pay" less the cost) and the older cards' that word them alike.
 import { applyWeaknessResistance, type AttackContext, type AttackEffect, type ChoiceSpec } from '../attacks.js';
-import { hasType, isBasicEnergy, lookupCard, namesMatch, typesOf, type CardLibrary, type EnergyType } from '../cards.js';
+import { hasType, isBasicEnergy, isBasicPokemon, lookupCard, namesMatch, typesOf, type CardLibrary, type EnergyType } from '../cards.js';
 import type { PendingChoice } from '../trainers.js';
-import { retireStadium, counts, discardTool, energyPool, isSpecialEnergy, PRIZE_COUNT, retreatCost, type Affliction, type CardInstance, type InPlayPokemon, type Target } from '../engine.js';
+import { retireStadium, counts, discardTool, energyPool, isSpecialEnergy, newInPlay, PRIZE_COUNT, retreatCost, type Affliction, type CardInstance, type InPlayPokemon, type Target } from '../engine.js';
 import { nextRandom, shuffle } from '../rng.js';
 import { clearSpecialConditions, devolvable, evolvedFromName, hasSpecialCondition, inPlayDef, openBenchSlot, pokemonName, isEvolved } from '../status.js';
 import { askAfter, benchedSlots, benchSearch, benchTarget, charmFor, discardOwn, discardOwnEnergy, discardToUse, energyCardOf, energyCanMove, extraEnergy, flipToInflict, flipToProtect, guardNext, headsUntilTails, inflicts, inPlay, lure, opponentSwitches, perHeads, recoil, tailsSelfDamage } from './common.js';
 import { copyAttack, discardDefenderTrainers } from './ecard2.js';
 import { discardAtRandom, eachDefending, energyAmount, restNextTurn } from './ex1.js';
 import { devolve, putCounters } from './ex2.js';
+import { removeDefenderEnergy } from './dp1.js';
 import { smokescreen } from './fossil.js';
 import { benchMany, noRetreat } from './gym1.js';
 import { returnSelf } from './gym2.js';
@@ -43,6 +44,8 @@ export interface AttackTemplate {
   make: (damage: number, args: TemplateArg[], attack: string) => AttackEffect;
   /** An XY series wording (XY_TEMPLATES): matched on XY series cards only, so no older card's match can change. */
   xy?: true;
+  /** An older wording an XY series card reads otherwise (an XY template of the same words): never matched on XY series cards. */
+  notXy?: true;
 }
 
 /** A Pokémon's name as its own text repeats it: "Team Magma's Houndoom", "Latias ex", "Flygon δ" also as plain "Houndoom", "Latias", "Flygon". */
@@ -311,7 +314,8 @@ export const ATTACK_TEMPLATES: Record<string, AttackTemplate> = {
     fits: sameBase(0),
     make: (_, [each]) => ({ run: (ctx) => void ctx.hit(num(each) * (energyAmount(ctx, ctx.attacker) + energyAmount(ctx, ctx.defender))) }),
   },
-  perTypedMore: { pattern: re(`does (\\d+) damage plus (\\d+) more damage for each ${TYPE} energy attached to @`), fits: sameBase(0), make: (_, [base, more, type]) => ({ run: (ctx) => void ctx.hit(num(base) + num(more) * typedCount(ctx, ctx.attacker, word(type))) }) },
+  // An XY series card's counts the Energy provided instead (perTypedProvidedMoreXY, the user's): notXy.
+  perTypedMore: { pattern: re(`does (\\d+) damage plus (\\d+) more damage for each ${TYPE} energy attached to @`), notXy: true, fits: sameBase(0), make: (_, [base, more, type]) => ({ run: (ctx) => void ctx.hit(num(base) + num(more) * typedCount(ctx, ctx.attacker, word(type))) }) },
   perOwnTypedAllMore: {
     pattern: re(`does (\\d+) damage plus (\\d+) more damage for each ${TYPE} energy attached to all of your pokemon`),
     fits: sameBase(0),
@@ -1553,6 +1557,13 @@ const benchedNamed = (ctx: AttackContext, name: string) => ctx.me.bench.some((p)
  * leaves to "you", before the attack where the board shows it, after it where the deck does.
  */
 const XY_TEMPLATES: Record<string, AttackTemplate> = {
+  // Hydro Pump, Wonder Blast: "more for each [type] Energy attached to this Pokémon" counts the Energy of that type
+  // provided (Rainbow Energy too), not the cards (the user's, 2026-12-13; the older sets' perTypedMore counts cards).
+  perTypedProvidedMoreXY: {
+    pattern: re(`does (\\d+) damage plus (\\d+) more damage for each ${TYPE} energy attached to @`),
+    fits: sameBase(0),
+    make: (_, [base, more, type]) => ({ run: (ctx) => void ctx.hit(num(base) + num(more) * energyPool(ctx.attacker, ctx.state.cards).filter((e) => counts(e, word(type))).length) }),
+  },
   stadiumMoreXY: {
     pattern: re('if there is any stadium card in play, this attack does (\\d+) more damage'),
     make: (d, [more]) => bonusIf(d, num(more), (ctx) => !!ctx.state.stadium),
@@ -1904,6 +1915,43 @@ const XY_TEMPLATES: Record<string, AttackTemplate> = {
     pattern: re("look at the top card of your opponent's deck\\. then, you may have your opponent shuffle his or her deck"),
     make: (d, _, attack) => thenDo(d, (ctx) => ctx.opp.deck.length && ctx.pend({ kind: 'lookOppDeck', source: attack, count: 1, mayShuffle: 'look' })),
   },
+  // Whiplash, Hyper Whirlpool: coins until tails, an Energy card off the Defending Pokémon for each heads (the player's picks when they differ).
+  untilTailsDiscardEnergyXY: {
+    pattern: re('flip a coin until you get tails\\. for each heads, discard an energy attached to the defending pokemon'),
+    make: (d, _, attack) => thenDo(d, (ctx) => removeDefenderEnergy(ctx, headsUntilTails(ctx), attack)),
+  },
+  // Fang Snipe, Stressful Eye: the opponent's hand shown, a Trainer card in it (the player's pick) discarded.
+  oppHandTrainerDiscardXY: {
+    pattern: re('your opponent reveals his or her hand\\. discard a trainer card you find there'),
+    make: (d, _, attack) => thenDo(d, (ctx) => ctx.opp.hand.length && ctx.pend({ kind: 'oppHandTrainer', source: attack, place: 'discard' })),
+  },
+  // Brilliant Search, Aero Blitz: up to N cards from the deck into the hand.
+  searchCardsXY: {
+    pattern: re('search your deck for up to (\\d+) cards and put them into your hand\\. shuffle your deck afterward'),
+    make: (d, [count], attack) => thenDo(d, (ctx) => ctx.me.deck.length && ctx.pend({ kind: 'pickFromDeck', source: attack, filter: 'any', count: num(count), optional: true })),
+  },
+  // Revival, Head Walking: a Basic Pokémon from the opponent's discard pile (the player's pick) onto their Bench, then damage
+  // counters on it; nothing with their Bench full.
+  oppDiscardToBenchXY: {
+    pattern: re("put a basic pokemon from your opponent's discard pile onto his or her bench(?:\\. then, put (\\d+) damage counters on that pokemon)?"),
+    make: (d, [counters]) => ({
+      choices(s): ChoiceSpec[] {
+        const options = (s.opponentDiscard ?? []).filter((c) => isBasicPokemon(lookupCard(s.cards, c.defId)));
+        return options.length && openBenchSlot({ bench: s.opponentBench, benchLimit: s.opponentBenchLimit }, s.cards, s.stadium) >= 0 ? [{ kind: 'oppDiscard', options, prompt: "Choose a Basic Pokémon from your opponent's discard pile to put onto their Bench" }] : [];
+      },
+      run(ctx) {
+        if (d) ctx.hit(d);
+        const card = ctx.opp.discard.find((c) => c.uid === ctx.choices.oppDiscardUid && isBasicPokemon(lookupCard(ctx.state.cards, c.defId)));
+        const slot = openBenchSlot(ctx.opp, ctx.state.cards, ctx.state.stadium?.card);
+        if (!card || slot < 0) return;
+        ctx.opp.discard = ctx.opp.discard.filter((c) => c !== card);
+        const p = newInPlay(card, ctx.turn);
+        ctx.opp.bench[slot] = p;
+        ctx.log(`Put ${lookupCard(ctx.state.cards, card.defId).name} from the discard pile onto the Bench.`, ctx.opp.id);
+        if (counters !== undefined) putCounters(ctx, ctx.opp, p, num(counters));
+      },
+    }),
+  },
 };
 
 // Every table's keys are new: a template with another's key would replace it, and the cards matched to it (by key, in
@@ -1978,7 +2026,7 @@ export function matchTemplate(text: string, name: string, damage: number, cost: 
   const printed = normText(text, name);
   const older = xy ? xyWording(printed, damage) : olderWording(printed, damage);
   for (const [key, template] of Object.entries(ATTACK_TEMPLATES)) {
-    if (template.xy && !xy) continue;
+    if (template.xy ? !xy : template.notXy && xy) continue;
     const t = template.pattern.test(printed) ? printed : older;
     const m = template.pattern.exec(t);
     if (!m) continue;

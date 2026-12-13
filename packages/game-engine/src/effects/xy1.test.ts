@@ -97,6 +97,11 @@ describe('XY wordings (XY_TEMPLATES)', () => {
     expect(misty(attack(s, 1)).active!.damage).toBe(120);
   });
 
+  it('Hydro Pump: 20 more for each Water Energy provided, Rainbow Energy too (the user\'s, 2026-12-13)', () => {
+    const lapras = def(mon('xy1-35', 'Lapras', W, 110, [['Hydro Pump', [W], 10]]));
+    expect(misty(attack(setup(lapras, target, { energy: ['water', 'xy1-131'] }), 0)).active!.damage).toBe(50);
+  });
+
   it('Evil Ball: 20 more for each Energy on both Active Pokémon; Y Cyclone: an Energy to a Benched Pokémon', () => {
     const s = setup(yveltal, target, { energy: ['test-dark', 'fire', 'fire'], bench: [target] });
     misty(s).active!.energy.push({ uid: 'w', defId: 'water' });

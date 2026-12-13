@@ -812,6 +812,8 @@ function optionAnswer(t: Turn, count: number): number {
   if (choice.kind === 'mindGames' || choice.kind === 'mayFlip') return 0;
   // Retro Energy would devolve its own Pokémon: it doesn't use it. Skyridge's other "may" powers: it uses them.
   if (choice.kind === 'mayUse') return choice.power === 'retroEnergy' ? 1 : 0;
+  // Trick Shovel: the top card of the opponent's deck goes; its own stays.
+  if (choice.kind === 'trickShovel') return choice.deckOwner === t.id ? 1 : 0;
   // Engage: a new hand of 4 only when it holds fewer than 4 cards.
   if (choice.kind === 'engage') return t.me.hand.length < 4 ? 0 : 1;
   return 0;

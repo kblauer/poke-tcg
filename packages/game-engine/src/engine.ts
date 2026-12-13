@@ -1,6 +1,6 @@
 /// <reference path="./globals.d.ts" />
 import { applyWeaknessResistance, attackAsks, attackError, attackSituation, checkAttack, nextAttackChoice, performAttack, recallsAttacks, usableAttacks, type AttackChoices } from './attacks.js';
-import { hasPowerOrBody, attachBlocked, greenAroma, stickyHold, timeAura, discardsLocked, energyFromHand, evolutionBlocked, primalBlock, retreatBodies, guardedBy, spiraledBy, bindingAura, conditionBarred, conditionFree, holonWith, miraculousWind, offerChainReaction, playedFromHand, pokemonAt, powerActive, refreshTransforms, retreatAid, deepSleep, hotPlate, stickyGoo, trainerProof, primalLocked, useCardPower, usePower, powerCanceller, zoomed, type PowerChoices, type PowerEffect, pokemonPower } from './powers.js';
+import { hasPowerOrBody, attachBlocked, greenAroma, stickyHold, timeAura, discardsLocked, energyFromHand, evolutionBlocked, primalBlock, retreatBodies, guardedBy, spiraledBy, poisonBarred, bindingAura, conditionBarred, conditionFree, holonWith, miraculousWind, offerChainReaction, playedFromHand, pokemonAt, powerActive, refreshTransforms, retreatAid, deepSleep, hotPlate, stickyGoo, trainerProof, primalLocked, useCardPower, usePower, powerCanceller, zoomed, type PowerChoices, type PowerEffect, pokemonPower } from './powers.js';
 import { evolvesFromEevee, isPokemonSP, evolveWith, swapActive, pendingChoiceView, playTrainer, resolvePending, stadiumError, trainerLockError, type PendingChoice, type TrainerChoices } from './trainers.js';
 import { energyEffect, powerEffect, trainerEffect } from './effects/index.js';
 import { evolvesFromName, isBasicInPlay, conditionProof, givesTwoPrizes, hasOwner, isLegend, hasType, holonEnergy, namesMatch, isBasicEnergy, isBasicPokemon, isBenchable, isTrainerCard, lookupCard, type Attack, type CardDef, type CardLibrary, type EnergyType, type PokemonCardDef } from './cards.js';
@@ -259,6 +259,8 @@ export interface PokemonEffects {
   sealed?: number;
   /** Gastro Acid: it has no Abilities through this turn (garbotoxinStops). */
   noAbilities?: number;
+  /** Exciting Shake: its Prickly Needles flips 6 coins instead of 2 through this turn. */
+  excitingShake?: number;
   /** Cheerful Voice: its attacks do 60 more to the Defending Pokémon during this turn. */
   cheerfulVoice?: number;
   /** Octazooka: until it leaves the Active Spot, a coin for each attack, tails it does nothing. */
@@ -510,6 +512,8 @@ export interface PlayerState {
   activeEnergyTurn?: number;
   /** Last turn this player can't play Supporter cards (Addictive Pollen). */
   noSupportersUntil?: number;
+  /** Heart Wink: the turn at whose beginning this player draws no card. */
+  noDrawTurn?: number;
   /** Energy Grounding: the turn this player last used it (once a turn). */
   groundingTurn?: number;
   /** Heal Dance: the turn this player last used it (once a turn, however many Bellossom). */
@@ -1960,6 +1964,8 @@ export function evolveError(
   if (target.giovanniTurn === turn) return null;
   // Δ Evolution (an Ancient Trait): this card may evolve a Pokémon on the first turn or the turn it was played.
   if (evolution.trait === 'deltaEvolution') return null;
+  // Adaptive Evolution (an Ability): the Pokémon may evolve on its player's first turn or the turn it was played.
+  if (pokemonPower(target)?.adaptiveEvolution && powerActive(target, cards, sides)) return null;
   // Turns 1 and 2 are each player's first turn.
   if (turn <= 2) return "You can't evolve on your first turn";
   // Broken Time-Space: a Pokémon played or evolved this turn may evolve again.
@@ -2032,7 +2038,7 @@ export function retreatError(
   // Boost Energy: the Pokémon it's attached to can't retreat.
   if (active.energy.some((e) => !e.provides && !e.windless && lookupCard(cards, e.defId).name === 'Boost Energy')) return `${def.name} can't retreat while Boost Energy is attached`;
   if (heldActive(active, sides)) return `${def.name} can't retreat while ${lookupCard(cards, heldActive(active, sides)!.card.defId).name} is the Active Pokémon`;
-  const guard = guardedBy(sides, cards) ?? spiraledBy(sides, cards);
+  const guard = guardedBy(sides, cards) ?? spiraledBy(sides, cards) ?? poisonBarred(sides, cards);
   if (guard) return `${guard}: ${def.name} can't retreat`;
   // Fast Feet: it retreats even while Asleep or Paralyzed.
   const fastFeet = !!pokemonPower(active)?.fastFeet && powerActive(active, cards, sides);
@@ -2321,13 +2327,16 @@ function beginNextTurn(state: GameState): ActionResult {
   const next = state.players[state.currentPlayer]!;
   for (const player of Object.values(state.players)) if (player.active) player.lastActive = baseUid(player.active);
   if (next.active) next.turnStartActive = baseUid(next.active);
-  const drawn = next.deck.shift();
-  if (!drawn) {
+  // Heart Wink: no card drawn at the beginning of this turn.
+  const noDraw = next.noDrawTurn === state.turn;
+  delete next.noDrawTurn;
+  const drawn = noDraw ? undefined : next.deck.shift();
+  if (!drawn && !noDraw) {
     addLog(state, 'No cards left to draw.', next.id);
     return finish(state, opponentOf(state, next.id)); // decked out
   }
-  next.hand.push(drawn);
-  addLog(state, `Turn ${state.turn}.`, next.id);
+  if (drawn) next.hand.push(drawn);
+  addLog(state, noDraw ? `Turn ${state.turn}. Heart Wink: no card drawn.` : `Turn ${state.turn}.`, next.id);
   // Time Skip: the turn ends once the card is drawn.
   if (next.turnSkipped === state.turn) {
     delete next.turnSkipped;
@@ -2448,7 +2457,9 @@ function betweenTurns(state: GameState) {
       if (active.effects) delete active.effects.hibernation;
       continue;
     }
-    const deep = deepAll || !!active.effects?.hibernation;
+    // Stir and Snooze (an Ability): the same for its own Pokémon.
+    const snooze = !!pokemonPower(active)?.stirAndSnooze && powerActive(active, state.cards, state.playerOrder.map((p) => state.players[p]!));
+    const deep = deepAll || !!active.effects?.hibernation || snooze;
     // Endless Darkness: 2 coins; 2 tails Knock it Out.
     if (active.effects?.endlessDarkness) {
       const coins = [flipCoin(state, `${name} is Asleep (Endless Darkness)`, id), flipCoin(state, `${name} is Asleep (Endless Darkness)`, id)];
@@ -2734,7 +2745,7 @@ export function afflictionBlocked(state: GameState, owner: PlayerId, pokemon: In
 function expireEffects(pokemon: InPlayPokemon, turn: number) {
   const e = pokemon.effects;
   if (!e) return;
-  for (const key of ['preventDamage', 'preventAll', 'harden', 'destinyBond', 'sandAttack', 'smokescreen', 'minimize', 'noRetreat', 'swordsDance', 'energyBurn', 'lightScreen', 'mirrorShell', 'noAttack', 'noEnergy', 'fireWall', 'focusEnergy', 'crosscounter', 'screech', 'endure', 'pollenShield', 'counter', 'secretePoison', 'slime', 'pursuit', 'lockOn', 'triggeredPoison', 'effectProof', 'pulseGuard', 'dodge', 'reflectShield', 'armorUp', 'noEvolve', 'heavier', 'tailwind', 'noPokePowers', 'conditionProof', 'stockpile', 'silverWind', 'cometPunch', 'evolvedProof', 'exProof', 'pokemonEXProof', 'pivot', 'hustle', 'fizzle', 'crunch', 'sealed', 'hoverHit', 'pressure', 'jetShoot', 'lvxProof', 'graffiti', 'moonlightFang', 'headwind', 'timeCircle', 'noAbilities'] as const) {
+  for (const key of ['preventDamage', 'preventAll', 'harden', 'destinyBond', 'sandAttack', 'smokescreen', 'minimize', 'noRetreat', 'swordsDance', 'energyBurn', 'lightScreen', 'mirrorShell', 'noAttack', 'noEnergy', 'fireWall', 'focusEnergy', 'crosscounter', 'screech', 'endure', 'pollenShield', 'counter', 'secretePoison', 'slime', 'pursuit', 'lockOn', 'triggeredPoison', 'effectProof', 'pulseGuard', 'dodge', 'reflectShield', 'armorUp', 'noEvolve', 'heavier', 'tailwind', 'noPokePowers', 'conditionProof', 'stockpile', 'silverWind', 'cometPunch', 'evolvedProof', 'exProof', 'pokemonEXProof', 'pivot', 'hustle', 'fizzle', 'crunch', 'sealed', 'hoverHit', 'pressure', 'jetShoot', 'lvxProof', 'graffiti', 'moonlightFang', 'headwind', 'timeCircle', 'noAbilities', 'excitingShake'] as const) {
     if (e[key] !== undefined && e[key] <= turn) delete e[key];
   }
   if (e.charm && e.charm.until <= turn) delete e.charm;

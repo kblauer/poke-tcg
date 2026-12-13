@@ -126,7 +126,7 @@ const FIXTURES: { [K in Kind]: Fixture<K> | NotYet } = {
   arrangeTop: () => ({ kind: 'arrangeTop', count: 3 }),
   pickFromDiscard: () => [{ kind: 'pickFromDiscard' }, { kind: 'pickFromDiscard', filter: 'trainer' }],
   discardToHand: () => [{ kind: 'discardToHand', count: 1 }, { kind: 'discardToHand', count: 2, filter: 'basicEnergy' }],
-  discardToDeck: () => [{ kind: 'discardToDeck', count: 1, of: 1 }, { kind: 'discardToDeck', count: 3, of: 3, filter: 'basicEnergy' }],
+  discardToDeck: () => [{ kind: 'discardToDeck', count: 1, of: 1 }, { kind: 'discardToDeck', count: 3, of: 3, filter: 'basicEnergy' }, { kind: 'discardToDeck', count: 2, of: 2, filter: 'supporter' }],
   stadiumFromDiscard: () => ({ kind: 'stadiumFromDiscard' }),
   oppHandToActive: () => ({ kind: 'oppHandToActive' }),
   returnUnown: (s, on) => {
@@ -135,6 +135,7 @@ const FIXTURES: { [K in Kind]: Fixture<K> | NotYet } = {
   },
   invention: () => ({ kind: 'invention' }),
   cunning: () => ({ kind: 'cunning' }),
+  trickShovel: () => [{ kind: 'trickShovel', deckOwner: 'ash' }, { kind: 'trickShovel', deckOwner: 'misty' }],
   shuffleFromHand: () => [{ kind: 'shuffleFromHand', count: 1 }, { kind: 'shuffleFromHand', count: 2, thenDraw: true }],
   timeCapsule: () => ({ kind: 'timeCapsule', count: 5 }),
   doubleGust: () => ({ kind: 'doubleGust' }),

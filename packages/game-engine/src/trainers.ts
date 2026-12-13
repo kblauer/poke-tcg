@@ -204,6 +204,8 @@ export type PendingChoice = {
       attachToActive?: boolean;
       /** With `attachToActive`: if a card was attached, the player then switches their Active Pokémon with a Benched one (Energy Glide). */
       thenSwitchIn?: boolean;
+      /** With `attachToActive`: if a card was attached, this much damage is then healed from the Active Pokémon (Quiver Dance). */
+      thenHeal?: number;
       /** The card found is attached to this Pokémon of the player's (Fire Boost), instead of going to the hand. */
       attachTo?: Target;
       /** A Pokémon Tool found may be attached to one of the player's Pokémon instead of going to the hand (Mining). */
@@ -587,7 +589,7 @@ export type PendingChoice = {
        * Basic Energy cards instead of Pokémon cards (Energy Recycle, Streaming Mantle: then `then` does the same, mantleEnergy);
        * Pokémon or Supporter cards, shown (Wind Wave).
        */
-      filter?: 'basicEnergy' | 'pokemonOrSupporter' | 'pokemonOrBasicEnergy' | 'pokemonNoLvxOrBasicEnergy' | 'tool';
+      filter?: 'basicEnergy' | 'pokemonOrSupporter' | 'pokemonOrBasicEnergy' | 'pokemonNoLvxOrBasicEnergy' | 'tool' | /** Supporter cards (Pal Pad). */ 'supporter';
       /** The cards go on top of the deck, shown, in the order the player puts them (Power Circulation): `picked` so far. */
       toTop?: boolean;
       picked?: string[];
@@ -614,6 +616,11 @@ export type PendingChoice = {
   | {
       /** Cunning: the player saw the top card of the opponent's deck; have them shuffle their deck (count 0), or not (count 1). */
       kind: 'cunning';
+    }
+  | {
+      /** Trick Shovel: the player saw the top card of `deckOwner`'s deck; discard it (count 0), or leave it on top (count 1). */
+      kind: 'trickShovel';
+      deckOwner: PlayerId;
     }
   | {
       /** Shuffle `count` cards from the player's hand into their deck, one at a time, then shuffle (Mary). */
@@ -1859,7 +1866,7 @@ export function pendingChoiceView(state: GameState, choice: PendingChoice): Pend
     const options = hand.filter((c) => oppHandFits(state.cards, choice, c));
     const what = choice.any ? 'a card' : choice.filter === 'pokemon' ? 'a Baby, Basic or Evolution card' : choice.filter === 'energy' ? 'an Energy card' : 'a Trainer card';
     const none = choice.any ? 'cards' : choice.filter === 'pokemon' ? 'Pokémon cards' : choice.filter === 'energy' ? 'Energy cards' : 'Trainer cards';
-    const prompt = options.length ? `${choice.source}: choose ${what} for your opponent to shuffle into their deck` : `${choice.source}: your opponent has no ${none}`;
+    const prompt = options.length ? `${choice.source}: choose ${what} ${choice.place === 'discard' ? 'to discard from your opponent\'s hand' : 'for your opponent to shuffle into their deck'}` : `${choice.source}: your opponent has no ${none}`;
     return { kind: 'oppHand', prompt, cards: hand, options };
   }
   if (choice.kind === 'stadiumFromDiscard') {
@@ -1882,6 +1889,11 @@ export function pendingChoiceView(state: GameState, choice: PendingChoice): Pend
     const prizes = state.players[opponentOfChoice(state, choice)]!.prizes.map((c) => cardName(state, c));
     return { kind: 'options', prompt: `${choice.source}: your opponent's Prize cards are ${prizes.join(', ') || 'none'}. Have them shuffled into their deck, for as many new ones from the top?`, labels: ['Shuffle them in', 'Leave them'] };
   }
+  if (choice.kind === 'trickShovel') {
+    const own = choice.deckOwner === choice.player;
+    const top = state.players[choice.deckOwner]?.deck[0];
+    return { kind: 'options', prompt: `${choice.source}: the top card of ${own ? 'your' : "your opponent's"} deck is ${top ? cardName(state, top) : 'nothing'}. Discard it?`, labels: ['Discard it', 'Leave it'] };
+  }
   if (choice.kind === 'cunning') {
     const top = state.players[opponentOfChoice(state, choice)]!.deck[0];
     return { kind: 'options', prompt: `${choice.source}: the top card of your opponent's deck is ${top ? cardName(state, top) : 'nothing'}. Have them shuffle their deck?`, labels: ['Shuffle it', 'Leave it'] };
@@ -1897,7 +1909,7 @@ export function pendingChoiceView(state: GameState, choice: PendingChoice): Pend
       const left = choice.count > 1 ? ` (${choice.count} left)` : '';
       return { kind: 'pickFromDiscard', prompt: `${choice.source}: shuffle a basic Energy card from your discard pile into your deck${left}`, options };
     }
-    const what = choice.filter === 'pokemonOrSupporter' ? 'Pokémon or Supporter cards' : choice.filter === 'pokemonOrBasicEnergy' ? 'Pokémon or basic Energy cards' : 'Baby, Basic or Evolution cards';
+    const what = choice.filter === 'supporter' ? 'Supporter cards' : choice.filter === 'pokemonOrSupporter' ? 'Pokémon or Supporter cards' : choice.filter === 'pokemonOrBasicEnergy' ? 'Pokémon or basic Energy cards' : 'Baby, Basic or Evolution cards';
     return { kind: 'pickFromDiscard', prompt: `${choice.source}: you may shuffle up to ${choice.count} more ${what} from your discard pile into your deck`, options, optional: true };
   }
   if (choice.kind === 'removeDamage') {
@@ -2444,6 +2456,8 @@ const toDeckFits = (cards: CardLibrary, choice: Extract<PendingChoice, { kind: '
         ? isPokemonCard(lookupCard(cards, c.defId)) || isBasicEnergy(lookupCard(cards, c.defId))
       : choice.filter === 'tool'
         ? !!trainerEffect(c.defId)?.tool
+      : choice.filter === 'supporter'
+        ? lookupCard(cards, c.defId).kind === 'trainer' && !!trainerEffect(c.defId)?.supporter
       : choice.filter === 'pokemonNoLvxOrBasicEnergy'
         ? (isPokemonCard(lookupCard(cards, c.defId)) && lookupCard(cards, c.defId).kind === 'pokemon' && (lookupCard(cards, c.defId) as PokemonCardDef).stage !== 'levelUp') || isBasicEnergy(lookupCard(cards, c.defId))
         : isPokemonCard(lookupCard(cards, c.defId));
@@ -4428,6 +4442,15 @@ export function resolvePending(state: GameState, me: PlayerState, answer: { card
       delete opp.faceUpPrizes;
       addLog(state, `${choice.source}: the ${n} Prize cards were shuffled into the deck, and ${n} new ones set aside.`, opp.id);
     } else addLog(state, `${choice.source}: the Prize cards stay.`, me.id);
+  } else if (choice.kind === 'trickShovel') {
+    if (answer.count !== 0 && answer.count !== 1) return 'Choose one of the two';
+    const owner = state.players[choice.deckOwner];
+    const top = owner?.deck[0];
+    if (answer.count === 0 && owner && top) {
+      owner.deck.shift();
+      owner.discard.push(top);
+      addLog(state, `${choice.source}: discarded ${name(top)} from the top of the deck.`, owner.id);
+    } else addLog(state, `${choice.source}: the top card stays.`, me.id);
   } else if (choice.kind === 'cunning') {
     if (answer.count !== 0 && answer.count !== 1) return 'Choose one of the two';
     const opp = state.players[opponentOfChoice(state, choice)]!;
@@ -4453,7 +4476,7 @@ export function resolvePending(state: GameState, me: PlayerState, answer: { card
   } else if (choice.kind === 'discardToDeck') {
     if (answer.cardUid !== undefined) {
       const card = me.discard.find((c) => c.uid === answer.cardUid && toDeckFits(state.cards, choice, c));
-      if (!card) return choice.filter === 'basicEnergy' ? 'Choose a basic Energy card from your discard pile' : choice.filter === 'pokemonOrBasicEnergy' ? 'Choose a Pokémon or basic Energy card from your discard pile' : choice.filter ? 'Choose a Pokémon or Supporter card from your discard pile' : 'Choose a Baby, Basic or Evolution card from your discard pile';
+      if (!card) return choice.filter === 'basicEnergy' ? 'Choose a basic Energy card from your discard pile' : choice.filter === 'pokemonOrBasicEnergy' ? 'Choose a Pokémon or basic Energy card from your discard pile' : choice.filter === 'supporter' ? 'Choose a Supporter card from your discard pile' : choice.filter ? 'Choose a Pokémon or Supporter card from your discard pile' : 'Choose a Baby, Basic or Evolution card from your discard pile';
       me.discard = me.discard.filter((c) => c !== card);
       me.deck.push(card);
       addLog(state, `${choice.source}: ${name(card)} goes back into the deck.`, me.id);
@@ -5320,6 +5343,12 @@ export function resolvePending(state: GameState, me: PlayerState, answer: { card
       me.active = null;
       [me.deck, state.rngState] = shuffle([...me.deck, ...cardsOf(p)], state.rngState);
       addLog(state, `${name(p.card)} and all cards attached to it were shuffled into the deck.`, me.id);
+    }
+    // Quiver Dance: a card attached to the Active Pokémon, it's then healed.
+    if (picked && choice.thenHeal && choice.attachToActive && me.active?.damage) {
+      const healed = Math.min(choice.thenHeal, me.active.damage);
+      me.active.damage -= healed;
+      addLog(state, `${choice.source}: healed ${healed} damage from ${lookupCard(state.cards, me.active.card.defId).name}.`, me.id);
     }
     // Energy Glide: a card attached to the Active Pokémon, it then switches with a Benched Pokémon of the player's pick.
     if (picked && choice.thenSwitchIn && choice.attachToActive && me.bench.some(Boolean)) {

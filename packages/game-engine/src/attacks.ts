@@ -1324,6 +1324,11 @@ function createContext(
       damage = noted(def(state.cards, p).power!.name, damage, Math.max(0, damage - guarded));
       log(`${def(state.cards, p).power!.name} reduced the damage to ${pokemonName(state, p)} by ${guarded}.`, owner.id);
     }
+    // Intimidating Mane: no damage from the opponent's Basic Pokémon's attacks.
+    if (damage > 0 && owner === opp && passive(p)?.basicDamageProof && isBasicInPlay(attackerDef)) {
+      damage = noted(def(state.cards, p).power!.name, damage, 0);
+      log(`${def(state.cards, p).power!.name} prevented the damage to ${pokemonName(state, p)}.`, owner.id);
+    }
     // Thick Shell: a set amount less from an Evolved Pokémon's attack.
     const shell = passive(p)?.evolvedGuard;
     if (damage > 0 && shell && isEvolved(state.cards, attacker)) {
@@ -1590,6 +1595,8 @@ function createContext(
   const benchedDamage = (p: InPlayPokemon, amount: number, owner: PlayerState) => {
     // Hard Protection: no damage from its own player's attacks, its own recoil included (agreed). Accelerative Dive: the same, for a while.
     if (owner === me && (passive(p)?.hardProtection || active(p.effects?.selfProof, turn))) return 0;
+    // Protection Cube: no damage to its Pokémon from the attacks it uses.
+    if (p === attacker && toolOf(state.cards, p)?.name === 'Protection Cube') return 0;
     // Feebas's Submerge: on the Bench, no damage from any attack.
     if (owner.active !== p && passive(p)?.benchImmuneAll) return 0;
     // Bench Shield: no attack damage to its Benched Pokémon.
@@ -1750,6 +1757,8 @@ function createContext(
     // Pewter City Gym: no Resistance for attacks by Pokémon with Brock in their names.
     const stadium = state.stadium && lookupCard(state.cards, state.stadium.card.defId).name;
     if (stadium === 'Pewter City Gym' && attackerDef.name.includes('Brock')) resistance = false;
+    // Magnetic Storm: no Pokémon in play has Resistance.
+    if (stadium === 'Magnetic Storm') resistance = false;
     // Magnifier: no Resistance for its Pokémon's attack. Withering Dust, from anywhere in play: none for any Active Pokémon.
     if (attachedCount(state.cards, attacker, 'Magnifier')) resistance = false;
     if (sides.some((side) => [side.active, ...side.bench].some((p) => p && passive(p)?.witheringDust))) resistance = false;
