@@ -93,7 +93,7 @@ function SetPicker({ groups, picked, onChange, className, compact }: { groups: S
 
 /**
  * The deck builder's card search: name, sets (any number, SetPicker), sort, Unlocked and Locked toggles, Implemented and
- * Not implemented toggles, "holo", kind toggles
+ * Not implemented toggles, "holo" and "reverse holo", kind toggles
  * (Pokémon, Trainer, Energy), type toggles (a Pokémon's type or the Energy's, see filterForDeck) and the
  * Pokémon filters. `compact` (a phone, in its side panel): each filter, or pair of related ones, on a line of its own
  * under its name, the type toggles just their icons, and the whole thing scrolls.
@@ -175,7 +175,12 @@ export function DeckFilters({
       Favorites
     </button>
   );
-  const holo = toggleButton('Holo', filter.holoOnly, "Only holo cards: holos, galaxy foils and the holo Energy you've pulled", () => set({ holoOnly: !filter.holoOnly }), 'holo');
+  const holo = (
+    <>
+      {toggleButton('Holo', filter.holoOnly, "Holo cards: holos, galaxy foils and the holo Energy you've pulled (not reverse holos)", () => set({ holoOnly: !filter.holoOnly }), 'holo')}
+      {toggleButton('Reverse Holo', filter.reverseHolo, "The reverse holos you've gained (hidden unless this is on)", () => set({ reverseHolo: !filter.reverseHolo }), 'reverse-holo')}
+    </>
+  );
   const types = CARD_TYPES.map((t) => (
     <button
       key={t}
