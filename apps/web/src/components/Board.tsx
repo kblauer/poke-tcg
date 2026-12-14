@@ -42,6 +42,7 @@ import { PeekCard, PowerPanel } from './PowerPanel';
 import { PreviewContext, type Preview } from './PreviewContext';
 import { PrizeCards } from './PrizeCards';
 import { RetreatPanel } from './RetreatPanel';
+import { isBreakCard } from './Sideways';
 import { Slot } from './Slot';
 import { endTurnReminders } from '../utils/reminders';
 import { PLAYED_CARD_BURST_MS, PlayedCard } from './PlayedCard';
@@ -474,7 +475,12 @@ export function Board({
     return (
       <div key={id} className="relative" data-card-menu={cardMenu === target ? '' : undefined}>
         {slot}
-        {panelShown(target) && pokemon && cardPanel(target)}
+        {panelShown(target) && pokemon && (
+          <>
+            {cardPanel(target)}
+            {target === 'active' && retreatCorner}
+          </>
+        )}
       </div>
     );
   };
@@ -528,10 +534,13 @@ export function Board({
    */
   const cardPanel = (target: Target) => {
     const benched = typeof target === 'number' ? power.powers.find((p) => p.source === target) : undefined;
+    // A Pokémon BREAK Active (the user's, 2026-12-14): its moves start just under the BREAK card laid across the card's top
+    // (Card.tsx's BreakStack: its bottom 57.5% down), rather than centred over it.
+    const underBreak = target === 'active' && !!self.active && isBreakCard(lookupCard(view.cards, self.active.card.defId));
     return (
       // No window behind the moves (the user's, 2026-11-08): each button stands on the card by itself (MOVE_BUTTON), centred
       // a little below the card's middle, a little narrower than the card, inside its edges (the user's: a long name wraps).
-      <div data-keep-action className="absolute inset-x-[8%] top-[60%] z-40 flex -translate-y-1/2 flex-col gap-1 text-xs">
+      <div data-keep-action className={`absolute inset-x-[8%] z-40 flex flex-col gap-1 text-xs ${underBreak ? 'top-[59%]' : 'top-[60%] -translate-y-1/2'}`}>
         {target === 'active' ? (
           <>
             {attackPanels}
@@ -603,22 +612,25 @@ export function Board({
         }}
       />
       {attack.spec && <AttackChoicePanel spec={attack.spec} view={view} attack={attack} />}
-      {myTurn && !attack.spec && !power.spec && (
-        <RetreatPanel
-          pokemon={self.active}
-          cards={view.cards}
-          retreat={{
-            ...retreat,
-            // Retreating, attacking and holding a hand card are exclusive.
-            start: () => {
-              cancelAll();
-              retreat.start();
-            },
-          }}
-          pending={pending}
-        />
-      )}
     </>
+  );
+  // Retreat in the Active card's bottom right corner, apart from its other moves (the user's, 2026-12-14), its Energy question too.
+  const retreatCorner = self.active && phase !== 'setup' && myTurn && !attack.spec && !power.spec && (
+    <div data-keep-action className="absolute -right-[6%] bottom-[2%] z-40 w-max max-w-[90%] text-xs">
+      <RetreatPanel
+        pokemon={self.active}
+        cards={view.cards}
+        retreat={{
+          ...retreat,
+          // Retreating, attacking and holding a hand card are exclusive.
+          start: () => {
+            cancelAll();
+            retreat.start();
+          },
+        }}
+        pending={pending}
+      />
+    </div>
   );
   // The card Peek looked at, on a big screen: hangs off the active slot's right edge (.attack-column in index.css) so the slot stays centred.
   const peek = !phone && self.peek && (
