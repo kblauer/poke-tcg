@@ -111,6 +111,15 @@ export function withoutDueNotes(state: IdleState): IdleState {
   return { ...state, replay };
 }
 
+/**
+ * A run once the player has answered its catch's choice (CAUGHT_CHOICE, the party full): the segment that caught it is
+ * settled, its start no longer kept (no cut can take the run back before the catch; its notes are recorded now: dueNotes).
+ */
+export function settledCatch(state: IdleState): IdleState {
+  const { replay: _, ...rest } = state;
+  return rest;
+}
+
 // ---- The router's time rules (routers/idle.ts), pure ----
 
 /** How far ahead of now a run may be played (the browser asks for the next segment as the last one ends; a little early is fine). */

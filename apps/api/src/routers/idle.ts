@@ -3,7 +3,7 @@ import { buyUpgrade, starterSlots, START_MONEY, areas, applyIdleAction, areaInde
 import { idleBuyUpgradeInput, idleActInput, idleDebugCatchInput, idleDebugNextInput, idleHereInput, idleRunInput, idleSettingsInput, idleThrowInput, idleWarpInput, startIdleInput, type StartIdleInput } from '@poke-tcg/shared';
 import { TRPCError } from '@trpc/server';
 import { asJson, newSeed } from '../games.js';
-import { idleUpgrades, withUpgrades, catchUpWindow, caughtSpecies, generationLocked, caughtWithDue, clientIdleRun, dueNotes, idleSettings, latestIdleRun, loadOwnIdleRun, nextWait, restartAt, saveIdleRun, splitNotes, throwError, throwPlayedTo, throwTimeError, withoutDueNotes, type LoadedIdleRun } from '../idle.js';
+import { idleUpgrades, withUpgrades, catchUpWindow, caughtSpecies, generationLocked, caughtWithDue, clientIdleRun, dueNotes, settledCatch, idleSettings, latestIdleRun, loadOwnIdleRun, nextWait, restartAt, saveIdleRun, splitNotes, throwError, throwPlayedTo, throwTimeError, withoutDueNotes, type LoadedIdleRun } from '../idle.js';
 import { lockUser } from '../runs.js';
 import { debugProcedure, protectedProcedure, router } from '../trpc.js';
 
@@ -190,11 +190,13 @@ export const idleRouter = router({
     const now = Date.now();
     // As the run stands now; kept whole (`past`: no segment playing, or its catch shown), its catches go to the Pokédex
     // now, and a cut that drops them drops their notes with them (cutSegment's run has no replay).
+    // A catch's choice answered (the party full): the catch was shown, so its segment is past whatever the clock says, and
+    // nothing may cut it back to before the catch (a Latias caught and released, then Continue run, lost it: settledCatch).
     const atNow = cutSegment(run.state, now);
-    const past = atNow === run.state;
+    const past = atNow === run.state || input.action.type === 'CAUGHT_CHOICE';
     const result = applyIdleAction(cuts(input.action) ? atNow : run.state, input.action);
     if (!result.ok) throw failed(result.error);
-    let state = past ? withoutDueNotes(result.state) : result.state;
+    let state = input.action.type === 'CAUGHT_CHOICE' ? settledCatch(result.state) : past ? withoutDueNotes(result.state) : result.state;
     let events: ReturnType<typeof visitStore>['events'] = [];
     if (input.action.type === 'VISIT_STORE') {
       const visited = visitStore(state, await idleSettings(ctx.user.id));
@@ -317,7 +319,7 @@ export const idleRouter = router({
     const from = Date.now();
     const { replay: _, ...prev } = run.state;
     const notes = splitNotes(next.segment.dex);
-    next.state.replay = { prev, settings, caught: caughtList, from, throws: [], throwable: next.segment.events.some((e) => e.t === 'battle' && e.kind === 'wild'), dex: notes.later };
+    next.state.replay = { prev, settings, caught: caughtList, from, throws: [], throwable: next.segment.events.some((e) => e.t === 'battle' && e.kind === 'wild'), dex: notes.later, ...(input.speed > 1 && { speed: input.speed }) };
     const saved = await saveIdleRun(run, next.state, { dex: [...dueNotes(run.state), ...notes.now], simulatedAt: new Date(from + next.segment.durationMs / input.speed) });
     return { run: clientIdleRun(saved), segment: next.segment };
   }),

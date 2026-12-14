@@ -300,6 +300,8 @@ export interface SegmentReplay {
    * catch-up, an action that keeps it whole), dropped with a cut that drops them (#204: a catch Stop undid was kept).
    */
   dex?: DexNote[];
+  /** Played back that much faster (debug mode's ×3, idle.debugNext): its time from `from` counts that many times over (cutSegment). */
+  speed?: number;
 }
 
 /** Whether a run's last segment's wild battle can still take a ball (IdleState.replay). */
@@ -2327,7 +2329,7 @@ function cutIn(saved: IdleState, now: number): IdleState {
   const r = saved.replay;
   if (!r) return saved;
   const again = simulateSegment(r.prev, r.settings, new Set(r.caught), { throwAt: r.throws, ask: true });
-  const elapsed = now - r.from;
+  const elapsed = (now - r.from) * (r.speed ?? 1);
   if (!again || elapsed >= again.segment.durationMs) return saved;
   const state = structuredClone(withPending(r.prev));
   delete state.replay;
