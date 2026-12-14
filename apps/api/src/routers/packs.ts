@@ -1,4 +1,4 @@
-import { bpPackPrice, CRAFT_COST, GENERATIONS, openPack, PACK_GENERATIONS, PACK_PRICE, PACK_SETS, rngFrom, STARDUST_PER_CARD, type PackSet } from '@poke-tcg/campaign';
+import { bpPackPrice, CRAFT_COST, GENERATIONS, openPack, PACK_GENERATIONS, PACK_PRICE, PACK_SETS, rngFrom, RUN_TYPE_INFO, STARDUST_PER_CARD, upcomingUnlockOf, type PackSet } from '@poke-tcg/campaign';
 import { prisma, type Card } from '@poke-tcg/db';
 import { craftCardInput, craftDeckInput, debugOpenPackInput, openPackInput } from '@poke-tcg/shared';
 import { TRPCError } from '@trpc/server';
@@ -145,6 +145,12 @@ async function openPacks(userId: string, input: { setId: string; count: number; 
 export const craftCost = (card: Pick<Card, 'id' | 'setId' | 'rarity' | 'kind' | 'data'>): number | null =>
   PACK_SETS.includes(card.setId) && !isBasicEnergyCard(card) ? CRAFT_COST[cardRarity(card)] : null;
 
+/** The name of the run whose win unlocks an upcoming generation's set's packs (the Unova Champion run Gen 6's), or null. */
+const upcomingName = (setId: string) => {
+  const by = upcomingUnlockOf(setId);
+  return by ? RUN_TYPE_INFO[by].name : null;
+};
+
 export const packsRouter = router({
   /**
    * The sets with packs (name, logo, release date, size, how many of the cards a pack can hold the user has unlocked:
@@ -182,8 +188,8 @@ export const packsRouter = router({
           packCards: cards.length,
           locked: !packs.has(s.id),
           next: next.get(s.id) ?? null,
-          /** A generation whose runs are still to come (Gen 3's EX sets): locked until they exist (open with the debug switch to unlock everything, as every pack is). */
-          upcoming: !all && !Object.values(GENERATIONS).some((g) => g.packs.includes(s.id)),
+          /** A generation whose runs are still to come (Gen 6's): the run whose win unlocks its packs (upcomingUnlockOf), by name; null otherwise or with the debug switch to unlock everything. */
+          upcoming: all ? null : upcomingName(s.id),
         };
       }),
     };

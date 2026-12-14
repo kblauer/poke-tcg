@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { boss } from './bosses.js';
 import { PACK_SETS } from './packs.js';
-import { bossSummary, bossTypes, generation, GENERATIONS, generationBadges, generationLock, loadRunMaps, nextPack, PACK_GENERATIONS, RUN_TYPE_IDS, RUN_TYPE_INFO, RUN_TYPES, runFinalBoss, runType, runTypeLock } from './run-types.js';
+import { bossSummary, bossTypes, generation, GENERATIONS, generationBadges, generationLock, loadRunMaps, nextPack, PACK_GENERATIONS, RUN_TYPE_IDS, RUN_TYPE_INFO, RUN_TYPES, runFinalBoss, runType, runTypeLock, upcomingPacksOf, upcomingUnlockOf } from './run-types.js';
 import { DP_SETS, EX_SETS, GEN4_SETS, GEN5_SETS, GEN6_SETS } from './pool.js';
 
 const kanto = generation(1);
@@ -122,9 +122,13 @@ describe('generation packs', () => {
   it("the generations' packs are every pack set, each in one generation, one at a time in release order", () => {
     expect(Object.values(PACK_GENERATIONS).flatMap((g) => g.packs).sort()).toEqual([...PACK_SETS].sort());
     expect([...kanto.packs, ...generation(2).packs, ...generation(3).packs, ...generation(4).packs, ...generation(5).packs, ...GEN6_SETS].sort()).toEqual([...PACK_SETS].sort());
-    // Gen 6's packs come before its runs, locked until they exist (issue #300).
-    expect(PACK_GENERATIONS[6]).toEqual({ region: 'Kalos', packs: GEN6_SETS });
+    // Gen 6's packs come before its runs (issue #300): every one unlocked by beating the Unova Champion run (the user's, 2026-12-14).
+    expect(PACK_GENERATIONS[6]).toMatchObject({ region: 'Kalos', packs: GEN6_SETS });
     expect(GENERATIONS[6]).toBeUndefined();
+    expect(upcomingPacksOf('unovaChampion')).toEqual(GEN6_SETS);
+    expect(RUN_TYPE_IDS.filter((id) => upcomingPacksOf(id).length)).toEqual(['unovaChampion']);
+    expect(GEN6_SETS.every((id) => upcomingUnlockOf(id) === 'unovaChampion')).toBe(true);
+    expect(upcomingUnlockOf('bw1')).toBeNull();
     // Gen 5's runs unlock the Black & White series' packs, from Black & White.
     expect(generation(5).packs).toEqual(GEN5_SETS);
     expect(PACK_GENERATIONS[5]).toEqual({ region: 'Unova', packs: GEN5_SETS });

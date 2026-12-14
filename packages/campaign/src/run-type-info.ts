@@ -354,8 +354,17 @@ export const GENERATIONS: Record<number, Generation> = {
   5: { region: 'Unova', gyms: UNOVA_GYMS, gymChallenge: 'unovaGyms', packs: GEN5_SETS, poolSets: GEN5_SETS, implementedSets: GEN5_DONE_SETS, deckRules: GEN5_DECK_RULES },
 };
 
-/** Generations whose packs come before their runs: on the Packs tab, locked until the runs exist (Gen 6's, issue #300). */
-const UPCOMING_PACKS: Record<number, { region: string; packs: string[] }> = { 6: { region: 'Kalos', packs: GEN6_SETS } };
+/**
+ * Generations whose packs come before their runs (Gen 6's, issue #300): every one of them unlocked by beating the run
+ * `unlockedBy` (the user's, 2026-12-14: Gen 6's by the Unova Champion run), until the generation's own runs exist.
+ */
+const UPCOMING_PACKS: Record<number, { region: string; packs: string[]; unlockedBy: RunTypeId }> = { 6: { region: 'Kalos', packs: GEN6_SETS, unlockedBy: 'unovaChampion' } };
+
+/** The upcoming generations' packs that beating a run of `type` unlocks (UPCOMING_PACKS' `unlockedBy`). */
+export const upcomingPacksOf = (type: string): string[] => Object.values(UPCOMING_PACKS).flatMap((g) => (g.unlockedBy === type ? g.packs : []));
+
+/** The run whose win unlocks an upcoming generation's set's packs (UPCOMING_PACKS), or null for a set whose generation has runs. */
+export const upcomingUnlockOf = (setId: string): RunTypeId | null => Object.values(UPCOMING_PACKS).find((g) => g.packs.includes(setId))?.unlockedBy ?? null;
 
 /** Every generation's booster packs, by generation (GENERATIONS', and UPCOMING_PACKS'), for the Packs tab. */
 export const PACK_GENERATIONS: Record<number, { region: string; packs: string[] }> = {

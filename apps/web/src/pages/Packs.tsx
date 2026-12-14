@@ -72,7 +72,7 @@ export function PacksPage() {
         <div className={phone ? 'grid grid-cols-4 gap-2' : 'grid gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6'}>
           {sets.filter((s) => picked.size === 0 || picked.has(packGeneration(s.id) ?? 0)).map((s) => {
             const why = s.upcoming
-              ? `Locked until ${PACK_GENERATIONS[packGeneration(s.id) ?? 0]?.region ?? 'its generation'}'s runs arrive`
+              ? `Locked: beat the ${s.upcoming} run to unlock ${PACK_GENERATIONS[packGeneration(s.id) ?? 0]?.region ?? 'its generation'}'s packs`
               : s.next
                 ? `Next to unlock: complete a battle in a ${s.next} run (without conceding it)`
                 : `Locked: beat a run, or keep completing battles in runs`;
