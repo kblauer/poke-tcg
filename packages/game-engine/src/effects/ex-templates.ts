@@ -2032,25 +2032,13 @@ const XY_TEMPLATES: Record<string, AttackTemplate> = {
   discardTypedAnyTimesXY: {
     pattern: re(`discard as many ${XY_TYPE} energy attached to your pokemon as you like\\. this attack does (\\d+) damage times the number of energy cards you discarded`),
     fits: sameBase(1),
-    make: (_, [type, each], attack) => ({
-      choices(s): ChoiceSpec[] {
-        const options = [s.attacker, ...s.ownBench].flatMap((p) => (p ? providing(s.cards, p, word(type)) : []));
-        return options.length ? [{ kind: 'ownEnergyAny', options, prompt: `${attack}: discard any ${word<string>(type)[0]!.toUpperCase()}${word<string>(type).slice(1)} Energy attached to your Pokémon (${num(each)} damage each)` }] : [];
-      },
-      run(ctx) {
-        const uids = new Set(ctx.choices.energyUids ?? []);
-        let discarded = 0;
-        for (const p of inPlay(ctx.me)) {
-          const gone = providing(ctx.state.cards, p, word(type)).filter((e) => uids.has(e.uid));
-          if (!gone.length) continue;
-          p.energy = p.energy.filter((e) => !gone.includes(e));
-          ctx.me.discard.push(...gone);
-          ctx.log(`Discarded ${gone.length} Energy card${gone.length === 1 ? '' : 's'} from ${pokemonName(ctx.state, p)}.`);
-          discarded += gone.length;
-        }
-        ctx.hit(num(each) * discarded);
-      },
-    }),
+    make: (_, [type, each], attack) => discardTypedAny(word(type), num(each), attack, false),
+  },
+  // Rock Stomp, Dark Burn: as Parabolic Spark, the damage for each Energy of the type the cards provided (Double Magma Energy 2).
+  discardTypedAnyAmountXY: {
+    pattern: re(`discard as many ${XY_TYPE} energy attached to your pokemon as you like\\. this attack does (\\d+) damage times the amount of ${XY_TYPE} energy you discarded(?: in this way)?`),
+    fits: (d, args) => args[1] === d && args[0] === args[2],
+    make: (_, [type, each], attack) => discardTypedAny(word(type), num(each), attack, true),
   },
   // Grass Fire, Heartfelt Song: an Energy card of the type off the Defending Pokémon (the player's pick when they differ).
   discardDefenderTypedXY: {
@@ -2120,6 +2108,32 @@ const XY_TEMPLATES: Record<string, AttackTemplate> = {
   },
 };
 
+/**
+ * "Discard as many [type] Energy attached to your Pokémon as you like": any Energy cards providing the type, from any of the
+ * player's Pokémon (their pick, asked first), discarded; `each` damage for each card, or (`perAmount`) for each Energy of the
+ * type they provided.
+ */
+const discardTypedAny = (type: EnergyType, each: number, attack: string, perAmount: boolean): AttackEffect => ({
+  choices(s): ChoiceSpec[] {
+    const options = [s.attacker, ...s.ownBench].flatMap((p) => (p ? providing(s.cards, p, type) : []));
+    return options.length ? [{ kind: 'ownEnergyAny', options, prompt: `${attack}: discard any ${type[0]!.toUpperCase()}${type.slice(1)} Energy attached to your Pokémon (${each} damage each)` }] : [];
+  },
+  run(ctx) {
+    const uids = new Set(ctx.choices.energyUids ?? []);
+    let discarded = 0;
+    for (const p of inPlay(ctx.me)) {
+      const gone = providing(ctx.state.cards, p, type).filter((e) => uids.has(e.uid));
+      if (!gone.length) continue;
+      if (perAmount) discarded += gone.reduce((n, e) => n + energyPool({ ...p, energy: [e] }, ctx.state.cards).filter((t) => counts(t, type)).length, 0);
+      else discarded += gone.length;
+      p.energy = p.energy.filter((e) => !gone.includes(e));
+      ctx.me.discard.push(...gone);
+      ctx.log(`Discarded ${gone.length} Energy card${gone.length === 1 ? '' : 's'} from ${pokemonName(ctx.state, p)}.`);
+    }
+    ctx.hit(each * discarded);
+  },
+});
+
 /** The Energy cards attached to a Pokémon that provide `type` ("a [type] Energy attached", the XY readings: Rainbow Energy too). */
 const providing = (cards: CardLibrary, p: InPlayPokemon, type: EnergyType) => p.energy.filter((e) => !e.provides && energyPool({ ...p, energy: [e] }, cards).some((t) => counts(t, type)));
 
@@ -2173,6 +2187,9 @@ const olderWording = (t: string, damage: number) =>
     .replace(/for each colorless in the defending pokemon's retreat cost$/, "for each colorless energy in the defending pokemon's retreat cost (after applying effects to the retreat cost)")
     .replace(/^this attack's damage isn't affected by weakness, resistance, or any other effects on the defending pokemon$/, "this attack's damage isn't affected by weakness, resistance, poke-powers, poke-bodies, or any other effects on the defending pokemon");
 
+/** The Energy symbols' letters (Double Crisis's text: "{F} Energy"), as words. */
+const ENERGY_SYMBOLS: Record<string, string> = { g: 'grass', r: 'fire', w: 'water', l: 'lightning', p: 'psychic', f: 'fighting', d: 'darkness', m: 'metal', y: 'fairy', c: 'colorless', n: 'dragon' };
+
 /**
  * The XY series' wordings in the older cards' words, for XY cards only (so no older card's match changes): "your opponent's
  * Active Pokémon" is "the Defending Pokémon" (the opponent's Active Pokémon only, agreed), then the Black & White
@@ -2181,6 +2198,8 @@ const olderWording = (t: string, damage: number) =>
 const xyWording = (t: string, damage: number) =>
   olderWording(
     t
+      // Double Crisis prints Energy as symbols: {F} is Fighting.
+      .replace(/\{([grwlpfdmycn])\}/g, (_, letter: string) => ENERGY_SYMBOLS[letter]!)
       .replace(/\byour opponent's active pokemon\b/g, 'the defending pokemon')
       .replace(/\byour opponent switches his or her active pokemon with\b/g, 'your opponent switches the defending pokemon with')
       .replace(/\bswitch 1 of your opponent's benched pokemon with his or her active pokemon\b/g, "switch the defending pokemon with 1 of your opponent's benched pokemon")

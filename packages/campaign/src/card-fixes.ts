@@ -351,6 +351,9 @@ export function catalogCardDef(card: CatalogCard, length?: string): CardDef {
     // Shield Energy and Wonder Energy (Primal Clash): 1 Metal or Fairy Energy, attached only to a Pokémon of that type (as Herbal Energy).
     if (card.name === 'Shield Energy') return { id: card.id, kind: 'energy', name: card.name, imageUrl, energyType: 'metal', basic: false, holo: isHolo(card) };
     if (card.name === 'Wonder Energy') return { id: card.id, kind: 'energy', name: card.name, imageUrl, energyType: 'fairy', basic: false, holo: isHolo(card) };
+    // Double Aqua Energy and Double Magma Energy (Double Crisis): 2 Water or Fighting Energy, only on a Pokémon with their team in its name (the engine's `onlyName`).
+    if (card.name === 'Double Aqua Energy') return { id: card.id, kind: 'energy', name: card.name, imageUrl, energyType: 'water', amount: 2, basic: false, holo: isHolo(card) };
+    if (card.name === 'Double Magma Energy') return { id: card.id, kind: 'energy', name: card.name, imageUrl, energyType: 'fighting', amount: 2, basic: false, holo: isHolo(card) };
     // Full Heal, Potion and Recycle Energy provide Colorless (their effects are the engine's); Darkness and Metal Energy 1 Energy of their type. Plasma Energy is a Team Plasma card.
     return { id: card.id, kind: 'energy', name: card.name, imageUrl, energyType: known ? named : 'colorless', basic: false, holo: isHolo(card), ...(isTeamPlasma(card.id) && { teamPlasma: true }) };
   }

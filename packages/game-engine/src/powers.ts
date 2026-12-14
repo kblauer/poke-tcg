@@ -310,6 +310,8 @@ export interface PowerEffect {
   darkGenes?: boolean;
   /** Sticky: every other Pokémon (but those with its name), both players', retreats for 1 more. */
   sticky?: boolean;
+  /** Sludge Festival: 1 more Retreat Cost for each Pokémon in play, either player's, without this in its name (retreatBodies). */
+  sludgeFestival?: string;
   /** Jumbo Fin: with Mantyke under it, its player's Water Pokémon retreat for 2 less. */
   jumboFin?: boolean;
   /** Airy Wall: no damage from an attacker with 2 or fewer Energy cards attached; with Mime Jr. under it, none of that attack's effects either. */
@@ -451,6 +453,8 @@ export interface PowerEffect {
   primalLock?: boolean;
   /** Power Saver: it can't attack while 3 or fewer Pokémon in play (both players') have this in their names (attackError). */
   powerSaver?: string;
+  /** Power Saver (Double Crisis's): the most such Pokémon in play while it can't attack (4); missing, 3. */
+  powerSaverMax?: number;
   /** Mark of Antiquity: as its player's Active Pokémon, the Pokémon with these names (either player's) can't attack (attackError). */
   markOfAntiquity?: string[];
   /** Primal Pull: as its player's Active Pokémon, each player's Evolved Pokémon pay 1 more Colorless Energy for their attacks (attackError). */
@@ -1322,12 +1326,14 @@ export function retreatBodies(pokemon: InPlayPokemon, cards: CardLibrary, sides:
   const quick = (pokemon.attached ?? []).some((a) => a.equip && lookupCard(cards, a.card.defId).name === 'Unown Q') ? 1 : 0;
   // Sticky: 1 more for each working Ariados in play, either player's, for any Pokémon but one with its name.
   const sticky = sides.reduce((n, side) => n + (side ? [side.active, ...side.bench].filter((p) => !!p && !!pokemonPower(p)?.sticky && !namesMatch(d.name, inPlayDef(cards, p).name) && powerActive(p, cards, sides)).length : 0), 0);
+  // Sludge Festival: 1 more for each working Team Aqua's Muk in play, either player's, for any Pokémon without Team Aqua in its name.
+  const sludge = sides.reduce((n, side) => n + (side ? [side.active, ...side.bench].filter((p) => !!p && !!pokemonPower(p)?.sludgeFestival && !d.name.includes(pokemonPower(p)!.sludgeFestival!) && powerActive(p, cards, sides)).length : 0), 0);
   // Jumbo Fin: 2 less for its player's Water Pokémon while a working Mantine has Mantyke under it.
   const jumbo = hasType(d, 'water') && [owner.active, ...owner.bench].some((p) => !!p && !!pokemonPower(p)?.jumboFin && powerActive(p, cards, sides) && evolvedFromName(cards, p, 'Mantyke')) ? 2 : 0;
   // Wobbuffet's Stages of Evolution: each of the opponent's makes their Active Pokémon cost 1 more.
   const opponent = sides[1];
   const tax = owner.active === pokemon && opponent ? [opponent.active, ...opponent.bench].reduce((n, p) => n + (p && powerActive(p, cards, sides) ? (pokemonPower(p)?.retreatTax ?? 0) : 0), 0) : 0;
-  return own + tax - less - quick + sticky - jumbo + (owner.active === pokemon && anyWorking(sides, cards, (e) => e.glueySlime) ? 1 : 0);
+  return own + tax - less - quick + sticky + sludge - jumbo + (owner.active === pokemon && anyWorking(sides, cards, (e) => e.glueySlime) ? 1 : 0);
 }
 
 /** A basic Energy card of a type (Darkness Drive). */

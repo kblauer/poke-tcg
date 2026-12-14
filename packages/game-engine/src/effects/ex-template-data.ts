@@ -3630,11 +3630,12 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'dc1-2': { 'Flame Ball': ['moveToBench', 60, 'a basic energy'] }, // Team Magma's Camerupt
   'dc1-4': { Splatter: ['snipe', 0, 20] }, // Team Aqua's Sealeo
   'dc1-5': { 'Power Blow': ['perOwnEnergy', 30, 30] }, // Team Aqua's Walrein
+  'dc1-6': { 'Aqua Impact': ['retreatCostMore', 80, 80, 20] }, // Team Aqua's Kyogre-EX
   'dc1-8': { Pester: ['conditionMore', 60, 60, 60] }, // Team Aqua's Muk
   'dc1-9': { 'Venomous Fang': ['flipCondition', 10, 'poisoned'] }, // Team Aqua's Seviper
   'dc1-10': { Telekinesis: ['snipeNoWR', 0, 20] }, // Team Magma's Baltoy
   'dc1-13': { 'Take Down': ['recoil', 60, 10] }, // Team Magma's Lairon
-  'dc1-14': { 'Boulder Storm': ['benchDamaged', 120, 20] }, // Team Magma's Aggron
+  'dc1-14': { 'Rock Stomp': ['discardTypedAnyAmountXY', 40, 'fighting', 40, 'fighting'], 'Boulder Storm': ['benchDamaged', 120, 20] }, // Team Magma's Aggron
   'dc1-15': { 'Magma Quake': ['damagedMore', 80, 80, 80] }, // Team Magma's Groudon-EX
   'dc1-16': { Roar: ['opponentSwitches', 0] }, // Team Aqua's Poochyena
   'dc1-17': { Infiltrate: ['lookOppHand', 0] }, // Team Magma's Poochyena
@@ -4140,7 +4141,7 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xy11-83': { 'Giga Claw': ['bothTailsNothing', 100] }, // Druddigon
   'xy11-84': { Roar: ['opponentSwitches', 0] }, // Deino
   'xy11-85': { 'Double Hit': ['perHeads', 20, 2, 20], 'Power Breath': ['discardAny', 80, 'an'] }, // Zweilous
-  'xy11-86': { 'Cruel Fang': ['charm', 40, 40] }, // Hydreigon
+  'xy11-86': { 'Cruel Fang': ['charm', 40, 40], 'Dark Burn': ['discardTypedAnyAmountXY', 50, 'darkness', 50, 'darkness'] }, // Hydreigon
   'xy11-89': { 'Fury Swipes': ['perHeads', 30, 3, 30] }, // Persian
   'xy11-91': { 'Double Hit': ['perHeads', 50, 2, 50] }, // Ambipom
   'xy11-92': { 'Reckless Charge': ['recoil', 20, 10] }, // Rufflet

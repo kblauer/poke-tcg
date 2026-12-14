@@ -1309,6 +1309,11 @@ function act(prev: GameState, playerId: PlayerId, action: GameAction): ActionRes
         me.bench[action.slot]!.damage += 10;
         addLog(state, `Team Magma Hideout put a damage counter on ${card(played).name}.`, me.id);
       }
+      // Team Magma's Secret Base: 2 damage counters on a Basic Pokémon put onto the Bench from the hand, but a Team Magma Pokémon.
+      if (state.stadium && card(state.stadium.card).name === "Team Magma's Secret Base" && isBasicPokemon(card(played)) && !isTrainerCard(card(played)) && !card(played).name.includes('Team Magma')) {
+        me.bench[action.slot]!.damage += 20;
+        addLog(state, `Team Magma's Secret Base put 2 damage counters on ${card(played).name}.`, me.id);
+      }
       // Rocket's Minefield Gym: tails puts 2 damage counters on it (agreed: the printed card leaves out the number), which can Knock it Out.
       if (state.stadium && card(state.stadium.card).name === "Rocket's Minefield Gym" && !flipCoin(state, "Rocket's Minefield Gym", me.id)) {
         me.bench[action.slot]!.damage += 20;
@@ -2543,7 +2548,7 @@ function betweenTurns(state: GameState) {
       }
     }
   }
-  // Miracle Energy, Boost Energy, Aqua Energy, Magma Energy and R Energy: discarded at the end of their owner's turn (Boost Energy: the turn it was attached).
+  // Miracle Energy, Boost Energy, Aqua Energy, Magma Energy, R Energy, Double Aqua Energy and Double Magma Energy: discarded at the end of their owner's turn (Boost Energy: the turn it was attached).
   const current = state.players[state.currentPlayer]!;
   // Amulet Coin: a card drawn at the end of the turn; Leftovers: a damage counter off the Active Pokémon.
   const tool = current.active && toolOf(state.cards, current.active)?.name;
@@ -2564,7 +2569,7 @@ function betweenTurns(state: GameState) {
     addLog(state, `Leftovers: removed a damage counter from ${pokemonName(state, current.active!)}.`, current.id);
   }
   for (const p of [current.active, ...current.bench]) {
-    for (const special of ['Miracle Energy', 'Boost Energy', 'Aqua Energy', 'Magma Energy', 'R Energy']) {
+    for (const special of ['Miracle Energy', 'Boost Energy', 'Aqua Energy', 'Magma Energy', 'R Energy', 'Double Aqua Energy', 'Double Magma Energy']) {
       const gone = p?.energy.filter((e) => !e.provides && lookupCard(state.cards, e.defId).name === special) ?? [];
       if (!p || !gone.length) continue;
       p.energy = p.energy.filter((e) => !gone.includes(e));
@@ -3185,6 +3190,14 @@ function refreshHideout(state: GameState) {
       // Herbal Energy, Strong Energy: discarded from a Pokémon that isn't of their type.
       for (const e of [...p.energy]) {
         const only = !e.provides && energyEffect(e.defId)?.onlyType;
+        // Double Aqua Energy, Double Magma Energy: discarded from a Pokémon without their team in its name.
+        const onlyName = !e.provides && energyEffect(e.defId)?.onlyName;
+        if (onlyName && !d.name.includes(onlyName)) {
+          p.energy = p.energy.filter((x) => x !== e);
+          player.discard.push(cleanCard(e));
+          addLog(state, `${lookupCard(state.cards, e.defId).name} on ${pokemonName(state, p)} was discarded.`, player.id);
+          continue;
+        }
         if (!only || hasType(d, only)) continue;
         p.energy = p.energy.filter((x) => x !== e);
         player.discard.push(cleanCard(e));

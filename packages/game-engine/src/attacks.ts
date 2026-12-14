@@ -526,10 +526,11 @@ export function attackError(s: AttackSituation, attackIndex: number): string | n
   }
   const sides = [{ active: s.attacker, bench: s.ownBench, ...(s.powersOff && { powersOffUntil: s.turn }) }, { active: s.defender, bench: s.opponentBench }];
   const working = (p: InPlayPokemon) => powerActive(p, s.cards, sides) ? pokemonPower(p) : undefined;
-  // Power Saver: not while 3 or fewer Pokémon in play (both players') have its team in their names.
+  // Power Saver: not while 3 (Double Crisis's: 4) or fewer Pokémon in play (both players') have its team in their names.
   const saver = working(s.attacker)?.powerSaver;
-  if (saver && sides.flatMap((side) => [side.active, ...side.bench]).filter((p) => p && def(s.cards, p).name.includes(saver)).length <= 3) {
-    return `Power Saver: ${attackerDef.name} can't attack while 3 or fewer Pokémon in play have ${saver} in their names`;
+  const saverMax = working(s.attacker)?.powerSaverMax ?? 3;
+  if (saver && sides.flatMap((side) => [side.active, ...side.bench]).filter((p) => p && def(s.cards, p).name.includes(saver)).length <= saverMax) {
+    return `Power Saver: ${attackerDef.name} can't attack while ${saverMax} or fewer Pokémon in play have ${saver} in their names`;
   }
   // Intimidating Ring (the Defending Pokémon's), and Shining Horn (a Skarmory that's its player's only Pokémon in play):
   // Basic Pokémon can't attack.
