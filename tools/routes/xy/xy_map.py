@@ -17,7 +17,7 @@ sys.path.insert(0, HERE)
 import bch, xy_data, xy_render  # noqa: E402
 
 PX = 16
-MARGIN = 160  # room above the top row for what stands up
+MARGIN = 320  # room above the top row for what stands up (Route 7's Battle Chateau), trimmed to what's drawn (`trim_top`)
 BACKGROUND = (22, 44, 28)
 FOG = ((40, 62, 44), 0.18)  # the forest's fog, guessed: dark green, mixed into fog-enabled materials of dungeon maps
 # (models named d01_…); the games' fog settings aren't read yet, so towns and routes get none.
@@ -110,9 +110,41 @@ def render(zone, out, grid=False, tilt=0.6, game=None, crop=True, props=True, ss
                             moved = dict(mesh, pos=transform(mesh['pos'], prop), normal=transform(mesh['normal'], prop, turn_only=True))
                             r.mesh(moved, model['materials'][mesh['material']], ptex, shift)
     r.save(out)
+    top = trim_top(out)
     if grid:
-        draw_grid(out, z, pieces, (x0, y0, x1, y1))
-    return out
+        draw_grid(out, z, pieces, (x0, y0, x1, y1), top)
+    return {'image': out, 'extent': (x0, y0, x1, y1), 'top': top // PX, **walk_grid(z, pieces, (x0, y0, x1, y1), top // PX)}
+
+
+def trim_top(out):
+    """Cuts the picture's empty headroom (rows of BACKGROUND above anything drawn) in whole tiles: what's left above the
+    zone's top tile row, in pixels."""
+    img = Image.open(out)
+    a = np.asarray(img.convert('RGB')).astype(int)
+    drawn = np.nonzero((np.abs(a - np.array(BACKGROUND)).max(axis=2) > 8).any(axis=1))[0]
+    first = int(drawn[0]) if len(drawn) else MARGIN
+    cut = min(first, MARGIN) // PX * PX
+    img.crop((0, cut, img.width, img.height)).save(out)
+    return MARGIN - cut
+
+
+def walk_grid(z, pieces, extent, top):
+    """The picture's tiles (its headroom's `top` rows first, blocked): `rows` ('.' walkable, '#' not), `grass` ('g' tall
+    grass), and the zone's `warps` (their tiles, the zone each leads to) and `people` (their tiles, trainers' `sight`)."""
+    x0, y0, x1, y1 = extent
+    rows = [['#'] * (x1 - x0) for _ in range(top + y1 - y0)]
+    grass = [['.'] * (x1 - x0) for _ in range(top + y1 - y0)]
+    for col, row, p in pieces:
+        for k, t in enumerate(p['tiles']):
+            tx, ty = col * xy_data.PIECE + k % p['width'], row * xy_data.PIECE + k // p['width']
+            if x0 <= tx < x1 and y0 <= ty < y1 and t != xy_data.NOTHING and not t & 1:
+                rows[top + ty - y0][tx - x0] = '.'
+                if t >> 13 & 1:
+                    grass[top + ty - y0][tx - x0] = 'g'
+    warps = [{'x': int(e['x'] // xy_data.TILE) - x0, 'y': top + int(e['y'] // xy_data.TILE) - y0, 'to': e['zone']}
+             for e in z['entities']['warps'] if e['type'] == 0]
+    people = [{'x': e['x'] - x0, 'y': top + e['y'] - y0, 'sight': e['sight']} for e in z['entities']['people']]
+    return {'rows': [''.join(r) for r in rows], 'grass': [''.join(r) for r in grass], 'warps': warps, 'people': people}
 
 
 def transform(v, prop, turn_only=False):
@@ -125,7 +157,7 @@ def transform(v, prop, turn_only=False):
     return v if turn_only else v + np.array(prop['pos'])
 
 
-def draw_grid(out, z, pieces, extent):
+def draw_grid(out, z, pieces, extent, top=MARGIN):
     x0, y0, x1, y1 = extent
     img = Image.open(out).convert('RGBA')
     over = Image.new('RGBA', img.size, (0, 0, 0, 0))
@@ -135,7 +167,7 @@ def draw_grid(out, z, pieces, extent):
             tx, ty = col * xy_data.PIECE + k % p['width'], row * xy_data.PIECE + k // p['width']
             if not (x0 <= tx < x1 and y0 <= ty < y1):
                 continue
-            x, y = (tx - x0) * PX, (ty - y0) * PX + MARGIN
+            x, y = (tx - x0) * PX, (ty - y0) * PX + top
             if t == xy_data.NOTHING or t & 1:
                 dr.rectangle([x, y, x + PX - 1, y + PX - 1], fill=(255, 0, 0, 70))
             elif t >> 13 & 1:
@@ -143,17 +175,17 @@ def draw_grid(out, z, pieces, extent):
             else:
                 dr.rectangle([x, y, x + PX - 1, y + PX - 1], outline=(255, 255, 255, 60))
     for e in z['entities']['people']:
-        x, y = (e['x'] - x0) * PX + PX // 2, (e['y'] - y0) * PX + MARGIN + PX // 2
+        x, y = (e['x'] - x0) * PX + PX // 2, (e['y'] - y0) * PX + top + PX // 2
         fill = (255, 150, 0, 255) if e['sight'] else (255, 255, 255, 255) if e['model'] == 8192 else (60, 120, 255, 255)
         dr.ellipse([x - 5, y - 5, x + 5, y + 5], fill=fill, outline=(0, 0, 0, 255))
     for e in z['entities']['warps']:
         if e['type'] != 0:  # other coordinate kinds (rails) not drawn
             continue
-        x, y = (e['x'] / xy_data.TILE - x0) * PX, (e['y'] / xy_data.TILE - y0) * PX + MARGIN
+        x, y = (e['x'] / xy_data.TILE - x0) * PX, (e['y'] / xy_data.TILE - y0) * PX + top
         hw, hh = max(1, abs(e['w'])) * PX / 2, max(1, abs(e['h'])) * PX / 2
         dr.rectangle([x - hw, y - hh, x + hw, y + hh], outline=(255, 0, 255, 255), width=3)
     Image.alpha_composite(img, over).save(out.replace('.png', '_grid.png'))
 
 
 if __name__ == '__main__':
-    render(int(sys.argv[1]), sys.argv[2], grid='--grid' in sys.argv)
+    render(int(sys.argv[1]), sys.argv[2], grid="--grid" in sys.argv)

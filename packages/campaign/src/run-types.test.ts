@@ -5,13 +5,15 @@ import { bossSummary, bossTypes, generation, GENERATIONS, generationBadges, gene
 import { DP_SETS, EX_SETS, GEN4_SETS, GEN5_SETS, GEN6_SETS } from './pool.js';
 
 const kanto = generation(1);
+/** The Kalos runs whose maps are drawn (issue #305's step 2), the rest still on the icon map. */
+const KALOS_DRAWN = ['santalune', 'cyllage'];
 const none = { badges: new Set<string>(), beaten: new Set<string>() };
 
 describe('run types and their maps', () => {
-  it("every run type has its maps, the same the site loads for it by its region (loadRunMaps); only Kalos's are still on the icon map", async () => {
+  it("every run type has its maps, the same the site loads for it by its region (loadRunMaps); only Kalos's not drawn yet are still on the icon map", async () => {
     for (const id of RUN_TYPE_IDS) {
       const maps = await loadRunMaps(id);
-      if (RUN_TYPE_INFO[id].generation === 6) expect(maps.routes, id).toEqual([]);
+      if (RUN_TYPE_INFO[id].generation === 6 && !KALOS_DRAWN.includes(id)) expect(maps.routes, id).toEqual([]);
       else expect(maps.routes.length, id).toBeGreaterThan(0);
       expect(maps.routes, id).toBe(runType(id).routes);
       expect(maps.gym, id).toBe(runType(id).gym);
@@ -29,6 +31,15 @@ describe('run types and their maps', () => {
       const places = [...new Set(names.map((n) => n.replace(/ (\d+F|B\d+F)$/, '')))];
       const along = places.length === 1 && places[0] !== names[0] ? places[0] : names.join(', ');
       expect(type.description.startsWith(`${along}, ${type.gym!.name}. `), `${id}: ${type.description}`).toBe(true);
+    }
+  });
+
+  it("a Kalos gym run with maps but no gym interior yet has a step per route spot, its maps named in its description", () => {
+    for (const id of KALOS_DRAWN) {
+      const type = runType(id);
+      expect(type.gym, id).toBeUndefined();
+      expect(type.segments[0]!.steps, id).toBe(type.routes!.reduce((n, r) => n + r.spots.length, 0));
+      expect(type.description.startsWith(`${type.routes!.map((r) => r.name).join(', ')}, `), `${id}: ${type.description}`).toBe(true);
     }
   });
 });
