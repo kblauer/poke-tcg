@@ -199,6 +199,14 @@ export function getPlayerView(state: GameState, playerId: PlayerId): PlayerView 
     ...(peek ? [peek.card] : []),
     ...(stadiumInPlay(state) ? [stadiumInPlay(state)!.card] : []),
   ];
+  // A log entry's animation names its Pokémon by uid (a Berry, Poison's damage): kept only while the player can see that card,
+  // so a Pokémon gone back to its owner's hand or deck since (Super Scoop Up) isn't named there.
+  const seen = new Set(visible.map((c) => c.uid));
+  const log = (state.log ?? []).map((e) => {
+    if ((!e.tool || seen.has(e.tool.uid)) && (!e.conditionDamage || seen.has(e.conditionDamage.uid))) return e;
+    const { tool, conditionDamage, ...rest } = e;
+    return { ...rest, ...(tool && seen.has(tool.uid) && { tool }), ...(conditionDamage && seen.has(conditionDamage.uid) && { conditionDamage }) };
+  });
   const cards: CardLibrary = {};
   for (const c of visible) cards[c.defId] = c.defId === FACE_DOWN.id ? FACE_DOWN : state.cards[c.defId]!;
 
@@ -218,7 +226,7 @@ export function getPlayerView(state: GameState, playerId: PlayerId): PlayerView 
     ...(stadiumsMuted(state) && { wickedWindUntil: state.wickedWindUntil }),
     ...(state.stadiumUsedTurn !== undefined && { stadiumUsedTurn: state.stadiumUsedTurn }),
     ...(state.phase === 'playing' && state.currentPlayer === playerId && me.active && oppActive && { attackDamage: attackDamage(state, playerId) }),
-    log: state.log ?? [],
+    log,
     cards,
     self: {
       hand: me.hand,

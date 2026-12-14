@@ -1,6 +1,6 @@
 // Deck lists: the starter deck, gym leaders' decks, and random medium-strength decks for the other trainers.
 import { evolutionName, isBasicPokemon, isPokemonCard, type CardDef, type EnergyType, type PokemonCardDef } from '@poke-tcg/game-engine';
-import { BASIC_ENERGY, byId, DOUBLE_COLORLESS, GEN2_BASIC_ENERGY, GEN3_BASIC_ENERGY, GEN4_BASIC_ENERGY, GEN4_DOUBLE_COLORLESS, GEN5_BASIC_ENERGY, GEN5_DOUBLE_COLORLESS, nameKey, type PoolCard } from './pool.js';
+import { BASIC_ENERGY, byId, DOUBLE_COLORLESS, GEN2_BASIC_ENERGY, GEN3_BASIC_ENERGY, GEN4_BASIC_ENERGY, GEN4_DOUBLE_COLORLESS, GEN5_BASIC_ENERGY, GEN5_DOUBLE_COLORLESS, GEN6_BASIC_ENERGY, GEN6_DOUBLE_COLORLESS, nameKey, type PoolCard } from './pool.js';
 import { isAceSpec } from './card-fixes.js';
 import { between, chance, pick, sample, type Rng } from './random.js';
 
@@ -105,13 +105,16 @@ interface Line {
   score: number;
 }
 
-/** Copies of each stage, by the length of the line. */
-const LINE_COPIES: Record<number, number[]> = { 1: [3], 2: [4, 3], 3: [4, 3, 2] };
+/** Copies of each stage, by the length of the line (4: a Stage 2 with its Pokémon BREAK). */
+const LINE_COPIES: Record<number, number[]> = { 1: [3], 2: [4, 3], 3: [4, 3, 2], 4: [4, 3, 2, 2] };
 
 /** The best attack's base damage plus a quarter of its HP: a rough strength for the line's top card. */
 const strength = (d: PokemonCardDef) => Math.max(0, ...d.attacks.map((a) => a.damage)) + d.hp / 4;
 
-/** Every evolution line in the pool (Basics alone, Basic → Stage 1, Basic → Stage 1 → Stage 2), one random print per stage. */
+/**
+ * Every evolution line in the pool (Basics alone, Basic → Stage 1, Basic → Stage 1 → Stage 2, Basic Pokémon-EX → Mega
+ * Evolution, any of them but a Mega → its Pokémon BREAK), one random print per stage.
+ */
 function evolutionLines(pool: readonly PoolCard[], rng: Rng): Line[] {
   const pokemon = pool.map((c) => c.def).filter(isPokemonCard);
   // Indexed once by stage and name, and by stage and what they evolve from (in pool order, as filtering the pool would give).
@@ -127,13 +130,21 @@ function evolutionLines(pool: readonly PoolCard[], rng: Rng): Line[] {
     (byName.get(`${stage}|${name}`) ?? []).filter((d) => from === undefined || evolutionName(d.evolvesFrom ?? '') === evolutionName(from));
   const names = (stage: PokemonCardDef['stage'], from: string) => [...new Set((byFrom.get(`${stage}|${evolutionName(from)}`) ?? []).map((d) => d.name))];
   const lines: PokemonCardDef[][] = [];
+  // A line, and the same line on to each Pokémon BREAK of its top card (Gen 6: a BREAK evolves from a Pokémon of any Stage).
+  const push = (line: PokemonCardDef[]) => {
+    lines.push(line);
+    const top = line.at(-1)!.name;
+    for (const b of names('break', top)) lines.push([...line, pick(rng, prints('break', b, top))]);
+  };
   for (const basic of new Set(pokemon.filter((d) => isBasicPokemon(d)).map((d) => d.name))) {
     const b = pick(rng, prints('basic', basic));
-    lines.push([b]);
+    push([b]);
+    // A Mega Evolution with the Basic Pokémon-EX it evolves from (Gen 6; Primal Reversion too).
+    for (const m of names('mega', basic)) lines.push([b, pick(rng, prints('mega', m, basic))]);
     for (const s1 of names('stage1', basic)) {
       const one = pick(rng, prints('stage1', s1, basic));
-      lines.push([b, one]);
-      for (const s2 of names('stage2', s1)) lines.push([b, one, pick(rng, prints('stage2', s2, s1))]);
+      push([b, one]);
+      for (const s2 of names('stage2', s1)) push([b, one, pick(rng, prints('stage2', s2, s1))]);
     }
   }
   return lines.map((stages) => {
@@ -369,8 +380,49 @@ const GEN5_GYM_LEADER_TRAINERS: [string, number][] = [
   ['Rocky Helmet', 1],
 ];
 
-/** Special Energy for random decks: Colorless-heavy decks take the `colorless` ones, two-type decks the `twoTypes` ones. */
-type SpecialEnergy = [name: string, copies: number, when: 'colorless' | 'twoTypes'];
+/**
+ * Gen 6's Trainers for random decks, from the XY series, as Gen 5's: the core and extras the Trainer CPU plays (Tierno and
+ * Shauna its draw Supporters, Cheren's and Professor Oak's New Theory's like), the gym leader's extras with Professor
+ * Sycamore, N, Lysandre and disruption on top (and Rare Candy with a Stage 2 line). The XY series has no ACE SPEC.
+ */
+const GEN6_CORE_TRAINERS: [string, number][] = [
+  ['Tierno', 2],
+  ['Shauna', 1],
+  ['Potion', 2],
+  ['Switch', 2],
+];
+const GEN6_EXTRA_TRAINERS: [string, number][] = [
+  ['Level Ball', 1],
+  ['Great Ball', 1],
+  ['Poké Ball', 1],
+  ['Heavy Ball', 1],
+  ['Pokémon Fan Club', 1],
+  ['Energy Retrieval', 1],
+  ['Energy Switch', 1],
+  ['Full Heal', 1],
+  ['Revive', 1],
+  ['Maintenance', 1],
+];
+const GEN6_GYM_LEADER_TRAINERS: [string, number][] = [
+  ['Professor Sycamore', 1],
+  ['N', 1],
+  ['Lysandre', 1],
+  ['Ultra Ball', 1],
+  ['VS Seeker', 1],
+  ['Crushing Hammer', 1],
+  ['Max Potion', 1],
+  ['Super Scoop Up', 1],
+  ['Muscle Band', 1],
+  ['Hard Charm', 1],
+  ['Float Stone', 1],
+  ['Evosoda', 1],
+];
+
+/**
+ * Special Energy for random decks: Colorless-heavy decks take the `colorless` ones, two-type decks the `twoTypes` ones,
+ * and decks with a Pokémon of a type that type's (Gen 6's, which can only be attached to Pokémon of their type).
+ */
+type SpecialEnergy = [name: string, copies: number, when: 'colorless' | 'twoTypes' | EnergyType];
 
 /**
  * What a generation's random decks are made of: its basic Energy (the types decks are built around) and Double
@@ -486,6 +538,33 @@ export const GEN5_DECK_RULES: DeckRules = {
   types: {},
 };
 
+/**
+ * Gen 6's (no Gen 6 runs yet: self-play's random decks): Rainbow Energy for the Trainer CPU's two-type decks; the gym
+ * leader's decks one of the series' type-bound Special Energy for a Pokémon of its type.
+ */
+export const GEN6_DECK_RULES: DeckRules = {
+  basicEnergy: GEN6_BASIC_ENERGY,
+  doubleColorless: GEN6_DOUBLE_COLORLESS,
+  core: GEN6_CORE_TRAINERS,
+  extra: GEN6_EXTRA_TRAINERS,
+  gymLeaderExtra: GEN6_GYM_LEADER_TRAINERS,
+  special: [['Rainbow Energy', 1, 'twoTypes']],
+  gymLeaderSpecial: [
+    ['Herbal Energy', 2, 'grass'],
+    ['Burning Energy', 2, 'fire'],
+    ['Splash Energy', 2, 'water'],
+    ['Flash Energy', 2, 'lightning'],
+    ['Mystery Energy', 2, 'psychic'],
+    ['Strong Energy', 2, 'fighting'],
+    ['Dangerous Energy', 2, 'darkness'],
+    ['Shield Energy', 2, 'metal'],
+    ['Wonder Energy', 2, 'fairy'],
+  ],
+  breeder: 'Rare Candy',
+  owners: {},
+  types: {},
+};
+
 /** The Pokémon a trainer favours, from the class in their name ("Swimmer Luis": a Swimmer's), if they have any. */
 export const trainerFavorites = (trainer: string): string[] | undefined => TRAINER_FAVORITES[trainer.split(' ').slice(0, -1).join(' ')];
 
@@ -573,7 +652,7 @@ export function generateDeck(
   const trainer = (name: string) => trainerIds.get(nameKey(name));
   const trainerTarget = between(rng, 14, 16);
   const plan: [string, number][] = [...rules.core];
-  if (gymLeader && rules.breeder && chosen.some((l) => l.stages.length === 3)) plan.push([rules.breeder, 1]);
+  if (gymLeader && rules.breeder && chosen.some((l) => l.stages.some((d) => d.stage === 'stage2'))) plan.push([rules.breeder, 1]);
   const owned = (owner: string) => deck.filter((id) => cards.get(id)?.def.name.startsWith(`${owner}'s `)).length;
   if (gymLeader) for (const [owner, cards] of Object.entries(rules.owners)) if (owned(owner) >= 4) plan.push(...cards);
   for (const t of types) plan.push(...(rules.types[t] ?? []));
@@ -611,8 +690,10 @@ export function generateDeck(
     deck.push(...Array<string>(dce).fill(rules.doubleColorless));
     energy -= dce;
   }
-  // Special Energy half the time it suits the deck: one kind, Colorless-heavy or two-type decks.
-  const fitting = [...rules.special, ...(gymLeader ? rules.gymLeaderSpecial : [])].filter(([name, , when]) => trainer(name) && (when === 'twoTypes' ? types.size === 2 : colorless / (colorless + total) > 0.2));
+  // Special Energy half the time it suits the deck: one kind, Colorless-heavy or two-type decks, or a type's for its Pokémon.
+  const ofType = (t: EnergyType) => deck.some((id) => { const d = cards.get(id)!.def; return d.kind === 'pokemon' && d.type === t; });
+  const suits = (when: SpecialEnergy[2]) => (when === 'twoTypes' ? types.size === 2 : when === 'colorless' ? colorless / (colorless + total) > 0.2 : ofType(when));
+  const fitting = [...rules.special, ...(gymLeader ? rules.gymLeaderSpecial : [])].filter(([name, , when]) => trainer(name) && suits(when));
   if (fitting.length && energy > 10 && chance(rng, 0.5)) {
     const [name, copies] = pick(rng, fitting);
     deck.push(...Array<string>(copies).fill(trainer(name)!));

@@ -34,8 +34,8 @@ const NOT_DONE: Record<string, string> = {
   'bw10-41': "Sigilyph's Toolbox (several Pokémon Tools on one Pokémon): to do last, from the user's notes",};
 
 describe('every other set', () => {
-  it('is all of Gen 1, Gen 2, Gen 4 and Gen 5', () => {
-    expect(OTHER_SETS).toEqual(expect.arrayContaining(['base1', 'base2', 'base3', 'base4', 'base5', 'basep', 'gym1', 'gym2', 'lc', 'neo1', 'neo2', 'neo3', 'neo4', 'si1', 'dp1', 'pl1', 'hgss1', 'col1', 'bw1', 'bw11', 'dv1']));
+  it('is all of Gen 1, Gen 2, Gen 4, Gen 5 and Gen 6', () => {
+    expect(OTHER_SETS).toEqual(expect.arrayContaining(['base1', 'base2', 'base3', 'base4', 'base5', 'basep', 'gym1', 'gym2', 'lc', 'neo1', 'neo2', 'neo3', 'neo4', 'si1', 'dp1', 'pl1', 'hgss1', 'col1', 'bw1', 'bw11', 'dv1', 'xy0', 'xy1', 'xy12', 'dc1', 'g1', 'xyp']));
   });
 
   it.each(OTHER_SETS)('%s has every card implemented', (set) => {

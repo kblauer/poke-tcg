@@ -10,7 +10,7 @@ import { cardPowerError, powerError, usedPower, resolvePowerChoices, situationCo
 import { shuffle } from '../rng.js';
 import { trainerEffect } from '../effects/index.js';
 import { resolveTrainerChoices, trainerSituation, type TrainerChoices, type TrainerChoiceSpec } from '../trainers.js';
-import { activeStadium, stadiumInPlay } from '../status.js';
+import { activeStadium, breakBase, previousLevel, shapeshiftCard, stadiumInPlay } from '../status.js';
 import {
   attackOptions,
   attackScore,
@@ -44,12 +44,21 @@ const MIN_GAIN = 1.5;
 
 // ---- Scoring a position ----
 
+/**
+ * The printed attacks a Pokémon in play has: its card's, and a Pokémon LV.X's previous level's or a Pokémon BREAK's previous
+ * Evolution's too (as usableAttacks has them), so moving Energy off a BREAK isn't scored as costing it nothing.
+ */
+function printedAttacks(cards: CardLibrary, p: InPlayPokemon) {
+  const own = pokemonDef(cards, p).attacks;
+  const previous = !p.transformed && !shapeshiftCard(p) ? (previousLevel(cards, p) ?? breakBase(cards, p)) : null;
+  return previous ? [...own, ...previous.attacks] : own;
+}
+
 /** What one Pokémon in play is worth to its player: being there, its HP left, its stage, Energy and attacks. */
 function pokemonValue(cards: CardLibrary, p: InPlayPokemon, active: boolean): number {
-  const d = pokemonDef(cards, p);
   const pool = energyPool(p, cards);
   // How ready its best attack is: payable ones by their damage, the others by how close they are.
-  const ready = Math.max(0, ...d.attacks.map((a) => {
+  const ready = Math.max(0, ...printedAttacks(cards, p).map((a) => {
     const missing = missingEnergy(pool, a.cost);
     return missing === 0 ? 25 + a.damage / 2 : Math.max(0, 12 - 6 * missing);
   }));
@@ -113,7 +122,7 @@ function positionScore(state: GameState, id: PlayerId): number {
 function reach(cards: CardLibrary, attacker: InPlayPokemon, defender: InPlayPokemon): number {
   const pool = energyPool(attacker, cards);
   const type = pokemonDef(cards, attacker).type;
-  return Math.max(0, ...pokemonDef(cards, attacker).attacks.filter((a) => missingEnergy(pool, a.cost) === 0).map((a) => applyWeaknessResistance(a.damage, type, pokemonDef(cards, defender), defender.effects)));
+  return Math.max(0, ...printedAttacks(cards, attacker).filter((a) => missingEnergy(pool, a.cost) === 0).map((a) => applyWeaknessResistance(a.damage, type, pokemonDef(cards, defender), defender.effects)));
 }
 
 // ---- Trying a move ----

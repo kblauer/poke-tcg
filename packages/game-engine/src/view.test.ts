@@ -23,6 +23,18 @@ describe('getPlayerView', () => {
     }
   });
 
+  it("a log entry's Pokémon (Poison's damage, a Berry) is named only while the player can see its card: not once it's back in its owner's hand (Super Scoop Up)", () => {
+    const s = duel('charmander', 'squirtle');
+    const uid = misty(s).active!.card.uid;
+    s.log = [{ text: 'Poisoned', player: 'misty', n: 1, conditionDamage: { uid, condition: 'Poison', damage: 10 } }, { text: 'Berry', player: 'misty', n: 2, tool: { uid, name: 'Oran Berry', heal: 20 } }];
+    expect(getPlayerView(s, 'ash').log.map((e) => [e.conditionDamage?.uid, e.tool?.uid])).toEqual([[uid, undefined], [undefined, uid]]);
+    // Scooped up into Misty's hand: Ash no longer sees the card, Misty does.
+    misty(s).hand.push(misty(s).active!.card);
+    misty(s).active = null;
+    expect(getPlayerView(s, 'ash').log.map((e) => [e.text, e.conditionDamage, e.tool])).toEqual([['Poisoned', undefined, undefined], ['Berry', undefined, undefined]]);
+    expect(getPlayerView(s, 'misty').log.map((e) => [e.conditionDamage?.uid, e.tool?.uid])).toEqual([[uid, undefined], [undefined, uid]]);
+  });
+
   it("Lt. Surge's Secret Plan: a face-down Pokémon is FACE_DOWN to the opponent, its card and definition hidden, but itself to its owner", () => {
     let s = duel('squirtle', 'onix');
     ash(s).hand = [{ uid: 'hidden', defId: id('charizard') }];

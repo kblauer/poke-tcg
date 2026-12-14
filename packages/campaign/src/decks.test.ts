@@ -1,10 +1,10 @@
 import { canPayCost, cardImplemented, isBasicPokemon, isPokemonCard, TRAINER_CPU_ENERGY, TRAINER_CPU_PLAYS, TRAINER_CPU_RULES, type PokemonCardDef } from '@poke-tcg/game-engine';
 import { describe, expect, it } from 'vitest';
 import { BOSSES, HOENN_ELITE_FOUR, HOENN_GYMS, JOHTO_ELITE_FOUR, JOHTO_GYMS, SINNOH_ELITE_FOUR, SINNOH_GYMS, slotIds, UNOVA_ELITE_FOUR, UNOVA_GYMS } from './bosses.js';
-import { DECK_SIZE, deckErrors, expandDeck, GEN1_DECK_RULES, GEN2_DECK_RULES, GEN3_DECK_RULES, GEN4_DECK_RULES, GEN5_DECK_RULES, fillDeck, generateDeck, STARTER_DECK, STARTER_DECKS, STARTER_IDS, takesCopy, trainerFavorites } from './decks.js';
-import { GEN2_SETS, GEN3_SETS, GEN4_SETS, GEN5_SETS, nameKey } from './pool.js';
+import { DECK_SIZE, deckErrors, expandDeck, GEN1_DECK_RULES, GEN2_DECK_RULES, GEN3_DECK_RULES, GEN4_DECK_RULES, GEN5_DECK_RULES, GEN6_DECK_RULES, fillDeck, generateDeck, STARTER_DECK, STARTER_DECKS, STARTER_IDS, takesCopy, trainerFavorites } from './decks.js';
+import { GEN2_SETS, GEN3_SETS, GEN4_SETS, GEN5_SETS, GEN6_SETS, nameKey } from './pool.js';
 import { rngFrom } from './random.js';
-import { catalogDef, GEN2_TEST_POOL, GEN3_TEST_POOL, GEN4_TEST_POOL, GEN5_TEST_POOL, TEST_POOL, testDef } from './test-pool.js';
+import { catalogDef, GEN2_TEST_POOL, GEN3_TEST_POOL, GEN4_TEST_POOL, GEN5_TEST_POOL, GEN6_TEST_POOL, TEST_POOL, testDef } from './test-pool.js';
 
 describe('fixed decks', () => {
   it('the starter deck is a legal 60-card deck of cards from the run pool', () => {
@@ -152,7 +152,7 @@ describe('generateDeck', () => {
 
   it("holds only Trainers and special Energy the Trainer CPU plays, in a Trainer CPU's deck, in every generation", () => {
     const plays = new Set([...TRAINER_CPU_PLAYS, ...TRAINER_CPU_RULES, ...TRAINER_CPU_ENERGY, 'doublecolorlessenergy']);
-    for (const [pool, rules] of [[TEST_POOL, GEN1_DECK_RULES], [GEN2_TEST_POOL, GEN2_DECK_RULES], [GEN3_TEST_POOL, GEN3_DECK_RULES], [GEN4_TEST_POOL, GEN4_DECK_RULES], [GEN5_TEST_POOL, GEN5_DECK_RULES]] as const) {
+    for (const [pool, rules] of [[TEST_POOL, GEN1_DECK_RULES], [GEN2_TEST_POOL, GEN2_DECK_RULES], [GEN3_TEST_POOL, GEN3_DECK_RULES], [GEN4_TEST_POOL, GEN4_DECK_RULES], [GEN5_TEST_POOL, GEN5_DECK_RULES], [GEN6_TEST_POOL, GEN6_DECK_RULES]] as const) {
       for (let seed = 0; seed < 100; seed++) {
         for (const d of generateDeck(pool, rngFrom(seed), { rules, difficulty: 'trainer' }).map(catalogDef)) {
           if (d.kind === 'trainer' || (d.kind === 'energy' && d.basic === false)) expect(plays, d.name).toContain(nameKey(d.name));
@@ -281,13 +281,36 @@ describe('generateDeck for Gen 5', () => {
   });
 });
 
+describe('generateDeck for Gen 6', () => {
+  const gen6Def = (id: string) => GEN6_TEST_POOL.find((c) => c.def.id === id)!.def;
+  const decks = (['trainer', 'gymLeader'] as const).flatMap((difficulty) => Array.from({ length: 100 }, (_, seed) => generateDeck(GEN6_TEST_POOL, rngFrom(seed), { rules: GEN6_DECK_RULES, difficulty })));
+
+  it("builds legal 60-card decks of Gen 6's cards only (the XY series), with Gen 6's basic Energy and Trainers", () => {
+    for (const deck of decks) {
+      expect(deckErrors(deck, gen6Def)).toEqual([]);
+      expect(deck.filter((id) => !GEN6_SETS.includes(id.split('-')[0]!))).toEqual([]);
+      expect(deck.filter((id) => gen6Def(id).kind === 'trainer').length).toBeGreaterThanOrEqual(12);
+    }
+  });
+
+  it('puts Mega Evolutions and Pokémon BREAK in some decks, each with the Pokémon it evolves from', () => {
+    const stages = new Set(decks.flat().map(gen6Def).flatMap((d) => (isPokemonCard(d) ? [d.stage] : [])));
+    expect(stages).toContain('mega');
+    expect(stages).toContain('break');
+    for (const deck of decks) {
+      const names = new Set(deck.map((c) => gen6Def(c).name));
+      expect(deck.map(gen6Def).filter((d) => isPokemonCard(d) && d.evolvesFrom && !names.has(d.evolvesFrom)).map((d) => d.name)).toEqual([]);
+    }
+  });
+});
+
 describe('fillDeck (the deck builder\'s Auto-fill)', () => {
   const first = (name: string) => TEST_POOL.find((c) => c.def.name === name && !c.def.id.endsWith('-reverse'))!.def;
   const all = () => 4;
   const copies = (deck: string[], id: string) => deck.filter((x) => x === id).length;
 
   it('builds a legal 60-card deck from scratch, every generation', () => {
-    for (const [pool, rules] of [[TEST_POOL, GEN1_DECK_RULES], [GEN2_TEST_POOL, GEN2_DECK_RULES], [GEN3_TEST_POOL, GEN3_DECK_RULES], [GEN4_TEST_POOL, GEN4_DECK_RULES], [GEN5_TEST_POOL, GEN5_DECK_RULES]] as const) {
+    for (const [pool, rules] of [[TEST_POOL, GEN1_DECK_RULES], [GEN2_TEST_POOL, GEN2_DECK_RULES], [GEN3_TEST_POOL, GEN3_DECK_RULES], [GEN4_TEST_POOL, GEN4_DECK_RULES], [GEN5_TEST_POOL, GEN5_DECK_RULES], [GEN6_TEST_POOL, GEN6_DECK_RULES]] as const) {
       for (let seed = 0; seed < 20; seed++) {
         const deck = fillDeck(pool, rngFrom(seed), [], { rules, available: all });
         expect(deck).toHaveLength(DECK_SIZE);
@@ -298,7 +321,7 @@ describe('fillDeck (the deck builder\'s Auto-fill)', () => {
   });
 
   it("puts in at most 20 Pokémon and 15/20/24 basic Energy by its types, Trainers for the rest (the user's)", () => {
-    for (const [pool, rules] of [[TEST_POOL, GEN1_DECK_RULES], [GEN2_TEST_POOL, GEN2_DECK_RULES], [GEN3_TEST_POOL, GEN3_DECK_RULES], [GEN4_TEST_POOL, GEN4_DECK_RULES], [GEN5_TEST_POOL, GEN5_DECK_RULES]] as const) {
+    for (const [pool, rules] of [[TEST_POOL, GEN1_DECK_RULES], [GEN2_TEST_POOL, GEN2_DECK_RULES], [GEN3_TEST_POOL, GEN3_DECK_RULES], [GEN4_TEST_POOL, GEN4_DECK_RULES], [GEN5_TEST_POOL, GEN5_DECK_RULES], [GEN6_TEST_POOL, GEN6_DECK_RULES]] as const) {
       const basic = new Set(Object.values(rules.basicEnergy));
       for (let seed = 0; seed < 20; seed++) {
         const deck = fillDeck(pool, rngFrom(seed), [], { rules, available: all });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { attackError, attackSituation } from '../attacks.js';
 import { type CardDef, type EnergyType, type PokemonCardDef } from '../cards.js';
-import { applyAction, retreatCost, type GameState, type InPlayPokemon, type PlayerState } from '../index.js';
+import { applyAction, cpuFor, retreatCost, runCpu, type GameState, type InPlayPokemon, type PlayerState } from '../index.js';
 import { powerError } from '../powers.js';
 import { baseUid } from '../status.js';
 import { act, attack, C, duel, endTurn, F, FI, flips, G, L, mon, P, settles, W } from './test-kit.js';
@@ -48,6 +48,8 @@ const raticateBreak = def(mon('xy9-89', 'Raticate BREAK', C, 110, [['Super Fang'
 const stantler = def(mon('xy9-91', 'Stantler', C, 90, [['Big Charge', [C], 30]]));
 const glameow = def(mon('xy9-93', 'Glameow', C, 60, [['Act Cute', [C], 0]]));
 const meganium = def(mon('xy9-3', 'Meganium', G, 150, [['Plain Hit', [C], 50]], { stage: 'stage2', ...power('Overgrow') }));
+const psyduck = def(mon('xy9-16', 'Psyduck', W, 60, [['Stampede', [C, C], 20]]));
+const golduck = def(mon('xy9-17', 'Golduck', W, 100, [['Derail', [W], 20], ['Hydro Splash', [W, C, C], 70]], { stage: 'stage1', evolvesFrom: 'Psyduck' }));
 const golduckBreak = def(mon('xy9-18', 'Golduck BREAK', W, 140, [], { stage: 'break', evolvesFrom: 'Golduck', ...power('Hyper Transfer') }));
 const slowking = def(mon('xy9-21', 'Slowking', W, 100, [], { stage: 'stage1', ...power('Royal Flash') }));
 const suicune = def(mon('xy9-30', 'Suicune', W, 120, [], power('Wind Charm')));
@@ -366,6 +368,17 @@ describe('Abilities', () => {
     const after = use(s, 0, { from: 'active', energyUid: water, to: 0 });
     expect(ash(after).bench[0]!.energy.map((e) => e.uid)).toEqual([water]);
     expect(error(applyAction(s, 'ash', { type: 'USE_POWER', source: 0, choices: { from: 'active', energyUid: ash(s).active!.energy[1]!.uid, to: 0 } }))).toBeTruthy();
+  });
+
+  // Found by self-play (issue #300, step 4): the CPU's score read a BREAK's own attacks only (none), so it moved the Energy
+  // to the Active Golduck BREAK to attack with Golduck's, then back to the Bench, for ever.
+  it("Hyper Transfer: the gym leader CPU moves Energy to its Active Golduck BREAK for Golduck's attack, then attacks", () => {
+    const s = setup(golduckBreak, plain, { bench: [psyduck] });
+    ash(s).active!.evolvedFrom = [card(psyduck), card(golduck)];
+    ash(s).bench[0]!.energy = [card({ id: 'water' })];
+    ash(s).hand = [];
+    const { actions } = runCpu(s, 'ash', cpuFor('gymLeader'));
+    expect(actions.map((a) => a.type)).toEqual(['USE_POWER', 'ATTACK']);
   });
 
   it('Royal Flash: heads moves an Energy from the opponent\'s Active Pokémon to their Bench', () => {

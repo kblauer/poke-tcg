@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { cardImplemented, type CardDef } from '@poke-tcg/game-engine';
 import { cardRarity, catalogCardDef, type CatalogCard } from './card-fixes.js';
 import type { PackSet } from './packs.js';
-import { GEN2_DONE_SETS, GEN2_SETS, GEN3_SETS, GEN4_SETS, GEN5_SETS, POOL_SETS, type PoolCard } from './pool.js';
+import { GEN2_DONE_SETS, GEN2_SETS, GEN3_SETS, GEN4_SETS, GEN5_SETS, GEN6_SETS, POOL_SETS, type PoolCard } from './pool.js';
 
 /** A snapshot card (TcgdexCard, packages/db/prisma/tcgdex.ts): the fields the seed takes out of it, the rest its Card.data. */
 export interface Row {
@@ -117,6 +117,14 @@ export const GEN4_TEST_POOL: PoolCard[] = rows
 /** Gen 5's pool as the API builds it: the cards of GEN5_SETS (the Black & White series, every one's effects done) the engine plays fully. */
 export const GEN5_TEST_POOL: PoolCard[] = rows
   .filter((r) => GEN5_SETS.includes(r.id.split('-')[0]!))
+  .flatMap((r) => {
+    const def = toDef(r);
+    return def && cardImplemented(def) ? [{ def, rarity: rarity(r) }] : [];
+  });
+
+/** Gen 6's pool as the API will build it: the cards of GEN6_SETS (the XY series, every one's effects done) the engine plays fully. No Gen 6 runs yet: self-play's. */
+export const GEN6_TEST_POOL: PoolCard[] = rows
+  .filter((r) => GEN6_SETS.includes(r.id.split('-')[0]!))
   .flatMap((r) => {
     const def = toDef(r);
     return def && cardImplemented(def) ? [{ def, rarity: rarity(r) }] : [];

@@ -49,7 +49,7 @@ export const GEN5_DONE_SETS = GEN5_SETS;
 /**
  * Generation 6's sets (Kalos), in release order: the XY series, the Kalos Starter Set to Evolutions with Double Crisis,
  * Generations and the XY Black Star Promos (every one the user's, 2026-12-13, issue #300, on the `gen-6-packs` branch).
- * Their packs only for now, locked until Gen 6 runs exist; no card effects yet.
+ * Their packs only for now, locked until Gen 6 runs exist; every one's card effects done.
  */
 export const GEN6_SETS = ['xy0', 'xyp', 'xy1', 'xy2', 'xy3', 'xy4', 'xy5', 'dc1', 'xy6', 'xy7', 'xy8', 'xy9', 'g1', 'xy10', 'xy11', 'xy12'];
 
@@ -131,6 +131,8 @@ export const GEN6_BASIC_ENERGY: Partial<Record<EnergyType, string>> = {
   metal: 'xy1-139',
   fairy: 'xy1-140',
 };
+/** Gen 6's Double Colorless Energy (XY's). */
+export const GEN6_DOUBLE_COLORLESS = 'xy1-130';
 
 /** Types with a basic Energy card, the ones decks are built around. */
 export const DECK_TYPES = Object.keys(BASIC_ENERGY) as EnergyType[];
