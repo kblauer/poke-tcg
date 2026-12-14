@@ -359,6 +359,8 @@ export function catalogCardDef(card: CatalogCard, length?: string): CardDef {
     // Dangerous Energy and Flash Energy (Ancient Origins): 1 Darkness or Lightning Energy, attached only to a Pokémon of that type (as Herbal Energy).
     if (card.name === 'Dangerous Energy') return { id: card.id, kind: 'energy', name: card.name, imageUrl, energyType: 'darkness', basic: false, holo: isHolo(card) };
     if (card.name === 'Flash Energy') return { id: card.id, kind: 'energy', name: card.name, imageUrl, energyType: 'lightning', basic: false, holo: isHolo(card) };
+    // Burning Energy (BREAKthrough): 1 Fire Energy, attached only to a Fire Pokémon (as Herbal Energy).
+    if (card.name === 'Burning Energy') return { id: card.id, kind: 'energy', name: card.name, imageUrl, energyType: 'fire', basic: false, holo: isHolo(card) };
     // Full Heal, Potion and Recycle Energy provide Colorless (their effects are the engine's); Darkness and Metal Energy 1 Energy of their type. Plasma Energy is a Team Plasma card.
     return { id: card.id, kind: 'energy', name: card.name, imageUrl, energyType: known ? named : 'colorless', basic: false, holo: isHolo(card), ...(isTeamPlasma(card.id) && { teamPlasma: true }) };
   }

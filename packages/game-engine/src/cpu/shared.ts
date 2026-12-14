@@ -729,13 +729,16 @@ export function resolveSearch(t: Turn): GameAction {
   if (t.state.pendingChoice!.kind === 'rps') return { type: 'RESOLVE_CHOICE', count: rpsHand(t.state) };
   if (view.kind === 'options') return { type: 'RESOLVE_CHOICE', count: optionAnswer(t, view.labels.length) };
   // Flee and Koga's Ninja Trick: it switches out when its Active Pokémon has 40 HP or less left, to the benched Pokémon with the most HP left.
+  // Cyclone Slash's switch (Ninja Trick's question, `forced`): always, to that one.
   const choice = t.state.pendingChoice!;
   // Psychic Protector, Power Cancel, Charity Tail: only when it makes sense (optionalCost).
   const cost = optionalCost(t);
   if (cost) return cost;
   if ((choice.kind === 'flee' || choice.kind === 'ninjaTrick') && view.kind === 'ownPokemon') {
     const left = (target: Target) => hpLeft(t.state.cards, at(t.me, target)!);
-    if (!view.options.length || left('active') > 40) return { type: 'RESOLVE_CHOICE' };
+    // Cyclone Slash (`forced`): one must come in, the one with the most HP left.
+    const forced = choice.kind === 'ninjaTrick' && choice.forced && view.options.length > 0;
+    if (!forced && (!view.options.length || left('active') > 40)) return { type: 'RESOLVE_CHOICE' };
     return { type: 'RESOLVE_CHOICE', target: view.options.reduce((a, b) => (left(b) > left(a) ? b : a)) };
   }
   // Lost Cyclone: it keeps the Benched Pokémon with the most Energy, then the most HP left.
@@ -850,6 +853,10 @@ function optionAnswer(t: Turn, count: number): number {
   // Mind Games (agreed), Herbal Scent, Fire Boost and Softboiled: it always flips (the first option).
   if (choice.kind === 'mindGames' || choice.kind === 'mayFlip') return 0;
   // Retro Energy would devolve its own Pokémon: it doesn't use it. Skyridge's other "may" powers: it uses them.
+  // Twisted Incantation: only when the opponent's hand is bigger than their new one would be (a card for each Prize card left).
+  if (choice.kind === 'mayUse' && choice.power === 'twistedIncantation') return t.opp.hand.length > t.opp.prizes.length ? 0 : 1;
+  // Gothic Fear: both Active Pokémon Confused, the opponent's first to suffer it; not when theirs is already Confused.
+  if (choice.kind === 'mayUse' && choice.power === 'gothicFear') return t.opp.active && t.opp.active.condition !== 'confused' ? 0 : 1;
   if (choice.kind === 'mayUse') return choice.power === 'retroEnergy' ? 1 : 0;
   // Trick Shovel: the top card of the opponent's deck goes; its own stays.
   if (choice.kind === 'trickShovel') return choice.deckOwner === t.id ? 1 : 0;

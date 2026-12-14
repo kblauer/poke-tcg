@@ -2143,6 +2143,23 @@ const XY_TEMPLATES: Record<string, AttackTemplate> = {
         for (const p of inPlay(ctx.opp)) if (devolvable(ctx.state.cards, p) && ctx.canAffect(ctx.opp, p)) devolveTop(ctx, ctx.opp, p, 'hand');
       }),
   },
+  // Fire Fling, Water Fling, Green Fling, Returning Flames: "Put 3 Fire Energy cards from your discard pile into your hand",
+  // basic or Special (energyCardOf), exactly that many (all there are if fewer), as Fisherman's.
+  typedEnergyToHandXY: {
+    pattern: re(`put (\\d+) ${XY_TYPE} energy cards from your discard pile into your hand`),
+    make: (d, [n, type], attack) =>
+      thenDo(d, (ctx) => {
+        if (ctx.me.discard.some((c) => energyCardOf(ctx.state.cards, c, word(type)))) ctx.pend({ kind: 'discardToHand', source: attack, count: num(n), filter: 'energy', energyType: word(type), exact: true });
+      }),
+  },
+  // Pain Amplifier, Shining Eyes: damage counters on each of the opponent's Pokémon with any on it (ex2's putCounters).
+  countersOnDamagedXY: {
+    pattern: re("put (\\d+) damage counters on each of your opponent's pokemon that has any damage counters on it"),
+    make: (d, [n]) =>
+      thenDo(d, (ctx) => {
+        for (const p of inPlay(ctx.opp)) if (p.damage > 0) putCounters(ctx, ctx.opp, p, num(n));
+      }),
+  },
 };
 
 /**

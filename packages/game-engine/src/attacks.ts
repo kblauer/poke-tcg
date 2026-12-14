@@ -341,8 +341,12 @@ export interface AttackEffect {
   firstTurn?: true;
   /** Why the attack can't be used now (beyond its energy cost). */
   blocked?: (s: AttackSituation) => string | null;
-  /** A question for the opponent before the attack (beforeAttack): Charity Tail's discard, Trick Play's guess. Its answer is `answer`. */
-  askOpponent?: 'discardTwo' | 'guessCoin' | 'plead';
+  /**
+   * A question for the opponent before the attack (beforeAttack): Charity Tail's discard, Trick Play's guess. Its answer is
+   * `answer`. 'switchFirst' (Cyclone Slash): the opponent switches their Active Pokémon with a Benched one of their pick
+   * before the damage (Koga's Ninja Trick's question, `forced`).
+   */
+  askOpponent?: 'discardTwo' | 'guessCoin' | 'plead' | 'switchFirst';
   /** Questions besides the discard. May depend on earlier answers (Metronome). */
   choices?: (s: AttackSituation, c: AttackChoices) => ChoiceSpec[];
   run: (ctx: AttackContext) => void;
@@ -367,9 +371,10 @@ export interface AttackContext {
   oppFlip: () => boolean;
   /**
    * Damages the Defending Pokémon (weakness and resistance unless turned off; `resistance: false` keeps Weakness, as
-   * Hook Shot does). `swift`: nothing on the Defending Pokémon changes the damage (Swift). Returns the damage done.
+   * Hook Shot does). `swift`: nothing on the Defending Pokémon changes the damage (Swift). `noWeakness`: Resistance but not
+   * Weakness (Psychic Infinity). Returns the damage done.
    */
-  hit: (amount: number, opts?: { weakness?: boolean; resistance?: boolean; swift?: boolean; keepWeakness?: boolean; keepResistance?: boolean }) => number;
+  hit: (amount: number, opts?: { weakness?: boolean; resistance?: boolean; swift?: boolean; keepWeakness?: boolean; keepResistance?: boolean; noWeakness?: boolean }) => number;
   /** Damages the attacker (no weakness or resistance). */
   selfDamage: (amount: number) => void;
   /** Damages every benched Pokémon of `player` (no weakness or resistance). */
@@ -594,9 +599,12 @@ export function attackError(s: AttackSituation, attackIndex: number): string | n
   // King's Song (its player's, anywhere in play): none either, for the Pokémon it names.
   const sung = [s.attacker, ...s.ownBench].some((p) => p && working(p)?.kingsSong?.some((n) => namesMatch(attackerDef.name, n)));
   const rush = sung || (working(s.attacker)?.battleRush && [s.defender, ...s.opponentBench].some((p) => p && def(s.cards, p).hp >= 120));
+  // Calming Aroma: 1 Fairy Energy less for each of the player's working Florges.
+  const aroma = [s.attacker, ...s.ownBench].filter((p) => p && working(p)?.calmingAroma).length;
   const fewer = (c: typeof cost) => {
     let left = pheromone;
-    return c.filter((t) => !(t === 'colorless' && (rush || left-- > 0)));
+    let fairy = aroma;
+    return c.filter((t) => !(t === 'colorless' && (rush || left-- > 0)) && !(t === 'fairy' && fairy-- > 0));
   };
   // Cold Feet: with a Special Condition, no Energy at all. Insight: none either, with as many cards in the hand as the opponent.
   // Victory Piece (a Tool's `freeAttacks`): none either, for Victini-EX.
@@ -1127,6 +1135,8 @@ function createContext(
   const sides = [me, opp];
   /** The power of a Pokémon reacting to the attack, while it works (not Asleep etc., no Toxic Gas). */
   const passive = (p: InPlayPokemon) => (powerActive(p, state.cards, sides) ? pokemonPower(p) : undefined);
+  /** Parallel City: the attacking player isn't the one it faces, and the attacker is a Grass, Fire or Water Pokémon (20 less). */
+  const parallelCity = (d: PokemonCardDef) => !!state.stadium?.facing && state.stadium.facing !== me.id && lookupCard(state.cards, state.stadium.card.defId).name === 'Parallel City' && (['grass', 'fire', 'water'] as const).some((t) => hasType(d, t));
   /** Frenzy: the attacker does 30 more damage while it's Confused (before Weakness and Resistance), to itself too. */
   const frenzy = () => (attacker.condition === 'confused' && passive(attacker)?.frenzy ? 30 : 0);
   /** A damaged Pokémon of the defending player's reacting (Rough Skin…): an Ability's does nothing to the attacking player's Pokémon with θ Stop. */
@@ -1490,6 +1500,11 @@ function createContext(
         log(`${buffer} reduced the damage to ${pokemonName(state, p)} by 20.`, owner.id);
       }
     }
+    // Assault Vest: 40 less from the opponent's Pokémon with any Special Energy attached.
+    if (damage > 0 && owner === opp && toolNamed(state.cards, p, 'Assault Vest') && attacker.energy.some((e) => isSpecialEnergy(state.cards, e))) {
+      damage = noted('Assault Vest', damage, Math.max(0, damage - 40));
+      log(`Assault Vest reduced the damage to ${pokemonName(state, p)} by 40.`, owner.id);
+    }
     // Eviolite: 20 less to a Basic Pokémon from any attack.
     if (damage > 0 && toolNamed(state.cards, p, 'Eviolite') && isBasicInPlay(def(state.cards, p))) {
       damage = noted('Eviolite', damage, Math.max(0, damage - 20));
@@ -1761,6 +1776,7 @@ function createContext(
     if (owner === opp && amount > 0 && net) amount = Math.max(0, amount - net);
     if (owner === opp) amount = intimidated(amount, owner);
     if (amount > 0 && sproutTower(state) && hasType(attackerDef, 'colorless')) amount = Math.max(0, amount - 30);
+    if (amount > 0 && parallelCity(attackerDef)) amount = Math.max(0, amount - 20);
     // Metal Energy: the WOTC-era cards' drawback on a non-Metal attacker (to any Pokémon, itself included), then the guard.
     amount = Math.max(0, amount - metalDrawback(state.cards, attacker) - metalGuard(state.cards, p));
     // Shield Energy: 10 less from the opponent's attacks for each on it.
@@ -1888,7 +1904,7 @@ function createContext(
   };
 
   /** ctx.hit's damage to the Defending Pokémon, each change to it noted while tracing (traceDamage). */
-  const hitDefender = (amount: number, { weakness = true, resistance = true, swift = false, keepWeakness = false, keepResistance = false }: { weakness?: boolean; resistance?: boolean; swift?: boolean; keepWeakness?: boolean; keepResistance?: boolean } = {}): number => {
+  const hitDefender = (amount: number, { weakness = true, resistance = true, swift = false, keepWeakness = false, keepResistance = false, noWeakness = false }: { weakness?: boolean; resistance?: boolean; swift?: boolean; keepWeakness?: boolean; keepResistance?: boolean; noWeakness?: boolean } = {}): number => {
     const defender = opp.active!;
     // The attacking player's Abilities, as they reach the Defending Pokémon (θ Stop).
     const passive = (q: InPlayPokemon) => reaching(q, defender);
@@ -1995,7 +2011,7 @@ function createContext(
     const allies = [me.active, ...me.bench].reduce((n, q) => {
       const kind = q ? passive(q)?.allyMore : undefined;
       // Ancient Scream, Fight Song: `amount` more for each, to the player's Pokémon (of its type).
-      if (typeof kind === 'object') return n + (!kind.type || hasType(attackerDef, kind.type) ? kind.amount : 0);
+      if (typeof kind === 'object') return n + ((!kind.type || hasType(attackerDef, kind.type)) && (!kind.basicOnly || isBasicInPlay(attackerDef)) ? kind.amount : 0);
       const fits = kind === 'delta' ? isDelta(state.cards, attacker) : kind === 'stage2ex' ? !!attackerDef.ex && attackerDef.stage === 'stage2' : false;
       return n + (fits ? 10 : 0);
     }, 0);
@@ -2018,7 +2034,7 @@ function createContext(
     // Sunny Day: 10 more for Grass and Fire Pokémon. Green Dignity: 10 more for each Grass Pokémon on the Bench while behind on Prize cards. No Guard: 60 more.
     const sunny = (hasType(attackerDef, 'grass') || hasType(attackerDef, 'fire')) && team.some((q) => q && passive(q)?.sunnyDay) ? 10 : 0;
     const dignity = fromAttacker(defender)?.greenDignity && me.prizes.length > opp.prizes.length ? 10 * me.bench.filter((q) => q && hasType(def(state.cards, q), 'grass')).length : 0;
-    const noGuard = (fromAttacker(defender)?.noGuard ? 60 : 0) + (fromAttacker(defender)?.revengeSeed && me.grassKnockedOutTurn === turn - 1 ? 60 : 0) + (attacker.effects?.cheerfulVoice === turn ? 60 : 0) + (fromAttacker(defender)?.overgrow && inPlayDef(state.cards, attacker).hp - attacker.damage <= 60 ? 30 : 0) + (fromAttacker(defender)?.compoundEyes && !!opp.active && !!def(state.cards, opp.active).power && !!pokemonPower(opp.active)?.body ? 30 : 0) + (fromAttacker(defender)?.fireFormation ? 10 * me.bench.filter((q) => q && hasType(def(state.cards, q), 'fire')).length : 0) + (fromAttacker(defender)?.competitiveness && me.supporterTurn !== turn ? 30 : 0) + (toolNamed(state.cards, attacker, 'Expert Belt') ? 20 : 0) + (toolNamed(state.cards, attacker, 'Dark Claw') && hasType(attackerDef, 'darkness') ? 20 : 0) + (fromAttacker(defender)?.berserk && attacker.damage > 0 ? 60 : 0) + (me.blackBeltTurn === turn ? 40 : 0);
+    const noGuard = (fromAttacker(defender)?.noGuard ? 60 : 0) + (fromAttacker(defender)?.revengeSeed && me.grassKnockedOutTurn === turn - 1 ? 60 : 0) + (attacker.effects?.cheerfulVoice === turn ? 60 : 0) + (fromAttacker(defender)?.overgrow && inPlayDef(state.cards, attacker).hp - attacker.damage <= 60 ? 30 : 0) + (fromAttacker(defender)?.compoundEyes && !!opp.active && !!def(state.cards, opp.active).power && !!pokemonPower(opp.active)?.body ? 30 : 0) + (fromAttacker(defender)?.fireFormation ? 10 * me.bench.filter((q) => q && hasType(def(state.cards, q), 'fire')).length : 0) + (fromAttacker(defender)?.competitiveness && me.supporterTurn !== turn ? 30 : 0) + (toolNamed(state.cards, attacker, 'Expert Belt') ? 20 : 0) + (toolNamed(state.cards, attacker, 'Dark Claw') && hasType(attackerDef, 'darkness') ? 20 : 0) + (fromAttacker(defender)?.berserk && attacker.damage > 0 ? 60 : 0) + (me.blackBeltTurn === turn ? 40 : 0) + (me.schemeTurn === turn ? 20 : 0) + (attacker.effects?.danceBoost ? 100 : 0);
     const buck = me.supporterTurn === turn && me.supporterUid && me.discard.concat(me.hand).some((c) => c.uid === me.supporterUid && lookupCard(state.cards, c.defId).name === "Buck's Training") ? 10 : 0;
     // Echoed Voice, Leaf Wallop: more for the attack named, the turn after.
     const echo = attacker.effects?.attackMore?.turn === turn && attacker.effects.attackMore.attack === attackName ? attacker.effects.attackMore.amount : 0;
@@ -2071,6 +2087,11 @@ function createContext(
       const label = attackerDef.power?.name ?? 'Sap Sipper';
       amount = noted(label, amount, amount + sap.more);
       log(`${label}: ${sap.more} more damage.`);
+    }
+    // Parallel City: 20 less from the Grass, Fire and Water Pokémon of the player it doesn't face, before Weakness and Resistance.
+    if (amount > 0 && parallelCity(attackerDef)) {
+      amount = noted('Parallel City', amount, Math.max(0, amount - 20));
+      log('Parallel City: 20 less damage.');
     }
     // Jamming Net (a Pokémon Tool's `damageLess`): less to the opponent's Pokémon, before Weakness and Resistance.
     for (const tool of toolsOf(state.cards, attacker)) {
@@ -2128,7 +2149,7 @@ function createContext(
     const keys = [opp.active, ...opp.bench].flatMap((q) => (q && passive(q)?.resistanceTo ? [passive(q)!.resistanceTo!] : []));
     const secretKey = keys.find((k) => hasType(defenderDef, k.type))?.amount;
     // Enervating Pollen: Resistance takes off at most 10.
-    const rules = { resistance, weakness: !weaknessOff, resistanceLess: stadium === 'Resistance Gym' ? 20 : 0, resistanceCap: enervatingPollen(sides, state.cards) ? 10 : undefined, weaknessIgnore: opp.bench.some((q) => q && passive(q)?.darkHole) ? ('darkness' as const) : undefined, doubleWeakness: stadium === 'Lake Boundary' || sides.some((side) => [side.active, ...side.bench].some((q) => q && passive(q)?.boundaryAura)), weaknessTimes: sides.some((side) => [side.active, ...side.bench].some((q) => q && passive(q)?.allergyPanic)) ? 4 : undefined, resistanceAmount: secretKey };
+    const rules = { resistance, weakness: !weaknessOff && !noWeakness, resistanceLess: stadium === 'Resistance Gym' ? 20 : 0, resistanceCap: enervatingPollen(sides, state.cards) ? 10 : undefined, weaknessIgnore: opp.bench.some((q) => q && passive(q)?.darkHole) ? ('darkness' as const) : undefined, doubleWeakness: stadium === 'Lake Boundary' || sides.some((side) => [side.active, ...side.bench].some((q) => q && passive(q)?.boundaryAura)), weaknessTimes: sides.some((side) => [side.active, ...side.bench].some((q) => q && passive(q)?.allergyPanic)) ? 4 : undefined, resistanceAmount: secretKey };
     // Brick Smash (`keepWeakness`): nothing on the Defending Pokémon but its Weakness changes the damage.
     let damage = amount;
     if (weakness && (!swift || keepWeakness)) {

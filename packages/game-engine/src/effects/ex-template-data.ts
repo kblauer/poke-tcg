@@ -3070,7 +3070,7 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xyp-XY14': { 'Eerie Wave': ['condition', 20, 'confused'], 'Wood Hammer': ['tailsSelfDamage', 90, 20] }, // Trevenant
   'xyp-XY140': { 'Bone Rush': ['untilTails', 30, 30], 'Mach Claw': ['noResistance', 90] }, // Lucario
   'xyp-XY141': { 'Dual Claw': ['perHeads', 20, 2, 20] }, // Rayquaza
-  'xyp-XY142': { 'Mind Bend': ['condition', 30, 'confused'] }, // Azelf
+  'xyp-XY142': { 'Shining Eyes': ['countersOnDamagedXY', 0, 2], 'Mind Bend': ['condition', 30, 'confused'] }, // Azelf
   'xyp-XY143': { 'Epic Splash': ['eitherTailsNothing', 30, 2] }, // Magikarp
   'xyp-XY144': { 'Assault Boom': ['defenderToolMore', 50, 70] }, // Yanmega
   'xyp-XY147': { 'Hyperspace Punch': ['snipeMany', 0, 2, 20], Pitfall: ['notNextTurnSelf', 130, 'pitfall'] }, // Hoopa
@@ -3777,7 +3777,7 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xy8-3': { 'Overhead Throw': ['damageOwnBench', 30, 20], 'Heavy Suplex': ['retreatCostMore', 40, 40, 20] }, // Pinsir
   'xy8-4': { Swagger: ['flipDiscardDefenderEnergy', 10] }, // Cacnea
   'xy8-5': { 'Fury Swipes': ['perHeads', 10, 3, 10] }, // Pansage
-  'xy8-6': { 'Hand Fling': ['handTimes', 10, 10] }, // Simisage
+  'xy8-6': { 'Fire Fling': ['typedEnergyToHandXY', 0, 3, 'fire'], 'Hand Fling': ['handTimes', 10, 10] }, // Simisage
   'xy8-7': { Nosh: ['heal', 0, 2] }, // Chespin
   'xy8-9': { 'Tree Climb': ['searchRevealXY', 0, 'a grass energy card'] }, // Chespin
   'xy8-10': { 'Pin Missile': ['perHeads', 40, 4, 40] }, // Quilladin
@@ -3792,7 +3792,7 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xy8-21': { 'Grand Flame': ['attachTypedToBench', 50, 'fire'] }, // Houndoom-EX
   'xy8-22': { 'Inferno Fang': ['mayDiscardAllTypedMoreXY', 80, 'fire', 80] }, // M Houndoom-EX
   'xy8-23': { 'Fury Swipes': ['perHeads', 10, 3, 10] }, // Pansear
-  'xy8-24': { 'Hand Fling': ['handTimes', 10, 10] }, // Simisear
+  'xy8-24': { 'Water Fling': ['typedEnergyToHandXY', 0, 3, 'water'], 'Hand Fling': ['handTimes', 10, 10] }, // Simisear
   'xy8-25': { Firebreathing: ['flipForMore', 10, 10, 30] }, // Fennekin
   'xy8-26': { Flamethrower: ['discardAnyAmountXY', 70, 'an'] }, // Braixen
   'xy8-27': { 'Reckless Charge': ['recoil', 20, 10] }, // Goldeen
@@ -3806,7 +3806,7 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xy8-37': { 'Ice Beam': ['flipCondition', 30, 'paralyzed'] }, // Prinplup
   'xy8-39': { 'Powder Snow': ['condition', 0, 'asleep'], 'Double Smash': ['perHeads', 30, 2, 30] }, // Snover
   'xy8-41': { 'Fury Swipes': ['perHeads', 10, 3, 10] }, // Panpour
-  'xy8-42': { 'Hand Fling': ['handTimes', 10, 10] }, // Simipour
+  'xy8-42': { 'Green Fling': ['typedEnergyToHandXY', 0, 3, 'grass'], 'Hand Fling': ['handTimes', 10, 10] }, // Simipour
   'xy8-43': { Stiffen: ['guardAfter', 0, 20] }, // Vanillite
   'xy8-44': { 'Ice Edge': ['flipForMore', 10, 10, 30], 'Icy Wind': ['condition', 30, 'asleep'] }, // Vanillish
   'xy8-45': { 'Deep Freeze': ['headsOrTails', 70, 'paralyzed', 'confused'] }, // Vanilluxe
@@ -3849,7 +3849,7 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xy8-91': { 'Mind Jack': ['perOppBenchedMore', 10, 10, 30] }, // Zoroark
   'xy8-92': { 'Foul Play': ['foulPlay', 0] }, // Zoroark BREAK
   'xy8-93': { 'Disorderly Flip': ['perHeads', 10, 4, 10] }, // Inkay
-  'xy8-96': { 'Knock Away': ['flipForMore', 70, 70, 20] }, // Bronzong
+  'xy8-96': { 'Pain Amplifier': ['countersOnDamagedXY', 0, 3], 'Knock Away': ['flipForMore', 70, 70, 20] }, // Bronzong
   'xy8-97': { Juggling: ['perHeads', 10, 4, 10] }, // Mr. Mime
   'xy8-98': { Roar: ['opponentSwitches', 0] }, // Snubbull
   'xy8-102': { Aromatherapy: ['healEach', 0, 3], 'Magical Leaf': ['flipMoreHeal', 20, 20, 20, 2] }, // Floette
@@ -4095,6 +4095,7 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xy11-11': { Extrasensory: ['sameHandMore', 60, 60, 60] }, // Shiftry
   'xy11-13': { 'Crazy Spore': ['twoConditions', 0, 'confused', 'poisoned'] }, // Amoonguss
   'xy11-15': { 'Shimmering Scales': ['headsOrTails', 20, 'confused', 'paralyzed'], 'Power Hurricane': ['discardAll', 120] }, // Volcarona
+  'xy11-16': { 'Returning Flames': ['typedEnergyToHandXY', 0, 2, 'fire'] }, // Ponyta
   'xy11-17': { 'Fire Blast': ['discardTyped', 70, 'fire'] }, // Rapidash
   'xy11-18': { Ember: ['tailsDiscardTyped', 30, 'fire'] }, // Chimchar
   'xy11-20': { 'Flare Blitz': ['discardAllTyped', 120, 'fire'] }, // Infernape

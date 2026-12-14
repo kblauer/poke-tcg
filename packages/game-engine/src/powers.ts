@@ -609,7 +609,7 @@ export interface PowerEffect {
    * Battle Aura (its player's δ Pokémon), Extra Feather (their Stage 2 Pokémon-ex): 10 more to the Defending Pokémon, each one adding up.
    * Ancient Scream, Fight Song (Black & White series): `amount` more for its player's Pokémon (of `type`), each one adding up too.
    */
-  allyMore?: 'delta' | 'stage2ex' | { amount: number; type?: EnergyType };
+  allyMore?: 'delta' | 'stage2ex' | { amount: number; type?: EnergyType; /** Dignified Fighter: only its player's Basic Pokémon's attacks. */ basicOnly?: boolean };
   /** Extra Smoke: attack damage to its player's Stage 2 Pokémon-ex is 10 less, before Weakness and Resistance, each one adding up. */
   extraSmoke?: boolean;
   /** Solid Shell (Cloyster δ): attacks by the opponent's Pokémon do nothing to its player's Benched δ Pokémon. */
@@ -848,6 +848,12 @@ export interface PowerEffect {
   miraculousScales?: boolean;
   /** Tool Concealment: every Pokémon Tool card in play, both players', has no effect (refreshHideout's `toolsMuted`, toolOf). */
   toolConcealment?: boolean;
+  /** Fright Night: as its player's Active Pokémon, every Pokémon Tool card in play has no effect (refreshHideout's `toolsMuted`, as Tool Concealment). */
+  frightNight?: boolean;
+  /** My Way: while any Stadium card is in play, it has no Retreat Cost (retreatCost). */
+  myWay?: boolean;
+  /** Calming Aroma: its player's Pokémon's attacks cost 1 Fairy Energy less, each one adding up (attackError). */
+  calmingAroma?: boolean;
   /** Dragon Road: while any Stadium card is in play, its player's Dragon Pokémon retreat for this much less (retreatCost). */
   dragonRoad?: number;
   /** Clear Humming: its player's Pokémon of this type have no Weakness (attacks.ts, as Green Shield). */
@@ -946,7 +952,7 @@ export const bindingAura = (sides: Sides, cards: CardLibrary) =>
 
 /** Insomnia, Self-control, Carefree, Magma Armor: a working power keeps this one Special Condition off the Pokémon. */
 export const conditionBarred = (effect: PowerEffect | undefined, affliction: string, pokemon?: InPlayPokemon) =>
-  (affliction === 'asleep' && !!effect?.noSleep) || !!effect?.immuneTo?.includes(affliction as 'asleep' | 'confused' | 'paralyzed') || (!!pokemon?.sidneyGuard && affliction !== 'poisoned' && affliction !== 'burned' && affliction !== 'toxic');
+  (affliction === 'asleep' && !!effect?.noSleep) || (affliction === 'confused' && !!pokemon?.heavyBoots) || !!effect?.immuneTo?.includes(affliction as 'asleep' | 'confused' | 'paralyzed') || (!!pokemon?.sidneyGuard && affliction !== 'poisoned' && affliction !== 'burned' && affliction !== 'toxic');
 
 export interface PowerContext {
   state: GameState;

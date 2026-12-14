@@ -49,7 +49,7 @@ type Side = Pick<PlayerState, 'active' | 'bench' | 'discard'>;
 export interface TrainerSituation {
   /** The Trainer card being played. */
   card: CardInstance;
-  me: Side & Pick<PlayerState, 'hand' | 'noTrainersUntil' | 'supporterTurn' | 'noSupportersUntil' | 'noItemsUntil' | 'noItemCardsUntil' | 'secondSupporterTurn' | 'knockedOutTurn' | 'noToolsStadiumsUntil'>;
+  me: Side & Pick<PlayerState, 'hand' | 'noTrainersUntil' | 'supporterTurn' | 'noSupportersUntil' | 'noItemsUntil' | 'noItemCardsUntil' | 'secondSupporterTurn' | 'knockedOutTurn' | 'noToolsStadiumsUntil' | 'noStadiumsUntil'>;
   opp: Side;
   deckCount: number;
   cards: CardLibrary;
@@ -180,7 +180,10 @@ export type PendingChoice = {
         /** Solar Generator: a Special Energy card. */
         | 'specialEnergy'
         /** Scoundrel Ring: a Pokémon-EX not named `name`. */
-        | 'pokemonEXExcept';
+        | 'pokemonEXExcept'
+        /** Brigette: a Basic Pokémon-EX, or a Basic Pokémon that isn't a Pokémon-EX. */
+        | 'basicEX'
+        | 'basicNotEX';
       /** 'basicMaxHp': the most HP the Basic Pokémon may have (Holon Mentor; 'pokemonMaxHp': any Pokémon, Level Ball). */
       maxHp?: number;
       /** 'minRetreat': the least printed Retreat Cost the Pokémon may have (Heavy Ball). */
@@ -224,6 +227,9 @@ export type PendingChoice = {
       attach?: boolean;
       /** With `attach`: the cards after the first go to the same Pokémon (Bursting Up). */
       attachSame?: boolean;
+      /** With `attach`: each card to a different Pokémon (Colorful Spores), `attachedTo` (their cards' uids) having had one. */
+      attachApart?: boolean;
+      attachedTo?: string[];
       /** With `attach`: only to one of these (attachCard's `only`). */
       attachOnly?: { type?: EnergyType; name?: string; bench?: boolean; notEx?: boolean; /** Team Plasma Pokémon only (Colress Machine). */ plasma?: boolean };
       /** The card found is attached to the player's Active Pokémon, the attacker (Recharge), instead of going to the hand. */
@@ -371,10 +377,11 @@ export type PendingChoice = {
       picked: string[];
     }
   | {
-      /** Koga's Ninja Trick, asked like Flee: the benched Pokémon to switch in before the attack, or none. */
+      /** Koga's Ninja Trick, asked like Flee: the benched Pokémon to switch in before the attack, or none. `forced` (Cyclone Slash): one must come in. */
       kind: 'ninjaTrick';
       attackIndex: number;
       choices: AttackChoices;
+      forced?: boolean;
     }
   | {
       /** Chaos Gym, on the other player's tails: the player may play the card in `GameState.borrowed`, or not (count 0). */
@@ -607,6 +614,8 @@ export type PendingChoice = {
       filter?: 'basic' | 'evolution' | 'trainer' | 'basicEnergy' | 'any' | 'pokemonOrBasicEnergy' | 'stadium' | 'energy' | 'waterEnergy' | 'supporter' | 'holonSupporter' | 'tool' | 'fossil' | 'waterPokemon' | 'levelUp' | 'lightningEnergy' | 'lightningOrMetal' | 'trainerAny' | 'spOrBasicEnergy' | 'item' | 'teamPlasma' | 'magmaPokemon';
       /** The card taken is shown to the opponent (Fishing Tail): the log names it. */
       reveal?: boolean;
+      /** With 'energy': only Energy cards of this type, basic or Special (Fire Fling). */
+      energyType?: EnergyType;
       /** Exactly `count`, or all there are (Fisherman): not "up to". */
       exact?: boolean;
       /** The card that started it, still being played: not an option (Old Rod). */
@@ -716,6 +725,8 @@ export type PendingChoice = {
       kind: 'attachCard';
       card: CardInstance;
       only?: { type?: EnergyType; name?: string; bench?: boolean; notEx?: boolean; plasma?: boolean };
+      /** Not to these Pokémon (their cards' uids): they had one already (Colorful Spores). */
+      notOn?: string[];
       /** The search to go on with once it's attached (more cards to find: Attract Current). */
       next?: PendingChoice;
       /** Then this many damage counters on that Pokémon (Psy Shadow). */
@@ -900,7 +911,7 @@ export type PendingChoice = {
   | {
       /** A "may" as a card is played (Energy Recharge, Flame Vapor, Streaming Mantle, Retro Energy): yes (count 0) or no (count 1). */
       kind: 'mayUse';
-      power: 'energyRecharge' | 'breakwing' | 'flameVapor' | 'streamingMantle' | 'retroEnergy' | 'belt' | 'healingShower' | 'legendaryAscent' | 'froth' | 'dragonBoost' | 'lightningBurst' | 'evoFlame' | 'evoThunder' | 'evoSwirl' | 'excavate' | 'crushChance' | 'crimsonRay' | 'yellowRay' | 'blueRay' | 'earthFissure' | 'sharpEye' | 'freezeUp' | 'evolutionaryVitality' | 'evolutionaryToxic' | 'flameDash' | 'aquaRecovery' | 'sereneGrace' | 'freezingScreech' | 'darknessShade' | 'flameCharge' | 'sheetLightning' | 'primalSwirl' | 'dragonPulse' | 'modeCrash' | 'curseBreath' | 'timeWalk' | 'setUp' | 'psychicBind' | 'unownBang' | 'junk' | 'castOffShell' | 'shootPoison' | 'ironShell' | 'emperorAura' | 'blazeDance' | 'sunshineSong' | 'evolutionaryGas' | 'healingBreath' | 'reverseTime' | 'letLoose' | 'flashBite' | 'brightLook' | 'disruptingSpy' | 'darknessSend' | 'dowsingCode' | 'doubleFall' | 'unownReturn' | 'unownFlash' | 'blissfulNurse' | 'oceanGrow' | 'stardustSong' | 'celebrationWind' | 'hotSnort' | 'clawSnag' | 'unownDark' | 'spookyWhirlpool' | 'unownCure' | 'mapping' | 'selfGeneration' | 'sporprise' | 'giantFan' | 'topplingWind' | 'unrulyClaw' | 'setUpSix' | 'sereneGraceEight' | 'maxWind';
+      power: 'energyRecharge' | 'breakwing' | 'flameVapor' | 'streamingMantle' | 'retroEnergy' | 'belt' | 'healingShower' | 'legendaryAscent' | 'froth' | 'dragonBoost' | 'lightningBurst' | 'evoFlame' | 'evoThunder' | 'evoSwirl' | 'excavate' | 'crushChance' | 'crimsonRay' | 'yellowRay' | 'blueRay' | 'earthFissure' | 'sharpEye' | 'freezeUp' | 'evolutionaryVitality' | 'evolutionaryToxic' | 'flameDash' | 'aquaRecovery' | 'sereneGrace' | 'freezingScreech' | 'darknessShade' | 'flameCharge' | 'sheetLightning' | 'primalSwirl' | 'dragonPulse' | 'modeCrash' | 'curseBreath' | 'timeWalk' | 'setUp' | 'psychicBind' | 'unownBang' | 'junk' | 'castOffShell' | 'shootPoison' | 'ironShell' | 'emperorAura' | 'blazeDance' | 'sunshineSong' | 'evolutionaryGas' | 'healingBreath' | 'reverseTime' | 'letLoose' | 'flashBite' | 'brightLook' | 'disruptingSpy' | 'darknessSend' | 'dowsingCode' | 'doubleFall' | 'unownReturn' | 'unownFlash' | 'blissfulNurse' | 'oceanGrow' | 'stardustSong' | 'celebrationWind' | 'hotSnort' | 'clawSnag' | 'unownDark' | 'spookyWhirlpool' | 'unownCure' | 'mapping' | 'selfGeneration' | 'sporprise' | 'giantFan' | 'topplingWind' | 'unrulyClaw' | 'setUpSix' | 'sereneGraceEight' | 'maxWind' | 'gothicFear' | 'twistedIncantation';
       /** The Pokémon it's about. */
       target: Target;
     }
@@ -918,6 +929,8 @@ export type PendingChoice = {
       anyEnergy?: boolean;
       /** Only basic Energy cards of this type (Fire Dance). */
       type?: EnergyType;
+      /** With `type`: basic or Special Energy cards of it (Accelerating Spin's "Fighting Energy cards"). */
+      typedCards?: boolean;
       /** Only basic Energy cards of these types (Speed Gain: Fire or Lightning). */
       types?: EnergyType[];
       /** Not this card (Rotating Claws: the one just discarded). */
@@ -1293,6 +1306,8 @@ export interface EnergyEffect {
   onlyName?: string;
   /** Mystery Energy: its Pokémon's Retreat Cost is this much less (retreatCost). */
   retreatLess?: number;
+  /** Burning Energy: discarded from its Pokémon by that Pokémon's attack, it's attached to it again from the discard pile after the attack (endTurn). */
+  burning?: boolean;
 }
 
 /** Card-specific Trainer behaviour. */
@@ -1365,6 +1380,8 @@ export interface TrainerEffect {
   blocked?: (s: TrainerSituation) => string | null;
   choices?: (s: TrainerSituation, c: TrainerChoices) => TrainerChoiceSpec[];
   play?: (ctx: TrainerContext) => void;
+  /** A Stadium that faces a player, as its player chose when playing it (Parallel City): that player (GameState.stadium's `facing`). */
+  stadiumFacing?: (ctx: TrainerContext) => PlayerId;
 }
 
 export interface TrainerContext {
@@ -1420,7 +1437,9 @@ export function trainerLockError(
   // The Diamond & Pearl era's rule, for every set (agreed): the player going first plays no Supporter on their first turn; but
   // in a game under Gen 6's rules (the XY era's, the user's, 2026-12-13), they may.
   if (kind.supporter && s.turn === 1 && !s.xyFirstTurn) return "The first player can't play a Supporter card on turn 1";
-  if (kind.supporter && (s.me.noSupportersUntil ?? 0) >= s.turn) return "Addictive Pollen: you can't play Supporter cards this turn";
+  if (kind.supporter && (s.me.noSupportersUntil ?? 0) >= s.turn) return "You can't play Supporter cards this turn";
+  // Frigid Breath: no Stadium cards from the hand.
+  if (kind.stadium && (s.me.noStadiumsUntil ?? 0) >= s.turn) return "You can't play Stadium cards this turn";
   const hayFever = trainersBlocked([s.me, s.opp], s.cards);
   if (hayFever) return hayFever;
   const veiled = kind.supporter && supportersVeiled([s.me, s.opp], s.cards);
@@ -1643,7 +1662,8 @@ export function playTrainer(state: GameState, me: PlayerState, opp: PlayerState,
   if (effect.stadium) {
     // It replaces the Stadium in play, which goes to its owner's discard pile (Ectoplasm's Dusknoir LV.X to their hand).
     retireStadium(state);
-    state.stadium = { card, owner: me.id };
+    const facing = effect.stadiumFacing?.(ctx);
+    state.stadium = { card, owner: me.id, ...(facing && { facing }) };
     delete state.stadiumUsedTurn;
     attached = true;
   }
@@ -1947,9 +1967,11 @@ const fossilCard = (cards: CardLibrary, c: CardInstance) => {
  */
 export const isItemCard = (cards: CardLibrary, c: CardInstance) => isTrainerCard(lookupCard(cards, c.defId)) && !trainerEffect(c.defId)?.supporter && !trainerEffect(c.defId)?.stadium;
 
-const discardToHandFits = (cards: CardLibrary, c: CardInstance, filter?: Extract<PendingChoice, { kind: 'discardToHand' }>['filter'], excludeName?: string): boolean => {
+const discardToHandFits = (cards: CardLibrary, c: CardInstance, filter?: Extract<PendingChoice, { kind: 'discardToHand' }>['filter'], excludeName?: string, energyType?: EnergyType): boolean => {
   if (excludeName && lookupCard(cards, c.defId).name === excludeName) return false;
   const d = lookupCard(cards, c.defId);
+  // Fire Fling: a Fire Energy card, basic or Special.
+  if (energyType) return energyCardTyped(cards, c, energyType);
   if (filter === 'any') return true;
   // Pickup (Black & White Lillipup): an Item card.
   if (filter === 'item') return isItemCard(cards, c);
@@ -2186,8 +2208,8 @@ export function pendingChoiceView(state: GameState, choice: PendingChoice): Pend
   if (choice.kind === 'discardToHand') {
     const more = choice.count > 1 ? ` (up to ${choice.count})` : '';
     const what = { item: 'an Item card', teamPlasma: 'a Team Plasma card', trainerAny: 'a Trainer, Supporter or Stadium card', lightningOrMetal: 'a Lightning or Metal Energy card', lightningEnergy: 'a Lightning Energy card', levelUp: 'a Pokémon LV.X', waterPokemon: 'a Water Pokémon', magmaPokemon: 'a Team Magma Pokémon', fossil: 'a Fossil card', basic: 'a Basic Pokémon card', evolution: 'an Evolution card', trainer: 'a Trainer card', basicEnergy: 'a basic Energy card', any: 'a card', pokemonOrBasicEnergy: 'a Pokémon or basic Energy card', stadium: 'a Stadium card', energy: 'an Energy card', waterEnergy: 'a Water Energy card', supporter: 'a Supporter card', holonSupporter: 'a Supporter card with Holon in its name', tool: 'a Pokémon Tool card', spOrBasicEnergy: 'a Pokémon SP or basic Energy card' }[choice.filter ?? 'basic'];
-    const pokemon = choice.filter === undefined ? 'a Basic Pokémon or Evolution card' : what;
-    return { kind: 'pickFromDiscard', prompt: `${choice.source}: put ${pokemon} from your discard pile into your hand${more}`, options: player.discard.filter((c) => c.uid !== choice.excludeUid && discardToHandFits(state.cards, c, choice.filter, choice.excludeName)), optional: !choice.exact };
+    const pokemon = choice.energyType ? `a ${typeName(choice.energyType)} Energy card` : choice.filter === undefined ? 'a Basic Pokémon or Evolution card' : what;
+    return { kind: 'pickFromDiscard', prompt: `${choice.source}: put ${pokemon} from your discard pile into your hand${more}`, options: player.discard.filter((c) => c.uid !== choice.excludeUid && discardToHandFits(state.cards, c, choice.filter, choice.excludeName, choice.energyType)), optional: !choice.exact };
   }
   if (choice.kind === 'shuffleFromHand') {
     if (choice.thenDraw) return { kind: 'pickFromHand', prompt: `${choice.source}: you may put up to ${choice.count} more card${choice.count === 1 ? '' : 's'} from your hand into your deck, then draw as many; Done when finished`, options: player.hand, optional: true };
@@ -2354,8 +2376,10 @@ export function pendingChoiceView(state: GameState, choice: PendingChoice): Pend
     const prompt =
       choice.kind === 'flee'
         ? `${choice.source}: your opponent is attacking with ${attack ?? 'an attack'}. If it damages Misty's Tentacruel, it switches with the benched Pokémon you click (Done: it stays)`
-        : `${choice.source}: your opponent is attacking with ${attack ?? 'an attack'}. Click a benched Pokémon to switch in first, or Done`;
-    return { kind: 'ownPokemon', purpose: 'switchIn', prompt, options, optional: true };
+        : choice.kind === 'ninjaTrick' && choice.forced
+          ? `${choice.source}: your opponent is attacking. Click a benched Pokémon to switch with your Active Pokémon first`
+          : `${choice.source}: your opponent is attacking with ${attack ?? 'an attack'}. Click a benched Pokémon to switch in first, or Done`;
+    return { kind: 'ownPokemon', purpose: 'switchIn', prompt, options, optional: !(choice.kind === 'ninjaTrick' && choice.forced) };
   }
   if (choice.kind === 'protector') {
     const options = player.hand.filter((c) => !choice.picked.includes(c.uid));
@@ -2675,6 +2699,8 @@ const deckFilter = (cards: CardLibrary, choice: Extract<PendingChoice, { kind: '
   if (choice.filter === 'specialEnergy') return d.kind === 'energy' && isSpecialEnergy(cards, c);
   // Scoundrel Ring: a Pokémon-EX (a Mega Evolution too) not named `name`.
   if (choice.filter === 'pokemonEXExcept') return d.kind === 'pokemon' && !d.trainerText && !!d.pokemonEX && d.name !== choice.name;
+  if (choice.filter === 'basicEX') return isBasicPokemon(d) && d.kind === 'pokemon' && !!d.pokemonEX;
+  if (choice.filter === 'basicNotEX') return isBasicPokemon(d) && d.kind === 'pokemon' && !d.pokemonEX;
   // "A Lightning Energy card": basic or Special of the type (as energyCardOf, agreed for the EX sets). A Stadium card (Spacial Rend).
   if (choice.filter === 'typedEnergy') return d.kind === 'energy' && !d.anyType && d.energyType === choice.type;
   if (choice.filter === 'stadium') return d.kind === 'trainer' && !!trainerEffect(c.defId)?.stadium;
@@ -2823,7 +2849,13 @@ const atTarget = (player: Pick<PlayerState, 'active' | 'bench'>, t: Target) => (
 const discardEnergyFor = (state: GameState, player: PlayerState, choice: Extract<PendingChoice, { kind: 'attachFromDiscard' }>) =>
   discardEnergyAll(state, player, choice).filter((c) => c.uid !== choice.excludeUid && !(choice.distinctTypes && choice.typesTaken?.some((t) => isBasicEnergyOf(state.cards, c, t))));
 const discardEnergyAll = (state: GameState, player: PlayerState, choice: Extract<PendingChoice, { kind: 'attachFromDiscard' }>) =>
-  choice.anyEnergy ? player.discard.filter((c) => lookupCard(state.cards, c.defId).kind === 'energy') : choice.types ? player.discard.filter((c) => choice.types!.some((t) => isBasicEnergyOf(state.cards, c, t))) : choice.type ? player.discard.filter((c) => isBasicEnergyOf(state.cards, c, choice.type!)) : basicEnergyIn(state.cards, player.discard);
+  choice.typedCards && choice.type ? player.discard.filter((c) => energyCardTyped(state.cards, c, choice.type!)) : choice.anyEnergy ? player.discard.filter((c) => lookupCard(state.cards, c.defId).kind === 'energy') : choice.types ? player.discard.filter((c) => choice.types!.some((t) => isBasicEnergyOf(state.cards, c, t))) : choice.type ? player.discard.filter((c) => isBasicEnergyOf(state.cards, c, choice.type!)) : basicEnergyIn(state.cards, player.discard);
+
+/** "A [type] Energy card" out of play: basic or Special of the type (as effects' energyCardOf). */
+const energyCardTyped = (cards: CardLibrary, c: CardInstance, type: EnergyType) => {
+  const d = lookupCard(cards, c.defId);
+  return d.kind === 'energy' && (isEnergyCardOf(c, cards, type) || (!d.anyType && d.energyType === type));
+};
 
 /** The Special Conditions a Pokémon has, as labels (Assistance). */
 const conditionsOf = (p: InPlayPokemon): string[] => [
@@ -2972,6 +3004,8 @@ function skyridgeView(state: GameState, choice: SkyridgeChoice): PendingChoiceVi
         setUpSix: 'draw cards until you have 6 in your hand?',
         sereneGraceEight: 'look at the top 8 cards of your deck and attach any basic Energy cards there to your Pokémon?',
         maxWind: 'heal all damage from one of your Pokémon?',
+        gothicFear: 'leave both Active Pokémon Confused?',
+        twistedIncantation: 'have your opponent shuffle their hand into their deck and draw a card for each of their remaining Prize cards?',
       }[choice.power];
       return { kind: 'options', prompt: `${choice.source}: ${text}`, labels: ['Yes', 'No'] };
     }
@@ -3503,6 +3537,18 @@ function resolveSkyridge(state: GameState, me: PlayerState, choice: SkyridgeChoi
       }
       // Max Wind: all damage healed from one of the player's Pokémon, picked next.
       if (choice.power === 'maxWind') return damagedTargets(me).length ? again({ player: me.id, source: choice.source, kind: 'removeDamage', all: true }) : null;
+      // Gothic Fear: both Active Pokémon Confused (the opponent's first), through the usual protections.
+      if (choice.power === 'gothicFear') {
+        for (const side of [opp, me]) if (side.active) afflictBetweenTurns(state, side.id, side.active, 'confused');
+        return null;
+      }
+      // Twisted Incantation: the opponent's hand into their deck, then a card drawn for each of their Prize cards left.
+      if (choice.power === 'twistedIncantation') {
+        [opp.deck, state.rngState] = shuffle([...opp.deck, ...opp.hand], state.rngState);
+        opp.hand = opp.deck.splice(0, opp.prizes.length);
+        addLog(state, `${choice.source}: shuffled the hand into the deck and drew ${opp.hand.length} card${opp.hand.length === 1 ? '' : 's'}.`, opp.id);
+        return null;
+      }
       if (choice.power === 'aquaRecovery') {
         if (discardsLocked([me, opp], state.cards)) return addLog(state, 'Allergic Pollen: cards in discard piles are not affected.', me.id), null;
         return again({ player: me.id, source: choice.source, kind: 'discardToHand', count: 3, filter: 'waterPokemon', reveal: true });
@@ -4328,6 +4374,7 @@ const attachTargets = (state: Pick<GameState, 'players' | 'cards'>, choice: Extr
     const p = atTarget(player, t)!;
     const d = inPlayDef(state.cards, p);
     if (tool && (!toolRoom(state.cards, p) || (tool.toolFor && !tool.toolFor(d)))) return false;
+    if (choice.notOn?.includes(p.card.uid)) return false;
     return (!choice.only?.type || hasType(d, choice.only.type)) && (!choice.only?.name || (choice.only.name === 'δ' ? isDelta(state.cards, p) : d.name.includes(choice.only.name))) && (!choice.only?.bench || t !== 'active') && (!choice.only?.notEx || !d.ex) && (!choice.only?.plasma || isPlasmaPokemon(state.cards, p));
   });
 };
@@ -4462,21 +4509,21 @@ export function resolvePending(state: GameState, me: PlayerState, answer: { card
   if (isSkyridge(choice)) return resolveSkyridge(state, me, choice, answer);
   if (choice.kind === 'handControl') return resolveHandControl(state, me, choice, answer);
   if (choice.kind === 'discardToHand') {
-    if (answer.cardUid === undefined && choice.exact && me.discard.some((c) => c.uid !== choice.excludeUid && discardToHandFits(state.cards, c, choice.filter, choice.excludeName))) return 'Choose one of the cards from your discard pile';
+    if (answer.cardUid === undefined && choice.exact && me.discard.some((c) => c.uid !== choice.excludeUid && discardToHandFits(state.cards, c, choice.filter, choice.excludeName, choice.energyType))) return 'Choose one of the cards from your discard pile';
     if (answer.cardUid !== undefined) {
-      const card = me.discard.find((c) => c.uid === answer.cardUid && c.uid !== choice.excludeUid && discardToHandFits(state.cards, c, choice.filter, choice.excludeName));
+      const card = me.discard.find((c) => c.uid === answer.cardUid && c.uid !== choice.excludeUid && discardToHandFits(state.cards, c, choice.filter, choice.excludeName, choice.energyType));
       if (!card) return 'Choose one of the cards from your discard pile';
       me.discard = me.discard.filter((c) => c !== card);
       me.hand.push(card);
       addLog(state, `Put ${name(card)} from the discard pile into the hand.`, me.id);
-      if (choice.count > 1 && me.discard.some((c) => discardToHandFits(state.cards, c, choice.filter))) {
+      if (choice.count > 1 && me.discard.some((c) => discardToHandFits(state.cards, c, choice.filter, undefined, choice.energyType))) {
         state.pendingChoice = { ...choice, count: choice.count - 1 };
         return null;
       }
     }
     // Then the other player may do the same (Searchlight, Mysterious Wing).
     const next = choice.then ? state.players[choice.then] : undefined;
-    if (next && next.discard.some((c) => discardToHandFits(state.cards, c, choice.filter))) {
+    if (next && next.discard.some((c) => discardToHandFits(state.cards, c, choice.filter, undefined, choice.energyType))) {
       const { then: _, excludeUid: _x, ...same } = choice;
       state.pendingChoice = { ...same, player: next.id };
       return null;
@@ -5564,9 +5611,9 @@ export function resolvePending(state: GameState, me: PlayerState, answer: { card
       addLog(state, `Put ${choice.counters} damage counters on ${lookupCard(state.cards, p.card.defId).name}.`, me.id);
     }
     if (choice.next) {
-      // Bursting Up: the rest go to the Pokémon just picked.
+      // Bursting Up: the rest go to the Pokémon just picked. Colorful Spores: the rest to others.
       const { next } = choice;
-      state.pendingChoice = next.kind === 'pickFromDeck' && next.attachSame ? { ...next, attach: false, attachTo: answer.target } : next;
+      state.pendingChoice = next.kind === 'pickFromDeck' && next.attachSame ? { ...next, attach: false, attachTo: answer.target } : next.kind === 'pickFromDeck' && next.attachApart ? { ...next, attachedTo: [...(next.attachedTo ?? []), p.card.uid] } : next;
       return null;
     }
   } else if (choice.kind === 'removeDamage') {
@@ -5706,8 +5753,12 @@ export function resolvePending(state: GameState, me: PlayerState, answer: { card
     }
     // The next step: which Pokémon gets the card found; then the search goes on for more (Attract Current).
     if (picked && choice.attach) {
-      const next = left > 0 && me.deck.some((c) => deckFilter(state.cards, choice, c, !!state.players[choice.player]?.holonVeil)) ? { ...choice, count: left } : undefined;
-      state.pendingChoice = { player: me.id, source: choice.source, afterAttack: choice.afterAttack, kind: 'attachCard', card: picked, ...(choice.attachOnly && { only: choice.attachOnly }), ...(next && { next }), ...(choice.counters && { counters: choice.counters }) };
+      // Colorful Spores: each card another type (`distinct`), and to another Pokémon (`attachApart`), while there's one left.
+      const kind = choice.distinct === 'type' ? lookupCard(state.cards, picked.defId) : undefined;
+      const more = { ...choice, count: left, ...(kind?.kind === 'energy' && { taken: [...(choice.taken ?? []), kind.energyType] }) };
+      const room = !choice.attachApart || targetsOf(me).length - (choice.attachedTo?.length ?? 0) > 1;
+      const next = left > 0 && room && me.deck.some((c) => deckFilter(state.cards, more, c, !!state.players[choice.player]?.holonVeil)) ? more : undefined;
+      state.pendingChoice = { player: me.id, source: choice.source, afterAttack: choice.afterAttack, kind: 'attachCard', card: picked, ...(choice.attachOnly && { only: choice.attachOnly }), ...(choice.attachApart && { notOn: choice.attachedTo ?? [] }), ...(next && { next }), ...(choice.counters && { counters: choice.counters }) };
       return null;
     }
     // More to take (Summon Minions), while there's room and something to find.

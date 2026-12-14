@@ -28,6 +28,8 @@ export function StadiumCard({
 }) {
   const stadium = view.stadium;
   const def = stadium && lookupCard(view.cards, stadium.card.defId);
+  // A Stadium that faces a player (Parallel City) is turned to face them: upside down when it's the opponent.
+  const facing = stadium?.facing;
   // Only Stadiums with a once-a-turn use (not Pokémon Tower) can be clicked.
   const clickable = stadium !== null && stadiumError(stadium.card, undefined, view.turn) === null && isMyTurn(view) && !view.self.pendingChoice;
   // Celadon City Gym also depends on your Active Pokémon.
@@ -55,7 +57,13 @@ export function StadiumCard({
           onClick={clickable ? use : undefined}
           title={clickable ? (error ?? `Use ${def.name}`) : undefined}
         >
-          <Card def={def} small />
+          {facing ? (
+            <div className={facing === view.you ? '' : 'rotate-180'} title={facing === view.you ? 'It faces you' : 'It faces your opponent'}>
+              <Card def={def} small />
+            </div>
+          ) : (
+            <Card def={def} small />
+          )}
         </div>
       ) : (
         <div className="aspect-[63/88] w-full rounded-md border-2 border-dashed border-slate-700" title="No Stadium in play" />

@@ -48,7 +48,7 @@ export interface PlayerView {
   /** Rules from outside the cards (a run's events). */
   rules: BattleRule[];
   /** The Stadium card in play, shared by both players, and who played it. */
-  stadium: { card: CardInstance; owner: PlayerId } | null;
+  stadium: { card: CardInstance; owner: PlayerId; facing?: PlayerId } | null;
   /** Last turn the current player used the Stadium (Lucky Stadium). */
   stadiumUsedTurn?: number;
   /**
@@ -102,6 +102,8 @@ export interface PlayerView {
     supporterUid?: string;
     /** Last turn they can't play Supporter cards (Addictive Pollen). */
     noSupportersUntil?: number;
+    /** Last turn they can't play Stadium cards (Frigid Breath). */
+    noStadiumsUntil?: number;
     noItemsUntil?: number;
     /** The turn they last attached an Energy card from their hand to their Active Pokémon (Harvest Bounty). */
     activeEnergyTurn?: number;
@@ -229,6 +231,7 @@ export function getPlayerView(state: GameState, playerId: PlayerId): PlayerView 
       ...(me.supporterTurn !== undefined && { supporterTurn: me.supporterTurn }),
       ...(me.supporterUid !== undefined && { supporterUid: me.supporterUid }),
       ...(me.noSupportersUntil !== undefined && { noSupportersUntil: me.noSupportersUntil }),
+      ...(me.noStadiumsUntil !== undefined && { noStadiumsUntil: me.noStadiumsUntil }),
       ...(me.noItemsUntil !== undefined && { noItemsUntil: me.noItemsUntil }),
       ...(me.activeEnergyTurn !== undefined && { activeEnergyTurn: me.activeEnergyTurn }),
       ...(me.lostZone?.length && { lostZone: me.lostZone }),

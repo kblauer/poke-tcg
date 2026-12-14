@@ -51,6 +51,12 @@ function board(kind: Board): GameState {
   return s;
 }
 
+/** Every Benched Pokémon of Ash's can pay for its first attack (a question switching one in before Ash's attack). */
+const canAttack = (s: GameState) => {
+  for (const p of s.players.ash!.bench) if (p) p.energy = cards('fire', 'water', 'grass', 'fighting', 'fire', 'water', 'grass', 'fighting');
+  return {};
+};
+
 const top = (s: GameState, count: number, player = 'ash') => s.players[player]!.deck.slice(0, count).map((c) => c.uid);
 const NAMES = ['Charmander', 'Charmeleon', 'Charizard', 'Squirtle'];
 const ACTIVE: Target = 'active';
@@ -68,7 +74,7 @@ const MAY_USE: Record<MayUsePower, true> = {
   froth: true, dragonBoost: true, lightningBurst: true, evoFlame: true, evoThunder: true, evoSwirl: true, excavate: true, crushChance: true, crimsonRay: true,
   yellowRay: true, blueRay: true, earthFissure: true, sharpEye: true, freezeUp: true, evolutionaryVitality: true, evolutionaryToxic: true, flameDash: true,
   aquaRecovery: true, sereneGrace: true, freezingScreech: true, darknessShade: true, flameCharge: true, sheetLightning: true, primalSwirl: true, dragonPulse: true,
-  modeCrash: true, curseBreath: true, timeWalk: true, setUp: true, psychicBind: true, unownBang: true, junk: true, castOffShell: true, shootPoison: true,
+  modeCrash: true, curseBreath: true, timeWalk: true, setUp: true, psychicBind: true, unownBang: true, junk: true, castOffShell: true, shootPoison: true, gothicFear: true, twistedIncantation: true,
   ironShell: true, emperorAura: true, blazeDance: true, sunshineSong: true, evolutionaryGas: true, healingBreath: true, reverseTime: true, letLoose: true,
   flashBite: true, brightLook: true, disruptingSpy: true, darknessSend: true, dowsingCode: true, doubleFall: true, unownReturn: true, unownFlash: true,
   blissfulNurse: true, oceanGrow: true, stardustSong: true, celebrationWind: true, hotSnort: true, clawSnag: true, unownDark: true, spookyWhirlpool: true,
@@ -80,6 +86,9 @@ const FIXTURES: { [K in Kind]: Fixture<K> | NotYet } = {
     { kind: 'pickFromDeck', filter: 'any' },
     { kind: 'pickFromDeck', filter: 'basic', toBench: true },
     { kind: 'pickFromDeck', filter: 'basicEnergy', attach: true },
+    // Colorful Spores: each a different type, to a different Pokémon.
+    { kind: 'pickFromDeck', filter: 'basicEnergy', attach: true, attachApart: true, distinct: 'type', count: 3, optional: true },
+    { kind: 'pickFromDeck', filter: 'basicEX', toBench: true, optional: true },
     { kind: 'pickFromDeck', filter: 'trainer', optional: true, count: 2 },
     { kind: 'pickFromDeck', filter: 'item', reveal: true, optional: true },
     // Hand Control: Ash's search answered by Misty (answeredBy).
@@ -99,7 +108,8 @@ const FIXTURES: { [K in Kind]: Fixture<K> | NotYet } = {
   benchGuard: () => ({ kind: 'benchGuard', target: 0, guard: 1 }),
   flee: (s) => ({ kind: 'flee', ...waiting(s) }),
   protector: (s) => ({ kind: 'protector', ...waiting(s), picked: [] }),
-  ninjaTrick: (s) => ({ kind: 'ninjaTrick', ...waiting(s) }),
+  // Cyclone Slash's (`forced`): asked of Ash here, the attacker too, so each Pokémon that may come in can pay for the attack.
+  ninjaTrick: (s) => [{ kind: 'ninjaTrick', ...waiting(s) }, { kind: 'ninjaTrick', ...waiting(s), forced: true, ...canAttack(s) }],
   borrowedTrainer: () => ({ kind: 'borrowedTrainer' }),
   attachFromHand: () => [{ kind: 'attachFromHand', count: 1 }, { kind: 'attachFromHand', count: 2, basic: true, benchOnly: true }],
   removeEach: (_, on) => [{ kind: 'removeEach', targets: [ACTIVE] }, { kind: 'removeEach', targets: on === 'full' ? [ACTIVE, 0] : [ACTIVE], toHand: true }],
@@ -139,7 +149,7 @@ const FIXTURES: { [K in Kind]: Fixture<K> | NotYet } = {
   powerPlant: () => ({ kind: 'powerPlant' }),
   arrangeTop: () => ({ kind: 'arrangeTop', count: 3 }),
   pickFromDiscard: () => [{ kind: 'pickFromDiscard' }, { kind: 'pickFromDiscard', filter: 'trainer' }],
-  discardToHand: () => [{ kind: 'discardToHand', count: 1 }, { kind: 'discardToHand', count: 2, filter: 'basicEnergy' }],
+  discardToHand: () => [{ kind: 'discardToHand', count: 1 }, { kind: 'discardToHand', count: 2, filter: 'basicEnergy' }, { kind: 'discardToHand', count: 3, filter: 'energy', energyType: 'fire', exact: true }],
   discardToDeck: () => [{ kind: 'discardToDeck', count: 1, of: 1 }, { kind: 'discardToDeck', count: 3, of: 3, filter: 'basicEnergy' }, { kind: 'discardToDeck', count: 2, of: 2, filter: 'supporter' }],
   stadiumFromDiscard: () => ({ kind: 'stadiumFromDiscard' }),
   oppHandToActive: () => ({ kind: 'oppHandToActive' }),
@@ -173,7 +183,7 @@ const FIXTURES: { [K in Kind]: Fixture<K> | NotYet } = {
   evolveMany: () => ({ kind: 'evolveMany', names: NAMES, done: [] }),
   chainReaction: () => ({ kind: 'chainReaction', target: ACTIVE, next: [] }),
   mayUse: () => (Object.keys(MAY_USE) as MayUsePower[]).map((power) => ({ kind: 'mayUse' as const, power, target: ACTIVE })),
-  attachFromDiscard: () => [{ kind: 'attachFromDiscard', count: 1 }, { kind: 'attachFromDiscard', count: 2, type: 'fire', optional: true }, { kind: 'attachFromDiscard', count: 3, anyEnergy: true, oppSide: true }],
+  attachFromDiscard: () => [{ kind: 'attachFromDiscard', count: 1 }, { kind: 'attachFromDiscard', count: 2, type: 'fire', optional: true }, { kind: 'attachFromDiscard', count: 2, type: 'fighting', typedCards: true, target: ACTIVE }, { kind: 'attachFromDiscard', count: 3, anyEnergy: true, oppSide: true }],
   discardToBench: () => ({ kind: 'discardToBench', filter: 'basicNotBaby' }),
   energyAnyWay: () => ({ kind: 'energyAnyWay' }),
   moveAttached: () => [{ kind: 'moveAttached', target: ACTIVE }, { kind: 'moveAttached', target: ACTIVE, anyEnergy: true }, { kind: 'moveAttached', target: 0, switchAfter: true }],
