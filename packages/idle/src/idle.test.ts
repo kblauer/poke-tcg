@@ -60,6 +60,13 @@ function play(seed: number, settings: IdleSettings, maxSegments: number) {
 }
 
 describe('an idle run', () => {
+  it("a starter from the Pokédex keeps its record's IVs but never has EVs (the user's, 2026-12-14)", () => {
+    const ivs = [31, 30, 29, 28, 27, 26] as const;
+    const s = createIdleRun({ species: 4, ivs: [...ivs] }, 1);
+    expect(s.party[0]!.ivs).toEqual([...ivs]);
+    expect(s.party[0]!.evs).toEqual([0, 0, 0, 0, 0, 0]);
+  });
+
   it('starts with a level-5 starter and the game\'s money', () => {
     const s = createIdleRun({ species: 4 }, 1);
     expect(s.party).toHaveLength(1);

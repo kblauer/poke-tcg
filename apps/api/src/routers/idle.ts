@@ -28,7 +28,7 @@ async function championsBeaten(userId: string, db: Db = prisma): Promise<Set<num
 
 /**
  * Starts a run (one under way at a time): its generation open (`debug`: any, debug mode's), its starter one of that
- * generation's three or (from the second run) a caught base form, at level 5, a dex species with its record's best IVs and EVs;
+ * generation's three or (from the second run) a caught base form, at level 5, a dex species with its record's best IVs (never EVs);
  * with the Starter slots upgrade up to 2 more (`more`, each as the first, all different), and Send some to Mom's money
  * added to its start (then spent: issue #270).
  */
@@ -51,10 +51,11 @@ async function startIdle(userId: string, input: StartIdleInput, debug: boolean) 
     for (const pick of picks) {
       // (Only the region's own species: one caught in another region's run isn't its starter, and createIdleRun doesn't know it.)
       if (!inGeneration(input.gen, () => (runs ? starterOptions(caught.filter((id) => id <= generation().species.length)) : starters()).includes(pick.species))) throw failed("That Pokémon can't be picked");
-      // A caught species starts with its record's best IVs and EVs (a starter never caught: random IVs, no EVs).
+      // A caught species starts with its record's best IVs (a starter never caught: random IVs); never with EVs, which aren't
+      // better or worse (the user's, 2026-12-14: a stat's best from different Pokémon went past the 510 in all).
       const record = caught.includes(pick.species) ? await tx.idleDex.findUnique({ where: { userId_species: { userId, species: pick.species } } }) : null;
       if (pick.shiny && !(runs && record?.shiny)) throw failed('No shiny of that Pokémon has been caught');
-      choices.push({ species: pick.species, shiny: pick.shiny, ...(record && { ivs: record.bestIv as Stats, evs: record.bestEv as Stats }) });
+      choices.push({ species: pick.species, shiny: pick.shiny, ...(record && { ivs: record.bestIv as Stats }) });
     }
     const seed = newSeed();
     const state = createIdleRun(choices, seed, input.gen, { money: START_MONEY + account.idleMom });

@@ -391,9 +391,8 @@ export const playing = (s: Pick<IdleState, 'phase' | 'stopped' | 'choosing'>) =>
 // ---- Starting a run ----
 export interface StarterChoice {
   species: number;
-  /** A dex record's best IVs and EVs (a run started from the Pokédex); random IVs and no EVs otherwise. */
+  /** A dex record's best IVs (a run started from the Pokédex); random IVs otherwise. A starter never has EVs (the user's, 2026-12-14). */
   ivs?: Stats;
-  evs?: Stats;
   /** Shiny (a species the account has caught a shiny of: agreed with the user). */
   shiny?: boolean;
 }
@@ -407,7 +406,7 @@ function rivalStarterFor(rng: Rng, id: number): IdleState['rivalStarter'] {
   return (['bulbasaur', 'charmander', 'squirtle'] as const)[int(rng, 3)]!;
 }
 
-/** A new run in `gen`'s region with its starter at level 5 (a dex species keeps its record's IVs and EVs, its nature re-rolled). */
+/** A new run in `gen`'s region with its starter at level 5 (a dex species keeps its record's IVs, no EVs, its nature re-rolled). */
 /**
  * A new run: its starter, or several (the Starter slots upgrade, upgrades.ts: the API checks how many the account may
  * have), the first its lead and the one the rival answers; `money` its starting money when not START_MONEY (Send some to
@@ -421,7 +420,7 @@ export function createIdleRun(choice: StarterChoice | readonly StarterChoice[], 
 function newRun(choices: readonly StarterChoice[], seed: number, money: number): IdleState {
   const rng = rngFrom(seed);
   const choice = choices[0]!;
-  const party = choices.map((c) => createMon(rng, { species: c.species, level: STARTER_LEVEL, ...(c.ivs && { ivs: c.ivs }), ...(c.evs && { evs: c.evs }), ...(c.shiny && { shiny: true }) }));
+  const party = choices.map((c) => createMon(rng, { species: c.species, level: STARTER_LEVEL, ...(c.ivs && { ivs: c.ivs }), ...(c.shiny && { shiny: true }) }));
   const state: IdleState = {
     version: 0,
     rngState: rng.state,
