@@ -614,9 +614,9 @@ export function Board({
       {attack.spec && <AttackChoicePanel spec={attack.spec} view={view} attack={attack} />}
     </>
   );
-  // Retreat in the Active card's bottom right corner, apart from its other moves (the user's, 2026-12-14), its Energy question too.
+  // Retreat in the Active card's bottom right corner, inside its edges, apart from its other moves (the user's, 2026-12-14), its Energy question too.
   const retreatCorner = self.active && phase !== 'setup' && myTurn && !attack.spec && !power.spec && (
-    <div data-keep-action className="absolute -right-[6%] bottom-[2%] z-40 w-max max-w-[90%] text-xs">
+    <div data-keep-action className="absolute bottom-[2%] right-[3%] z-40 w-max max-w-[94%] text-xs">
       <RetreatPanel
         pokemon={self.active}
         cards={view.cards}
