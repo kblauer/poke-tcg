@@ -78,6 +78,8 @@ export interface PlayerView {
     powersOffUntil?: number;
     /** Ancient Wind: every Poké-Body is ignored this turn. */
     bodiesOffTurn?: number;
+    /** Hex Maniac, played by this player: the last turn no Pokémon has Abilities. */
+    hexManiacTurn?: number;
     /** Last turn they can't attach Energy cards from the hand to their Active Pokémon (Freeze Lock). */
     freezeLockUntil?: number;
     /** The turn they last used Good Neighbor (once a turn, whichever Wigglytuff). */
@@ -128,6 +130,8 @@ export interface PlayerView {
     powersOffUntil?: number;
     /** Ancient Wind: every Poké-Body is ignored this turn. */
     bodiesOffTurn?: number;
+    /** Hex Maniac, played by this player: the last turn no Pokémon has Abilities. */
+    hexManiacTurn?: number;
     /** Hidden while the players are still placing their Pokémon (setup). */
     active: InPlayPokemon | null;
     /** Fixed slots; null = empty. Hidden (all empty) during setup, like the active. */
@@ -210,6 +214,7 @@ export function getPlayerView(state: GameState, playerId: PlayerId): PlayerView 
       bench: me.bench,
       ...(me.powersOffUntil !== undefined && { powersOffUntil: me.powersOffUntil }),
       ...(me.bodiesOffTurn !== undefined && { bodiesOffTurn: me.bodiesOffTurn }),
+      ...(me.hexManiacTurn !== undefined && { hexManiacTurn: me.hexManiacTurn }),
       ...(me.freezeLockUntil !== undefined && { freezeLockUntil: me.freezeLockUntil }),
       ...(me.goodNeighborTurn !== undefined && { goodNeighborTurn: me.goodNeighborTurn }),
       ...(me.healDanceTurn !== undefined && { healDanceTurn: me.healDanceTurn }),
@@ -243,6 +248,7 @@ export function getPlayerView(state: GameState, playerId: PlayerId): PlayerView 
       ...(opp.lostZone?.length && { lostZone: opp.lostZone }),
       ...(opp.powersOffUntil !== undefined && { powersOffUntil: opp.powersOffUntil }),
       ...(opp.bodiesOffTurn !== undefined && { bodiesOffTurn: opp.bodiesOffTurn }),
+      ...(opp.hexManiacTurn !== undefined && { hexManiacTurn: opp.hexManiacTurn }),
       active: oppActive,
       bench: oppBench,
       ...(opp.ready && { ready: true }),

@@ -130,7 +130,12 @@ const FIXTURES: { [K in Kind]: Fixture<K> | NotYet } = {
     return [{ kind: 'handControl' }, ...(juniper ? [{ kind: 'handControl' as const, cardUid: juniper, choices: {} }] : [])];
   },
   revealEnergy: () => ({ kind: 'revealEnergy' }),
-  devolveOwn: () => ({ kind: 'devolveOwn' }),
+  devolveOwn: () => [{ kind: 'devolveOwn' }, { kind: 'devolveOwn', benchRepeat: true }],
+  toolOverflow: (s, on) => {
+    // Two Pokémon Tools on a Pokémon that may have one (θ Double lost).
+    if (on === 'full') s.players.ash!.active!.attached = cards('potion', 'switch').map((card) => ({ card, until: Number.MAX_SAFE_INTEGER, tool: true }));
+    return { kind: 'toolOverflow', target: ACTIVE };
+  },
   powerPlant: () => ({ kind: 'powerPlant' }),
   arrangeTop: () => ({ kind: 'arrangeTop', count: 3 }),
   pickFromDiscard: () => [{ kind: 'pickFromDiscard' }, { kind: 'pickFromDiscard', filter: 'trainer' }],

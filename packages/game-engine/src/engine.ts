@@ -3,8 +3,8 @@ import { applyWeaknessResistance, attackAsks, attackError, attackSituation, chec
 import { hasPowerOrBody, attachBlocked, greenAroma, stickyHold, timeAura, discardsLocked, energyFromHand, evolutionBlocked, primalBlock, retreatBodies, guardedBy, spiraledBy, poisonBarred, bindingAura, conditionBarred, conditionFree, holonWith, miraculousWind, offerChainReaction, playedFromHand, pokemonAt, powerActive, refreshTransforms, retreatAid, deepSleep, hotPlate, stickyGoo, trainerProof, primalLocked, useCardPower, usePower, powerCanceller, zoomed, type PowerChoices, type PowerEffect, pokemonPower } from './powers.js';
 import { choiceAnswerer, stampControlled, evolvesFromEevee, isPokemonSP, evolveWith, swapActive, pendingChoiceView, playTrainer, resolvePending, stadiumError, trainerLockError, type PendingChoice, type TrainerChoices } from './trainers.js';
 import { energyEffect, powerEffect, trainerEffect } from './effects/index.js';
-import { evolvesFromName, isBasicInPlay, conditionProof, givesTwoPrizes, hasOwner, isLegend, hasType, holonEnergy, namesMatch, isBasicEnergy, isBasicPokemon, isBenchable, isTrainerCard, lookupCard, type Attack, type CardDef, type CardLibrary, type EnergyType, type PokemonCardDef } from './cards.js';
-import { addLog, baseUid, cleanCard, traitOf, legendPair, clearOnLeavingActive, logConditionDamage, clearSpecialConditions, effectId, evolvedFromName, isDelta, isPlasmaPokemon, evolvedHook, hasSpecialCondition, shapeshiftCard, flipCoin, inPlayDef, logTool, openBenchSlot, pokemonName, revealFaceDown, sameCards, type LogEntry, isEvolved, cardsOf } from './status.js';
+import { evolvesFromName, isBasicInPlay, conditionProof, givesTwoPrizes, hasOwner, isLegend, hasType, holonEnergy, namesMatch, isBasicEnergy, isBasicPokemon, isBenchable, isTrainerCard, lookupCard, typesOf, type Attack, type CardDef, type CardLibrary, type EnergyType, type PokemonCardDef } from './cards.js';
+import { addLog, baseUid, cleanCard, traitOf, toolLimit, withThetaStop, legendPair, clearOnLeavingActive, logConditionDamage, clearSpecialConditions, effectId, evolvedFromName, isDelta, isPlasmaPokemon, evolvedHook, hasSpecialCondition, shapeshiftCard, flipCoin, inPlayDef, logTool, openBenchSlot, pokemonName, revealFaceDown, sameCards, type LogEntry, isEvolved, cardsOf } from './status.js';
 import { shuffle } from './rng.js';
 import type { CpuDifficulty } from './cpu/index.js';
 
@@ -446,6 +446,10 @@ export interface PlayerState {
   noTrainersUntil?: number;
   /** Bind Pulse: the last turn this player can't attach Special Energy cards from the hand. */
   noSpecialEnergyUntil?: number;
+  /** Chaos Wheel: the last turn this player can't play Pokémon Tool or Stadium cards from the hand (Special Energy: noSpecialEnergyUntil). */
+  noToolsStadiumsUntil?: number;
+  /** Hex Maniac, played by this player: the last turn every Pokémon in play, in the hands and discard piles has no Abilities (garbotoxinStops). */
+  hexManiacTurn?: number;
   /** Unown's Hidden Power: the last turn every coin this player flips is tails. */
   tailsUntil?: number;
   /** Dizzying Wind: the last turn each Trainer card this player plays from the hand flips a coin, tails doing nothing (playTrainer). */
@@ -1266,7 +1270,8 @@ function act(prev: GameState, playerId: PlayerId, action: GameAction): ActionRes
       if (pending.source === 'Victory Star' || pending.source === 'Trick Coin') mine.powerTurns = { ...mine.powerTurns, 'Victory Star': again.turn };
       return attackAction(again, mine, theirs, pending.attackIndex, pending.choices, { flee: pending.flee, reflipped: true });
     }
-    const error = resolvePending(state, me, action);
+    // A question an Ability asked: what answering it does to the opponent's Pokémon with θ Stop is undone.
+    const error = pending.abilityBy ? withThetaStop(state, pending.abilityBy, pending.source, () => resolvePending(state, me, action)) : resolvePending(state, me, action);
     if (error) return fail(error);
     if (!state.pendingChoice) nextQueued(state, afterAttack);
     // Another step may follow (Energy Spike: pick the energy, then the Pokémon to attach it to).
@@ -1455,7 +1460,7 @@ function act(prev: GameState, playerId: PlayerId, action: GameAction): ActionRes
       if (holon === 'every' && !target.energy.some((e) => !e.provides)) return fail(`${card(energy).name} can only be attached to a Pokémon that already has an Energy card attached`);
       state.blaineAttach = second ? 'done' : blaine && fire(energy) ? baseUid(target) : 'done';
       state.growthAttach = growth || second ? 'done' : traitOf(state.cards, target) === 'alphaGrowth' ? baseUid(target) : 'done';
-      if ((me.noSpecialEnergyUntil ?? 0) >= state.turn && isSpecialEnergy(state.cards, energy)) return fail("Bind Pulse: you can't attach Special Energy cards from your hand this turn");
+      if ((me.noSpecialEnergyUntil ?? 0) >= state.turn && isSpecialEnergy(state.cards, energy)) return fail(`${(me.noToolsStadiumsUntil ?? 0) >= state.turn ? 'Chaos Wheel' : 'Bind Pulse'}: you can't attach Special Energy cards from your hand this turn`);
       if ((me.noAttachUntil ?? 0) >= state.turn) return fail("Emperor Aura: you can't attach Energy cards from your hand this turn");
       if (target.effects?.noEnergy !== undefined) return fail(`Energy cards can't be attached to ${pokemonName(state, target)} this turn`);
       if (action.target === 'active' && (me.freezeLockUntil ?? 0) >= state.turn) return fail("Freeze Lock: you can't attach Energy cards from your hand to your Active Pokémon this turn");
@@ -1542,7 +1547,7 @@ function act(prev: GameState, playerId: PlayerId, action: GameAction): ActionRes
 
     case 'USE_TOOL': {
       const pokemon = actionTarget(me, action.target);
-      const found = pokemon && toolOf(state.cards, pokemon);
+      const found = pokemon && toolsOf(state.cards, pokemon).find((t) => trainerEffect(t.tool.card.defId)?.useTool);
       const use = found && trainerEffect(found.tool.card.defId)?.useTool;
       if (!pokemon || !found || !use) return fail('Choose one of your Pokémon with a Pokémon Tool that can be used');
       const blocked = use.blocked?.(state, me, pokemon);
@@ -1586,8 +1591,8 @@ function act(prev: GameState, playerId: PlayerId, action: GameAction): ActionRes
       me.active.energy = me.active.energy.filter((e) => !uids.has(e.uid));
       state.retreatedThisTurn = true;
       // Balloon Berry is discarded instead of Energy cards (its retreat cost is 0).
-      if (toolOf(state.cards, me.active)?.name === 'Balloon Berry') {
-        discardTool(state, me, me.active);
+      if (toolNamed(state.cards, me.active, 'Balloon Berry')) {
+        discardTool(state, me, me.active, 'Balloon Berry');
         addLog(state, `Discarded Balloon Berry from ${pokemonName(state, me.active)}.`, me.id);
       }
       // Pursuit: trying to retreat does 10 damage to it (no Weakness or Resistance).
@@ -1712,7 +1717,7 @@ function attackAction(
   // Victory Star (an Ability): once a turn, however many Victini, the attack's coins can be flipped again, as with Sabrina's ESP.
   const victory = !reflipped && !esp && (me.powerTurns?.['Victory Star'] ?? -1) < state.turn && [me.active, ...me.bench].some((p) => p && pokemonPower(p)?.victoryStar && powerActive(p, state.cards, [me, opp]));
   // Trick Coin, on the attacking Pokémon: the same, sharing Victory Star's once a turn ("effects that let you flip coins again").
-  const trick = !reflipped && !esp && !victory && (me.powerTurns?.['Victory Star'] ?? -1) < state.turn && toolOf(state.cards, me.active!)?.name === 'Trick Coin';
+  const trick = !reflipped && !esp && !victory && (me.powerTurns?.['Victory Star'] ?? -1) < state.turn && toolNamed(state.cards, me.active!, 'Trick Coin');
   const before = esp || victory || trick ? cloneState(state) : null;
   const source = usable && `${inPlayDef(state.cards, me.active!).name}'s ${usable.attack.name}`;
   const logged = state.log?.at(-1)?.n ?? 0;
@@ -1851,10 +1856,9 @@ export const megaEndsTurn = (evolution: CardDef, target: InPlayPokemon) =>
 /** Ω Barrage: the player's Active Pokémon attacked once this turn and may attack again (only attacking or ending the turn). */
 export const omegaBarrageWindow = (state: GameState, playerId: PlayerId) => state.players[playerId]?.active?.effects?.omegaBarrage === state.turn;
 
-/** Whether the Pokémon Tool on a Pokémon has an ability its player can use (Energy Link, USE_TOOL). */
+/** The name of a Pokémon Tool on a Pokémon with an ability its player can use (Energy Link, USE_TOOL), or null (θ Double: the first such of 2). */
 export const usableTool = (cards: CardLibrary, pokemon: InPlayPokemon) => {
-  const found = toolOf(cards, pokemon);
-  return !!found && !!trainerEffect(found.tool.card.defId)?.useTool;
+  return toolsOf(cards, pokemon).find((t) => !!trainerEffect(t.tool.card.defId)?.useTool)?.name ?? null;
 };
 
 /**
@@ -2025,6 +2029,8 @@ export function evolveError(
   if (target.giovanniTurn === turn) return null;
   // Δ Evolution (an Ancient Trait): this card may evolve a Pokémon on the first turn or the turn it was played.
   if (evolution.trait === 'deltaEvolution') return null;
+  // Forest of Giant Plants (the Stadium in play): a Grass Pokémon may evolve on its player's first turn or the turn it was played.
+  if (stadium && lookupCard(cards, stadium.defId).name === 'Forest of Giant Plants' && hasType(inPlayDef(cards, target), 'grass')) return null;
   // Adaptive Evolution (an Ability): the Pokémon may evolve on its player's first turn or the turn it was played.
   if (pokemonPower(target)?.adaptiveEvolution && powerActive(target, cards, sides)) return null;
   // Turns 1 and 2 are each player's first turn.
@@ -2064,7 +2070,7 @@ export const retreatCost = (pokemon: InPlayPokemon, cards: CardLibrary, sides: P
   // Tailwind: 0 this turn.
   // Fluffy Berry, and Holon Energy WP with a basic Psychic Energy card: 0.
   // Hover Hit: 0 for a while.
-  ['Balloon Berry', 'Fluffy Berry', 'Float Stone'].includes(toolOf(cards, pokemon)?.name ?? '') || holonWith(pokemon, cards, 'WP', 'psychic') || zoomed(pokemon, cards, sides) || pokemon.effects?.tailwind !== undefined || pokemon.effects?.hoverHit !== undefined ? 0 : Math.max(
+  ['Balloon Berry', 'Fluffy Berry', 'Float Stone'].some((n) => toolNamed(cards, pokemon, n)) || holonWith(pokemon, cards, 'WP', 'psychic') || zoomed(pokemon, cards, sides) || pokemon.effects?.tailwind !== undefined || pokemon.effects?.hoverHit !== undefined ? 0 : Math.max(
     0,
     (inPlayDef(cards, pokemon).retreatCost ?? 0) +
       // Tentacle Wrap: 1 more.
@@ -2353,8 +2359,8 @@ function askBelts(state: GameState): boolean {
   if (!state.queuedChoices?.length) delete state.queuedChoices;
   for (const player of sides) {
     const p = player.active;
-    const belt = p && toolOf(state.cards, p);
-    if (!p || !belt || !['Team Aqua Belt', 'Team Magma Belt'].includes(belt.name)) continue;
+    const belt = p && toolsOf(state.cards, p).find((t) => ['Team Aqua Belt', 'Team Magma Belt'].includes(t.name));
+    if (!p || !belt) continue;
     // Not on a Pokémon played or evolved this turn, nor before both players have had a turn.
     if (state.turn < 2 || p.playedTurn === state.turn || p.effects?.noEvolve !== undefined || evolutionBlocked(sides, state.cards)) continue;
     const current = lookupCard(state.cards, p.card.defId);
@@ -2389,6 +2395,8 @@ function promoteOrBeginTurn(state: GameState): ActionResult {
 function beginNextTurn(state: GameState): ActionResult {
   state.currentPlayer = opponentOf(state, state.currentPlayer);
   state.turn += 1;
+  // Hex Maniac: over at the end of the opponent's next turn.
+  for (const player of Object.values(state.players)) if (player.hexManiacTurn !== undefined && player.hexManiacTurn < state.turn) delete player.hexManiacTurn;
   state.energyAttachedThisTurn = false;
   state.retreatedThisTurn = false;
   delete state.blaineAttach;
@@ -2576,20 +2584,20 @@ function betweenTurns(state: GameState) {
   // Miracle Energy, Boost Energy, Aqua Energy, Magma Energy, R Energy, Double Aqua Energy and Double Magma Energy: discarded at the end of their owner's turn (Boost Energy: the turn it was attached).
   const current = state.players[state.currentPlayer]!;
   // Amulet Coin: a card drawn at the end of the turn; Leftovers: a damage counter off the Active Pokémon.
-  const tool = current.active && toolOf(state.cards, current.active)?.name;
-  if (tool === 'Amulet Coin' && current.deck.length) {
+  const tool = (name: string) => !!current.active && toolNamed(state.cards, current.active, name);
+  if (tool('Amulet Coin') && current.deck.length) {
     current.hand.push(current.deck.shift()!);
     addLog(state, 'Amulet Coin: drew a card.', current.id);
   }
   // Bubble Coat: discarded at the end of a turn its Pokémon was damaged by the opponent's attack.
   for (const side of state.playerOrder.map((o) => state.players[o]!)) {
     for (const p of [side.active, ...side.bench]) {
-      if (!p || toolOf(state.cards, p)?.name !== 'Bubble Coat' || side.id === state.currentPlayer || p.effects?.attackedOn?.turn !== state.turn || !p.effects.attackedOn.damage) continue;
-      discardTool(state, side, p);
+      if (!p || !toolNamed(state.cards, p, 'Bubble Coat') || side.id === state.currentPlayer || p.effects?.attackedOn?.turn !== state.turn || !p.effects.attackedOn.damage) continue;
+      discardTool(state, side, p, 'Bubble Coat');
       addLog(state, `Bubble Coat on ${pokemonName(state, p)} was discarded.`, side.id);
     }
   }
-  if (tool === 'Leftovers' && current.active!.damage) {
+  if (tool('Leftovers') && current.active!.damage) {
     current.active!.damage -= 10;
     addLog(state, `Leftovers: removed a damage counter from ${pokemonName(state, current.active!)}.`, current.id);
   }
@@ -2623,6 +2631,16 @@ function betweenTurns(state: GameState) {
         if (!p || !inPlayDef(state.cards, p).ex || lookupCard(state.cards, p.card.defId).kind !== 'pokemon' || (lookupCard(state.cards, p.card.defId) as PokemonCardDef).hp < 100) continue;
         p.damage += 10;
         addLog(state, `Desert Ruins put a damage counter on ${pokemonName(state, p)}.`, player.id);
+      }
+    }
+  }
+  // Faded Town: 2 damage counters on each Mega Evolution Pokémon (Primal Reversion too), both players'.
+  if (state.stadium && card(state, state.stadium.card).name === 'Faded Town') {
+    for (const player of sides) {
+      for (const p of [player.active, ...player.bench]) {
+        if (!p || inPlayDef(state.cards, p).stage !== 'mega') continue;
+        p.damage += 20;
+        addLog(state, `Faded Town put 2 damage counters on ${pokemonName(state, p)}.`, player.id);
       }
     }
   }
@@ -2708,20 +2726,31 @@ export function discardTheirEnergy(state: GameState, owner: PlayerState, cards: 
 }
 
 /**
- * The Pokémon Tool attached to the Pokémon whose effect works, if any, and its name: none while Tool Concealment works
- * (`toolsMuted`). What a Tool does is read through it; whether one is attached (to discard, move or count it) is heldTool.
+ * The (first) Pokémon Tool attached to the Pokémon whose effect works, if any, and its name: none while Tool Concealment
+ * works (`toolsMuted`). Whether a Tool of a name works is toolNamed (θ Double: a Pokémon may have 2); whether one is
+ * attached (to discard, move or count it) is heldTool / heldTools.
  */
 export const toolOf = (cards: CardLibrary, p: Pick<InPlayPokemon, 'attached' | 'toolsMuted'>) => (p.toolsMuted ? null : heldTool(cards, p));
 
-/** The Pokémon Tool attached to the Pokémon, if any, and its name, whether its effect works or not. */
-export const heldTool = (cards: CardLibrary, p: Pick<InPlayPokemon, 'attached'>) => {
-  const tool = p.attached?.find((a) => a.tool);
-  return tool ? { tool, name: lookupCard(cards, tool.card.defId).name } : null;
-};
+/** The (first) Pokémon Tool attached to the Pokémon, if any, and its name, whether its effect works or not. */
+export const heldTool = (cards: CardLibrary, p: Pick<InPlayPokemon, 'attached'>) => heldTools(cards, p)[0] ?? null;
 
-/** Discards the Pokémon's Pokémon Tool (once it's used). */
-export function discardTool(state: Pick<GameState, 'cards'>, owner: PlayerState, p: InPlayPokemon) {
-  const found = heldTool(state.cards, p);
+/** Every Pokémon Tool attached to the Pokémon (θ Double: up to 2), with its name, whether its effect works or not. */
+export const heldTools = (cards: CardLibrary, p: Pick<InPlayPokemon, 'attached'>) =>
+  (p.attached ?? []).filter((a) => a.tool).map((tool) => ({ tool, name: lookupCard(cards, tool.card.defId).name }));
+
+/** The Pokémon Tools attached to the Pokémon whose effects work: none while Tool Concealment works (`toolsMuted`). */
+export const toolsOf = (cards: CardLibrary, p: Pick<InPlayPokemon, 'attached' | 'toolsMuted'>) => (p.toolsMuted ? [] : heldTools(cards, p));
+
+/** A Pokémon Tool of this name is attached to the Pokémon and works (either of θ Double's 2). */
+export const toolNamed = (cards: CardLibrary, p: Pick<InPlayPokemon, 'attached' | 'toolsMuted'>, name: string) => toolsOf(cards, p).some((t) => t.name === name);
+
+/**
+ * Discards one of the Pokémon's Pokémon Tools (once it's used): `which` (its name or its card's uid), or the only (first) one.
+ * An effect discarding "a Pokémon Tool" from a Pokémon with 2 (θ Double) asks which first and passes it.
+ */
+export function discardTool(state: Pick<GameState, 'cards'>, owner: PlayerState, p: InPlayPokemon, which?: string) {
+  const found = heldTools(state.cards, p).find((t) => which === undefined || t.name === which || t.tool.card.uid === which);
   if (!found) return;
   p.attached = p.attached!.filter((a) => a !== found.tool);
   owner.discard.push(found.tool.card);
@@ -2733,7 +2762,7 @@ export function discardTool(state: Pick<GameState, 'cards'>, owner: PlayerState,
  * With no such card in the deck, nothing happens.
  */
 function useStarPiece(state: GameState, owner: PlayerState, p: InPlayPokemon) {
-  if (toolOf(state.cards, p)?.name !== 'Star Piece' || p.damage < 20) return;
+  if (!toolNamed(state.cards, p, 'Star Piece') || p.damage < 20) return;
   const current = lookupCard(state.cards, p.card.defId);
   const card = owner.deck.find((c) => {
     const d = lookupCard(state.cards, c.defId);
@@ -2743,7 +2772,7 @@ function useStarPiece(state: GameState, owner: PlayerState, p: InPlayPokemon) {
   owner.deck = owner.deck.filter((c) => c !== card);
   evolveWith(state, owner, p, card, 'with Star Piece');
   [owner.deck, state.rngState] = shuffle(owner.deck, state.rngState);
-  discardTool(state, owner, p);
+  discardTool(state, owner, p, 'Star Piece');
   addLog(state, `Star Piece on ${pokemonName(state, p)} was discarded.`, owner.id);
 }
 
@@ -2753,7 +2782,11 @@ function useStarPiece(state: GameState, owner: PlayerState, p: InPlayPokemon) {
  * if the Pokémon has that much damage (or one of those), it's removed and the Berry is discarded.
  */
 function useBerry(state: GameState, owner: PlayerState, p: InPlayPokemon) {
-  const name = toolOf(state.cards, p)?.name;
+  for (const { name } of toolsOf(state.cards, p)) useBerryNamed(state, owner, p, name);
+}
+
+/** useBerry for the Pokémon Tool of this name on it (θ Double: each of its 2). */
+function useBerryNamed(state: GameState, owner: PlayerState, p: InPlayPokemon, name: string) {
   // Oran Berry (EX Ruby & Sapphire) works as Berry.
   const amount = name === 'Berry' || name === 'Oran Berry' ? 20 : name === 'Sitrus Berry' ? 30 : name === 'Gold Berry' ? 40 : 0;
   // Healing Berry: 20 HP or less left, 3 damage counters off.
@@ -2776,7 +2809,7 @@ function useBerry(state: GameState, owner: PlayerState, p: InPlayPokemon) {
     clearSpecialConditions(p);
     logTool(state, `Lum Berry: ${pokemonName(state, p)} is no longer affected by Special Conditions.`, owner.id, { uid, name });
   } else return;
-  discardTool(state, owner, p);
+  discardTool(state, owner, p, name);
 }
 
 /**
@@ -2916,7 +2949,7 @@ export function resolveKnockouts(state: GameState, favoured: PlayerId): PlayerId
       // Moon Skip: 1 more for a Pokémon its attack Knocked Out this turn.
       const skip = pokemon.knockedByAttack === state.turn && state.currentPlayer !== id && taker.active?.effects?.morePrize === state.turn ? 1 : 0;
       // Expert Belt: 1 more. Double Fall: 1 more for a Pokémon Salamence's attack Knocked Out this turn.
-      const belt = toolOf(state.cards, pokemon)?.name === 'Expert Belt' ? 1 : 0;
+      const belt = toolNamed(state.cards, pokemon, 'Expert Belt') ? 1 : 0;
       const fall = pokemon.knockedByAttack === state.turn && state.currentPlayer !== id && taker.doubleFallTurn === state.turn && !!taker.active && namesMatch(inPlayDef(state.cards, taker.active).name, 'Salamence') ? 1 : 0;
       // Space Virus: 1 more for a Pokémon the attack of the Pokémon with it Knocked Out this turn.
       const virus = pokemon.knockedByAttack === state.turn && state.currentPlayer !== id && !!taker.active && !!pokemonPower(taker.active)?.spaceVirus && powerActive(taker.active, state.cards, sides) ? 1 : 0;
@@ -2924,7 +2957,7 @@ export function resolveKnockouts(state: GameState, favoured: PlayerId): PlayerId
       const plus = pokemon.knockedByAttack === state.turn && state.currentPlayer !== id && !!taker.active && traitOf(state.cards, taker.active) === 'deltaPlus' ? 1 : 0;
       // A Pokémon-ex, a Pokémon-EX or a Pokémon LEGEND gives up 2 Prize cards.
       // Life Dew: 1 fewer.
-      const dew = toolOf(state.cards, pokemon)?.name === 'Life Dew' ? 1 : 0;
+      const dew = toolNamed(state.cards, pokemon, 'Life Dew') ? 1 : 0;
       for (let n = (givesTwoPrizes(d) ? 2 : 1) + skip + belt + fall + virus + plus - dew; n > 0; n--) {
         const prize = taker.prizes.pop();
         if (prize) taker.hand.push(prize);
@@ -2964,7 +2997,7 @@ export function resolveKnockouts(state: GameState, favoured: PlayerId): PlayerId
         owner.knockedOutByAttackNames = [...(owner.knockedOutByAttack === state.turn ? (owner.knockedOutByAttackNames ?? []) : []), inPlayDef(state.cards, pokemon).name];
         owner.knockedOutByAttack = state.turn;
         // Reversal Trigger, on a Team Plasma Pokémon: any card from the deck into the hand, asked between turns.
-        if (toolOf(state.cards, pokemon)?.name === 'Reversal Trigger' && isPlasmaPokemon(state.cards, pokemon) && owner.deck.length) (state.queuedChoices ??= []).push({ player: id, source: 'Reversal Trigger', kind: 'pickFromDeck', filter: 'any', betweenTurns: true });
+        if (toolNamed(state.cards, pokemon, 'Reversal Trigger') && isPlasmaPokemon(state.cards, pokemon) && owner.deck.length) (state.queuedChoices ??= []).push({ player: id, source: 'Reversal Trigger', kind: 'pickFromDeck', filter: 'any', betweenTurns: true });
       }
       if (pokemon.knockedByAttack === state.turn && state.currentPlayer !== id && hasType(inPlayDef(state.cards, pokemon), 'grass')) owner.grassKnockedOutTurn = state.turn;
       // Time Shard: Knocked Out by the opponent's attack, up to 2 of its basic Energy cards go back to the hand.
@@ -2975,7 +3008,7 @@ export function resolveKnockouts(state: GameState, favoured: PlayerId): PlayerId
         if (back.length) addLog(state, `Time Shard: ${back.length} basic Energy card${back.length === 1 ? '' : 's'} went back to the hand.`, id);
       }
       // Lucky Egg: Knocked Out by the opponent's attack damage, cards drawn until the hand has 7.
-      if (pokemon.knockedByAttack === state.turn && state.currentPlayer !== id && toolOf(state.cards, pokemon)?.name === 'Lucky Egg' && owner.hand.length < 7) {
+      if (pokemon.knockedByAttack === state.turn && state.currentPlayer !== id && toolNamed(state.cards, pokemon, 'Lucky Egg') && owner.hand.length < 7) {
         const drawn = owner.deck.splice(0, 7 - owner.hand.length);
         owner.hand.push(...drawn);
         addLog(state, `Lucky Egg: drew ${drawn.length} card${drawn.length === 1 ? '' : 's'}.`, id);
@@ -2984,7 +3017,7 @@ export function resolveKnockouts(state: GameState, favoured: PlayerId): PlayerId
       const ectoplasm = owner.active === pokemon && pokemon.levelUpFrom && attackKo(pokemon, 'ectoplasm');
       // Rescue Energy: Knocked Out by an attack's damage, its Pokémon goes back into the hand.
       // Rescue Scarf: the same, from the Pokémon Tool.
-      const scarf = pokemon.knockedByAttack === state.turn && toolOf(state.cards, pokemon)?.name === 'Rescue Scarf';
+      const scarf = pokemon.knockedByAttack === state.turn && toolNamed(state.cards, pokemon, 'Rescue Scarf');
       const rescued = scarf || (pokemon.knockedByAttack === state.turn && pokemon.energy.some((e) => !e.provides && !e.windless && !!energyEffect(e.defId)?.rescue));
       // Catastrophe: the opponent's working Active Gengar sends its Pokémon cards to the Lost Zone instead.
       const lost = !!taker.active && !!pokemonPower(taker.active)?.catastrophe && powerActive(taker.active, state.cards, sides);
@@ -3181,6 +3214,11 @@ function refreshHideout(state: GameState) {
   const concealed = sides.some((side) => [side.active, ...side.bench].some((q) => q && pokemonPower(q)?.toolConcealment && powerActive(q, state.cards, sides)));
   if (concealed) for (const p of sides.flatMap((side) => [side.active, ...side.bench])) if (p) p.toolsMuted = true;
   for (const player of Object.values(state.players)) {
+    // Flare Effect, Aqua Effect, Electric Effect: the types its player's Stage 1 Pokémon are too, while one works.
+    const stageOne = [...new Set([player.active, ...player.bench].flatMap((q) => {
+      const type = q && pokemonPower(q)?.stageOneType;
+      return type && powerActive(q, state.cards, sides) ? [type] : [];
+    }))];
     for (const p of [player.active, ...player.bench]) {
       if (!p) continue;
       delete p.variedTypes;
@@ -3196,6 +3234,13 @@ function refreshHideout(state: GameState) {
       // Dual Armor (React Energy), Reactive Colors: with a card of that name attached, it's those types.
       const named = pokemonPower(p)?.dualArmorNamed ?? pokemonPower(p)?.colorsNamed;
       if (named && powerActive(p, state.cards, sides) && p.energy.some((e) => !e.provides && !e.windless && lookupCard(state.cards, e.defId).name === named.name)) p.variedTypes = named.types;
+      // Double Type: these types while it's in play.
+      const always = pokemonPower(p)?.alwaysTypes;
+      if (always && powerActive(p, state.cards, sides)) p.variedTypes = always;
+      if (stageOne.length && inPlayDef(state.cards, p).stage === 'stage1') {
+        const types = [...new Set([...typesOf(inPlayDef(state.cards, p)), ...stageOne])];
+        if (types.length > 1) p.variedTypes = types;
+      }
       if (stadium === "Rocket's Hideout" && (/\bDark\b/.test(lookupCard(state.cards, p.card.defId).name) || (rockets && lookupCard(state.cards, p.card.defId).name.startsWith("Rocket's ")))) p.hideout = true;
       else delete p.hideout;
       const d = inPlayDef(state.cards, p);
@@ -3220,13 +3265,22 @@ function refreshHideout(state: GameState) {
       } else delete p.sidneyGuard;
       // Holon Legacy: no Poké-Powers for δ Pokémon. Cessation Crystal on either Active Pokémon: no powers for anyone.
       if (stadium === 'Holon Legacy' && isDelta(state.cards, p)) p.stadiumMuted = 'powers';
-      if (sides.some((s) => s.active && toolOf(state.cards, s.active)?.name === 'Cessation Crystal')) p.stadiumMuted = 'all';
+      if (sides.some((s) => s.active && toolNamed(state.cards, s.active, 'Cessation Crystal'))) p.stadiumMuted = 'all';
       // A Pokémon Tool that can't stay on its Pokémon (Curse Powder on a Basic Pokémon, Energy Root on a Pokémon-ex…) is discarded.
-      const tool = heldTool(state.cards, p);
-      const fits = tool && trainerEffect(tool.tool.card.defId)?.toolFor;
-      if (tool && fits && (!fits(d) || (trainerEffect(tool.tool.card.defId)?.evolvedToolOnly && !isEvolved(state.cards, p)))) {
-        discardTool(state, player, p);
-        addLog(state, `${tool.name} on ${pokemonName(state, p)} was discarded.`, player.id);
+      for (const tool of heldTools(state.cards, p)) {
+        const fits = trainerEffect(tool.tool.card.defId)?.toolFor;
+        if (fits && (!fits(d) || (trainerEffect(tool.tool.card.defId)?.evolvedToolOnly && !isEvolved(state.cards, p)))) {
+          discardTool(state, player, p, tool.tool.card.uid);
+          addLog(state, `${tool.name} on ${pokemonName(state, p)} was discarded.`, player.id);
+        }
+      }
+      // θ Double lost (a devolved Pokémon): Pokémon Tools discarded down to the one it may have, its owner's pick.
+      const target = player.active === p ? 'active' : player.bench.indexOf(p);
+      const asked = [state.pendingChoice, ...(state.queuedChoices ?? [])].some((c) => c?.kind === 'toolOverflow' && c.player === player.id && c.target === target);
+      if (!asked && heldTools(state.cards, p).length > toolLimit(state.cards, p)) {
+        const choice: PendingChoice = { player: player.id, source: 'θ Double', kind: 'toolOverflow', target };
+        if (state.pendingChoice) (state.queuedChoices ??= []).push(choice);
+        else state.pendingChoice = choice;
       }
       // A Technical Machine that can't stay on its Pokémon (Technical Machine G on a Pokémon that isn't a Pokémon SP) is discarded.
       for (const a of [...(p.attached ?? [])]) {
@@ -3253,7 +3307,7 @@ function refreshHideout(state: GameState) {
         addLog(state, `${lookupCard(state.cards, e.defId).name} on ${pokemonName(state, p)} was discarded.`, player.id);
       }
       // Sparkling Robe: its Pokémon has no Special Conditions (conditionFree keeps new ones off).
-      if (toolOf(state.cards, p)?.name === 'Sparkling Robe' && hasSpecialCondition(p)) {
+      if (toolNamed(state.cards, p, 'Sparkling Robe') && hasSpecialCondition(p)) {
         clearSpecialConditions(p);
         addLog(state, `Sparkling Robe: ${pokemonName(state, p)} has no Special Conditions.`, player.id);
       }
@@ -3279,7 +3333,7 @@ function refreshHideout(state: GameState) {
       } else delete p.flameBurned;
       // Energy Root: 20 more HP and no Poké-Powers or Poké-Bodies (as Battle Frontier). Hitmonchan's Stages of Evolution: 30 more HP.
       delete p.hpPlus;
-      if (toolOf(state.cards, p)?.name === 'Energy Root') {
+      if (toolNamed(state.cards, p, 'Energy Root')) {
         p.hpPlus = 20;
         p.stadiumMuted = 'all';
       }
@@ -3289,9 +3343,9 @@ function refreshHideout(state: GameState) {
       const hpFor = pokemonPower(p)?.hpFor;
       if (hpFor && powerActive(p, state.cards, sides)) p.hpPlus = (p.hpPlus ?? 0) + hpFor(p, state.cards);
       // Expert Belt: 20 more HP.
-      if (toolOf(state.cards, p)?.name === 'Expert Belt') p.hpPlus = (p.hpPlus ?? 0) + 20;
+      if (toolNamed(state.cards, p, 'Expert Belt')) p.hpPlus = (p.hpPlus ?? 0) + 20;
       // Giant Cape: 20 more HP.
-      if (toolOf(state.cards, p)?.name === 'Giant Cape') p.hpPlus = (p.hpPlus ?? 0) + 20;
+      if (toolNamed(state.cards, p, 'Giant Cape')) p.hpPlus = (p.hpPlus ?? 0) + 20;
       // Pheromone Stamina: 20 more for each Nidoqueen its player has in play. Indigo Plateau: 30 more for a Pokémon LEGEND.
       if (pokemonPower(p)?.pheromoneStamina && powerActive(p, state.cards, sides)) p.hpPlus = (p.hpPlus ?? 0) + 20 * [player.active, ...player.bench].filter((q) => q && namesMatch(lookupCard(state.cards, q.card.defId).name, 'Nidoqueen')).length;
       if (stadium === 'Indigo Plateau' && isLegend(lookupCard(state.cards, p.card.defId))) p.hpPlus = (p.hpPlus ?? 0) + 30;
@@ -3407,10 +3461,10 @@ function dropLockedTools(state: GameState) {
   for (const player of sides) {
     if (!primalLocked(player, sides, state.cards)) continue;
     for (const p of [player.active, ...player.bench]) {
-      const tool = p && heldTool(state.cards, p);
-      if (!p || !tool) continue;
-      addLog(state, `Primal Lock: ${tool.name} on ${pokemonName(state, p)} was discarded.`, player.id);
-      discardTool(state, player, p);
+      for (const tool of p ? heldTools(state.cards, p) : []) {
+        addLog(state, `Primal Lock: ${tool.name} on ${pokemonName(state, p!)} was discarded.`, player.id);
+        discardTool(state, player, p!, tool.tool.card.uid);
+      }
     }
   }
 }

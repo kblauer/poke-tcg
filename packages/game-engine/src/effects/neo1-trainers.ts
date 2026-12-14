@@ -14,7 +14,7 @@ import { isBasicEnergy, isPokemonCard, lookupCard } from '../cards.js';
 import { activeLock, type CardInstance, type InPlayPokemon } from '../engine.js';
 import { pokemonAt, trainerProof } from '../powers.js';
 import { shuffle } from '../rng.js';
-import { openBenchSlot, pokemonName, cardsOf } from '../status.js';
+import { openBenchSlot, pokemonName, cardsOf, toolRoom } from '../status.js';
 import { def, otherHandCards, swapActive, targetsOf, timeCapsuleCards, type EnergyEffect, type PendingChoice, type TrainerContext, type TrainerEffect, type TrainerSituation } from '../trainers.js';
 
 const at = (side: { active: InPlayPokemon | null; bench: (InPlayPokemon | null)[] }, t: 'active' | number) => pokemonAt(side, t)!;
@@ -34,7 +34,8 @@ export const tool = (what: string): TrainerEffect => ({
     ctx.log(`Attached ${what} to ${pokemonName(ctx.state, p)}.`);
   },
 });
-const toolTargets = (s: TrainerSituation) => targetsOf(s.me).filter((t) => !at(s.me, t).attached?.some((a) => a.tool));
+/** The player's Pokémon a Pokémon Tool may go on: with room for one (1, or 2 with θ Double: toolRoom). */
+const toolTargets = (s: TrainerSituation) => targetsOf(s.me).filter((t) => toolRoom(s.cards, at(s.me, t)));
 
 /** Returns one of the player's Pokémon and every card with it to the hand (Super Scoop Up). */
 function returnToHand(ctx: TrainerContext, t: 'active' | number) {

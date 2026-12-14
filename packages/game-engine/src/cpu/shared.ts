@@ -799,6 +799,8 @@ export function resolveSearch(t: Turn): GameAction {
     return pick ? { type: 'RESOLVE_CHOICE', cardUid: pick.uid } : { type: 'RESOLVE_CHOICE' };
   }
   // Super Removal, Energy Drain: an Energy card of the player's Pokémon, the first. Growth: every Grass Energy card it can.
+  // θ Double lost: the last Pokémon Tool attached goes (the first one played stays).
+  if (choice.kind === 'toolOverflow' && view.kind === 'pickAttached' && view.options.length) return { type: 'RESOLVE_CHOICE', cardUid: view.options.at(-1)!.uid };
   if (choice.kind === 'removeEach' || choice.kind === 'drainEnergy') return view.kind === 'pickAttached' && view.options[0] ? { type: 'RESOLVE_CHOICE', cardUid: view.options[0].uid } : { type: 'RESOLVE_CHOICE' };
   // Time Shard ("up to 2"): it takes back as many as it can.
   if (choice.kind === 'discardAttached' && choice.optional && view.kind === 'pickAttached') return view.options[0] ? { type: 'RESOLVE_CHOICE', cardUid: view.options[0].uid } : { type: 'RESOLVE_CHOICE' };

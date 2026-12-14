@@ -22,7 +22,7 @@ import { tool } from './neo1-trainers.js';
 import { typedEnergy } from './xy3-trainers.js';
 
 /** A Spirit Link for the Mega Evolution it names. */
-const spiritLink = (what: string, mega: string): TrainerEffect => ({ ...tool(what), spiritLink: mega });
+export const spiritLink = (what: string, mega: string): TrainerEffect => ({ ...tool(what), spiritLink: mega });
 
 /** Mega Turbo: the basic Energy cards in the discard pile, and the player's Mega Evolution Pokémon. */
 const basicInDiscard = (s: Pick<TrainerSituation, 'me' | 'cards'>) => s.me.discard.filter((c) => isBasicEnergy(lookupCard(s.cards, c.defId)));

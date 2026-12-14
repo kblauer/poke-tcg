@@ -490,7 +490,7 @@ export function Board({
           // Call Energy: a Special Energy card's ability, used from the Active Pokémon.
           ...usableEnergy(self.active).map((e) => ({ label: `Use ${lookupCard(view.cards, e.defId).name}`, run: () => send({ type: 'USE_ENERGY', cardUid: e.uid }) })),
           // Energy Link: a Pokémon Tool's ability.
-          ...(usableTool(view.cards, self.active) ? [{ label: `Use ${lookupCard(view.cards, self.active.attached!.find((a) => a.tool)!.card.defId).name}`, run: () => send({ type: 'USE_TOOL', target: 'active' }) }] : []),
+          ...(usableTool(view.cards, self.active) ? [{ label: `Use ${usableTool(view.cards, self.active)}`, run: () => send({ type: 'USE_TOOL', target: 'active' }) }] : []),
           ...(doll?.kind === 'pokemon' && doll.trainerText
             ? [
                 {

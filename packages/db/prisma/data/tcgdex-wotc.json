@@ -443516,9 +443516,9 @@
    ],
    "abilities": [
     {
-     "name": "{title}:",
-     "type": "Ability",
-     "effect": "{title}: Prevent all effects of your opponent's Pokémon's Abilities done to this Pokémon."
+     "name": "θ Stop",
+     "type": "Ancient Trait",
+     "effect": "Prevent all effects of your opponent's Pokémon's Abilities done to this Pokémon."
     }
    ],
    "weaknesses": [
@@ -443693,9 +443693,9 @@
    ],
    "abilities": [
     {
-     "name": "{title}:",
-     "type": "Ability",
-     "effect": "{title}: This Pokémon may have up to 2 Pokémon Tool cards attached to it."
+     "name": "θ Double",
+     "type": "Ancient Trait",
+     "effect": "This Pokémon may have up to 2 Pokémon Tool cards attached to it."
     }
    ],
    "weaknesses": [
@@ -443941,9 +443941,9 @@
    ],
    "abilities": [
     {
-     "name": "{title}:",
-     "type": "Ability",
-     "effect": "{title}: This Pokémon may have up to 2 Pokémon Tool cards attached to it."
+     "name": "θ Double",
+     "type": "Ancient Trait",
+     "effect": "This Pokémon may have up to 2 Pokémon Tool cards attached to it."
     }
    ],
    "weaknesses": [
@@ -444120,9 +444120,9 @@
    ],
    "abilities": [
     {
-     "name": "{title}:",
-     "type": "Ability",
-     "effect": "{title}: Prevent all effects of your opponent's Pokémon's Abilities done to this Pokémon."
+     "name": "θ Stop",
+     "type": "Ancient Trait",
+     "effect": "Prevent all effects of your opponent's Pokémon's Abilities done to this Pokémon."
     }
    ],
    "weaknesses": [
@@ -444304,9 +444304,9 @@
    ],
    "abilities": [
     {
-     "name": "{title}:",
-     "type": "Ability",
-     "effect": "{title}: This Pokémon may have up to 2 Pokémon Tool cards attached to it."
+     "name": "θ Double",
+     "type": "Ancient Trait",
+     "effect": "This Pokémon may have up to 2 Pokémon Tool cards attached to it."
     }
    ],
    "weaknesses": [
@@ -444978,9 +444978,9 @@
    ],
    "abilities": [
     {
-     "name": "{title}:",
-     "type": "Ability",
-     "effect": "{title}: Prevent all effects of your opponent's Pokémon's Abilities done to this Pokémon."
+     "name": "θ Stop",
+     "type": "Ancient Trait",
+     "effect": "Prevent all effects of your opponent's Pokémon's Abilities done to this Pokémon."
     }
    ],
    "weaknesses": [
@@ -445154,6 +445154,11 @@
     }
    ],
    "abilities": [
+    {
+     "name": "θ Stop",
+     "type": "Ancient Trait",
+     "effect": "Prevent all effects of your opponent's Pokémon's Abilities done to this Pokémon."
+    },
     {
      "name": "Double Type",
      "type": "Ability",
@@ -445656,9 +445661,9 @@
    ],
    "abilities": [
     {
-     "name": "{title}:",
-     "type": "Ability",
-     "effect": "{title}: This Pokémon may have up to 2 Pokémon Tool cards attached to it."
+     "name": "θ Double",
+     "type": "Ancient Trait",
+     "effect": "This Pokémon may have up to 2 Pokémon Tool cards attached to it."
     }
    ],
    "weaknesses": [
@@ -446103,9 +446108,9 @@
    ],
    "abilities": [
     {
-     "name": "{title}:",
-     "type": "Ability",
-     "effect": "{title}: This Pokémon may have up to 2 Pokémon Tool cards attached to it."
+     "name": "θ Double",
+     "type": "Ancient Trait",
+     "effect": "This Pokémon may have up to 2 Pokémon Tool cards attached to it."
     }
    ],
    "weaknesses": [
@@ -447151,9 +447156,9 @@
    ],
    "abilities": [
     {
-     "name": "{title}:",
-     "type": "Ability",
-     "effect": "{title}: Prevent all effects of your opponent's Pokémon's Abilities done to this Pokémon."
+     "name": "θ Stop",
+     "type": "Ancient Trait",
+     "effect": "Prevent all effects of your opponent's Pokémon's Abilities done to this Pokémon."
     }
    ],
    "weaknesses": [
@@ -447865,9 +447870,9 @@
    ],
    "abilities": [
     {
-     "name": "{title}:",
-     "type": "Ability",
-     "effect": "{title}: Prevent all effects of your opponent's Pokémon's Abilities done to this Pokémon."
+     "name": "θ Stop",
+     "type": "Ancient Trait",
+     "effect": "Prevent all effects of your opponent's Pokémon's Abilities done to this Pokémon."
     }
    ],
    "weaknesses": [
@@ -448305,9 +448310,9 @@
    ],
    "abilities": [
     {
-     "name": "{title}:",
-     "type": "Ability",
-     "effect": "{title}: This Pokémon may have up to 2 Pokémon Tool cards attached to it."
+     "name": "θ Double",
+     "type": "Ancient Trait",
+     "effect": "This Pokémon may have up to 2 Pokémon Tool cards attached to it."
     }
    ],
    "weaknesses": [
@@ -448531,9 +448536,9 @@
    ],
    "abilities": [
     {
-     "name": "{title}:",
-     "type": "Ability",
-     "effect": "{title}: When 1 of your Pokémon becomes this Pokémon, heal all damage from it."
+     "name": "θ Max",
+     "type": "Ancient Trait",
+     "effect": "When 1 of your Pokémon becomes this Pokémon, heal all damage from it."
     }
    ],
    "weaknesses": [
@@ -448591,9 +448596,9 @@
    ],
    "abilities": [
     {
-     "name": "{title}:",
-     "type": "Ability",
-     "effect": "{title}: When 1 of your Pokémon becomes this Pokémon, heal all damage from it."
+     "name": "θ Max",
+     "type": "Ancient Trait",
+     "effect": "When 1 of your Pokémon becomes this Pokémon, heal all damage from it."
     }
    ],
    "weaknesses": [
@@ -448650,9 +448655,9 @@
    ],
    "abilities": [
     {
-     "name": "{title}:",
-     "type": "Ability",
-     "effect": "{title}: When 1 of your Pokémon becomes this Pokémon, heal all damage from it."
+     "name": "θ Max",
+     "type": "Ancient Trait",
+     "effect": "When 1 of your Pokémon becomes this Pokémon, heal all damage from it."
     }
    ],
    "weaknesses": [

@@ -8,7 +8,7 @@
 import { hasOwner } from '../cards.js';
 import { trainerEffect } from './index.js';
 import { type Target } from '../engine.js';
-import { openBenchSlot, pokemonName } from '../status.js';
+import { openBenchSlot, pokemonName, toolRoom } from '../status.js';
 import { def, own, targetsOf, type EnergyEffect, type TrainerEffect, type TrainerSituation } from '../trainers.js';
 import { BASE1_TRAINERS } from './base1-trainers.js';
 import { ECARD1_TRAINERS } from './ecard1-trainers.js';
@@ -23,7 +23,7 @@ const expAllTargets = (s: TrainerSituation): Target[] =>
   targetsOf(s.me).filter((t) => {
     const p = own(s, t)!;
     const d = def(s, p.card);
-    return d.kind === 'pokemon' && !d.ex && !hasOwner(d.name) && !p.attached?.some((a) => a.tool);
+    return d.kind === 'pokemon' && !d.ex && !hasOwner(d.name) && toolRoom(s.cards, p);
   });
 
 export const EX6_TRAINERS: Record<string, TrainerEffect> = {

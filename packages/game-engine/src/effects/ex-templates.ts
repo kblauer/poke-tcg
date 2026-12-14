@@ -15,7 +15,7 @@ import { askAfter, benchedSlots, benchSearch, benchTarget, charmFor, discardOwn,
 import { copyAttack, discardDefenderTrainers } from './ecard2.js';
 import { discardAtRandom, eachDefending, energyAmount, restNextTurn } from './ex1.js';
 import { devolve, putCounters } from './ex2.js';
-import { removeDefenderEnergy } from './dp1.js';
+import { devolveTop, removeDefenderEnergy } from './dp1.js';
 import { smokescreen } from './fossil.js';
 import { benchMany, noRetreat } from './gym1.js';
 import { returnSelf } from './gym2.js';
@@ -1374,9 +1374,14 @@ const BW_TEMPLATES: Record<string, AttackTemplate> = {
   discardDefenderTool: {
     pattern: re('(before doing damage, )?discard a pokemon tool card attached to the defending pokemon'),
     make: (d, [before]) => ({
+      // θ Double: with 2 Pokémon Tools on it, the attacking player picks which (pokemonEnergy: a card attached to it).
+      choices(s): ChoiceSpec[] {
+        const tools = (s.defender.attached ?? []).filter((a) => a.tool).map((a) => a.card);
+        return tools.length > 1 ? [{ kind: 'pokemonEnergy', options: tools, prompt: 'Choose the Pokémon Tool to discard from the Defending Pokémon' }] : [];
+      },
       run(ctx) {
         const off = () => {
-          if ((ctx.defender.attached ?? []).some((a) => a.tool) && ctx.canAffect(ctx.opp, ctx.defender)) discardTool(ctx.state, ctx.opp, ctx.defender);
+          if ((ctx.defender.attached ?? []).some((a) => a.tool) && ctx.canAffect(ctx.opp, ctx.defender)) discardTool(ctx.state, ctx.opp, ctx.defender, ctx.choices.oppEnergyUid);
         };
         if (before) off();
         ctx.hit(d);
@@ -2129,6 +2134,15 @@ const XY_TEMPLATES: Record<string, AttackTemplate> = {
         if (ctx.me.deck.length && openBenchSlot(ctx.me, ctx.state.cards, ctx.state.stadium?.card) >= 0) ctx.pend({ kind: 'pickFromDeck', source: attack, filter: 'named', name: String(name), toBench: true, optional: true, count: num(n) });
       }),
   },
+  // Rewind, Miraculous Shine: every one of the opponent's Evolved Pokémon the attack can reach loses its highest Stage
+  // Evolution card, into the opponent's hand (devolveTop: a LV.X card on it discarded; its Special Conditions end).
+  devolveEachOppXY: {
+    pattern: re("devolve each of your opponent's evolved pokemon and put the highest stage evolution card on it into your opponent's hand"),
+    make: (d) =>
+      thenDo(d, (ctx) => {
+        for (const p of inPlay(ctx.opp)) if (devolvable(ctx.state.cards, p) && ctx.canAffect(ctx.opp, p)) devolveTop(ctx, ctx.opp, p, 'hand');
+      }),
+  },
 };
 
 /**
@@ -2226,6 +2240,8 @@ const xyWording = (t: string, damage: number) =>
       .replace(/\byour opponent's active pokemon\b/g, 'the defending pokemon')
       .replace(/\byour opponent switches his or her active pokemon with\b/g, 'your opponent switches the defending pokemon with')
       .replace(/\bswitch 1 of your opponent's benched pokemon with his or her active pokemon\b/g, "switch the defending pokemon with 1 of your opponent's benched pokemon")
+      // Deep Hurricane: "Then, discard that Stadium card" is Gaia Volcano's "Discard that Stadium card".
+      .replace(/\. then, discard that stadium card$/, '. discard that stadium card')
       // Curly Ribbon: "to 1 of his or her Benched Pokémon" is the opponent's.
       .replace(/^move an energy attached to the defending pokemon to 1 of his or her benched pokemon$/, "move an energy attached to the defending pokemon to 1 of your opponent's benched pokemon"),
     damage,

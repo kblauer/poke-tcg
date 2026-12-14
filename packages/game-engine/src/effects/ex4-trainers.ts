@@ -10,7 +10,7 @@
 import { isPokemonCard, lookupCard, type Attack } from '../cards.js';
 import { activeLocked, type CardInstance, type Target } from '../engine.js';
 import { trainerProof } from '../powers.js';
-import { openBenchSlot, pokemonName, isEvolved } from '../status.js';
+import { openBenchSlot, pokemonName, isEvolved, toolRoom } from '../status.js';
 import { def, otherHandCards, own, swapActive, targetsOf, type EnergyEffect, type TrainerEffect, type TrainerSituation } from '../trainers.js';
 import { ECARD1_TRAINERS } from './ecard1-trainers.js';
 
@@ -36,7 +36,7 @@ const teamBall = (team: string): TrainerEffect => ({
 });
 
 /** The player's Pokémon with `team` in their names and no Pokémon Tool (Belts). */
-const teamToolTargets = (s: TrainerSituation, team: string): Target[] => targetsOf(s.me).filter((t) => def(s, own(s, t)!.card).name.includes(team) && !own(s, t)!.attached?.some((a) => a.tool));
+const teamToolTargets = (s: TrainerSituation, team: string): Target[] => targetsOf(s.me).filter((t) => def(s, own(s, t)!.card).name.includes(team) && toolRoom(s.cards, own(s, t)!));
 
 /** Team Aqua Belt, Team Magma Belt: a Pokémon Tool only for a Pokémon with `team` in its name. */
 const belt = (team: string): TrainerEffect => ({

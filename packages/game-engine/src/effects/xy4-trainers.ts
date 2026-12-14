@@ -153,7 +153,7 @@ export const XY4_TRAINERS: Record<string, TrainerEffect> = {
         for (const p of [side.active, ...side.bench].filter((q): q is InPlayPokemon => !!q)) {
           const toolCard = (p.attached ?? []).find((a) => a.tool && a.card.uid === uid);
           if (toolCard) {
-            discardTool(ctx.state, side, p);
+            discardTool(ctx.state, side, p, toolCard.card.uid);
             return ctx.log(`Discarded ${lookupCard(ctx.state.cards, toolCard.card.defId).name} from ${pokemonName(ctx.state, p)}.`, side.id);
           }
           const energy = p.energy.find((e) => e.uid === uid);

@@ -1,7 +1,7 @@
 // Small state helpers shared by the reducer and attack effects (no imports of engine values,
 // so effect modules can use them without import cycles).
 import { isLegend, lookupCard, namesMatch, type CardLibrary, type PokemonCardDef } from './cards.js';
-import type { CardInstance, GameState, InPlayPokemon, PlayerId, PlayerState } from './engine.js';
+import type { CardInstance, GameState, InPlayPokemon, PlayerId, PlayerState, Target } from './engine.js';
 import { nextRandom } from './rng.js';
 import { powerEffect, trainerEffect } from './effects/index.js';
 
@@ -223,6 +223,69 @@ export function breakBase(cards: CardLibrary, pokemon: InPlayPokemon): PokemonCa
 /** Its Ancient Trait (cards.ts' ANCIENT_TRAITS), as the card in play has it: never stopped (the user's, 2026-12-13). */
 export const traitOf = (cards: CardLibrary, pokemon: InPlayPokemon) => (pokemon.faceDown ? undefined : inPlayDef(cards, pokemon).trait);
 
+/** θ Stop (an Ancient Trait): no effect of the opponent's Pokémon's Abilities on it (withThetaStop; attacks.ts' fromAttacker). */
+export const thetaStop = (cards: CardLibrary, pokemon: InPlayPokemon) => traitOf(cards, pokemon) === 'thetaStop';
+
+/**
+ * θ Stop: an Ability of `owner`'s Pokémon does nothing to their opponent's Pokémon with θ Stop (the user's, 2026-12-13: every
+ * effect, damage counters, Special Conditions, its cards moved or removed, its place). `run` is the Ability's work (its use,
+ * its hook as a card is played or an Energy attached, or the answer to a question it asked): whatever it did to such a Pokémon
+ * is undone afterwards, the cards it took brought back. A question it leaves is marked (`abilityBy`), and answering it is
+ * undone the same way (engine.ts' RESOLVE_CHOICE).
+ */
+export function withThetaStop<T>(state: GameState, owner: PlayerId, source: string, run: () => T): T {
+  const opp = state.players[state.playerOrder.find((id) => id !== owner)!]!;
+  const snaps = (['active', ...opp.bench.map((_, i) => i)] as Target[]).flatMap((slot) => {
+    const p = slot === 'active' ? opp.active : opp.bench[slot];
+    return p && thetaStop(state.cards, p) ? [{ slot, base: baseUid(p), was: structuredClone(p) }] : [];
+  });
+  const before = state.pendingChoice;
+  const queued = state.queuedChoices?.length ?? 0;
+  const result = run();
+  if (!snaps.length) return result;
+  for (const snap of snaps) undoThetaStop(state, opp, snap, source);
+  if (state.pendingChoice && state.pendingChoice !== before) state.pendingChoice.abilityBy ??= owner;
+  for (const c of state.queuedChoices?.slice(queued) ?? []) c.abilityBy ??= owner;
+  return result;
+}
+
+/** withThetaStop: the θ Stop Pokémon put back as it was (`was`, at `slot`), with every card of it taken back from where the Ability put it. */
+function undoThetaStop(state: GameState, side: PlayerState, snap: { slot: Target; base: string; was: InPlayPokemon }, source: string) {
+  const slots = ['active', ...side.bench.map((_, i) => i)] as Target[];
+  const at = (t: Target) => (t === 'active' ? side.active : side.bench[t]) ?? null;
+  const put = (t: Target, p: InPlayPokemon | null) => (t === 'active' ? (side.active = p) : (side.bench[t] = p));
+  const nowAt = slots.find((t) => { const p = at(t); return !!p && baseUid(p) === snap.base; });
+  const now = nowAt === undefined ? null : at(nowAt);
+  if (now && nowAt === snap.slot && JSON.stringify(now) === JSON.stringify(snap.was)) return;
+  const uids = new Set(cardsOf(snap.was).map((c) => c.uid));
+  for (const player of Object.values(state.players)) {
+    player.hand = player.hand.filter((c) => !uids.has(c.uid));
+    player.deck = player.deck.filter((c) => !uids.has(c.uid));
+    player.discard = player.discard.filter((c) => !uids.has(c.uid));
+    if (player.lostZone) player.lostZone = player.lostZone.filter((c) => !uids.has(c.uid));
+    for (const p of [player.active, ...player.bench]) {
+      if (!p || p === now) continue;
+      p.energy = p.energy.filter((c) => !uids.has(c.uid));
+      if (p.attached) p.attached = p.attached.filter((a) => !uids.has(a.card.uid));
+    }
+  }
+  const occupant = at(snap.slot);
+  // Switched to another place: whatever took its place goes back there. Gone from play: whatever took its place goes to the Bench.
+  if (now && nowAt !== undefined && nowAt !== snap.slot) put(nowAt, occupant && occupant !== now ? occupant : null);
+  else if (!now && occupant) {
+    const free = openBenchSlot(side, state.cards, state.stadium?.card);
+    if (free >= 0) side.bench[free] = occupant;
+  }
+  put(snap.slot, snap.was);
+  addLog(state, `θ Stop: ${source} had no effect on ${pokemonName(state, snap.was)}.`, side.id);
+}
+
+/** How many Pokémon Tools the Pokémon may have attached: 1, or 2 with θ Double (an Ancient Trait). */
+export const toolLimit = (cards: CardLibrary, pokemon: InPlayPokemon) => (traitOf(cards, pokemon) === 'thetaDouble' ? 2 : 1);
+
+/** Whether another Pokémon Tool may be attached to the Pokémon (the one-Tool rule, toolLimit). Every Tool attachment checks this. */
+export const toolRoom = (cards: CardLibrary, pokemon: InPlayPokemon) => (pokemon.attached ?? []).filter((a) => a.tool).length < toolLimit(cards, pokemon);
+
 /**
  * Ω Barrier (an Ancient Trait): the opponent's Trainer cards but Pokémon Tools and Stadiums do nothing to it (the user's,
  * 2026-12-13: Lysandre can't switch it either). Trainer choices skip it (trainers.ts' withoutProof); a Trainer reaching the
@@ -287,8 +350,7 @@ export function inPlayDef(cards: CardLibrary, pokemon: InPlayPokemon): PokemonCa
   // Sunbeam: Lunatone's HP is now 80 while its player has a Solrock with it working.
   if (pokemon.hpSet) d = { ...d, hp: pokemon.hpSet };
   // Crystal Wall: Black Kyurem-EX's maximum HP is 300 (a Tool's `toolHp`).
-  const tool = pokemon.attached?.find((a) => a.tool);
-  const toolHp = tool && trainerEffect(tool.card.defId)?.toolHp?.(d);
+  const toolHp = (pokemon.attached ?? []).map((a) => (a.tool ? trainerEffect(a.card.defId)?.toolHp?.(d) : undefined)).find(Boolean);
   if (toolHp) d = { ...d, hp: toolHp };
   if (pokemon.hpPlus) d = { ...d, hp: d.hp + pokemon.hpPlus };
   // Unown E's EQUIP: attached as a Pokémon Tool, 10 more HP.
@@ -344,8 +406,15 @@ export function revealFaceDown(state: GameState, owner: PlayerId, pokemon: InPla
 export const energyProtected = (cards: CardLibrary, pokemon: InPlayPokemon) =>
   (pokemon.attached ?? []).some((a) => lookupCard(cards, a.card.defId).name === "Brock's Protection");
 
-/** Viridian City Gym: a Pokémon with Giovanni in its name that just evolved has 2 damage counters removed (or 1). */
+/**
+ * After a Pokémon evolves. θ Max (an Ancient Trait): a Pokémon that becomes this one is healed of all its damage. Viridian
+ * City Gym: a Pokémon with Giovanni in its name that just evolved has 2 damage counters removed (or 1).
+ */
 export function evolvedHook(state: GameState, owner: PlayerId, pokemon: InPlayPokemon) {
+  if (pokemon.damage > 0 && traitOf(state.cards, pokemon) === 'thetaMax') {
+    addLog(state, `θ Max: healed ${pokemon.damage} damage from ${pokemonName(state, pokemon)}.`, owner);
+    pokemon.damage = 0;
+  }
   const stadium = state.stadium?.card;
   if (!stadium || lookupCard(state.cards, stadium.defId).name !== 'Viridian City Gym') return;
   if (!pokemonName(state, pokemon).includes('Giovanni') || pokemon.damage < 10) return;

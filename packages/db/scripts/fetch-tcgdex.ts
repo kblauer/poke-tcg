@@ -237,6 +237,41 @@ function fixGen6Names(all: TcgdexCard[]) {
 }
 fixGen6Names(cards);
 
+/** The θ Ancient Traits (Ancient Origins), by their printed text: TCGdex has no name for them. */
+const THETA_TRAITS: Record<string, string> = {
+  "Prevent all effects of your opponent's Pokémon's Abilities done to this Pokémon.": 'θ Stop',
+  'This Pokémon may have up to 2 Pokémon Tool cards attached to it.': 'θ Double',
+  'When 1 of your Pokémon becomes this Pokémon, heal all damage from it.': 'θ Max',
+};
+/** Cards whose printed θ trait TCGdex leaves out altogether (checked on the card images). */
+const MISSING_TRAITS: Record<string, string> = { 'xy7-35': 'θ Stop' };
+
+/**
+ * Generation 6's θ traits: TCGdex lists them as Abilities named "{title}:", their text after a "{title}: " prefix (and leaves
+ * Golurk xy7-35's θ Stop out). Each becomes an "Ancient Trait" named as printed (θ Stop, θ Double, θ Max), as the other
+ * traits are, with the printed text (the user's, 2026-12-13).
+ */
+function fixGen6Traits(all: TcgdexCard[]) {
+  const nameOf = (text: string) => {
+    const name = Object.entries(THETA_TRAITS).find(([t]) => t === text)?.[1];
+    if (!name) throw new Error(`Unknown θ trait text: ${text}`);
+    return name;
+  };
+  for (const c of all.filter((c) => GEN6_SETS.includes(c.set.id) && c.category === 'Pokemon')) {
+    for (const a of c.abilities ?? []) {
+      if (a.name !== '{title}:') continue;
+      const text = (a.effect ?? '').replace(/^\{title\}:\s*/, '').trim();
+      Object.assign(a, { name: nameOf(text), type: 'Ancient Trait', effect: text });
+    }
+    const missing = MISSING_TRAITS[c.id];
+    if (missing && !(c.abilities ?? []).some((a) => a.type === 'Ancient Trait')) {
+      const text = Object.entries(THETA_TRAITS).find(([, n]) => n === missing)![0];
+      c.abilities = [{ name: missing, type: 'Ancient Trait', effect: text }, ...(c.abilities ?? [])];
+    }
+  }
+}
+fixGen6Traits(cards);
+
 // Cards without art can't be shown in the UI, so leave them out, along with any set left empty.
 const withImages = cards.filter((c) => c.image);
 const setsWithCards = sets.filter((s) => withImages.some((c) => c.set.id === s.id));

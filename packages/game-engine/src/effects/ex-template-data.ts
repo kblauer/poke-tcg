@@ -3737,7 +3737,7 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xy7-26': { 'Thunder Blast': ['discardAnyAmountXY', 80, 'an'] }, // Jolteon
   'xy7-27': { 'Sparkling Tail': ['swift', 100] }, // Ampharos-EX
   'xy7-32': { 'Future Spin': ['arrangeEither', 0, 3] }, // Baltoy
-  'xy7-33': { 'Hyper Beam': ['flipDiscardDefenderEnergy', 30] }, // Claydol
+  'xy7-33': { Rewind: ['devolveEachOppXY', 0], 'Hyper Beam': ['flipDiscardDefenderEnergy', 30] }, // Claydol
   'xy7-34': { 'Smash Punch': ['tailsNothing', 30] }, // Golett
   'xy7-35': { Superpower: ['mayMoreRecoil', 80, 80, 40, 20] }, // Golurk
   'xy7-36': { 'Hyperspace Fury': ['discardSnipeXY', 0, 2, 100] }, // Hoopa-EX
@@ -3762,14 +3762,14 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xy7-63': { Lunge: ['tailsNothing', 30] }, // Eevee
   'xy7-65': { 'Tri Attack': ['perHeads', 30, 3, 30] }, // Porygon2
   'xy7-67': { 'Dazzle Blast': ['condition', 50, 'confused'] }, // Porygon-Z
-  'xy7-68': { 'Aero Ball': ['bothActivesEnergyTimes', 20, 20] }, // Lugia-EX
+  'xy7-68': { 'Aero Ball': ['bothActivesEnergyTimes', 20, 20], 'Deep Hurricane': ['stadiumMore', 80, 80, 70] }, // Lugia-EX
   'xy7-84': { 'Sleep Poison': ['flipTwoConditions', 10, 'asleep', 'poisoned'], 'Unseen Claw': ['conditionMore', 60, 60, 70] }, // Sceptile-EX
   'xy7-86': { Glaciate: ['spreadAll', 0, 30] }, // Kyurem-EX
   'xy7-87': { 'Sparkling Tail': ['swift', 100] }, // Ampharos-EX
   'xy7-89': { 'Hyperspace Fury': ['discardSnipeXY', 0, 2, 100] }, // Hoopa-EX
   'xy7-91': { 'Break Ground': ['ownBench', 130, 10] }, // Tyranitar-EX
   'xy7-92': { 'Destroyer King': ['meditate', 110, 110, 60] }, // M Tyranitar-EX
-  'xy7-94': { 'Aero Ball': ['bothActivesEnergyTimes', 20, 20] }, // Lugia-EX
+  'xy7-94': { 'Aero Ball': ['bothActivesEnergyTimes', 20, 20], 'Deep Hurricane': ['stadiumMore', 80, 80, 70] }, // Lugia-EX
   'xy7-97': { 'Gaia Volcano': ['stadiumMore', 100, 100, 100] }, // Primal Groudon-EX
   'xy7-98': { 'Emerald Break': ['perOwnBenched', 30, 30] }, // M Rayquaza-EX
   'xy8-1': { Blot: ['heal', 10, 1] }, // Paras
@@ -3913,7 +3913,7 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xy9-47': { 'Wild Fury': ['untilTailsMore', 130, 130, 40] }, // Luxray BREAK
   'xy9-48': { 'Reckless Charge': ['recoil', 20, 10] }, // Blitzle
   'xy9-50': { 'Focused Wish': ['flipForMore', 10, 10, 20] }, // Drowzee
-  'xy9-52': { Psyshock: ['ignoreEffects', 70] }, // Espeon-EX
+  'xy9-52': { 'Miraculous Shine': ['devolveEachOppXY', 0], Psyshock: ['ignoreEffects', 70] }, // Espeon-EX
   'xy9-53': { 'Pin Missile': ['perHeads', 10, 4, 10] }, // Skorupi
   'xy9-54': { 'Poison Claws': ['condition', 70, 'poisoned'] }, // Drapion
   'xy9-55': { 'Psy Report': ['lookOppHand', 30] }, // Sigilyph
@@ -3946,7 +3946,7 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xy9-95': { Collect: ['draw', 0], 'Tight Jaw': ['flipCondition', 30, 'paralyzed'] }, // Furfrou
   'xy9-114': { 'Splash Burn': ['ownBench', 130, 10] }, // Gyarados-EX
   'xy9-116': { 'Mineral Pump': ['healEach', 60, 3, 'benched '] }, // Manaphy-EX
-  'xy9-117': { Psyshock: ['ignoreEffects', 70] }, // Espeon-EX
+  'xy9-117': { 'Miraculous Shine': ['devolveEachOppXY', 0], Psyshock: ['ignoreEffects', 70] }, // Espeon-EX
   'xy9-118': { 'Dark Pulse': ['perOwnTypedAllMore', 20, 20, 20, 'darkness'], 'Dark Head': ['conditionNamedMore', 80, 'asleep', 80, 80] }, // Darkrai-EX
   'xy9-119': { 'Steel Wing': ['guardAfter', 20, 20] }, // Scizor-EX
   'xy9-121': { 'Elemental Feather': ['benchOne', 130, 30] }, // Ho-Oh-EX

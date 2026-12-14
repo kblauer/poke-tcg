@@ -50,10 +50,11 @@ export const BW6_TRAINERS: Record<string, TrainerEffect> = {
     play(ctx) {
       for (const side of [ctx.me, ctx.opp] as PlayerState[]) {
         for (const p of [side.active, ...side.bench].filter((q): q is InPlayPokemon => !!q)) {
-          const found = (p.attached ?? []).find((a) => a.tool && ctx.choices.discardUids!.includes(a.card.uid));
-          if (!found) continue;
-          discardTool(ctx.state, side, p);
-          ctx.log(`Discarded ${lookupCard(ctx.state.cards, found.card.defId).name} from ${pokemonName(ctx.state, p)}.`, side.id);
+          // Each picked card (θ Double: both of a Pokémon's 2 may be).
+          for (const found of (p.attached ?? []).filter((a) => a.tool && ctx.choices.discardUids!.includes(a.card.uid))) {
+            discardTool(ctx.state, side, p, found.card.uid);
+            ctx.log(`Discarded ${lookupCard(ctx.state.cards, found.card.defId).name} from ${pokemonName(ctx.state, p)}.`, side.id);
+          }
         }
       }
     },

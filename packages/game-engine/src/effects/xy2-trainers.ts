@@ -11,7 +11,7 @@
 // keeps it off, and nothing while Bright Veil keeps Item cards off them; Trick Shovel's player picks the deck, then sees its top
 // card and discards it or leaves it (trickShovel).
 import { hasType, isBasicEnergy, lookupCard } from '../cards.js';
-import { discardTool, isEnergyCardOf, heldTool, type InPlayPokemon } from '../engine.js';
+import { discardTool, isEnergyCardOf, heldTool, heldTools, type InPlayPokemon } from '../engine.js';
 import { itemVeiled, pokemonAt, trainerProof } from '../powers.js';
 import { clearSpecialConditions, hasSpecialCondition, inPlayDef, omegaBarrier, pokemonName } from '../status.js';
 import { targetsOf, type TrainerEffect, type TrainerSituation } from '../trainers.js';
@@ -101,9 +101,11 @@ export const XY2_TRAINERS: Record<string, TrainerEffect> = {
     blocked: (s) => (megaphoned(s).length ? null : "None of your opponent's Pokémon have a Pokémon Tool you can discard"),
     play(ctx) {
       for (const p of megaphoned({ me: ctx.me, opp: ctx.opp, cards: ctx.state.cards })) {
-        const name = lookupCard(ctx.state.cards, heldTool(ctx.state.cards, p)!.tool.card.defId).name;
-        discardTool(ctx.state, ctx.opp, p);
-        ctx.log(`Discarded ${name} from ${pokemonName(ctx.state, p)}.`, ctx.opp.id);
+        // Every Pokémon Tool on it (θ Double: 2).
+        for (const { tool, name } of heldTools(ctx.state.cards, p)) {
+          discardTool(ctx.state, ctx.opp, p, tool.card.uid);
+          ctx.log(`Discarded ${name} from ${pokemonName(ctx.state, p)}.`, ctx.opp.id);
+        }
       }
     },
   },

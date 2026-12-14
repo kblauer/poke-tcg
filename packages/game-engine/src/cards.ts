@@ -112,6 +112,9 @@ export const ANCIENT_TRAITS = {
   'Δ Plus': 'deltaPlus',
   'Δ Evolution': 'deltaEvolution',
   'Δ Wild': 'deltaWild',
+  'θ Stop': 'thetaStop',
+  'θ Double': 'thetaDouble',
+  'θ Max': 'thetaMax',
 } as const;
 export type AncientTrait = (typeof ANCIENT_TRAITS)[keyof typeof ANCIENT_TRAITS];
 
