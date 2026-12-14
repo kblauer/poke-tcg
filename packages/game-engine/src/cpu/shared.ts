@@ -8,7 +8,7 @@ import { applyAction, cloneState, energyPool, megaEndsTurn, resolveKnockouts, en
 import { trainerEffect } from '../effects/index.js';
 import { pokemonPower } from '../powers.js';
 import { nextRandom } from '../rng.js';
-import { inPlayDef, openBenchSlot } from '../status.js';
+import { inPlayDef, openBenchSlot, activeStadium, activeStadiumName, stadiumIs } from '../status.js';
 import { choiceAnswerer, pendingChoiceView, type TrainerChoices } from '../trainers.js';
 import { strongPower } from './costs.js';
 
@@ -555,7 +555,7 @@ const lineIndex = (lines: PokemonCardDef[], d: CardDef) => lines.findIndex((l) =
 export function unusablePokemon(state: GameState, me: PlayerState, except?: CardInstance): CardInstance[] {
   const def = (c: CardInstance) => lookupCard(state.cards, c.defId);
   const names = new Set([...inPlay(me).map(([, p]) => pokemonDef(state.cards, p).name), ...me.hand.filter((c) => c !== except).map((c) => def(c).name)].map(evolutionName));
-  const benchFull = openBenchSlot(me, state.cards, state.stadium?.card) < 0;
+  const benchFull = openBenchSlot(me, state.cards, activeStadium(state)?.card) < 0;
   return me.hand.filter((c) => {
     const d = def(c);
     if (c === except || !isPokemonCard(d)) return false;
@@ -684,7 +684,7 @@ export const benched = (t: Turn) => inPlay(t.me).filter(([target]) => target !==
 
 /** Challenge! (agreed): the CPU accepts whenever its Bench has room and its deck has a Basic Pokémon. */
 export const acceptsChallenge = (state: GameState, cpu: PlayerState) =>
-  openBenchSlot(cpu, state.cards, state.stadium?.card) >= 0 && cpu.deck.some((c) => isBasicPokemon(lookupCard(state.cards, c.defId)));
+  openBenchSlot(cpu, state.cards, activeStadium(state)?.card) >= 0 && cpu.deck.some((c) => isBasicPokemon(lookupCard(state.cards, c.defId)));
 
 /** Rock, paper or scissors for the CPU: varies with the game's random state and the log, without advancing either. */
 export const rpsHand = (state: GameState) => Math.floor(nextRandom((state.rngState + (state.log?.length ?? 0)) >>> 0)[0] * 3);
@@ -818,7 +818,7 @@ export function resolveSearch(t: Turn): GameAction {
   // Time Capsule: as many as it can, Pokémon first (agreed; the options come in that order).
   if (choice.kind === 'timeCapsule') return view.options[0] ? { type: 'RESOLVE_CHOICE', cardUid: view.options[0].uid } : { type: 'RESOLVE_CHOICE' };
   // A search onto a full Bench finds nothing (a card picked would be refused, and the CPU would be stuck).
-  if (choice.kind === 'pickFromDeck' && choice.toBench && openBenchSlot(t.me, t.state.cards, t.state.stadium?.card) < 0) return { type: 'RESOLVE_CHOICE' };
+  if (choice.kind === 'pickFromDeck' && choice.toBench && openBenchSlot(t.me, t.state.cards, activeStadium(t.state)?.card) < 0) return { type: 'RESOLVE_CHOICE' };
   const helpsEnergy = (c: CardInstance) => t.def(c).kind === 'energy' && inPlay(t.me).some(([, p]) => closeness(t.state.cards, p, [...p.energy, c]) < closeness(t.state.cards, p));
   const pick =
     wantedCards(t.state, t.me, view.options)[0] ??
@@ -886,7 +886,7 @@ export function borrowedTrainerMove(state: GameState, cpuId: PlayerId, decide: (
 
 /** Puts a Basic Pokémon from the hand onto the Bench, while there's room; then a Pokémon LEGEND whose two halves it holds (agreed 2026-10-25). */
 export function benchBasic(t: Turn): GameAction | null {
-  const empty = openBenchSlot(t.me, t.state.cards, t.state.stadium?.card);
+  const empty = openBenchSlot(t.me, t.state.cards, activeStadium(t.state)?.card);
   if (empty < 0) return null;
   const basic = t.me.hand.find((c) => isBasicPokemon(t.def(c)));
   if (basic) return { type: 'PLAY_BENCH', cardUid: basic.uid, slot: empty };
@@ -896,7 +896,7 @@ export function benchBasic(t: Turn): GameAction | null {
 
 /** Lost World: the win, as soon as it can be taken (agreed 2026-10-25, every difficulty). */
 export function lostWorldWin(state: GameState, cpuId: PlayerId): GameAction | null {
-  const stadium = state.stadium && lookupCard(state.cards, state.stadium.card.defId).name;
+  const stadium = activeStadiumName(state);
   const action: GameAction = { type: 'USE_STADIUM' };
   return stadium === 'Lost World' && tryAction(state, cpuId, action) ? action : null;
 }
@@ -913,7 +913,7 @@ export function evolve(t: Turn): GameAction | null {
     for (const card of t.me.hand) {
       const evolution = t.def(card);
       if (evolution.kind !== 'pokemon' || evolution.stage === 'basic' || megaEndsTurn(evolution, p)) continue;
-      if (evolveError(evolution, p, t.state.cards, t.state.turn, [t.me, t.opp], t.state.stadium?.card) === null) return { type: 'EVOLVE', cardUid: card.uid, target };
+      if (evolveError(evolution, p, t.state.cards, t.state.turn, [t.me, t.opp], activeStadium(t.state)?.card) === null) return { type: 'EVOLVE', cardUid: card.uid, target };
     }
   }
   return null;
@@ -930,7 +930,7 @@ export function megaEvolution(state: GameState, cpuId: PlayerId): GameAction | n
     for (const card of me.hand) {
       const evolution = lookupCard(state.cards, card.defId);
       if (!megaEndsTurn(evolution, p) || evolution.kind !== 'pokemon') continue;
-      if (evolveError(evolution, p, state.cards, state.turn, sides, state.stadium?.card) === null) return { type: 'EVOLVE', cardUid: card.uid, target };
+      if (evolveError(evolution, p, state.cards, state.turn, sides, activeStadium(state)?.card) === null) return { type: 'EVOLVE', cardUid: card.uid, target };
     }
   }
   return null;
@@ -1002,8 +1002,8 @@ export function switchOrRetreat(t: Turn, slot: number, bench: { best: AttackOpti
   const active = t.me.active!;
   const sw = play(t, trainer(t, 'switch'), { target: slot });
   if (sw) return sw;
-  if (retreatError(active, cards, true, t.state.retreatedThisTurn ?? false, [t.me, t.opp], t.state.stadium?.card)) return null;
-  const payment = retreatPayment(cards, active, retreatCost(active, cards, [t.me, t.opp], t.state.stadium?.card));
+  if (retreatError(active, cards, true, t.state.retreatedThisTurn ?? false, [t.me, t.opp], activeStadium(t.state)?.card)) return null;
+  const payment = retreatPayment(cards, active, retreatCost(active, cards, [t.me, t.opp], activeStadium(t.state)?.card));
   if (!payment) return null;
   const left = { ...active, energy: active.energy.filter((e) => !payment.includes(e)) };
   const oldCanAttack = pokemonDef(cards, active).attacks.some((a) => missingEnergy(energyPool(left, cards), a.cost) === 0);
@@ -1029,9 +1029,9 @@ export const attackWith = (o: AttackOption | null): GameAction | null => (o ? { 
  */
 function parallelFacing(t: Turn): number {
   // Reverse Valley: it faces whichever player has more Darkness and Metal Pokémon in play, the CPU itself on a tie.
-  if (t.state.stadium && lookupCard(t.state.cards, t.state.stadium.card.defId).name === 'Reverse Valley') return reverseValleyFacing(t.state.cards, t.me, t.opp);
+  if (stadiumIs(t.state, 'Reverse Valley')) return reverseValleyFacing(t.state.cards, t.me, t.opp);
   // Chaos Tower: it faces the CPU itself (its Pokémon can't be Asleep or Paralyzed).
-  if (t.state.stadium && lookupCard(t.state.cards, t.state.stadium.card.defId).name === 'Chaos Tower') return 1;
+  if (stadiumIs(t.state, 'Chaos Tower')) return 1;
   const over = (p: PlayerState) => Math.max(0, p.bench.filter(Boolean).length - 3);
   const weakened = (p: PlayerState) => (p.active && (['grass', 'fire', 'water'] as const).some((type) => hasType(inPlayDef(t.state.cards, p.active!), type)) ? 1 : 0);
   const facingThem = 2 * over(t.opp) - weakened(t.me);

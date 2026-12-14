@@ -11,7 +11,7 @@ import { isBasicEnergy, isBasicPokemon, isPokemonCard, lookupCard, type PokemonC
 import { newInPlay, type CardInstance, type InPlayPokemon, type PlayerState } from '../engine.js';
 import { pokemonAt, trainerProof } from '../powers.js';
 import { shuffle } from '../rng.js';
-import { addLog, openBenchSlot, pokemonName } from '../status.js';
+import { addLog, openBenchSlot, pokemonName, activeStadium } from '../status.js';
 import { controllable, otherHandCards, saffronTargets, targetsOf, type TrainerContext, type TrainerEffect, type TrainerSituation } from '../trainers.js';
 
 const names = (ctx: TrainerContext, cards: CardInstance[]) => cards.map((c) => lookupCard(ctx.state.cards, c.defId).name).join(', ');
@@ -123,7 +123,7 @@ export const GYM2_TRAINERS: Record<string, TrainerEffect> = {
     choices: (s) => [{ kind: 'cards', field: 'handUids', min: 1, max: 1, options: otherHandCards(s), prompt: 'Choose a card from your hand to put face down onto your Bench' }],
     play(ctx) {
       const [card] = ctx.fromHand(ctx.me, ctx.choices.handUids!);
-      ctx.me.bench[openBenchSlot(ctx.me, ctx.state.cards, ctx.state.stadium?.card)] = { card: card!, evolvedFrom: [], damage: 0, energy: [], playedTurn: ctx.turn, faceDown: true };
+      ctx.me.bench[openBenchSlot(ctx.me, ctx.state.cards, activeStadium(ctx.state)?.card)] = { card: card!, evolvedFrom: [], damage: 0, energy: [], playedTurn: ctx.turn, faceDown: true };
       ctx.log('Put a card face down onto the Bench.');
     },
   },
@@ -224,7 +224,7 @@ export const GYM2_TRAINERS: Record<string, TrainerEffect> = {
       ctx.log(`Discarded ${names(ctx, energy)}.`);
       const card = ctx.me.discard.find((c) => c.uid === ctx.choices.discardUids![0])!;
       ctx.me.discard = ctx.me.discard.filter((c) => c !== card);
-      ctx.me.bench[openBenchSlot(ctx.me, ctx.state.cards, ctx.state.stadium?.card)] = newInPlay(card, ctx.turn);
+      ctx.me.bench[openBenchSlot(ctx.me, ctx.state.cards, activeStadium(ctx.state)?.card)] = newInPlay(card, ctx.turn);
       ctx.log(`Put ${names(ctx, [card])} onto the Bench.`);
     },
   },

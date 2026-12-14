@@ -30,7 +30,7 @@ import type { AttackContext, AttackEffect, ChoiceSpec } from '../attacks.js';
 import { hasType, lookupCard, typesOf, type EnergyType } from '../cards.js';
 import { retreatCost } from '../engine.js';
 import { isItemCard } from '../trainers.js';
-import { countersMoved, inPlayDef, pokemonName } from '../status.js';
+import { countersMoved, inPlayDef, pokemonName, activeStadium, stadiumInPlay } from '../status.js';
 import { BW7 } from './bw7.js';
 import { BW8 } from './bw8.js';
 import { benchedSlots, damageChosen, inPlay, opponentBenchChoice, opponentTargets, same } from './common.js';
@@ -179,7 +179,7 @@ export const XY8: Record<string, Record<string, AttackEffect>> = {
   // M Mewtwo-EX – Vanishing Strike: with a Stadium in play, 50 more, its damage changed by nothing on the Defending Pokémon but Weakness.
   'xy8-63': {
     'Vanishing Strike': {
-      run: (ctx) => void (ctx.state.stadium ? ctx.hit(200, { swift: true, keepWeakness: true }) : ctx.hit(150)),
+      run: (ctx) => void (stadiumInPlay(ctx.state) ? ctx.hit(200, { swift: true, keepWeakness: true }) : ctx.hit(150)),
     },
   },
   // M Mewtwo-EX – Psychic Infinity: 30 more for each Energy on both Active Pokémon; no Weakness.
@@ -236,7 +236,7 @@ export const XY8: Record<string, Record<string, AttackEffect>> = {
     'Gathering Footsteps': {
       run(ctx) {
         const line = inPlay(ctx.me).filter((p) => ['Swinub', 'Piloswine', 'Mamoswine'].includes(inPlayDef(ctx.state.cards, p).name));
-        ctx.hit(30 + 10 * line.reduce((n, p) => n + retreatCost(p, ctx.state.cards, [ctx.me, ctx.opp], ctx.state.stadium?.card), 0));
+        ctx.hit(30 + 10 * line.reduce((n, p) => n + retreatCost(p, ctx.state.cards, [ctx.me, ctx.opp], activeStadium(ctx.state)?.card), 0));
       },
     },
   },
@@ -244,7 +244,7 @@ export const XY8: Record<string, Record<string, AttackEffect>> = {
   'xy8-82': {
     'Primordial Boom': {
       run(ctx) {
-        const owner = ctx.state.stadium?.owner;
+        const owner = stadiumInPlay(ctx.state)?.owner;
         ctx.hit(owner === ctx.me.id ? 120 : 80);
         if (owner === ctx.opp.id) ctx.heal(40);
       },
@@ -340,8 +340,10 @@ export const XY8: Record<string, Record<string, AttackEffect>> = {
   'xy8-120': {
     'High Flight': {
       run(ctx) {
-        const items = [...ctx.me.hand, ...ctx.opp.hand].filter((c) => isItemCard(ctx.state.cards, c)).length;
-        for (const p of [ctx.me, ctx.opp]) ctx.log(`High Flight: revealed ${p.hand.length ? p.hand.map((c) => lookupCard(ctx.state.cards, c.defId).name).join(', ') : 'an empty hand'}.`, p.id);
+        // Bodyguard: only the player's own hand is revealed and counted.
+        const sides = ctx.handGuarded() ? [ctx.me] : [ctx.me, ctx.opp];
+        const items = sides.flatMap((p) => p.hand).filter((c) => isItemCard(ctx.state.cards, c)).length;
+        for (const p of sides) ctx.log(`High Flight: revealed ${p.hand.length ? p.hand.map((c) => lookupCard(ctx.state.cards, c.defId).name).join(', ') : 'an empty hand'}.`, p.id);
         ctx.hit(20 * items);
       },
     },

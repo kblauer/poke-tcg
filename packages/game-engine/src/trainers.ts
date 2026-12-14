@@ -8,7 +8,7 @@ import { powerEffect, trainerEffect } from './effects/index.js';
 import { activeLocked, afflictBetweenTurns, energyProvided, xyFirstTurn, conditionLabel, discardTheirEnergy, isEnergyCardOf, isSpecialEnergy, retireStadium, discardTool, evolvesOnto, newInPlay, opponentOf, PRIZE_COUNT, toolOf, heldTool, heldTools, toolsOf, type CardInstance, type GameState, type InPlayPokemon, type PlayerId, type PlayerState, type Target } from './engine.js';
 import { nextRandom, shuffle } from './rng.js';
 import { askChoice, conditionFree, stickyHold, discardsLocked, itemVeiled, offerChainReaction, powerActive, primalLocked, supportersVeiled, trainerProof, trainersBlocked, trainersDusted, pokemonPower, askPowerCancel, isPokePower, energyKept, type PowerChoices } from './powers.js';
-import { addLog, baseUid, benchRoom, toolLimit, toolRoom, omegaBarrier, clearOnLeavingActive, clearSpecialConditions, countersMoved, devolvable, effectId, energyProtected, evolvedHook, flipCoin, inPlayDef, isDelta, isDeltaCard, isPlasmaPokemon, legendPair, openBenchSlot, pokemonName, removeTopCard, removeTopEvolution, sameCards, shapeshiftCard, isEvolved, cardsOf, cleanCard, thetaStop } from './status.js';
+import { addLog, baseUid, benchRoom, markNotByAttack, toolLimit, toolRoom, omegaBarrier, clearOnLeavingActive, clearSpecialConditions, countersMoved, devolvable, effectId, energyProtected, evolvedHook, flipCoin, inPlayDef, isDelta, isDeltaCard, isPlasmaPokemon, legendPair, openBenchSlot, pokemonName, removeTopCard, removeTopEvolution, sameCards, shapeshiftCard, isEvolved, cardsOf, cleanCard, thetaStop, activeStadium, activeStadiumName, stadiumIs, stadiumInPlay, stadiumsMuted, stadiumInPlayName } from './status.js';
 
 /** Answers to a Trainer's questions. Each question names the field it fills. */
 export interface TrainerChoices {
@@ -49,13 +49,15 @@ type Side = Pick<PlayerState, 'active' | 'bench' | 'discard'>;
 export interface TrainerSituation {
   /** The Trainer card being played. */
   card: CardInstance;
-  me: Side & Pick<PlayerState, 'hand' | 'noTrainersUntil' | 'supporterTurn' | 'noSupportersUntil' | 'noItemsUntil' | 'noItemCardsUntil' | 'secondSupporterTurn' | 'knockedOutTurn' | 'noToolsStadiumsUntil' | 'noStadiumsUntil'>;
-  opp: Side;
+  me: Side & Pick<PlayerState, 'hand' | 'noTrainersUntil' | 'supporterTurn' | 'noSupportersUntil' | 'noItemsUntil' | 'noItemCardsUntil' | 'secondSupporterTurn' | 'knockedOutTurn' | 'noToolsStadiumsUntil' | 'noStadiumsUntil' | 'attackEffects'>;
+  opp: Side & Pick<PlayerState, 'attackEffects'>;
   deckCount: number;
   cards: CardLibrary;
   turn: number;
-  /** The Stadium card in play, if any. */
+  /** The Stadium card in play whose effect works, if any (activeStadium: none while Wicked Wind works). */
   stadium: CardInstance | null;
+  /** The Stadium card in play, whether its effect works or not (stadiumInPlay), for handling it as a card. Missing = none. */
+  stadiumCard?: CardInstance | null;
   /** Which of the opponent's Prize cards are face down, by index (Card-Flip Game). */
   oppFaceDownPrizes: number[];
   /** How many Prize cards each player has left (Pow! Hand Extension). Missing = not known. */
@@ -1449,7 +1451,7 @@ export const def = (s: { cards: CardLibrary }, c: CardInstance): CardDef => look
  * A Trainer card played as a Pokémon (Clefairy Doll, the Fossils: PLAY_BENCH) is an Item: `kind` {}. View-safe.
  */
 export function trainerLockError(
-  s: Pick<TrainerSituation, 'me' | 'opp' | 'cards' | 'turn' | 'stadium' | 'xyFirstTurn'>,
+  s: Pick<TrainerSituation, 'me' | 'opp' | 'cards' | 'turn' | 'stadium' | 'stadiumCard' | 'xyFirstTurn'>,
   kind: Pick<TrainerEffect, 'supporter' | 'stadium' | 'tool' | 'technicalMachine' | 'hyperGear'> & { aceSpec?: boolean },
 ): string | null {
   if (trainersLocked(s.me, s.turn)) return TRAINERS_LOCKED;
@@ -1492,7 +1494,7 @@ export function trainerLockError(
   // Primal Shell (the opponent's Active Kabutops): no Trainer cards, Supporters and Stadiums too (agreed).
   if (holding('primalShell', [s.opp.active])) return "Primal Shell: you can't play Trainer cards";
   // Delta Block (the opponent's Golduck δ): no Stadium cards while one with Holon in its name is in play.
-  if (kind.stadium && s.stadium && def(s, s.stadium).name.includes('Holon') && holding('deltaBlock', [s.opp.active, ...s.opp.bench])) return "Delta Block: you can't play Stadium cards";
+  if (kind.stadium && s.stadiumCard && def(s, s.stadiumCard).name.includes('Holon') && holding('deltaBlock', [s.opp.active, ...s.opp.bench])) return "Delta Block: you can't play Stadium cards";
   // Lonesome (the opponent's Houndoom): while they have fewer Pokémon in play, no Trainer cards but Supporters.
   const inPlayCount = (side: Pick<PlayerState, 'active' | 'bench'>) => [side.active, ...side.bench].filter(Boolean).length;
   if (!kind.supporter && inPlayCount(s.opp) < inPlayCount(s.me) && holding('lonesome', [s.opp.active, ...s.opp.bench])) return "Lonesome: you can't play Trainer cards but Supporters";
@@ -1510,7 +1512,7 @@ export function trainerError(s: TrainerSituation): string | null {
   const locked = trainerLockError(s, { ...effect, aceSpec: d.aceSpec });
   if (locked) return locked;
   // A Stadium can't be played while one with the same name is in play.
-  if (effect.stadium && s.stadium && def(s, s.stadium).name === d.name) return `${d.name} is already in play`;
+  if (effect.stadium && s.stadiumCard && def(s, s.stadiumCard).name === d.name) return `${d.name} is already in play`;
   if (effect.discardToHand && pokemonTower(s)) return 'Pokémon Tower: cards in discard piles stay there';
   if (removalTax(s) && otherHandCards(s).length < 2) return `No Removal Gym: you must discard 2 other cards from your hand to play ${d.name}`;
   return effect.blocked?.(s) ?? null;
@@ -1622,7 +1624,7 @@ export function nextTrainerChoice(s: TrainerSituation, given: TrainerChoices): T
 /** What `me` sees when playing `card` from their hand (trainerError, resolveTrainerChoices). */
 export function trainerSituation(state: GameState, me: PlayerState, opp: PlayerState, card: CardInstance): TrainerSituation {
   const oppFaceDownPrizes = faceDownPrizes(opp.prizes.length, (i) => !!opp.faceUpPrizes?.includes(opp.prizes[i]!.uid));
-  return { card, me, opp, deckCount: me.deck.length, cards: state.cards, turn: state.turn, stadium: state.stadium?.card ?? null, oppFaceDownPrizes, prizes: { me: me.prizes.length, opp: opp.prizes.length }, xyFirstTurn: xyFirstTurn(state.rules) };
+  return { card, me, opp, deckCount: me.deck.length, cards: state.cards, turn: state.turn, stadium: activeStadium(state)?.card ?? null, stadiumCard: stadiumInPlay(state)?.card ?? null, oppFaceDownPrizes, prizes: { me: me.prizes.length, opp: opp.prizes.length }, xyFirstTurn: xyFirstTurn(state.rules) };
 }
 
 /** Plays a Trainer card from the hand. Mutates `state`; returns an error instead if not allowed. */
@@ -1647,7 +1649,7 @@ export function playTrainer(state: GameState, me: PlayerState, opp: PlayerState,
   const ctx = trainerContext(state, me, opp, card, resolved.choices, () => (attached = true));
   const name = lookupCard(state.cards, card.defId).name;
   const effect = trainerEffect(card.defId)!;
-  const chaos = state.stadium && lookupCard(state.cards, state.stadium.card.defId).name === 'Chaos Gym' && !effect.stadium && !(state.borrowed?.uid === card.uid && state.borrowed.chaos);
+  const chaos = stadiumIs(state, 'Chaos Gym') && !effect.stadium && !(state.borrowed?.uid === card.uid && state.borrowed.chaos);
   if (chaos && !flipCoin(state, 'Chaos Gym', me.id)) {
     addLog(state, `Chaos Gym: couldn't play ${name}.`, me.id);
     const owner = state.borrowed?.uid === card.uid ? state.borrowed.owner : me.id;
@@ -1675,7 +1677,8 @@ export function playTrainer(state: GameState, me: PlayerState, opp: PlayerState,
     me.discard.push(...taxed);
     ctx.log(`No Removal Gym: discarded ${taxed.map((c) => lookupCard(state.cards, c.defId).name).join(' and ')}.`);
   }
-  effect.play?.(ctx);
+  // Wicked Wind: a Stadium played while it works does nothing when played either (Narrow Gym, Giant Stump).
+  if (!(effect.stadium && stadiumsMuted(state))) effect.play?.(ctx);
   // Jamming: the opponent's working Ampharos puts a damage counter on each of the player's Pokémon after a Supporter card from the hand (one, however many).
   if (effect.supporter && !state.borrowed && [opp.active, ...opp.bench].some((p) => p && pokemonPower(p)?.jamming && powerActive(p, state.cards, [opp, me]))) {
     for (const p of [me.active, ...me.bench]) if (p) p.damage += 10;
@@ -1701,7 +1704,7 @@ export function playTrainer(state: GameState, me: PlayerState, opp: PlayerState,
  * player whose turn it is is asked which way it faces (the user's, 2026-12-13), after any question already waiting.
  */
 export function askStadiumFacing(state: GameState, afterAttack?: boolean) {
-  const stadium = state.stadium;
+  const stadium = stadiumInPlay(state);
   if (!stadium || stadium.facing || !trainerEffect(stadium.card.defId)?.stadiumFacing) return;
   const choice: PendingChoice = { player: state.currentPlayer, source: lookupCard(state.cards, stadium.card.defId).name, kind: 'stadiumFacing', card: stadium.card.uid, ...(afterAttack && { afterAttack }) };
   if (state.pendingChoice) (state.queuedChoices ??= []).push(choice);
@@ -1956,7 +1959,7 @@ export function takeLegend(state: GameState, me: PlayerState, legend: string, so
   const pile = looked ? me.deck.filter((c) => looked.includes(c.uid)) : me.deck;
   const top = pile.find((c) => name(c) === legend && isLegend(lookupCard(state.cards, c.defId)));
   const half = top && legendPair(state.cards, top, pile);
-  const slot = openBenchSlot(me, state.cards, state.stadium?.card);
+  const slot = openBenchSlot(me, state.cards, activeStadium(state)?.card);
   if (top && half && looked && slot >= 0) {
     const energy = pile.filter((c) => lookupCard(state.cards, c.defId).kind === 'energy');
     me.deck = me.deck.filter((c) => c !== top && c !== half && !energy.includes(c));
@@ -2177,7 +2180,7 @@ export function pendingChoiceView(state: GameState, choice: PendingChoice): Pend
   }
   if (choice.kind === 'oppHandToActive') {
     const opp = state.players[opponentOfChoice(state, choice)]!;
-    const room = openBenchSlot(opp, state.cards, state.stadium?.card) >= 0;
+    const room = openBenchSlot(opp, state.cards, activeStadium(state)?.card) >= 0;
     const options = room ? opp.hand.filter((c) => isBasicPokemon(lookupCard(state.cards, c.defId))) : [];
     const prompt = options.length ? `${choice.source}: choose a Baby or Basic Pokémon from your opponent's hand to put onto their Bench and switch in` : `${choice.source}: your opponent has no Baby or Basic Pokémon to put down`;
     return { kind: 'oppHand', prompt, cards: opp.hand, options };
@@ -2371,7 +2374,7 @@ export function pendingChoiceView(state: GameState, choice: PendingChoice): Pend
       return { kind: 'pickFromDeck', prompt: `${choice.source}: you may take a ${choice.basicNotEx ? 'Basic Pokémon (not a Pokémon-ex or Pokémon-EX)' : 'Basic Pokémon or Evolution card'}; the rest are shuffled back`, options: pokemon, optional: true };
     }
     if (choice.toBench) {
-      const room = openBenchSlot(player, state.cards, state.stadium?.card) >= 0;
+      const room = openBenchSlot(player, state.cards, activeStadium(state)?.card) >= 0;
       return { kind: 'pickFromDeck', prompt: `${choice.source}: you may put any of these Basic Pokémon onto your Bench, one at a time; the rest are shuffled back`, options: room ? options.filter((c) => isBasicPokemon(lookupCard(state.cards, c.defId))) : [], optional: true };
     }
     if (choice.elseDraw) return { kind: 'pickFromDeck', prompt: `${choice.source}: you may put this card into your hand; if not, it's discarded and you draw a card`, options, optional: true };
@@ -2379,7 +2382,7 @@ export function pendingChoiceView(state: GameState, choice: PendingChoice): Pend
   }
   if (choice.kind === 'oppHandBasics') {
     const opp = state.players[opponentOfChoice(state, choice)]!;
-    const options = openBenchSlot(opp, state.cards, state.stadium?.card) >= 0 ? opp.hand.filter((c) => isBasicPokemon(lookupCard(state.cards, c.defId))) : [];
+    const options = openBenchSlot(opp, state.cards, activeStadium(state)?.card) >= 0 ? opp.hand.filter((c) => isBasicPokemon(lookupCard(state.cards, c.defId))) : [];
     return { kind: 'oppHand', prompt: `${choice.source}: you may put Basic Pokémon from your opponent's hand onto their Bench`, cards: opp.hand, options, optional: true };
   }
   if (choice.kind === 'treaty') {
@@ -2409,7 +2412,7 @@ export function pendingChoiceView(state: GameState, choice: PendingChoice): Pend
   }
   if (choice.kind === 'flee' || choice.kind === 'ninjaTrick') {
     const attacker = state.players[opponentOfChoice(state, choice)]!;
-    const attack = attacker.active && usableAttacks(attacker.active, state.cards, { recall: recallsAttacks(state, attacker), bench: attacker.bench, defender: player.active, oppBench: player.bench, stadium: state.stadium?.card ?? null, sides: [attacker, player] })[choice.attackIndex]?.attack.name;
+    const attack = attacker.active && usableAttacks(attacker.active, state.cards, { recall: recallsAttacks(state, attacker), bench: attacker.bench, defender: player.active, oppBench: player.bench, stadium: activeStadium(state)?.card ?? null, sides: [attacker, player] })[choice.attackIndex]?.attack.name;
     const options = player.bench.flatMap((p, i) => (p ? [i] : []));
     const prompt =
       choice.kind === 'flee'
@@ -2662,7 +2665,7 @@ const opponentOfChoice = (state: GameState, choice: PendingChoice) => opponentOf
  * none), then `then` does the same.
  */
 function challengeSearch(state: GameState, player: PlayerState, source: string, then?: PlayerId) {
-  const room = benchRoom(player, state.cards, state.stadium?.card);
+  const room = benchRoom(player, state.cards, activeStadium(state)?.card);
   if (room && player.deck.some((c) => isBasicPokemon(lookupCard(state.cards, c.defId)))) {
     state.pendingChoice = { player: player.id, source, kind: 'pickFromDeck', filter: 'basic', toBench: true, optional: true, count: room, ...(then && { then }) };
   } else if (then) challengeSearch(state, state.players[then]!, source);
@@ -2763,7 +2766,7 @@ const oppHandFits = (cards: CardLibrary, choice: Extract<PendingChoice, { kind: 
 
 /** Forecast: the Stadium cards in the deck that can be played (agreed: not one with the same name as the Stadium in play). */
 const deckStadiums = (state: GameState, player: PlayerState) => {
-  const inPlay = state.stadium && lookupCard(state.cards, state.stadium.card.defId).name;
+  const inPlay = stadiumInPlayName(state);
   return player.deck.filter((c) => !!trainerEffect(c.defId)?.stadium && lookupCard(state.cards, c.defId).name !== inPlay);
 };
 
@@ -2968,7 +2971,8 @@ function skyridgeView(state: GameState, choice: SkyridgeChoice): PendingChoiceVi
   const sorted = (cards: CardInstance[]) => [...cards].sort((a, b) => cardName(a).localeCompare(cardName(b)) || a.uid.localeCompare(b.uid));
   switch (choice.kind) {
     case 'stadiumFacing': {
-      const name = state.stadium ? cardName(state.stadium.card) : 'The Stadium';
+      const played = stadiumInPlay(state);
+      const name = played ? cardName(played.card) : 'The Stadium';
       // Reverse Valley: that player's Darkness Pokémon do 10 more, their Metal Pokémon take 10 less.
       if (name === 'Reverse Valley') return { kind: 'options', prompt: `${choice.source}: which way does Reverse Valley face? (That player's Darkness Pokémon do 10 more damage; their Metal Pokémon take 10 less.)`, labels: ['It faces your opponent', 'It faces you'] };
       // Chaos Tower: that player's Pokémon can't be Asleep or Paralyzed, the other player's Confused or Poisoned.
@@ -2992,7 +2996,7 @@ function skyridgeView(state: GameState, choice: SkyridgeChoice): PendingChoiceVi
         evoThunder: "put a damage counter on each of your opponent's Pokémon?",
         evoSwirl: 'have your opponent shuffle their hand into their deck and draw up to 4 cards?',
         excavate: `discard the top card of your deck (${player.deck[0] ? cardName(player.deck[0]) : 'none'})? No: it stays on top`,
-        crushChance: `discard ${state.stadium ? cardName(state.stadium.card) : 'the Stadium in play'}?`,
+        crushChance: `discard ${stadiumInPlay(state) ? cardName(stadiumInPlay(state)!.card) : 'the Stadium in play'}?`,
         crimsonRay: 'make each Active Pokémon (yours too) Burned?',
         yellowRay: 'put a damage counter on each Active Pokémon (yours too)?',
         blueRay: 'remove every Special Condition and 3 damage counters from each Active Pokémon (yours too)?',
@@ -3111,7 +3115,7 @@ function skyridgeView(state: GameState, choice: SkyridgeChoice): PendingChoiceVi
           const def = lookupCard(state.cards, c.defId);
           return def.kind === 'pokemon' && !!def.restored && namesMatch(def.name, choice.restored!);
         };
-        const room = openBenchSlot(player, state.cards, state.stadium?.card) >= 0;
+        const room = openBenchSlot(player, state.cards, activeStadium(state)?.card) >= 0;
         return {
           kind: 'pickFromDeck',
           prompt: `${choice.source}: you may put ${choice.restored} from the bottom 7 cards of your deck onto your Bench; then your deck is shuffled`,
@@ -3260,7 +3264,7 @@ function skyridgeView(state: GameState, choice: SkyridgeChoice): PendingChoiceVi
     case 'ownCounters':
       return { kind: 'ownPokemon', purpose: 'benchDamage', prompt: `${choice.source}: click one of your Pokémon to put ${choice.count} damage counters on`, options: targetsOf(player) };
     case 'handToBench': {
-      const options = openBenchSlot(player, state.cards, state.stadium?.card) < 0 ? [] : player.hand.filter((c) => handToBenchFits(state.cards, choice.names, c) && (!choice.restored || !!(lookupCard(state.cards, c.defId) as PokemonCardDef).restored));
+      const options = openBenchSlot(player, state.cards, activeStadium(state)?.card) < 0 ? [] : player.hand.filter((c) => handToBenchFits(state.cards, choice.names, c) && (!choice.restored || !!(lookupCard(state.cards, c.defId) as PokemonCardDef).restored));
       return { kind: 'pickFromHand', prompt: `${choice.source}: ${choice.optional ? 'you may put' : 'put'} ${choice.names.join(', ')} from your hand onto your Bench${choice.restored ? '' : ' (as a Basic Pokémon)'}`, options, ...(choice.optional && { optional: true }) };
     }
     case 'blissful':
@@ -3331,8 +3335,9 @@ function resolveSkyridge(state: GameState, me: PlayerState, choice: SkyridgeChoi
     case 'stadiumFacing': {
       if (answer.count !== 0 && answer.count !== 1) return retry(choice, 'Choose which way it faces');
       // (Gone from play meanwhile: nothing to turn.)
-      if (state.stadium?.card.uid !== choice.card) return null;
-      state.stadium.facing = answer.count === 1 ? me.id : opp.id;
+      const played = stadiumInPlay(state);
+      if (played?.card.uid !== choice.card) return null;
+      played.facing = answer.count === 1 ? me.id : opp.id;
       addLog(state, `${choice.source}: it faces ${answer.count === 1 ? 'you' : 'your opponent'}.`, me.id);
       return null;
     }
@@ -3497,6 +3502,7 @@ function resolveSkyridge(state: GameState, me: PlayerState, choice: SkyridgeChoi
       if (choice.power === 'evolutionaryGas') {
         if (!opp.active) return null;
         (opp.active.effects ??= {}).fizzle = state.turn + 1;
+        markNotByAttack(opp.active, 'fizzle');
         addLog(state, `${choice.source}: ${name(opp.active.card)}'s attack next turn does nothing.`, me.id);
         return null;
       }
@@ -3529,7 +3535,7 @@ function resolveSkyridge(state: GameState, me: PlayerState, choice: SkyridgeChoi
         return me.discard.some((c) => isTrainerCard(lookupCard(state.cards, c.defId))) ? again({ player: me.id, source: choice.source, kind: 'discardToHand', count: 1, filter: 'trainer', reveal: true }) : null;
       }
       if (choice.power === 'castOffShell') {
-        const slot = openBenchSlot(me, state.cards, state.stadium?.card);
+        const slot = openBenchSlot(me, state.cards, activeStadium(state)?.card);
         const isShedinja = (c: CardInstance) => lookupCard(state.cards, c.defId).name === 'Shedinja';
         const fromHand = me.hand.find(isShedinja);
         const fromDiscard = discardsLocked([me, opp], state.cards) ? undefined : me.discard.find(isShedinja);
@@ -3624,6 +3630,7 @@ function resolveSkyridge(state: GameState, me: PlayerState, choice: SkyridgeChoi
         const p = choice.target === undefined ? null : atTarget(me, choice.target);
         if (!p) return null;
         (p.effects ??= {}).preventAll = state.turn + 1;
+        markNotByAttack(p, 'preventAll');
         addLog(state, `${choice.source}: every effect of your opponent's attacks is prevented on ${name(p.card)} next turn.`, me.id);
         return null;
       }
@@ -3696,7 +3703,7 @@ function resolveSkyridge(state: GameState, me: PlayerState, choice: SkyridgeChoi
       }
       if (choice.power === 'sharpEye') {
         // Sharp Eye: the opponent's hand, then (with room on their Bench and a Basic Pokémon in it) one put down and switched in.
-        const room = openBenchSlot(opp, state.cards, state.stadium?.card) >= 0;
+        const room = openBenchSlot(opp, state.cards, activeStadium(state)?.card) >= 0;
         const basic = room && opp.hand.some((c) => isBasicPokemon(lookupCard(state.cards, c.defId)));
         return again({ player: me.id, source: choice.source, kind: basic ? 'oppHandToActive' : 'lookOppHand' });
       }
@@ -3707,8 +3714,9 @@ function resolveSkyridge(state: GameState, me: PlayerState, choice: SkyridgeChoi
         return null;
       }
       if (choice.power === 'crushChance') {
-        if (!state.stadium) return null;
-        addLog(state, `${choice.source}: ${name(state.stadium.card)} leaves play.`, me.id);
+        const crushed = stadiumInPlay(state);
+        if (!crushed) return null;
+        addLog(state, `${choice.source}: ${name(crushed.card)} leaves play.`, me.id);
         retireStadium(state);
         return null;
       }
@@ -3846,7 +3854,7 @@ function resolveSkyridge(state: GameState, me: PlayerState, choice: SkyridgeChoi
         addLog(state, `${choice.source}: drew ${drawn.length} card${drawn.length === 1 ? '' : 's'}.`, me.id);
       };
       if (!picked) return drawAfter(), null;
-      const slot = openBenchSlot(me, state.cards, state.stadium?.card);
+      const slot = openBenchSlot(me, state.cards, activeStadium(state)?.card);
       if (slot < 0) return retry(choice, 'Your Bench is full');
       me.discard = me.discard.filter((c) => c !== picked);
       me.bench[slot] = { ...newInPlay(picked, state.turn), ...(choice.filter === 'restore' && { asBasic: true }) };
@@ -3902,7 +3910,7 @@ function resolveSkyridge(state: GameState, me: PlayerState, choice: SkyridgeChoi
     case 'bottomPick': {
       // A Fossil Item: the Restored Pokémon found (if the player reveals it) onto the Bench; the deck shuffled either way.
       if (choice.restored) {
-        const slot = openBenchSlot(me, state.cards, state.stadium?.card);
+        const slot = openBenchSlot(me, state.cards, activeStadium(state)?.card);
         if (picked && slot >= 0) {
           me.deck = me.deck.filter((c) => c !== picked);
           me.bench[slot] = newInPlay(picked, state.turn);
@@ -4151,7 +4159,7 @@ function resolveSkyridge(state: GameState, me: PlayerState, choice: SkyridgeChoi
     case 'darknessRestore': {
       const card = opp.discard.find((c) => c.uid === answer.cardUid && isBasicPokemon(lookupCard(state.cards, c.defId)));
       if (!card) return view.kind === 'pickFromDiscard' && view.options.length ? retry(choice, 'Choose a Basic Pokémon') : null;
-      const slot = openBenchSlot(opp, state.cards, state.stadium?.card);
+      const slot = openBenchSlot(opp, state.cards, activeStadium(state)?.card);
       if (slot < 0) return null;
       opp.discard = opp.discard.filter((c) => c !== card);
       opp.bench[slot] = newInPlay(card, state.turn);
@@ -4285,7 +4293,7 @@ function resolveSkyridge(state: GameState, me: PlayerState, choice: SkyridgeChoi
     }
     case 'handToBench': {
       if (!picked) return view.kind === 'pickFromHand' && view.options.length && !choice.optional ? retry(choice, 'Choose a card from your hand') : null;
-      const slot = openBenchSlot(me, state.cards, state.stadium?.card);
+      const slot = openBenchSlot(me, state.cards, activeStadium(state)?.card);
       if (slot < 0) return null;
       me.hand = me.hand.filter((c) => c !== picked);
       me.bench[slot] = { card: picked, evolvedFrom: [], damage: 0, energy: [], playedTurn: state.turn, ...(!choice.restored && { asBasic: true }) };
@@ -4888,7 +4896,7 @@ export function resolvePending(state: GameState, me: PlayerState, answer: { card
     }
   } else if (choice.kind === 'oppHandToActive') {
     const opp = state.players[opponentOfChoice(state, choice)]!;
-    const slot = openBenchSlot(opp, state.cards, state.stadium?.card);
+    const slot = openBenchSlot(opp, state.cards, activeStadium(state)?.card);
     const options = slot >= 0 ? opp.hand.filter((c) => isBasicPokemon(lookupCard(state.cards, c.defId))) : [];
     const card = options.find((c) => c.uid === answer.cardUid);
     if (options.length && !card) return "Choose a Baby or Basic Pokémon from your opponent's hand";
@@ -5226,14 +5234,14 @@ export function resolvePending(state: GameState, me: PlayerState, answer: { card
       return null;
     }
   } else if (choice.kind === 'pickFromTop' && choice.toBench) {
-    const slot = openBenchSlot(me, state.cards, state.stadium?.card);
+    const slot = openBenchSlot(me, state.cards, activeStadium(state)?.card);
     const card = me.deck.find((c) => c.uid === answer.cardUid && choice.looked.includes(c.uid) && isBasicPokemon(lookupCard(state.cards, c.defId)));
     if (answer.cardUid !== undefined && (!card || slot < 0)) return 'Choose one of the Basic Pokémon';
     if (card) {
       me.deck = me.deck.filter((c) => c !== card);
       me.bench[slot] = newInPlay(card, state.turn);
       addLog(state, `${choice.source}: put ${name(card)} onto the Bench.`, me.id);
-      const more = me.deck.some((c) => choice.looked.includes(c.uid) && isBasicPokemon(lookupCard(state.cards, c.defId))) && openBenchSlot(me, state.cards, state.stadium?.card) >= 0;
+      const more = me.deck.some((c) => choice.looked.includes(c.uid) && isBasicPokemon(lookupCard(state.cards, c.defId))) && openBenchSlot(me, state.cards, activeStadium(state)?.card) >= 0;
       if (more) {
         state.pendingChoice = choice;
         return null;
@@ -5303,13 +5311,13 @@ export function resolvePending(state: GameState, me: PlayerState, answer: { card
     if (answer.cardUid !== undefined) {
       const isBasic = (c: CardInstance) => isBasicPokemon(lookupCard(state.cards, c.defId));
       const card = opp.hand.find((c) => c.uid === answer.cardUid && isBasic(c));
-      const slot = openBenchSlot(opp, state.cards, state.stadium?.card);
+      const slot = openBenchSlot(opp, state.cards, activeStadium(state)?.card);
       if (!card || slot < 0) return "Choose a Basic Pokémon from your opponent's hand";
       opp.hand = opp.hand.filter((c) => c !== card);
       opp.bench[slot] = newInPlay(card, state.turn);
       addLog(state, `${name(card)} was put onto the Bench.`, opp.id);
       // More to put down, while there's room.
-      if (openBenchSlot(opp, state.cards, state.stadium?.card) >= 0 && opp.hand.some(isBasic)) return null;
+      if (openBenchSlot(opp, state.cards, activeStadium(state)?.card) >= 0 && opp.hand.some(isBasic)) return null;
     }
   } else if (choice.kind === 'treaty') {
     if (answer.count !== 0 && answer.count !== 1) return 'Choose one of the two';
@@ -5773,7 +5781,7 @@ export function resolvePending(state: GameState, me: PlayerState, answer: { card
     const options = me.deck.filter((c) => deckFilter(state.cards, choice, c, !!state.players[choice.player]?.holonVeil));
     const picked = options.find((c) => c.uid === answer.cardUid);
     // Nothing suitable in the deck: the search finds nothing.
-    const benchSlot = openBenchSlot(me, state.cards, state.stadium?.card);
+    const benchSlot = openBenchSlot(me, state.cards, activeStadium(state)?.card);
     // (Nor is one asked for with no room on the Bench for it: with every card refused, the search could never end.)
     if (!picked && options.length > 0 && !choice.optional && !(choice.toBench && benchSlot < 0)) return 'Choose a card from your deck';
     if (picked && choice.toBench && benchSlot < 0) return 'Your Bench is full';
@@ -5872,7 +5880,7 @@ export function resolvePending(state: GameState, me: PlayerState, answer: { card
     const found = picked && choice.distinct ? lookupCard(state.cards, picked.defId) : undefined;
     const key = found && (choice.distinct === 'type' ? (found.kind === 'energy' ? found.energyType : found.kind === 'pokemon' ? found.type : undefined) : found.name);
     const more = { ...choice, count: left, ...(key && { taken: [...(choice.taken ?? []), key] }) };
-    if (picked && left > 0 && (!choice.toBench || openBenchSlot(me, state.cards, state.stadium?.card) >= 0) && me.deck.some((c) => deckFilter(state.cards, more, c, !!state.players[choice.player]?.holonVeil))) {
+    if (picked && left > 0 && (!choice.toBench || openBenchSlot(me, state.cards, activeStadium(state)?.card) >= 0) && me.deck.some((c) => deckFilter(state.cards, more, c, !!state.players[choice.player]?.holonVeil))) {
       state.pendingChoice = more;
       return null;
     }

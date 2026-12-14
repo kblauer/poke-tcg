@@ -10,7 +10,7 @@ import type { AttackContext, AttackEffect, ChoiceSpec } from '../attacks.js';
 import { hasType, isBasicEnergy, isPokemonCard, lookupCard, namesMatch } from '../cards.js';
 import { afflictBetweenTurns, isEnergyCardOf, retireStadium, type InPlayPokemon, type Target } from '../engine.js';
 import { shuffle } from '../rng.js';
-import { clearSpecialConditions, evolvedFromName, hasSpecialCondition, inPlayDef, pokemonName, isEvolved, cardsOf } from '../status.js';
+import { clearSpecialConditions, evolvedFromName, hasSpecialCondition, inPlayDef, pokemonName, isEvolved, cardsOf, stadiumInPlay, stadiumInPlayName } from '../status.js';
 import { benchedSlots, damageChosen, energyCards, headsUntilTails, inPlay, opponentBenchChoice, opponentTargets, same } from './common.js';
 import { DP2 } from './dp2.js';
 import { DP4 } from './dp4.js';
@@ -37,12 +37,14 @@ function putCounters(ctx: AttackContext, p: InPlayPokemon | null | undefined, n:
 const evolvedNow = (ctx: AttackContext) => ctx.attacker.playedTurn === ctx.turn && ctx.attacker.evolvedFrom.length > 0 && evolvedFromName(ctx.state.cards, ctx.attacker, 'Eevee');
 /** Each player shuffles their hand into their deck and draws up to `n`, the attacking player first (Hand Refresh). */
 function refreshHands(ctx: AttackContext, n: number, source: string) {
-  for (const side of [ctx.me, ctx.opp]) {
+  // Bodyguard: the opponent's hand stays as it is, and they draw nothing.
+  const guarded = ctx.handGuarded();
+  for (const side of guarded ? [ctx.me] : [ctx.me, ctx.opp]) {
     [side.deck, ctx.state.rngState] = shuffle([...side.deck, ...side.hand], ctx.state.rngState);
     ctx.log(`Shuffled ${side.hand.length} card${side.hand.length === 1 ? '' : 's'} from the hand into the deck.`, side.id);
     side.hand = [];
   }
-  if (ctx.opp.deck.length) (ctx.state.queuedChoices ??= []).push({ player: ctx.opp.id, source, kind: 'drawCount', max: n, afterAttack: true });
+  if (ctx.opp.deck.length && !guarded) (ctx.state.queuedChoices ??= []).push({ player: ctx.opp.id, source, kind: 'drawCount', max: n, afterAttack: true });
   if (ctx.me.deck.length) ctx.pend({ kind: 'drawCount', source, max: n });
 }
 /** "If the Defending Pokémon is affected by a Special Condition, you may do 30 damage to any 1 Benched Pokémon instead" (Long Whip). */
@@ -94,8 +96,8 @@ export const PL2: Record<string, Record<string, AttackEffect>> = {
     'Sand Wall': {
       run(ctx) {
         ctx.hit(40);
-        if (ctx.state.stadium?.owner !== ctx.opp.id) return;
-        ctx.log(`${lookupCard(ctx.state.cards, ctx.state.stadium.card.defId).name} was discarded.`, ctx.opp.id);
+        if (stadiumInPlay(ctx.state)?.owner !== ctx.opp.id) return;
+        ctx.log(`${stadiumInPlayName(ctx.state)} was discarded.`, ctx.opp.id);
         retireStadium(ctx.state);
         ctx.protect('preventAll');
       },

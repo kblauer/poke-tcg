@@ -16,7 +16,7 @@
 // offers every attack of every card under Charizard, Charmander's and Charmeleon's (and their own Recall-like attacks).
 import type { AttackContext, AttackEffect, AttackSituation, ChoiceSpec } from '../attacks.js';
 import { hasType, lookupCard } from '../cards.js';
-import { inPlayDef, pokemonName } from '../status.js';
+import { inPlayDef, pokemonName, stadiumInPlay } from '../status.js';
 import { isItemCard } from '../trainers.js';
 import { askAfter, benchedSlots, discardOwnEnergy, energyCanMove, energyCardOf, energyCards } from './common.js';
 import { attackEffect } from './index.js';
@@ -39,7 +39,7 @@ export const G1: Record<string, Record<string, AttackEffect>> = {
   'g1-10': {
     "Nature's Breath": {
       run(ctx) {
-        const stadium = !!ctx.state.stadium;
+        const stadium = !!stadiumInPlay(ctx.state);
         ctx.hit(stadium ? 120 : 90);
         if (stadium) ctx.heal(30);
       },

@@ -22,7 +22,7 @@
 import { isBasicInPlay, lookupCard } from '../cards.js';
 import { retireStadium } from '../engine.js';
 import { askChoice, pokemonAt } from '../powers.js';
-import { addLog, inPlayDef, pokemonName } from '../status.js';
+import { addLog, inPlayDef, pokemonName, stadiumInPlay, stadiumInPlayName } from '../status.js';
 import { targetsOf, type EnergyEffect, type TrainerEffect, type TrainerSituation } from '../trainers.js';
 import { BW2_TRAINERS } from './bw2-trainers.js';
 import { tool } from './neo1-trainers.js';
@@ -54,10 +54,10 @@ export const XY9_TRAINERS: Record<string, TrainerEffect> = {
   // Delinquent (Supporter): the Stadium in play discarded; then the opponent discards 3 cards from their hand.
   'xy9-98': {
     supporter: true,
-    blocked: (s) => (s.stadium ? null : 'There is no Stadium card in play'),
+    blocked: (s) => (s.stadiumCard ? null : 'There is no Stadium card in play'),
     play(ctx) {
-      if (!ctx.state.stadium) return;
-      ctx.log(`Discarded ${lookupCard(ctx.state.cards, ctx.state.stadium.card.defId).name}.`);
+      if (!stadiumInPlay(ctx.state)) return;
+      ctx.log(`Discarded ${stadiumInPlayName(ctx.state)}.`);
       retireStadium(ctx.state);
       if (ctx.opp.hand.length) askChoice(ctx.state, { player: ctx.opp.id, source: 'Delinquent', kind: 'discardFromHand', count: Math.min(3, ctx.opp.hand.length) });
       else ctx.log('Delinquent: your opponent has no cards in their hand.');

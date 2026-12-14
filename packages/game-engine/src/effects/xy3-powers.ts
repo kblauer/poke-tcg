@@ -16,7 +16,7 @@
 import { hasType, isBasicEnergy, lookupCard, type EnergyType, type PokemonCardDef } from '../cards.js';
 import { afflictBetweenTurns, counts, energyPool, evolveError, retireStadium, type CardInstance, type InPlayPokemon } from '../engine.js';
 import { pokemonAt, type PowerEffect, type PowerSituation } from '../powers.js';
-import { cleanCard, pokemonName } from '../status.js';
+import { cleanCard, pokemonName, stadiumInPlay, activeStadium } from '../status.js';
 import { askStadiumFacing } from '../trainers.js';
 import { ABILITY, onlyBenched } from './common.js';
 import { trainerEffect } from './index.js';
@@ -26,8 +26,8 @@ import { XY2_POWERS } from './xy2-powers.js';
 const grassOn = (p: InPlayPokemon, cards: PowerSituation['cards']) => p.energy.filter((e) => !e.provides && energyPool({ ...p, energy: [e] }, cards).some((t) => counts(t, 'grass')));
 
 /** The Stadium cards in the player's discard pile Teleport Room can put into play: not of the name in play. */
-const teleportable = (s: { me: Pick<PowerSituation['me'], 'discard'>; cards: PowerSituation['cards']; stadium?: CardInstance | null }) => {
-  const inPlay = s.stadium ? lookupCard(s.cards, s.stadium.defId).name : null;
+const teleportable = (s: { me: Pick<PowerSituation['me'], 'discard'>; cards: PowerSituation['cards']; stadiumCard?: CardInstance | null }) => {
+  const inPlay = s.stadiumCard ? lookupCard(s.cards, s.stadiumCard.defId).name : null;
   return inPlay ? s.me.discard.filter((c) => !!trainerEffect(c.defId)?.stadium && lookupCard(s.cards, c.defId).name !== inPlay) : [];
 };
 
@@ -76,10 +76,10 @@ export const XY3_POWERS: Record<string, PowerEffect> = {
   'xy3-41': {
     ...ABILITY,
     oncePerTurn: true,
-    blocked: (s) => (!s.stadium ? 'There is no Stadium card in play' : teleportable(s).length ? null : 'You have no Stadium card with another name in your discard pile'),
+    blocked: (s) => (!s.stadiumCard ? 'There is no Stadium card in play' : teleportable(s).length ? null : 'You have no Stadium card with another name in your discard pile'),
     choices: (s) => [{ kind: 'discardCard', field: 'cardUid', options: teleportable(s), prompt: 'Teleport Room: choose a Stadium card to put into play' }],
     use(ctx) {
-      const card = teleportable({ me: ctx.me, cards: ctx.state.cards, stadium: ctx.state.stadium?.card ?? null }).find((c) => c.uid === ctx.choices.cardUid);
+      const card = teleportable({ me: ctx.me, cards: ctx.state.cards, stadiumCard: stadiumInPlay(ctx.state)?.card ?? null }).find((c) => c.uid === ctx.choices.cardUid);
       if (!card) return;
       retireStadium(ctx.state);
       ctx.me.discard = ctx.me.discard.filter((c) => c !== card);
@@ -129,7 +129,7 @@ export const XY3_POWERS: Record<string, PowerEffect> = {
       const type = card.energyType;
       if (!BASIC_TYPES.includes(type)) return;
       const sides = state.playerOrder.map((id) => state.players[id]!);
-      const fits = (d: PokemonCardDef) => !d.trainerText && hasType(d, type) && !evolveError(d, pokemon, state.cards, state.turn, sides, state.stadium?.card, false);
+      const fits = (d: PokemonCardDef) => !d.trainerText && hasType(d, type) && !evolveError(d, pokemon, state.cards, state.turn, sides, activeStadium(state)?.card, false);
       const names = [...new Set(owner.deck.map((c: CardInstance) => lookupCard(state.cards, c.defId)).filter((d): d is PokemonCardDef => d.kind === 'pokemon' && fits(d)).map((d) => d.name))];
       if (names.length) state.pendingChoice = { player: owner.id, source: 'Energy Evolution', kind: 'evolveFromDeck', target, names, optional: true };
     },

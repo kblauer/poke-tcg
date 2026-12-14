@@ -9,7 +9,7 @@
 import { hasType, lookupCard, namesMatch } from '../cards.js';
 import { type Target } from '../engine.js';
 import { discardsLocked, ownTargets, pokemonAt, type PowerEffect, type PowerSituation } from '../powers.js';
-import { addLog, inPlayDef, pokemonName, cardsOf } from '../status.js';
+import { addLog, inPlayDef, markNotByAttack, pokemonName, cardsOf } from '../status.js';
 import { inPlay, onlyActive, POKE_BODY } from './common.js';
 import { DP1_POWERS } from './dp1-powers.js';
 import { DP2_POWERS } from './dp2-powers.js';
@@ -47,6 +47,7 @@ export const DPP_POWERS: Record<string, PowerEffect> = {
     onAttackDamage(ctx, pokemon) {
       if (ctx.opp.active !== pokemon || !hasType(ctx.attackerDef, 'fighting')) return;
       (pokemon.effects ??= {}).delayed = { turn: ctx.turn, heal: 40 };
+      markNotByAttack(pokemon, 'delayed');
     },
   },
   // Mewtwo LV.X – Psybarrier: as Legends Awakened's. Regigigas LV.X – Sacrifice; Heatran LV.X – Heat Metal: as Stormfront's.

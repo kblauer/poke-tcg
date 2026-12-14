@@ -10,7 +10,7 @@ import { hasType, isBasicEnergy, isTrainerCard, lookupCard, namesMatch } from '.
 import { counts, energyPool, isSpecialEnergy, retreatCost, type InPlayPokemon, type Target } from '../engine.js';
 import { hasPowerOrBody, pokemonPower } from '../powers.js';
 import { shuffle } from '../rng.js';
-import { evolvedFromName, inPlayDef, pokemonName, isEvolved, cardsOf } from '../status.js';
+import { evolvedFromName, inPlayDef, pokemonName, isEvolved, cardsOf, activeStadium, stadiumInPlay } from '../status.js';
 import { benchedSlots, damageChosen, energyCards, headsUntilTails, inPlay, opponentBenchChoice, opponentSwitches, opponentTargets, same } from './common.js';
 import { DP1, discardOwnEnergy, removeDefenderEnergy } from './dp1.js';
 import { discardAtRandom, energyAmount } from './ex1.js';
@@ -33,7 +33,7 @@ function putCounters(ctx: AttackContext, p: InPlayPokemon | null | undefined, n:
   ctx.log(`Put ${n} damage counter${n === 1 ? '' : 's'} on ${pokemonName(ctx.state, p)}.`, ctx.opp.id);
 }
 /** The player's or the opponent's Stadium in play. */
-const stadiumOf = (ctx: AttackContext) => ctx.state.stadium?.owner;
+const stadiumOf = (ctx: AttackContext) => stadiumInPlay(ctx.state)?.owner;
 /** Pokémon Tools and Technical Machines on a Pokémon. */
 const machines = (p: InPlayPokemon) => (p.attached ?? []).filter((a) => a.tool || trainerEffect(a.card.defId)?.technicalMachine);
 /** Up to `n` of the opponent's Pokémon picked, the Active one as -1. */
@@ -173,7 +173,7 @@ export const DP7: Record<string, Record<string, AttackEffect>> = {
     },
     'Heavy Potential': {
       run(ctx) {
-        for (const p of inPlay(ctx.opp)) putCounters(ctx, p, retreatCost(p, ctx.state.cards, [ctx.opp, ctx.me], ctx.state.stadium?.card));
+        for (const p of inPlay(ctx.opp)) putCounters(ctx, p, retreatCost(p, ctx.state.cards, [ctx.opp, ctx.me], activeStadium(ctx.state)?.card));
       },
     },
   },
@@ -227,8 +227,9 @@ export const DP7: Record<string, Record<string, AttackEffect>> = {
     },
     Poltergeist: {
       run(ctx) {
-        ctx.log(`Your opponent's hand: ${ctx.opp.hand.map((c) => lookupCard(ctx.state.cards, c.defId).name).join(', ') || 'empty'}.`);
-        ctx.hit(30 * ctx.opp.hand.filter((c) => isTrainerCard(lookupCard(ctx.state.cards, c.defId))).length);
+        const hand = ctx.handGuarded() ? [] : ctx.opp.hand;
+        if (hand === ctx.opp.hand) ctx.log(`Your opponent's hand: ${hand.map((c) => lookupCard(ctx.state.cards, c.defId).name).join(', ') || 'empty'}.`);
+        ctx.hit(30 * hand.filter((c) => isTrainerCard(lookupCard(ctx.state.cards, c.defId))).length);
       },
     },
   },
@@ -360,7 +361,7 @@ export const DP7: Record<string, Record<string, AttackEffect>> = {
         ctx.hit(20);
         if (!ctx.choices.boost || !ctx.me.hand.length) return;
         ctx.pend({ kind: 'discardFromHand', source: 'Dark One-eye', count: 1 });
-        if (ctx.opp.hand.length) (ctx.state.queuedChoices ??= []).push({ player: ctx.opp.id, source: 'Dark One-eye', kind: 'discardFromHand', count: 1 });
+        if (ctx.opp.hand.length && !ctx.handGuarded()) (ctx.state.queuedChoices ??= []).push({ player: ctx.opp.id, source: 'Dark One-eye', kind: 'discardFromHand', count: 1 });
       },
     },
   },
@@ -407,7 +408,7 @@ export const DP7: Record<string, Record<string, AttackEffect>> = {
   // Magneton – Magnetic Resonance: with the player's Stadium in play, 20 to 2 of the opponent's Benched Pokémon.
   'dp7-42': {
     'Magnetic Resonance': {
-      choices: (s): ChoiceSpec[] => (s.stadium && benchedSlots(s.opponentBench).length ? [{ kind: 'opponentBenchMany', count: Math.min(2, benchedSlots(s.opponentBench).length), options: benchedSlots(s.opponentBench), prompt: "Choose 2 of your opponent's Benched Pokémon to do 20 damage to (if your Stadium is in play)" }] : []),
+      choices: (s): ChoiceSpec[] => (s.stadiumCard && benchedSlots(s.opponentBench).length ? [{ kind: 'opponentBenchMany', count: Math.min(2, benchedSlots(s.opponentBench).length), options: benchedSlots(s.opponentBench), prompt: "Choose 2 of your opponent's Benched Pokémon to do 20 damage to (if your Stadium is in play)" }] : []),
       run(ctx) {
         ctx.hit(20);
         if (stadiumOf(ctx) !== ctx.me.id) return;
@@ -458,7 +459,7 @@ export const DP7: Record<string, Record<string, AttackEffect>> = {
   // Bidoof – Self-abandonment: heads 30 to the Defending Pokémon, tails 10 to itself.
   'dp7-54': { 'Self-abandonment': { run: (ctx) => void (ctx.flip() ? ctx.hit(30) : ctx.selfDamage(10)) } },
   // Bronzor – Gyro Swap: damage counters on the Defending Pokémon equal to its own Retreat Cost.
-  'dp7-55': { 'Gyro Swap': { run: (ctx) => putCounters(ctx, ctx.defender, retreatCost(ctx.attacker, ctx.state.cards, [ctx.me, ctx.opp], ctx.state.stadium?.card)) } },
+  'dp7-55': { 'Gyro Swap': { run: (ctx) => putCounters(ctx, ctx.defender, retreatCost(ctx.attacker, ctx.state.cards, [ctx.me, ctx.opp], activeStadium(ctx.state)?.card)) } },
   // Combee – Alert: a card drawn, then may switch with a Benched Pokémon.
   'dp7-57': {
     Alert: {

@@ -25,7 +25,7 @@ import type { AttackContext, AttackEffect, ChoiceSpec } from '../attacks.js';
 import { isPokemonCard, lookupCard, namesMatch } from '../cards.js';
 import { isSpecialEnergy, retreatCost, type InPlayPokemon } from '../engine.js';
 import { shuffle } from '../rng.js';
-import { clearSpecialConditions, countersMoved, devolvable, hasSpecialCondition, pokemonName } from '../status.js';
+import { clearSpecialConditions, countersMoved, devolvable, hasSpecialCondition, pokemonName, activeStadium } from '../status.js';
 import { BW5, randomHandToDeck } from './bw5.js';
 import { benchedSlots, damageChosen, energyCardOf, energyCards, inPlay, opponentBenchChoice, opponentTargets, same } from './common.js';
 import { discardOwnEnergy, removeDefenderEnergy } from './dp1.js';
@@ -140,7 +140,7 @@ export const XY7: Record<string, Record<string, AttackEffect>> = {
     'Electric Mischief': {
       run(ctx) {
         const heads = ctx.flips(3);
-        if (heads) randomHandToDeck(ctx.state, ctx.opp, heads, (text) => ctx.log(text, ctx.opp.id));
+        if (heads && !ctx.handGuarded()) randomHandToDeck(ctx.state, ctx.opp, heads, (text) => ctx.log(text, ctx.opp.id));
       },
     },
   },
@@ -224,7 +224,7 @@ export const XY7: Record<string, Record<string, AttackEffect>> = {
         const t = ctx.choices.oppTarget ?? 'active';
         const p = theirs(ctx, t);
         if (!p) return;
-        damageChosen(ctx, t, 20 * retreatCost(p, ctx.state.cards, [ctx.opp, ctx.me], ctx.state.stadium?.card));
+        damageChosen(ctx, t, 20 * retreatCost(p, ctx.state.cards, [ctx.opp, ctx.me], activeStadium(ctx.state)?.card));
       },
     },
     'Shining Breath': {

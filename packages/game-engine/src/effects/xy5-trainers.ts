@@ -19,7 +19,7 @@
 import { hasType, lookupCard } from '../cards.js';
 import type { PlayerState } from '../engine.js';
 import { pokemonAt } from '../powers.js';
-import { addLog, inPlayDef, openBenchSlot, pokemonName } from '../status.js';
+import { addLog, inPlayDef, openBenchSlot, pokemonName, activeStadium } from '../status.js';
 import { targetsOf, type EnergyEffect, type TrainerEffect, type TrainerSituation } from '../trainers.js';
 import { energyCardOf } from './ex2.js';
 import { tool } from './neo1-trainers.js';
@@ -37,7 +37,7 @@ const aceInTheHole = (type: 'water' | 'fighting', name: string): TrainerEffect =
       const d = lookupCard(ctx.state.cards, c.defId);
       return d.kind === 'pokemon' && !d.trainerText && d.stage !== 'levelUp' && d.stage !== 'break' && hasType(d, type);
     });
-    if (fits && openBenchSlot(ctx.me, ctx.state.cards, ctx.state.stadium?.card) >= 0) return ctx.pend({ kind: 'discardToBench', source: name, filter: 'typedPokemon', type, thenDraw: 5 });
+    if (fits && openBenchSlot(ctx.me, ctx.state.cards, activeStadium(ctx.state)?.card) >= 0) return ctx.pend({ kind: 'discardToBench', source: name, filter: 'typedPokemon', type, thenDraw: 5 });
     ctx.draw(ctx.me, 5);
   },
 });

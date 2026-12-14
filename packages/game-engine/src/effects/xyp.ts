@@ -36,7 +36,7 @@ import { type AttackContext, type AttackEffect, type ChoiceSpec } from '../attac
 import { isBasicEnergy, isTrainerCard, lookupCard, namesMatch, typesOf, type EnergyType } from '../cards.js';
 import { counts, discardTool, energyPool, heldTool, isSpecialEnergy, retreatCost } from '../engine.js';
 import { shuffle } from '../rng.js';
-import { hasSpecialCondition, inPlayDef, pokemonName } from '../status.js';
+import { hasSpecialCondition, inPlayDef, pokemonName, activeStadium } from '../status.js';
 import { benchedSlots, damageChosen, discardOwn, discardOwnEnergy, energyCanMove, energyCardOf, inPlay, opponentTargets, same } from './common.js';
 import { BW10 } from './bw10.js';
 import { shuffleSelf } from './bw5.js';
@@ -108,7 +108,7 @@ const rivalMore = (rival: string, damage: number, more: number): AttackEffect =>
 });
 
 /** "Your opponent reveals his or her hand": the cards logged for the attacking player. */
-const revealHand = (ctx: AttackContext) => ctx.log(`Your opponent's hand: ${ctx.opp.hand.map((c) => lookupCard(ctx.state.cards, c.defId).name).join(', ') || 'no cards'}.`);
+const revealHand = (ctx: AttackContext) => !ctx.handGuarded() && ctx.log(`Your opponent's hand: ${ctx.opp.hand.map((c) => lookupCard(ctx.state.cards, c.defId).name).join(', ') || 'no cards'}.`);
 
 /** Discard the top `n` cards of each player's deck: the cards discarded. */
 const millBoth = (ctx: AttackContext, n: number) => {
@@ -144,7 +144,7 @@ export const XYP: Record<string, Record<string, AttackEffect>> = {
     'Wonder Flare': {
       run(ctx) {
         revealHand(ctx);
-        ctx.hit(80 + 40 * ctx.opp.hand.filter((c) => lookupCard(ctx.state.cards, c.defId).kind === 'energy').length);
+        ctx.hit(80 + 40 * (ctx.handGuarded() ? [] : ctx.opp.hand).filter((c) => lookupCard(ctx.state.cards, c.defId).kind === 'energy').length);
       },
     },
   },
@@ -163,7 +163,7 @@ export const XYP: Record<string, Record<string, AttackEffect>> = {
     'Whisk Away': {
       run(ctx) {
         revealHand(ctx);
-        const pokemon = ctx.opp.hand.some((c) => lookupCard(ctx.state.cards, c.defId).kind === 'pokemon');
+        const pokemon = !ctx.handGuarded() && ctx.opp.hand.some((c) => lookupCard(ctx.state.cards, c.defId).kind === 'pokemon');
         ctx.hit(pokemon ? 60 : 30);
         if (pokemon) ctx.pend({ source: 'Whisk Away', kind: 'oppHandTrainer', filter: 'pokemon', place: 'bottom' });
       },
@@ -402,7 +402,7 @@ export const XYP: Record<string, Record<string, AttackEffect>> = {
     'Night Scan': {
       run(ctx) {
         revealHand(ctx);
-        ctx.hit(60 + 30 * ctx.opp.hand.filter((c) => isTrainerCard(lookupCard(ctx.state.cards, c.defId))).length);
+        ctx.hit(60 + 30 * (ctx.handGuarded() ? [] : ctx.opp.hand).filter((c) => isTrainerCard(lookupCard(ctx.state.cards, c.defId))).length);
       },
     },
   },
@@ -565,7 +565,7 @@ export const XYP: Record<string, Record<string, AttackEffect>> = {
       run(ctx) {
         ctx.hit(120);
         ctx.opp.bench.forEach((p, slot) => {
-          const cost = p ? retreatCost(p, ctx.state.cards, [ctx.opp, ctx.me], ctx.state.stadium?.card) : 0;
+          const cost = p ? retreatCost(p, ctx.state.cards, [ctx.opp, ctx.me], activeStadium(ctx.state)?.card) : 0;
           if (p && cost > 0) ctx.damageBenched(ctx.opp, slot, 10 * cost);
         });
       },

@@ -273,7 +273,7 @@ function undoThetaStop(state: GameState, side: PlayerState, snap: { slot: Target
   // Switched to another place: whatever took its place goes back there. Gone from play: whatever took its place goes to the Bench.
   if (now && nowAt !== undefined && nowAt !== snap.slot) put(nowAt, occupant && occupant !== now ? occupant : null);
   else if (!now && occupant) {
-    const free = openBenchSlot(side, state.cards, state.stadium?.card);
+    const free = openBenchSlot(side, state.cards, activeStadium(state)?.card);
     if (free >= 0) side.bench[free] = occupant;
   }
   put(snap.slot, snap.was);
@@ -417,13 +417,47 @@ export function evolvedHook(state: GameState, owner: PlayerId, pokemon: InPlayPo
     addLog(state, `θ Max: healed ${pokemon.damage} damage from ${pokemonName(state, pokemon)}.`, owner);
     pokemon.damage = 0;
   }
-  const stadium = state.stadium?.card;
+  const stadium = activeStadium(state)?.card;
   if (!stadium || lookupCard(state.cards, stadium.defId).name !== 'Viridian City Gym') return;
   if (!pokemonName(state, pokemon).includes('Giovanni') || pokemon.damage < 10) return;
   const healed = Math.min(20, pokemon.damage);
   pokemon.damage -= healed;
   addLog(state, `Viridian City Gym: removed ${healed / 10} damage counter${healed === 10 ? '' : 's'} from ${pokemonName(state, pokemon)}.`, owner);
 }
+
+/**
+ * Wicked Wind (Shiftry, Steam Siege): until the end of the opponent's next turn (`wickedWindUntil`, through the Pokémon
+ * Checkup after it, as Hex Maniac), each Stadium and Pokémon Tool card in play has no effect, those played meanwhile too.
+ * The Tools are muted by refreshHideout (`toolsMuted`, toolsOf); the Stadium by activeStadium.
+ */
+export const stadiumsMuted = (state: Pick<GameState, 'turn' | 'wickedWindUntil'>) => (state.wickedWindUntil ?? -1) >= state.turn;
+
+/**
+ * The Stadium in play for what it does: none while its effect is off (Wicked Wind). Every read of a Stadium's own effect goes
+ * through this, stadiumIs or activeStadiumName (rules-lint.test.ts); handling the Stadium as a card is stadiumInPlay.
+ */
+export const activeStadium = (state: Pick<GameState, 'stadium' | 'turn' | 'wickedWindUntil'>) => (state.stadium && !stadiumsMuted(state) ? state.stadium : null);
+
+/** The name of the Stadium in play whose effect works (activeStadium), or null. */
+export const activeStadiumName = (state: Pick<GameState, 'stadium' | 'turn' | 'wickedWindUntil' | 'cards'>) => {
+  const stadium = activeStadium(state);
+  return stadium ? lookupCard(state.cards, stadium.card.defId).name : null;
+};
+
+/** The Stadium in play is the one named and its effect works (activeStadium). */
+export const stadiumIs = (state: Pick<GameState, 'stadium' | 'turn' | 'wickedWindUntil' | 'cards'>, name: string) => activeStadiumName(state) === name;
+
+/**
+ * The Stadium card in play, whether its effect works or not: for handling it as a card (playing, replacing or discarding one,
+ * the same-name rule, the board) and for other cards' text asking whether a (named) Stadium card is in play.
+ */
+export const stadiumInPlay = (state: Pick<GameState, 'stadium'>) => state.stadium ?? null;
+
+/** The name of the Stadium card in play, whether its effect works or not (stadiumInPlay), or null. */
+export const stadiumInPlayName = (state: Pick<GameState, 'stadium' | 'cards'>) => {
+  const stadium = stadiumInPlay(state);
+  return stadium ? lookupCard(state.cards, stadium.card.defId).name : null;
+};
 
 /**
  * The first empty Bench slot a Pokémon can be put into, or -1 when the Bench is full: 5 Pokémon, 3 while Giant Stump or 4 while Narrow Gym
@@ -467,4 +501,92 @@ export function clearOnLeavingActive(pokemon: InPlayPokemon) {
   clearSpecialConditions(pokemon);
   const { leekSlapUsed, usedOnce } = pokemon.effects ?? {};
   pokemon.effects = { ...(leekSlapUsed && { leekSlapUsed }), ...(usedOnce && { usedOnce }) };
+}
+
+// Lasting effects of attacks (Pokémon Ranger removes them, on both players and their Pokémon; Bodyguard keeps the
+// opponent's off its player). On a Pokémon: its `effects` (PokemonEffects, all an attack's but the records below and the
+// keys something else set, `notByAttack`) and the markers attacks put on it. On a player: the fields attacks set
+// (ATTACK_PLAYER_EFFECTS), each recorded with whose attack set it (`attackEffects`, attacks.ts). Damage and Special
+// Conditions are never among them.
+
+/** PlayerState fields attacks set on either player: locks (no Items, no Supporters…, can't draw, every coin tails…) and boosts or protections (Protective Flame, Ice Pillar, Dragon Dance). */
+export const ATTACK_PLAYER_EFFECTS = [
+  'noTrainersUntil', 'noSupportersUntil', 'noStadiumsUntil', 'noItemsUntil', 'noItemCardsUntil', 'noSpecialEnergyUntil', 'noToolsStadiumsUntil', 'tailsUntil', 'trainerFlipUntil',
+  'freezeLockUntil', 'landShakeUntil', 'noDrawTurn', 'noHandEvolveTurn', 'stitchedUntil', 'powersOffUntil', 'benchProtectedUntil', 'icePillar', 'dragonDanceTurn',
+] as const satisfies readonly (keyof PlayerState)[];
+export type AttackPlayerEffect = (typeof ATTACK_PLAYER_EFFECTS)[number];
+
+/** PokemonEffects keys that are records of what happened, not effects on it (Pokémon Ranger leaves them). */
+const EFFECT_RECORDS: readonly (keyof NonNullable<InPlayPokemon['effects']>)[] = ['leekSlapUsed', 'usedOnce', 'lastAttack', 'attackedOn', 'tentaclesPaid', 'linkLightning', 'omegaBarrage', 'notByAttack'];
+
+/** Whether an effect's value still applies on `turn`: a turn number is the last turn it does (`until`, `turn`); a marker or a changed type stays. */
+const lasting = (value: unknown, turn: number): boolean => {
+  if (typeof value === 'number') return value >= turn;
+  if (value && typeof value === 'object') {
+    const v = value as { until?: number; turn?: number };
+    return lasting(v.until ?? v.turn ?? Infinity, turn);
+  }
+  return !!value;
+};
+
+/** These keys of the Pokémon's effects were set by an Ability, a Poké-Power or Poké-Body, a Trainer card or a Stadium, not an attack (Pokémon Ranger leaves them). */
+export function markNotByAttack(pokemon: InPlayPokemon, ...keys: (keyof NonNullable<InPlayPokemon['effects']>)[]) {
+  const e = (pokemon.effects ??= {});
+  e.notByAttack = [...new Set([...(e.notByAttack ?? []), ...keys])];
+}
+
+/** The lasting effects of attacks on this Pokémon now, by name (PokemonEffects keys and its markers). */
+export function attackEffectsOn(pokemon: InPlayPokemon, turn: number): string[] {
+  const e = pokemon.effects ?? {};
+  const keys = (Object.keys(e) as (keyof typeof e)[]).filter((k) => !EFFECT_RECORDS.includes(k) && !e.notByAttack?.includes(k) && lasting(e[k], turn));
+  return [
+    ...keys,
+    ...(pokemon.charCounter ? ['charCounter'] : []),
+    ...(pokemon.lightningRod ? ['lightningRod'] : []),
+    ...(pokemon.shockwave ? ['shockwave'] : []),
+    ...(pokemon.powerOffUntil !== undefined && !pokemon.gazed && pokemon.powerOffUntil >= turn ? ['powerOffUntil'] : []),
+    ...(pokemon.painted ? ['painted'] : []),
+  ];
+}
+
+/** Removes every lasting effect of attacks from this Pokémon (Pokémon Ranger): its effects but the records and `notByAttack` keys, a Char counter, a Lightning Rod or Shock-wave marker, Stun Wave's or Dark Wave's switched-off power and a Coloring counter. Damage and Special Conditions stay. */
+export function removeAttackEffects(pokemon: InPlayPokemon) {
+  const e = pokemon.effects;
+  if (e) for (const k of Object.keys(e) as (keyof typeof e)[]) if (!EFFECT_RECORDS.includes(k) && !e.notByAttack?.includes(k)) delete e[k];
+  delete pokemon.charCounter;
+  delete pokemon.lightningRod;
+  delete pokemon.shockwave;
+  if (!pokemon.gazed) delete pokemon.powerOffUntil;
+  if (pokemon.painted) {
+    delete pokemon.shiftedType;
+    delete pokemon.painted;
+  }
+}
+
+/** The lasting effects of attacks on this player now (by field), every attack's or only those of `by`'s attacks. Reads only the record, so a view will do. */
+export function playerAttackEffects(player: Pick<PlayerState, 'attackEffects'>, turn: number, by?: PlayerId): AttackPlayerEffect[] {
+  return (Object.entries(player.attackEffects ?? {}) as [AttackPlayerEffect, { by: PlayerId; value: unknown }][]).filter(([, r]) => (by === undefined || r.by === by) && lasting(r.value, turn)).map(([f]) => f);
+}
+
+/**
+ * Removes the lasting effects of attacks on this player, every attack's (Pokémon Ranger) or only `by`'s attacks'
+ * (Bodyguard): each field an attack set and nothing has changed since. Returns the fields removed.
+ */
+export function removePlayerAttackEffects(player: PlayerState, turn: number, by?: PlayerId): AttackPlayerEffect[] {
+  const record = player.attackEffects;
+  if (!record) return [];
+  const removed: AttackPlayerEffect[] = [];
+  for (const [field, r] of Object.entries(record) as [AttackPlayerEffect, { by: PlayerId; value: unknown }][]) {
+    if (by !== undefined && r.by !== by) continue;
+    delete record[field];
+    if (JSON.stringify(player[field]) !== JSON.stringify(r.value)) continue;
+    if (lasting(r.value, turn)) removed.push(field);
+    delete player[field];
+    if (field === 'dragonDanceTurn') {
+      delete player.dragonDanceMore;
+      delete player.dragonDanceSource;
+    }
+  }
+  if (!Object.keys(record).length) delete player.attackEffects;
+  return removed;
 }

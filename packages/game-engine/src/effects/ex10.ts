@@ -11,7 +11,7 @@ import type { AttackContext, AttackEffect, ChoiceSpec } from '../attacks.js';
 import { targetsIn } from '../attacks.js';
 import { hasType, isBasicEnergy, lookupCard, namesMatch, type EnergyType } from '../cards.js';
 import { retireStadium, isEnergyCardOf, isSpecialEnergy } from '../engine.js';
-import { clearSpecialConditions, hasSpecialCondition, inPlayDef, pokemonName } from '../status.js';
+import { clearSpecialConditions, hasSpecialCondition, inPlayDef, pokemonName, stadiumInPlay, stadiumInPlayName } from '../status.js';
 import { shuffle } from '../rng.js';
 import { trainerEffect } from './index.js';
 import { benchedSlots, guardNext, opponentBenchChoice } from './common.js';
@@ -266,7 +266,7 @@ export const EX10: Record<string, Record<string, AttackEffect>> = {
     'Magnetic Trip': {
       run(ctx) {
         ctx.hit(10);
-        if (ctx.state.stadium && lookupCard(ctx.state.cards, ctx.state.stadium.card.defId).name === 'Low Pressure System') ctx.inflict('confused');
+        if (stadiumInPlayName(ctx.state) === 'Low Pressure System') ctx.inflict('confused');
       },
     },
   },
@@ -462,7 +462,7 @@ export const EX10: Record<string, Record<string, AttackEffect>> = {
     Shatter: {
       run(ctx) {
         ctx.hit(30);
-        const stadium = ctx.state.stadium;
+        const stadium = stadiumInPlay(ctx.state);
         if (!stadium) return;
         retireStadium(ctx.state);
       },

@@ -14,7 +14,7 @@ import { isBasicEnergy, isPokemonCard, lookupCard } from '../cards.js';
 import { activeLock, type CardInstance, type InPlayPokemon } from '../engine.js';
 import { pokemonAt, trainerProof } from '../powers.js';
 import { shuffle } from '../rng.js';
-import { openBenchSlot, pokemonName, cardsOf, toolRoom } from '../status.js';
+import { openBenchSlot, pokemonName, cardsOf, toolRoom, activeStadium } from '../status.js';
 import { def, otherHandCards, swapActive, targetsOf, timeCapsuleCards, type EnergyEffect, type PendingChoice, type TrainerContext, type TrainerEffect, type TrainerSituation } from '../trainers.js';
 
 const at = (side: { active: InPlayPokemon | null; bench: (InPlayPokemon | null)[] }, t: 'active' | number) => pokemonAt(side, t)!;
@@ -252,7 +252,7 @@ export const NEO1_TRAINERS: Record<string, TrainerEffect> = {
   // Pokémon March: the opponent, then you, may put a Basic Pokémon from the deck onto the Bench (unless it's full).
   'neo1-102': {
     play(ctx) {
-      const room = (p: typeof ctx.me) => openBenchSlot(p, ctx.state.cards, ctx.state.stadium?.card) >= 0;
+      const room = (p: typeof ctx.me) => openBenchSlot(p, ctx.state.cards, activeStadium(ctx.state)?.card) >= 0;
       const search = { source: 'Pokémon March', kind: 'pickFromDeck', filter: 'basic', toBench: true, optional: true, reveal: true } as const;
       if (room(ctx.opp)) ctx.state.pendingChoice = { ...search, player: ctx.opp.id, ...(room(ctx.me) && { then: ctx.me.id }) };
       else if (room(ctx.me)) ctx.pend(search);

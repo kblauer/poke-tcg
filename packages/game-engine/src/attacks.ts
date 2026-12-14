@@ -27,9 +27,9 @@ import {
   retireStadium,
   retreatCost,
 } from './engine.js';
-import { askChoice, hasPowerOrBody, greenAroma, stickyHold, conditionBarred, conditionFree, hasReact, holonWith, reactCount, energyKept, enervatingPollen, powerActive, prehistoricMemory, scaredBy, type Sides, pokemonPower } from './powers.js';
+import { askChoice, bodyguarded, hasPowerOrBody, greenAroma, stickyHold, conditionBarred, conditionFree, hasReact, holonWith, reactCount, energyKept, enervatingPollen, powerActive, prehistoricMemory, scaredBy, type Sides, pokemonPower } from './powers.js';
 import { shuffle } from './rng.js';
-import { addLog, baseUid, breakBase, traitOf, thetaStop, withThetaStop, clearOnLeavingActive, hasSpecialCondition, effectId, evolvedFromName, isDelta, isPlasmaPokemon, energyProtected, flipCoin, inPlayDef, lakeTrio, pokemonName, previousLevel, revealFaceDown, sameCards, shapeshiftCard, isEvolved, cardsOf } from './status.js';
+import { addLog, baseUid, breakBase, traitOf, thetaStop, withThetaStop, clearOnLeavingActive, hasSpecialCondition, effectId, evolvedFromName, isDelta, isPlasmaPokemon, energyProtected, flipCoin, inPlayDef, lakeTrio, pokemonName, previousLevel, revealFaceDown, sameCards, shapeshiftCard, isEvolved, cardsOf, ATTACK_PLAYER_EFFECTS, activeStadium, activeStadiumName, stadiumIs, stadiumInPlay, stadiumInPlayName } from './status.js';
 import { isPokemonSP, swapActive, type PendingChoice, type PendingChoiceInput } from './trainers.js';
 
 /** Answers to an attack's questions. Each field belongs to one kind of ChoiceSpec. */
@@ -158,8 +158,10 @@ export interface AttackSituation {
   opponentBenchLimit?: number;
   cards: CardLibrary;
   turn: number;
-  /** The Stadium card in play (Vermilion City Gym, Narrow Gym). Missing = none. */
+  /** The Stadium card in play whose effect works (Vermilion City Gym, Narrow Gym; activeStadium: none while Wicked Wind works). Missing = none. */
   stadium?: CardInstance | null;
+  /** The Stadium card in play, whether its effect works or not (stadiumInPlay), for handling it as a card. Missing = none. */
+  stadiumCard?: CardInstance | null;
   /** Recall was played this turn: the attacks of the cards it evolved from can be used too. */
   recall?: boolean;
   /** The opponent's discard pile (Pranks, Invigorate). Missing = not needed. */
@@ -310,10 +312,10 @@ export function attackAsks(s: AttackSituation, attackIndex: number): AttackEffec
 }
 
 /** Whether `me`'s Active Pokémon can use the attacks of the cards it evolved from now: Recall this turn, or Prehistoric Memory. */
-export const recallsAttacks = (state: Pick<GameState, 'players' | 'playerOrder' | 'cards' | 'turn' | 'stadium'>, me: PlayerState) =>
+export const recallsAttacks = (state: Pick<GameState, 'players' | 'playerOrder' | 'cards' | 'turn' | 'stadium' | 'wickedWindUntil'>, me: PlayerState) =>
   me.recallTurn === state.turn ||
   // Shrine of Memories (the Stadium in play): each player's Evolved Pokémon.
-  (!!state.stadium && lookupCard(state.cards, state.stadium.card.defId).name === 'Shrine of Memories') ||
+  stadiumIs(state, 'Shrine of Memories') ||
   prehistoricMemory(state.playerOrder.map((id) => state.players[id]!), state.cards) ||
   // Time Recall: the player's own working Celebi-EX, for their Evolved Pokémon.
   [me.active, ...me.bench].some((p) => !!p && !!pokemonPower(p)?.timeRecall && powerActive(p, state.cards, state.playerOrder.map((id) => state.players[id]!)));
@@ -419,6 +421,12 @@ export interface AttackContext {
   switchOwn: (slot: number) => void;
   /** Returns the Defending Pokémon and every card attached to it to the opponent's hand (Hurricane). */
   returnDefender: () => void;
+  /**
+   * Bodyguard: true (logged once) when the attack can't reach the opponent's hand. Every attack effect that looks at,
+   * discards or moves cards from the opponent's hand, or shuffles it into their deck, checks it first; `pend` and
+   * `opponentChooses` do for their questions about it.
+   */
+  handGuarded: () => boolean;
   /** Asks the attacking player to finish a search (see PendingChoice); the turn ends after it. */
   pend: (choice: PendingChoiceInput) => void;
   /** Asks the opponent to choose once the attack is over (Whirlwind: which Pokémon comes in); the turn ends after it. */
@@ -467,7 +475,7 @@ const metalGuard = (cards: CardLibrary, p: InPlayPokemon) => {
 const metalDrawback = (cards: CardLibrary, p: InPlayPokemon, when?: 'before' | 'after') => (hasType(inPlayDef(cards, p), 'metal') ? 0 : 10 * wotcMetal(cards, p, when));
 
 /** Sprout Tower is the Stadium in play. */
-const sproutTower = (state: Pick<GameState, 'stadium' | 'cards'>) => !!state.stadium && lookupCard(state.cards, state.stadium.card.defId).name === 'Sprout Tower';
+const sproutTower = (state: Pick<GameState, 'stadium' | 'cards' | 'turn' | 'wickedWindUntil'>) => stadiumIs(state, 'Sprout Tower');
 
 /** How many of the named Trainer card are attached to the Pokémon (PlusPower, Defender). */
 const attachedCount = (cards: CardLibrary, p: InPlayPokemon, name: string) => (p.attached ?? []).filter((a) => !(a.tool && p.toolsMuted) && lookupCard(cards, a.card.defId).name === name).length;
@@ -989,8 +997,7 @@ export function performAttack(
     return null;
   }
   // Holon Circle: an Active Pokémon's attack does nothing at all; then the Stadium is discarded.
-  const circle = state.stadium;
-  if (circle && lookupCard(state.cards, circle.card.defId).name === 'Holon Circle') {
+  if (stadiumIs(state, 'Holon Circle')) {
     addLog(state, `Holon Circle: ${attack.name} did nothing.`, me.id);
     retireStadium(state);
     return null;
@@ -1041,7 +1048,8 @@ export const attackSituation = (state: GameState, me: PlayerState, opp: PlayerSt
   ...(opp.benchLimit !== undefined && { opponentBenchLimit: opp.benchLimit }),
   cards: state.cards,
   turn: state.turn,
-  stadium: state.stadium?.card ?? null,
+  stadium: activeStadium(state)?.card ?? null,
+  stadiumCard: stadiumInPlay(state)?.card ?? null,
   recall: recallsAttacks(state, me),
   opponentDiscard: opp.discard,
   powersOff: me.powersOffUntil !== undefined || opp.powersOffUntil !== undefined,
@@ -1131,6 +1139,12 @@ export function benchShielded(owner: PlayerState, cards: CardLibrary, sides: Pla
  * `source` names the attack on its coin flips ("Pikachu's Thundershock"). `vermilion`: Vermilion City Gym's flip (heads
  * true). `flee`: the bench slot the Defending Pokémon's Flee switches it with, if the attack damages it.
  */
+/** Bodyguard: the attacking player's questions that look at the opponent's hand (Supernatural only when it's their hand). */
+const OPP_HAND_KINDS: readonly PendingChoice['kind'][] = ['oppHandTrainer', 'lookOppHand', 'oppHandBasics', 'oppHandToActive', 'handControl', 'skillHack', 'secretMission'];
+const readsOppHand = (c: PendingChoice) => OPP_HAND_KINDS.includes(c.kind) || (c.kind === 'supernatural' && !c.fromDiscard && !c.own && !c.ownDiscard && !c.ownHand && !c.fromPrizes);
+/** Bodyguard: the defending player's questions about their own hand (Pull Away, Act Cute, Mental Trash…). */
+const OWN_HAND_KINDS: readonly PendingChoice['kind'][] = ['discardFromHand', 'handToDeck', 'shuffleFromHand', 'handToPrize'];
+
 function createContext(
   state: GameState,
   me: PlayerState,
@@ -1149,8 +1163,8 @@ function createContext(
   const passive = (p: InPlayPokemon) => (powerActive(p, state.cards, sides) ? pokemonPower(p) : undefined);
   /** Parallel City: the attacking player isn't the one it faces, and the attacker is a Grass, Fire or Water Pokémon (20 less). */
   /** Reverse Valley faces this player: their Darkness Pokémon do 10 more to the opponent's Active Pokémon, their Metal Pokémon take 10 less from the opponent's attacks. */
-  const reverseValley = (player: PlayerState) => !!state.stadium?.facing && state.stadium.facing === player.id && lookupCard(state.cards, state.stadium.card.defId).name === 'Reverse Valley';
-  const parallelCity = (d: PokemonCardDef) => !!state.stadium?.facing && state.stadium.facing !== me.id && lookupCard(state.cards, state.stadium.card.defId).name === 'Parallel City' && (['grass', 'fire', 'water'] as const).some((t) => hasType(d, t));
+  const reverseValley = (player: PlayerState) => stadiumIs(state, 'Reverse Valley') && activeStadium(state)?.facing === player.id;
+  const parallelCity = (d: PokemonCardDef) => stadiumIs(state, 'Parallel City') && !!activeStadium(state)?.facing && activeStadium(state)?.facing !== me.id && (['grass', 'fire', 'water'] as const).some((t) => hasType(d, t));
   /** Frenzy: the attacker does 30 more damage while it's Confused (before Weakness and Resistance), to itself too. */
   const frenzy = () => (attacker.condition === 'confused' && passive(attacker)?.frenzy ? 30 : 0);
   /** A damaged Pokémon of the defending player's reacting (Rough Skin…): an Ability's does nothing to the attacking player's Pokémon with θ Stop. */
@@ -1171,6 +1185,36 @@ function createContext(
     return effect?.ability && theirs && thetaStop(state.cards, target) ? undefined : effect;
   };
   const fromAttacker = (target: InPlayPokemon) => reaching(attacker, target);
+  /** The players' fields an attack may set (ATTACK_PLAYER_EFFECTS) as the attack began: `finish` records what it set, or puts back what Bodyguard prevents. */
+  const playerFieldsBefore = [me, opp].map((p) => ATTACK_PLAYER_EFFECTS.map((f) => p[f]));
+  /**
+   * As the attack ends: each player field it set is recorded as its effect (`attackEffects`: Pokémon Ranger and Bodyguard
+   * remove them), unless it's on the opponent and their Bodyguard works, which puts it back as it was.
+   */
+  const settlePlayerEffects = () => {
+    const guard = bodyguarded(state, opp);
+    let prevented = false;
+    [me, opp].forEach((p, i) =>
+      ATTACK_PLAYER_EFFECTS.forEach((f, j) => {
+        const was = playerFieldsBefore[i]![j];
+        if (p[f] === was) return;
+        if (p === opp && guard) {
+          if (was === undefined) delete p[f];
+          else (p as unknown as Record<string, unknown>)[f] = was;
+          prevented = true;
+        } else if (p[f] !== undefined) (p.attackEffects ??= {})[f] = { by: me.id, value: p[f] };
+      }),
+    );
+    if (prevented) log(`${guard}: the attack's effects on your opponent are prevented.`, opp.id);
+  };
+  /** Bodyguard: whether the opponent's hand is out of the attack's reach (logged once). */
+  let handGuardLogged = false;
+  const handGuard = () => {
+    const guard = bodyguarded(state, opp);
+    if (guard && !handGuardLogged) log(`${guard}: the attack's effects on your opponent's hand are prevented.`, opp.id);
+    if (guard) handGuardLogged = true;
+    return !!guard;
+  };
   /** The power of the attacker for what it does to itself (its own protections), whatever it attacks. */
   const selfPassive = passive;
   /** While `hit` works out the damage to the Defending Pokémon: each change to it is noted (traceDamage). */
@@ -1463,7 +1507,7 @@ function createContext(
       log(`Wonder Lock prevented the damage to ${pokemonName(state, p)}.`, owner.id);
     }
     // Heavy Bumper: 10 less from the opponent's attack for each Colorless in their Active Pokémon's Retreat Cost.
-    const bumped = damage > 0 && owner === opp && passive(p)?.heavyBumper && me.active ? 10 * retreatCost(me.active, state.cards, [me, opp], state.stadium?.card) : 0;
+    const bumped = damage > 0 && owner === opp && passive(p)?.heavyBumper && me.active ? 10 * retreatCost(me.active, state.cards, [me, opp], activeStadium(state)?.card) : 0;
     if (bumped) {
       damage = noted('Heavy Bumper', damage, Math.max(0, damage - bumped));
       log(`Heavy Bumper reduced the damage to ${pokemonName(state, p)} by ${bumped}.`, owner.id);
@@ -1608,13 +1652,14 @@ function createContext(
     // Delta Protection: 40 less from the opponent's δ Pokémon. Hard Rock (only one): 20 less for its player's Groudon ex. Armor:
     // 30 less while the opponent has 5 or more cards in the hand. Glalie's Synergy Effect: 30 less with Glacia's Stadium in play.
     // Drake's Stadium: 10 less for a Colorless Active Pokémon, from the opponent's attack.
-    const stadiumName = state.stadium && lookupCard(state.cards, state.stadium.card.defId).name;
+    const stadiumName = activeStadiumName(state);
     const theirs = owner === opp;
     const delta = theirs && isDelta(state.cards, attacker) ? (passive(p)?.deltaGuard ?? 0) : 0;
     const rock = def(state.cards, p).name === 'Groudon ex' && [owner.active, ...owner.bench].some((q) => q && passive(q)?.hardRock && energyPool(q, state.cards).length <= 1) ? 20 : 0;
     const armor = theirs && passive(p)?.handArmor && me.hand.length >= 5 ? 30 : 0;
     const synergy = passive(p)?.synergy;
-    const synergized = theirs && synergy && synergy.stadium === stadiumName ? (synergy.less ?? 0) + (synergy.exProof && attackerDef.ex ? ALL_DAMAGE : 0) : 0;
+    // (A Synergy Effect asks whether the Stadium card is in play, whatever its effect: Wicked Wind.)
+    const synergized = theirs && synergy && synergy.stadium === stadiumInPlayName(state) ? (synergy.less ?? 0) + (synergy.exProof && attackerDef.ex ? ALL_DAMAGE : 0) : 0;
     const drake = stadiumName === "Drake's Stadium" && owner.active === p && hasType(def(state.cards, p), 'colorless') && theirs ? 10 : 0;
     const less = (fat && fat.types.some((t) => hasType(attackerDef, t)) ? fat.amount : 0) + (owner === opp && attackerDef.ex && holonWith(p, state.cards, 'GL', 'lightning') ? 10 : 0) + reversed + shelled + reactive + delta + rock + armor + synergized + drake;
     if (damage > 0 && less) {
@@ -1762,7 +1807,7 @@ function createContext(
       return false;
     }
     // Mountain Ring (Stadium): no attack damage to any Benched Pokémon, either player's.
-    if (owner.bench.includes(p) && state.stadium && lookupCard(state.cards, state.stadium.card.defId).name === 'Mountain Ring') {
+    if (owner.bench.includes(p) && stadiumIs(state, 'Mountain Ring')) {
       log(`Mountain Ring prevented the damage to ${pokemonName(state, p)}.`, owner.id);
       return false;
     }
@@ -2016,7 +2061,7 @@ function createContext(
       }
     }
     // Pewter City Gym: no Resistance for attacks by Pokémon with Brock in their names.
-    const stadium = state.stadium && lookupCard(state.cards, state.stadium.card.defId).name;
+    const stadium = activeStadiumName(state);
     if (stadium === 'Pewter City Gym' && attackerDef.name.includes('Brock')) resistance = false;
     // Magnetic Storm: no Pokémon in play has Resistance.
     if (stadium === 'Magnetic Storm') resistance = false;
@@ -2545,6 +2590,7 @@ function createContext(
     attacker,
     attackerDef,
     finish() {
+      settlePlayerEffects();
       const benched = flee === undefined ? null : opp.bench[flee];
       if (!fled || opp.active !== fled || !benched) return;
       clearOnLeavingActive(fled);
@@ -2706,11 +2752,14 @@ function createContext(
     attackName,
     attackSource,
     pend(choice) {
+      if (readsOppHand(choice as PendingChoice) && handGuard()) return;
       askChoice(state, { ...choice, player: me.id } as PendingChoice);
     },
     opponentChooses(choice) {
+      if (OWN_HAND_KINDS.includes(choice.kind) && handGuard()) return;
       askChoice(state, { ...choice, player: opp.id } as PendingChoice);
     },
+    handGuarded: () => handGuard(),
     log,
   };
   return ctx;

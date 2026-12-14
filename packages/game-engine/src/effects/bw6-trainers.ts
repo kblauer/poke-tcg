@@ -9,7 +9,7 @@
 import { lookupCard } from '../cards.js';
 import { discardTool, type InPlayPokemon, type PlayerState } from '../engine.js';
 import { itemVeiled, pokemonAt, trainerProof } from '../powers.js';
-import { clearOnLeavingActive, devolvable, pokemonName, removeTopEvolution } from '../status.js';
+import { clearOnLeavingActive, devolvable, markNotByAttack, pokemonName, removeTopEvolution } from '../status.js';
 import { targetsOf, type EnergyEffect, type TrainerEffect, type TrainerSituation } from '../trainers.js';
 import { tool } from './neo1-trainers.js';
 
@@ -36,6 +36,7 @@ export const BW6_TRAINERS: Record<string, TrainerEffect> = {
       ctx.me.hand.push(top);
       clearOnLeavingActive(p);
       (p.effects ??= {}).noEvolve = ctx.turn;
+      markNotByAttack(p, 'noEvolve');
       ctx.log(`Put ${lookupCard(ctx.state.cards, top.defId).name} into the hand: it's ${pokemonName(ctx.state, p)} again.`);
     },
   },

@@ -156,6 +156,7 @@ export const XY1: Record<string, Record<string, AttackEffect>> = {
   'xy1-76': {
     'Mental Trash': {
       run(ctx) {
+        if (ctx.handGuarded()) return;
         let tails = 0;
         for (let i = 0; i < 4; i++) if (!ctx.oppFlip()) tails++;
         if (!tails || !ctx.opp.hand.length) return;

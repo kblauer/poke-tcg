@@ -10,7 +10,7 @@
 import type { AttackEffect, ChoiceSpec } from '../attacks.js';
 import { isBasicEnergy, lookupCard, namesMatch, typesOf, type CardLibrary } from '../cards.js';
 import { counts, energyPool, newInPlay, PRIZE_COUNT, type CardInstance } from '../engine.js';
-import { countersMoved, openBenchSlot, pokemonName } from '../status.js';
+import { countersMoved, openBenchSlot, pokemonName, activeStadium } from '../status.js';
 import { benchedSlots } from './common.js';
 import { removeDefenderEnergy } from './dp1.js';
 import { returnSelf } from './gym2.js';
@@ -139,7 +139,7 @@ export const BW11: Record<string, Record<string, AttackEffect>> = {
       },
       run(ctx) {
         const teddiursa = ctx.me.discard.find((c) => isTeddiursa(ctx.state.cards, c));
-        const slot = openBenchSlot(ctx.me, ctx.state.cards, ctx.state.stadium?.card);
+        const slot = openBenchSlot(ctx.me, ctx.state.cards, activeStadium(ctx.state)?.card);
         if (!teddiursa || slot < 0) return;
         const energy = ctx.me.discard.find((c) => ctx.choices.discardUids?.includes(c.uid));
         ctx.me.discard = ctx.me.discard.filter((c) => c !== teddiursa && c !== energy);

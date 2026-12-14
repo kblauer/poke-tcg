@@ -15,7 +15,7 @@ import { isTrainerCard, lookupCard } from '../cards.js';
 import { energyPool, retreatCost, type CardInstance } from '../engine.js';
 import { nextRandom, shuffle } from '../rng.js';
 import { isItemCard } from '../trainers.js';
-import { isPlasmaPokemon } from '../status.js';
+import { isPlasmaPokemon, activeStadium } from '../status.js';
 import { benchedSlots, inPlay, same } from './common.js';
 import { shuffleIntoDeck } from './dp1.js';
 import { discardOwn, energyCardOf } from './ex2.js';
@@ -32,6 +32,7 @@ const plasmaMore = (damage: number, more: number): AttackEffect => ({ run: (ctx)
 
 /** `n` cards from the opponent's hand at random, shown, then shuffled into their deck (Astonish). */
 function astonish(ctx: AttackContext, n: number) {
+  if (ctx.handGuarded()) return;
   const picked: CardInstance[] = [];
   for (let i = 0; i < n && ctx.opp.hand.length; i++) {
     const [r, next] = nextRandom(ctx.state.rngState);
@@ -45,7 +46,7 @@ function astonish(ctx: AttackContext, n: number) {
 }
 
 /** "Your opponent reveals his or her hand." */
-const reveal = (ctx: AttackContext) => ctx.log(`Your opponent's hand: ${ctx.opp.hand.map((c) => name(ctx, c)).join(', ') || 'no cards'}.`);
+const reveal = (ctx: AttackContext) => !ctx.handGuarded() && ctx.log(`Your opponent's hand: ${ctx.opp.hand.map((c) => name(ctx, c)).join(', ') || 'no cards'}.`);
 
 /** The player's Pokémon to attach to, asked first (Enefountain, Double Assist). */
 const ownPokemonChoice = (prompt: string) => (s: Parameters<NonNullable<AttackEffect['choices']>>[0]): ChoiceSpec[] => [
@@ -185,7 +186,7 @@ export const BW8: Record<string, Record<string, AttackEffect>> = {
     Poltergeist: {
       run(ctx) {
         reveal(ctx);
-        ctx.hit(20 * ctx.opp.hand.filter((c) => isTrainerCard(lookupCard(ctx.state.cards, c.defId))).length);
+        ctx.hit(20 * (ctx.handGuarded() ? [] : ctx.opp.hand).filter((c) => isTrainerCard(lookupCard(ctx.state.cards, c.defId))).length);
       },
     },
   },
@@ -224,7 +225,7 @@ export const BW8: Record<string, Record<string, AttackEffect>> = {
     },
   },
   // Garbodor – Ensnarl: 20 for each Colorless in the Defending Pokémon's Retreat Cost.
-  'bw8-67': { Ensnarl: { run: (ctx) => void ctx.hit(20 * retreatCost(ctx.defender, ctx.state.cards, [ctx.opp, ctx.me], ctx.state.stadium?.card)) } },
+  'bw8-67': { Ensnarl: { run: (ctx) => void ctx.hit(20 * retreatCost(ctx.defender, ctx.state.cards, [ctx.opp, ctx.me], activeStadium(ctx.state)?.card)) } },
   // Beheeyem – Damakinesis: 6 damage counters moved from the player's Pokémon to the Defending Pokémon, one at a time.
   'bw8-70': {
     Damakinesis: {
@@ -267,6 +268,7 @@ export const BW8: Record<string, Record<string, AttackEffect>> = {
   'bw8-107': {
     'Destructive Sound': {
       run(ctx) {
+        if (ctx.handGuarded()) return;
         reveal(ctx);
         const items = ctx.opp.hand.filter((c) => isItemCard(ctx.state.cards, c));
         ctx.opp.hand = ctx.opp.hand.filter((c) => !items.includes(c));

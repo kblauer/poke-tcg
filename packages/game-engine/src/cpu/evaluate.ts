@@ -10,6 +10,7 @@ import { cardPowerError, powerError, usedPower, resolvePowerChoices, situationCo
 import { shuffle } from '../rng.js';
 import { trainerEffect } from '../effects/index.js';
 import { resolveTrainerChoices, trainerSituation, type TrainerChoices, type TrainerChoiceSpec } from '../trainers.js';
+import { activeStadium, stadiumInPlay } from '../status.js';
 import {
   attackOptions,
   attackScore,
@@ -214,7 +215,7 @@ function stadiumValue(t: Turn, after: GameState): number {
   const threatGain = threat(t.state, t.id).expected - threat(after, t.id).expected;
   const use: GameAction = { type: 'USE_STADIUM' };
   const useGain = after.currentPlayer === t.id && tryAction(after, t.id, use) ? Math.max(0, judge(turnOf(after, t.id), use, () => 0) ?? 0) : 0;
-  const replaced = t.state.stadium && t.state.stadium.owner !== t.id ? 3 : 0;
+  const replaced = stadiumInPlay(t.state) && stadiumInPlay(t.state)!.owner !== t.id ? 3 : 0;
   return Math.max(-50, Math.min(50, attackGain / 2 + threatGain / 2)) + useGain + replaced;
 }
 
@@ -241,7 +242,7 @@ function trainerChoiceSets(t: Turn, card: CardInstance, cap = 8): TrainerChoices
   return out;
 }
 
-export const powerSituation = (t: Turn, source: Target): PowerSituation => ({ me: t.me, opp: t.opp, counts: situationCounts(t.me, t.opp), source, cards: t.state.cards, turn: t.state.turn, stadium: t.state.stadium?.card ?? null });
+export const powerSituation = (t: Turn, source: Target): PowerSituation => ({ me: t.me, opp: t.opp, counts: situationCounts(t.me, t.opp), source, cards: t.state.cards, turn: t.state.turn, stadium: activeStadium(t.state)?.card ?? null, stadiumCard: stadiumInPlay(t.state)?.card ?? null });
 
 /** Every complete set of answers to a power's questions (at most `cap`). */
 export function powerChoiceSets(t: Turn, source: Target, cap = 24): PowerChoices[] {
@@ -295,12 +296,13 @@ function candidates(t: Turn, allowed: Allowed): GameAction[] {
     for (const card of [...t.me.hand, ...t.me.discard]) {
       const d = t.def(card);
       if (seen.has(d.id) || d.kind !== 'pokemon' || !d.power || !allowed.powers(nameKey(d.power.name))) continue;
-      if (cardPowerError({ me: t.me, opp: t.opp, card, cards: t.state.cards, turn: t.state.turn, stadium: t.state.stadium?.card ?? null })) continue;
+      if (cardPowerError({ me: t.me, opp: t.opp, card, cards: t.state.cards, turn: t.state.turn, stadium: activeStadium(t.state)?.card ?? null })) continue;
       seen.add(d.id);
       moves.push({ type: 'USE_CARD_POWER', cardUid: card.uid });
     }
   }
-  const stadium = t.state.stadium && t.def(t.state.stadium.card);
+  const working = activeStadium(t.state);
+  const stadium = working && t.def(working.card);
   if (stadium && allowed.stadium?.(nameKey(stadium.name)) && tryAction(t.state, t.id, { type: 'USE_STADIUM' })) moves.push({ type: 'USE_STADIUM' });
   return moves;
 }

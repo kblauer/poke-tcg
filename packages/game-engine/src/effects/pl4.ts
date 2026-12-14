@@ -10,7 +10,7 @@ import type { AttackContext, AttackEffect, ChoiceSpec } from '../attacks.js';
 import { isBasicEnergy, lookupCard, namesMatch, typesOf } from '../cards.js';
 import { energyPool, type InPlayPokemon, type Target } from '../engine.js';
 import { shuffle } from '../rng.js';
-import { devolvable, inPlayDef, pokemonName, removeTopEvolution, isEvolved } from '../status.js';
+import { devolvable, inPlayDef, pokemonName, removeTopEvolution, isEvolved, stadiumInPlay } from '../status.js';
 import { FOSSIL_NAMES } from '../trainers.js';
 import { benchedSlots, damageChosen, energyCards, headsUntilTails, inPlay, opponentTargets, same } from './common.js';
 import { DP3 } from './dp3.js';
@@ -40,7 +40,7 @@ const ownChoice = (s: Parameters<NonNullable<AttackEffect['choices']>>[0], promp
 
 export const PL4: Record<string, Record<string, AttackEffect>> = {
   // Froslass – Ground Frost: nothing with a Stadium in play.
-  'pl4-2': { 'Ground Frost': { run: (ctx) => (ctx.state.stadium ? ctx.log('Ground Frost did nothing.') : void ctx.hit(50)) } },
+  'pl4-2': { 'Ground Frost': { run: (ctx) => (stadiumInPlay(ctx.state) ? ctx.log('Ground Frost did nothing.') : void ctx.hit(50)) } },
   // Heatran – Magma Mantle: the top 3 cards discarded, 20 more for each Fire or Metal Energy card among them.
   'pl4-3': {
     'Magma Mantle': {
@@ -208,6 +208,7 @@ export const PL4: Record<string, Record<string, AttackEffect>> = {
   'pl4-29': {
     Recruit: {
       run(ctx) {
+        if (ctx.handGuarded()) return;
         if (!ctx.opp.hand.length) return ctx.log("Recruit did nothing: your opponent's hand is empty.");
         ctx.log(`Your opponent's hand: ${ctx.opp.hand.map((c) => lookupCard(ctx.state.cards, c.defId).name).join(', ')}.`);
         ctx.pend({ kind: 'supernatural', source: 'Recruit', discardIt: true });

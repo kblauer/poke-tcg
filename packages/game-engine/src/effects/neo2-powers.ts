@@ -14,7 +14,7 @@
 // Gaze switches the power off until the end of the turn, or until that Pokémon leaves the Bench.
 import { activeLock, opponentOf } from '../engine.js';
 import type { PowerEffect, PowerSituation } from '../powers.js';
-import { cardsOf, inPlayDef, openBenchSlot } from '../status.js';
+import { cardsOf, inPlayDef, openBenchSlot, activeStadium } from '../status.js';
 import { withNonHolo } from './neo2-prints.js';
 import { hasPowerOrBody } from '../powers.js';
 
@@ -129,7 +129,7 @@ export const NEO2_POWERS: Record<string, PowerEffect> = {
     name: '[Increase]',
     text: 'When you play Unown [I] from your hand, you may search your deck for a card with Unown in its name and put it onto your Bench. Shuffle your deck afterward. You can\'t use this power if your Bench is full.',
     onPlayFromHand(state, owner) {
-      if (openBenchSlot(owner, state.cards, state.stadium?.card) < 0) return;
+      if (openBenchSlot(owner, state.cards, activeStadium(state)?.card) < 0) return;
       state.pendingChoice = { player: owner.id, source: 'Increase', kind: 'pickFromDeck', filter: 'ownerBasic', name: 'Unown', toBench: true, optional: true };
     },
   },

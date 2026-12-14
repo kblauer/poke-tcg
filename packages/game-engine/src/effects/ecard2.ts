@@ -408,7 +408,7 @@ export const ECARD2: Record<string, Record<string, AttackEffect>> = {
   'ecard2-34': {
     'Bursting Hand': {
       run(ctx) {
-        const energy = ctx.opp.hand.filter((c) => lookupCard(ctx.state.cards, c.defId).kind === 'energy').length;
+        const energy = (ctx.handGuarded() ? [] : ctx.opp.hand).filter((c) => lookupCard(ctx.state.cards, c.defId).kind === 'energy').length;
         ctx.log(`Looked at the opponent's hand: ${energy} Energy card${energy === 1 ? '' : 's'}.`);
         ctx.hit(10 * energy);
       },
@@ -861,6 +861,7 @@ export const ECARD2: Record<string, Record<string, AttackEffect>> = {
   'ecard2-110': {
     Rob: {
       run(ctx) {
+        if (ctx.handGuarded()) return;
         const robbed = ctx.opp.hand.filter((c) => !!trainerEffect(c.defId)?.tool || !!trainerEffect(c.defId)?.technicalMachine);
         ctx.log(`Looked at the opponent's hand: ${robbed.length ? robbed.map((c) => lookupCard(ctx.state.cards, c.defId).name).join(', ') : 'no Technical Machine or Pokémon Tool cards'}.`);
         if (!robbed.length) return;

@@ -3173,7 +3173,7 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xyp-XY86': { 'Moonsault Blaze': ['attackMoreNext', 100, 'moonsault blaze', 100] }, // M Blaziken-EX
   'xyp-XY89': { 'Thunder Wave': ['flipCondition', 0, 'paralyzed'], 'Electric Ring': ['benchedNamedMore', 30, 'hoopa', 30] }, // Pikachu
   'xyp-XY90': { 'Double Spin': ['perHeads', 30, 2, 30] }, // Hoopa
-  'xyp-XY93': { 'Sparkle Mine': ['putCountersEach', 0, 1] }, // Celebi
+  'xyp-XY93': { 'Sparkle Motion': ['putCountersEach', 0, 1] }, // Celebi
   'xyp-XY95': { 'Quick Attack': ['flipForMore', 10, 10, 20] }, // Pikachu
   'xyp-XY96': { 'Mach Claw': ['noResistance', 30] }, // Umbreon
   'xyp-XY97': { 'Rock Smash': ['flipForMore', 30, 30, 30] }, // Aerodactyl-EX

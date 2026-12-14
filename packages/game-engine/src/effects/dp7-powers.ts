@@ -11,7 +11,7 @@
 import { isBasicEnergy, isBasicPokemon, lookupCard } from '../cards.js';
 import { afflictBetweenTurns, energyPool, isEnergyCardOf, resolveKnockouts, type Target } from '../engine.js';
 import { discardsLocked, ownTargets, pokemonAt, type PowerEffect } from '../powers.js';
-import { addLog, inPlayDef, openBenchSlot, pokemonName } from '../status.js';
+import { addLog, inPlayDef, openBenchSlot, pokemonName, activeStadium } from '../status.js';
 import { onEvolveMay, onlyActive, POKE_BODY, targetOf } from './common.js';
 import { DP3_POWERS } from './dp3-powers.js';
 import { EX1_POWERS } from './ex1-powers.js';
@@ -41,7 +41,7 @@ export const DP7_POWERS: Record<string, PowerEffect> = {
     oncePerTurn: true,
     blocked: (s) => onlyActive(s, 'Lumineon'),
     use(ctx) {
-      const room = openBenchSlot(ctx.opp, ctx.state.cards, ctx.state.stadium?.card) >= 0;
+      const room = openBenchSlot(ctx.opp, ctx.state.cards, activeStadium(ctx.state)?.card) >= 0;
       const basic = room && ctx.opp.hand.some((c) => isBasicPokemon(lookupCard(ctx.state.cards, c.defId)));
       ctx.pend({ kind: basic ? 'oppHandToActive' : 'lookOppHand', source: 'Fin Luster' });
     },

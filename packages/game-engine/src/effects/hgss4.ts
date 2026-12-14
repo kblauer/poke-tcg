@@ -13,7 +13,7 @@ import { hasType, isPokemonCard, lookupCard, namesMatch, typesOf, type EnergyTyp
 import { legendNames, takeLegend } from '../trainers.js';
 import { counts, energyPool, type CardInstance, type Target } from '../engine.js';
 import { nextRandom, shuffle } from '../rng.js';
-import { inPlayDef, cardsOf } from '../status.js';
+import { inPlayDef, cardsOf, stadiumInPlay } from '../status.js';
 import { benchedSlots, damageChosen, energyCards, inPlay, opponentBenchChoice, opponentTargets, same } from './common.js';
 import { DP1, discardOwnEnergy, removeDefenderEnergy, shuffleIntoDeck } from './dp1.js';
 import { DP2 } from './dp2.js';
@@ -35,6 +35,7 @@ export const ownActiveDamage = (ctx: AttackContext, amount: number) => applyWeak
 
 /** `n` cards from the opponent's hand at random, shuffled into their deck (Astonish). */
 function astonish(ctx: AttackContext, n: number) {
+  if (ctx.handGuarded()) return;
   const picked: CardInstance[] = [];
   for (let i = 0; i < n && ctx.opp.hand.length; i++) {
     const [r, next] = nextRandom(ctx.state.rngState);
@@ -93,7 +94,7 @@ const timeControl: AttackEffect = {
 
 export const HGSS4: Record<string, Record<string, AttackEffect>> = {
   // Altaria – Stadium Power: 30 more with a Stadium in play.
-  'hgss4-2': { 'Stadium Power': { run: (ctx) => void ctx.hit(ctx.state.stadium ? 70 : 40) } },
+  'hgss4-2': { 'Stadium Power': { run: (ctx) => void ctx.hit(stadiumInPlay(ctx.state) ? 70 : 40) } },
   // Drapion – Toxic Fang: heads, Poisoned, 2 damage counters between turns.
   'hgss4-4': {
     'Toxic Fang': {
@@ -269,7 +270,7 @@ export const HGSS4: Record<string, Record<string, AttackEffect>> = {
     'Strip Bare': {
       run(ctx) {
         ctx.hit(20);
-        if (ctx.flips(2) < 2 || !ctx.opp.hand.length) return;
+        if (ctx.handGuarded() || ctx.flips(2) < 2 || !ctx.opp.hand.length) return;
         ctx.opp.discard.push(...ctx.opp.hand);
         ctx.opp.hand = [];
         ctx.log('Discarded the whole hand.', ctx.opp.id);
@@ -520,6 +521,7 @@ export const HGSS4: Record<string, Record<string, AttackEffect>> = {
     'Hurl into Darkness': {
       run(ctx) {
         const n = energyPool(ctx.attacker, ctx.state.cards).filter((e) => counts(e, 'psychic')).length;
+        if (ctx.handGuarded()) return;
         const pokemon = ctx.opp.hand.some((c) => isPokemonCard(lookupCard(ctx.state.cards, c.defId)));
         if (n && pokemon) ctx.pend({ kind: 'oppHandTrainer', source: 'Hurl into Darkness', filter: 'pokemon', count: n, place: 'lostZone' });
         else ctx.pend({ kind: 'lookOppHand', source: 'Hurl into Darkness' });

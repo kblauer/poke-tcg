@@ -14,7 +14,7 @@
 import { isBasicEnergy, lookupCard, type EnergyType } from '../cards.js';
 import { afflictionBlocked, evolvesOnto, isEnergyCardOf, type InPlayPokemon, type PlayerState, type Target } from '../engine.js';
 import { discardsLocked, ownTargets, pokemonAt, powerActive, type PowerChoiceSpec, type PowerContext, type PowerEffect } from '../powers.js';
-import { addLog, clearSpecialConditions, effectId, hasSpecialCondition, inPlayDef, openBenchSlot, pokemonName, isEvolved } from '../status.js';
+import { addLog, clearSpecialConditions, effectId, hasSpecialCondition, inPlayDef, openBenchSlot, pokemonName, isEvolved, activeStadium } from '../status.js';
 import { isPokemonCard, type PokemonCardDef } from '../cards.js';
 import type { GameState } from '../engine.js';
 import { energyCards, onlyActive, onlyBenched, POKE_BODY } from './common.js';
@@ -150,7 +150,7 @@ export const ECARD3_POWERS: Record<string, PowerEffect> = {
         const d = lookupCard(state.cards, c.defId);
         return d.kind === 'pokemon' && d.stage === 'basic' && !d.baby && !d.trainerText;
       });
-      if (fits && openBenchSlot(owner, state.cards, state.stadium?.card) >= 0) state.pendingChoice = { player: owner.id, source: 'Manipulate', kind: 'discardToBench', filter: 'basicNotBaby', manipulate: true };
+      if (fits && openBenchSlot(owner, state.cards, activeStadium(state)?.card) >= 0) state.pendingChoice = { player: owner.id, source: 'Manipulate', kind: 'discardToBench', filter: 'basicNotBaby', manipulate: true };
     },
   },
 

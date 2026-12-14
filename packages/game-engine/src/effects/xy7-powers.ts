@@ -16,7 +16,7 @@
 import { hasType } from '../cards.js';
 import { afflictBetweenTurns, type InPlayPokemon } from '../engine.js';
 import type { PowerEffect, PowerSituation } from '../powers.js';
-import { addLog, cardsOf, inPlayDef, openBenchSlot, pokemonName } from '../status.js';
+import { addLog, cardsOf, inPlayDef, openBenchSlot, pokemonName, activeStadium } from '../status.js';
 import { swapActive, type PendingChoice } from '../trainers.js';
 import { ABILITY, benchedSlots, energyCardOf } from './common.js';
 
@@ -118,7 +118,7 @@ export const XY7_POWERS: Record<string, PowerEffect> = {
   'xy7-58': {
     ...ABILITY,
     onEnergyFromHand(state, owner, _pokemon, _target, energy) {
-      if (!energyCardOf(state.cards, energy, 'water') || !owner.deck.length || openBenchSlot(owner, state.cards, state.stadium?.card) < 0) return;
+      if (!energyCardOf(state.cards, energy, 'water') || !owner.deck.length || openBenchSlot(owner, state.cards, activeStadium(state)?.card) < 0) return;
       const choice: PendingChoice = { player: owner.id, source: 'Water Down', kind: 'pickFromDeck', filter: 'named', name: 'Goomy', toBench: true, optional: true };
       if (state.pendingChoice) (state.queuedChoices ??= []).push(choice);
       else state.pendingChoice = choice;

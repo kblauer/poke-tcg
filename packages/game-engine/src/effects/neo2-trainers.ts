@@ -5,7 +5,7 @@
 // can Knock the Pokémon Out), and it can't evolve again this turn. Ruin Wall and Energy Ark can find nothing.
 import type { CardLibrary } from '../cards.js';
 import { newInPlay, type CardInstance } from '../engine.js';
-import { clearOnLeavingActive, devolvable, openBenchSlot, pokemonName, removeTopEvolution } from '../status.js';
+import { clearOnLeavingActive, devolvable, openBenchSlot, pokemonName, removeTopEvolution, activeStadium } from '../status.js';
 import { def, own, targetsOf, type TrainerEffect, type TrainerSituation } from '../trainers.js';
 
 const benchFull = (s: TrainerSituation) => (openBenchSlot(s.me, s.cards, s.stadium) < 0 ? 'Your Bench is full' : null);
@@ -33,7 +33,7 @@ export const NEO2_TRAINERS: Record<string, TrainerEffect> = {
     play(ctx) {
       if (!ctx.flip()) return ctx.log('Fossil Egg did nothing.');
       const fromHand = ctx.choices.pick ? fossilsInHand(ctx.state, ctx.me.hand, ctx.card)[ctx.choices.pick - 1] : undefined;
-      const slot = openBenchSlot(ctx.me, ctx.state.cards, ctx.state.stadium?.card);
+      const slot = openBenchSlot(ctx.me, ctx.state.cards, activeStadium(ctx.state)?.card);
       if (fromHand && slot >= 0) {
         const [card] = ctx.fromHand(ctx.me, [fromHand.uid]);
         ctx.me.bench[slot] = newInPlay(card!, ctx.turn);

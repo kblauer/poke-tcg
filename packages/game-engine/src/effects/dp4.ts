@@ -9,7 +9,7 @@ import { isBasicEnergy, isPokemonCard, lookupCard, namesMatch } from '../cards.j
 import { counts, energyPool, isSpecialEnergy, type InPlayPokemon, type Target } from '../engine.js';
 import { pokemonPower } from '../powers.js';
 import { nextRandom, shuffle } from '../rng.js';
-import { clearSpecialConditions, evolvedFromName, inPlayDef, pokemonName } from '../status.js';
+import { clearSpecialConditions, evolvedFromName, inPlayDef, pokemonName, stadiumInPlay } from '../status.js';
 import { useSupporterEffect } from '../trainers.js';
 import { basicEnergyOn, benchedSlots, damageChosen, energyCards, inPlay, lure, opponentBenchChoice, opponentSwitches, opponentTargets, same } from './common.js';
 import { DP1, discardOwnEnergy, removeDefenderEnergy } from './dp1.js';
@@ -68,7 +68,7 @@ export const DP4: Record<string, Record<string, AttackEffect>> = {
     'Moon Twinkle': {
       run(ctx) {
         ctx.hit(10);
-        if (ctx.state.stadium) healUpTo(ctx, ctx.me, ctx.attacker, 20);
+        if (stadiumInPlay(ctx.state)) healUpTo(ctx, ctx.me, ctx.attacker, 20);
       },
     },
     'Lunar Dance': {
@@ -116,7 +116,7 @@ export const DP4: Record<string, Record<string, AttackEffect>> = {
           ctx.defender.attached = (ctx.defender.attached ?? []).filter((a) => a !== tool);
           ctx.opp.discard.push(tool.card);
           const name = lookupCard(ctx.state.cards, tool.card.defId).name;
-          const same = ctx.opp.hand.filter((c) => lookupCard(ctx.state.cards, c.defId).name === name);
+          const same = (ctx.handGuarded() ? [] : ctx.opp.hand).filter((c) => lookupCard(ctx.state.cards, c.defId).name === name);
           ctx.opp.hand = ctx.opp.hand.filter((c) => !same.includes(c));
           ctx.opp.discard.push(...same);
           ctx.log(`Discarded ${name}${same.length ? `, and ${same.length} more from the opponent's hand` : ''}. The opponent's hand: ${ctx.opp.hand.map((c) => lookupCard(ctx.state.cards, c.defId).name).join(', ') || 'empty'}.`);

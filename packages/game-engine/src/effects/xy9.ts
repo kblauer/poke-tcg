@@ -32,7 +32,7 @@
 import { type AttackContext, type AttackEffect, type AttackSituation, type ChoiceSpec } from '../attacks.js';
 import { isTrainerCard, lookupCard, namesMatch, type Attack } from '../cards.js';
 import { counts, discardTool, energyPool, isEnergyCardOf, isSpecialEnergy, retireStadium, retreatCost } from '../engine.js';
-import { baseUid, cleanCard, inPlayDef, pokemonName } from '../status.js';
+import { baseUid, cleanCard, inPlayDef, pokemonName, activeStadium, stadiumInPlay, stadiumInPlayName } from '../status.js';
 import { benchedSlots, damageChosen, energyCardOf, headsUntilTails, inPlay, targetOf } from './common.js';
 import { putCounters } from './ex2.js';
 import { attackEffect } from './index.js';
@@ -295,6 +295,7 @@ export const XY9: Record<string, Record<string, AttackEffect>> = {
       run(ctx) {
         const heads = ctx.flips(3);
         if (!heads) return ctx.log('Roll Up did nothing.');
+        if (ctx.handGuarded()) return;
         ctx.log(`Your opponent's hand: ${ctx.opp.hand.map((c) => lookupCard(ctx.state.cards, c.defId).name).join(', ') || 'no cards'}.`);
         if (ctx.opp.hand.length) ctx.pend({ source: 'Roll Up', kind: 'oppHandTrainer', any: true, count: Math.min(heads, ctx.opp.hand.length), exact: true, place: 'discard' });
       },
@@ -338,8 +339,8 @@ export const XY9: Record<string, Record<string, AttackEffect>> = {
     'Iron Crusher': {
       choices(s): ChoiceSpec[] {
         const specials = specialsOn(s);
-        if (!specials.length && !s.stadium) return [];
-        const labels = ['Discard nothing', ...specials.map((e) => `Discard ${lookupCard(s.cards, e.defId).name} from your opponent's Active Pokémon`), ...(s.stadium ? [`Discard ${lookupCard(s.cards, s.stadium.defId).name}`] : [])];
+        if (!specials.length && !s.stadiumCard) return [];
+        const labels = ['Discard nothing', ...specials.map((e) => `Discard ${lookupCard(s.cards, e.defId).name} from your opponent's Active Pokémon`), ...(s.stadiumCard ? [`Discard ${lookupCard(s.cards, s.stadiumCard.defId).name}`] : [])];
         return [{ kind: 'amount', options: labels.map((_, i) => i), labels, prompt: 'Iron Crusher: you may discard a Special Energy card attached to your opponent\'s Active Pokémon or the Stadium in play' }];
       },
       run(ctx) {
@@ -347,8 +348,8 @@ export const XY9: Record<string, Record<string, AttackEffect>> = {
         ctx.hit(120);
         const pick = ctx.choices.amount ?? 0;
         if (pick >= 1 && pick <= specials.length) ctx.discardDefenderEnergy(specials[pick - 1]!.uid);
-        else if (pick === specials.length + 1 && ctx.state.stadium) {
-          ctx.log(`Discarded ${lookupCard(ctx.state.cards, ctx.state.stadium.card.defId).name}.`);
+        else if (pick === specials.length + 1 && stadiumInPlay(ctx.state)) {
+          ctx.log(`Discarded ${stadiumInPlayName(ctx.state)}.`);
           retireStadium(ctx.state);
         }
       },
@@ -358,7 +359,7 @@ export const XY9: Record<string, Record<string, AttackEffect>> = {
   'xy9-80': {
     'Spike Lash': {
       run(ctx) {
-        const each = inPlay(ctx.opp).map((p) => [targetOf(ctx.opp, p), retreatCost(p, ctx.state.cards, [ctx.opp, ctx.me], ctx.state.stadium?.card)] as const);
+        const each = inPlay(ctx.opp).map((p) => [targetOf(ctx.opp, p), retreatCost(p, ctx.state.cards, [ctx.opp, ctx.me], activeStadium(ctx.state)?.card)] as const);
         for (const [t, cost] of each) if (cost > 0) damageChosen(ctx, t, 10 * cost);
       },
     },

@@ -11,7 +11,7 @@ import type { AttackContext, AttackEffect, ChoiceSpec } from '../attacks.js';
 import { hasType, isBasicEnergy, isBasicInPlay, lookupCard, namesMatch, type CardLibrary } from '../cards.js';
 import { retireStadium, counts, discardTool, energyPool, isEnergyCardOf, isSpecialEnergy, type CardInstance, type InPlayPokemon, type Target } from '../engine.js';
 import { shuffle } from '../rng.js';
-import { evolvedFromName, inPlayDef, pokemonName, isEvolved } from '../status.js';
+import { evolvedFromName, inPlayDef, pokemonName, isEvolved, stadiumInPlay } from '../status.js';
 import { attachFromDiscard } from './neo3.js';
 import { benchedSlots, damageChosen, energyCards, headsUntilTails, inPlay, opponentBenchChoice, opponentTargets, same, targetOf } from './common.js';
 import { DP1, removeDefenderEnergy, shuffleIntoDeck } from './dp1.js';
@@ -700,7 +700,7 @@ export const DP2: Record<string, Record<string, AttackEffect>> = {
             gone++;
           }
         }
-        if (ctx.state.stadium?.owner === ctx.opp.id) {
+        if (stadiumInPlay(ctx.state)?.owner === ctx.opp.id) {
           retireStadium(ctx.state);
           gone++;
         }

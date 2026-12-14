@@ -1,5 +1,6 @@
 // What to show of a move the other player (the CPU) made: the card it played or used, and the Pokémon it changed.
 import type { GameAction, GameState, InPlayPokemon, PlayerId, Target } from './engine.js';
+import { stadiumInPlay } from './status.js';
 
 /** A Pokémon in play, by its owner and its spot. */
 export interface SpotRef {
@@ -45,7 +46,7 @@ function moveCard(before: GameState, player: PlayerId, action: GameAction): stri
     case 'DISCARD_DOLL':
       return at(action.target)?.card.defId ?? null;
     case 'USE_STADIUM':
-      return before.stadium?.card.defId ?? null;
+      return stadiumInPlay(before)?.card.defId ?? null;
     case 'USE_ENERGY':
       return me.active?.energy.find((e) => e.uid === action.cardUid)?.defId ?? null;
     case 'USE_TOOL':

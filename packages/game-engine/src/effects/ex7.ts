@@ -14,7 +14,7 @@ import { targetsIn } from '../attacks.js';
 import { isBasicInPlay, hasType, isBasicEnergy, lookupCard } from '../cards.js';
 import { canPayCost, isEnergyCardOf, retreatCost, type CardInstance, type InPlayPokemon, type Target } from '../engine.js';
 import { shuffle } from '../rng.js';
-import { clearSpecialConditions, effectId, inPlayDef, openBenchSlot, pokemonName } from '../status.js';
+import { clearSpecialConditions, effectId, inPlayDef, openBenchSlot, pokemonName, activeStadium } from '../status.js';
 import { handTrainerFits } from '../trainers.js';
 import { attackEffect } from './index.js';
 import { benchedSlots, energyCanMove, headsUntilTails, opponentBenchChoice, same } from './common.js';
@@ -119,7 +119,7 @@ export const rotatingClaws = (damage: number) =>
   });
 
 /** "Choose 1 of your opponent's Pokémon. This attack does `per` damage for each Colorless Energy in its Retreat Cost." */
-const retreatOf = (ctx: AttackContext, p: InPlayPokemon) => retreatCost(p, ctx.state.cards, [ctx.opp, ctx.me], ctx.state.stadium?.card ?? null);
+const retreatOf = (ctx: AttackContext, p: InPlayPokemon) => retreatCost(p, ctx.state.cards, [ctx.opp, ctx.me], activeStadium(ctx.state)?.card ?? null);
 
 /** "Search your discard pile for a `type` Energy card and attach it to …" (Freeze Solid, Plasma). */
 const recoverOnto = (damage: number, type: string, attack: string): AttackEffect => template('attachFromDiscard', damage, [type], attack);

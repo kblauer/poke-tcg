@@ -31,12 +31,7 @@ const OTHER_SETS = [...new Set(rows.map((r) => r.id.split('-')[0]!))].filter((se
 
 /** Cards knowingly not implemented, each with why; one that is implemented must come out. */
 const NOT_DONE: Record<string, string> = {
-  'bw10-41': "Sigilyph's Toolbox (several Pokémon Tools on one Pokémon): to do last, from the user's notes",
-  'xy10-37': "Marowak's Bodyguard (\"prevent all effects of attacks done to you or your hand\"): which effects count is the user's to say (#300)",
-  'xy11-11': "Shiftry's Wicked Wind (each Stadium and Pokémon Tool in play has no effect for a while): the engine reads the Stadium in some 200 places, with no one switch to mute it (#300)",
-  'xy11-104': "Pokémon Ranger (\"remove all effects of attacks on each player and his or her Pokémon\"): which effects count is the user's to say, as Marowak's Bodyguard (#300)",
-  'xy11-113': 'Pokémon Ranger (its second print): as xy11-104',
-};
+  'bw10-41': "Sigilyph's Toolbox (several Pokémon Tools on one Pokémon): to do last, from the user's notes",};
 
 describe('every other set', () => {
   it('is all of Gen 1, Gen 2, Gen 4 and Gen 5', () => {

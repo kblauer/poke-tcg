@@ -165,7 +165,7 @@ export const COL1: Record<string, Record<string, AttackEffect>> = {
     'Lost Claw': {
       run(ctx) {
         ctx.hit(boosted(ctx, 'Lost Claw') ? 80 : 30);
-        if (!ctx.opp.hand.length) return;
+        if (!ctx.opp.hand.length || ctx.handGuarded()) return;
         const [r, next] = nextRandom(ctx.state.rngState);
         ctx.state.rngState = next;
         const [card] = ctx.opp.hand.splice(Math.floor(r * ctx.opp.hand.length), 1);

@@ -12,7 +12,7 @@ import { targetsIn } from '../attacks.js';
 import { isBasicEnergy, lookupCard, namesMatch, type CardLibrary } from '../cards.js';
 import { counts, energyPool, isEnergyCardOf, type InPlayPokemon, type Target } from '../engine.js';
 import { hasPowerOrBody, pokemonAt, pokemonPower } from '../powers.js';
-import { clearSpecialConditions, effectId, inPlayDef, pokemonName } from '../status.js';
+import { clearSpecialConditions, effectId, inPlayDef, pokemonName, stadiumInPlay } from '../status.js';
 import { powerEffect, trainerEffect } from './index.js';
 import { benchedSlots, opponentBenchChoice } from './common.js';
 import { energyAmount } from './ex1.js';
@@ -64,7 +64,7 @@ export const trainersInPlay = (ctx: AttackContext) =>
   inPlay(ctx.opp).reduce((n, p) => n + (p.attached ?? []).filter((a) => lookupCard(ctx.state.cards, a.card.defId).kind === 'trainer').length, 0) +
   // EX Legend Maker's and later Fossils are Trainer cards in play as well as Pokémon (agreed).
   inPlay(ctx.opp).filter((p) => !p.evolvedFrom.length && !!trainerEffect(p.card.defId)?.asPokemon?.alsoTrainer).length +
-  (ctx.state.stadium?.owner === ctx.opp.id ? 1 : 0);
+  (stadiumInPlay(ctx.state)?.owner === ctx.opp.id ? 1 : 0);
 
 /** Miracle Blow, Miracle Essence: heads, the Special Condition the player picks on the Defending Pokémon. */
 const miracle = (damage: number): AttackEffect => ({
@@ -223,7 +223,7 @@ export const EX8: Record<string, Record<string, AttackEffect>> = {
   // Seaking – Triple Breach: 10 to 3 of the opponent's Pokémon.
   'ex8-24': { 'Triple Breach': chooseOpponents(3, 10, "Choose 3 of your opponent's Pokémon to do 10 damage to") },
   // Shiftry – Stadium Power: 20 more with a Stadium in play.
-  'ex8-25': { 'Stadium Power': { run: (ctx) => void ctx.hit(ctx.state.stadium ? 70 : 50) } },
+  'ex8-25': { 'Stadium Power': { run: (ctx) => void ctx.hit(stadiumInPlay(ctx.state) ? 70 : 50) } },
   // Tropius – Miracle Blow.
   'ex8-27': { 'Miracle Blow': miracle(0) },
   // Whiscash – Raging Tremble: 10 for each damage counter on it, to the Defending Pokémon either way (agreed).

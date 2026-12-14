@@ -12,7 +12,7 @@ import type { AttackContext, AttackEffect, ChoiceSpec } from '../attacks.js';
 import { isBasicEnergy, lookupCard, namesMatch } from '../cards.js';
 import { counts, energyPool, type InPlayPokemon, type Target } from '../engine.js';
 import { shuffle } from '../rng.js';
-import { baseUid, countersMoved, devolvable, evolvedFromName, inPlayDef, pokemonName, removeTopEvolution, isEvolved, cardsOf } from '../status.js';
+import { baseUid, countersMoved, devolvable, evolvedFromName, inPlayDef, pokemonName, removeTopEvolution, isEvolved, cardsOf, stadiumInPlay } from '../status.js';
 import { BASE1 } from './base1.js';
 import { benchedSlots, damageChosen, energyCards, inPlay, opponentBenchChoice, opponentSwitches, opponentTargets, same } from './common.js';
 import { discardOwnEnergy } from './dp1.js';
@@ -407,7 +407,7 @@ export const DP6: Record<string, Record<string, AttackEffect>> = {
   'dp6-48': {
     'Weather Ball': {
       run(ctx) {
-        const owner = ctx.state.stadium?.owner;
+        const owner = stadiumInPlay(ctx.state)?.owner;
         ctx.hit(owner === ctx.opp.id ? 60 : 30);
         if (owner === ctx.me.id) healUpTo(ctx, ctx.me, ctx.attacker, 30);
       },
@@ -419,12 +419,14 @@ export const DP6: Record<string, Record<string, AttackEffect>> = {
     'Psychic Strategy': {
       run(ctx) {
         const [mineN, theirN] = [ctx.me.hand.length, ctx.opp.hand.length];
-        for (const side of [ctx.me, ctx.opp]) {
+        // Bodyguard: the opponent's hand stays as it is.
+        const guarded = ctx.handGuarded();
+        for (const side of guarded ? [ctx.me] : [ctx.me, ctx.opp]) {
           [side.deck, ctx.state.rngState] = shuffle([...side.deck, ...side.hand], ctx.state.rngState);
           side.hand = [];
         }
         ctx.me.hand.push(...ctx.me.deck.splice(0, theirN));
-        ctx.opp.hand.push(...ctx.opp.deck.splice(0, mineN));
+        if (!guarded) ctx.opp.hand.push(...ctx.opp.deck.splice(0, mineN));
         ctx.log(`Both hands were shuffled away: you drew ${theirN}, your opponent ${mineN}.`);
       },
     },
@@ -672,6 +674,7 @@ export const DP6: Record<string, Record<string, AttackEffect>> = {
   'dp6-120': {
     Rob: {
       run(ctx) {
+        if (ctx.handGuarded()) return;
         const hand = ctx.opp.hand;
         ctx.log(`Your opponent's hand: ${hand.map((c) => lookupCard(ctx.state.cards, c.defId).name).join(', ') || 'empty'}.`);
         const gone = hand.filter((c) => trainerEffect(c.defId)?.tool || trainerEffect(c.defId)?.technicalMachine);

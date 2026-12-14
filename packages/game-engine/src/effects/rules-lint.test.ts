@@ -74,6 +74,14 @@ const RULES: Rule[] = [
     },
   },
   {
+    name: 'The Stadium read by hand: activeStadium/stadiumIs/activeStadiumName for what it does (none while Wicked Wind works), stadiumInPlay/stadiumInPlayName for the card (status.ts)',
+    pattern: /\b(?:state|before)\.stadium\b(?!\s*=(?!=))/,
+    allowed: {
+      'status.ts > activeStadium': [1, 'the helper'],
+      'status.ts > stadiumInPlay': [1, 'the helper'],
+    },
+  },
+  {
     name: "An in-play Pokémon's power read with powerEffect(effectId(p)): use pokemonPower(p) (a LV.X has its previous level's too)",
     pattern: /powerEffect\(effectId\(/,
     allowed: {

@@ -7,7 +7,7 @@
 // Sand Bazooka's move is the player's choice ("you may"); Haul In finds up to 2 Pokémon Tools.
 import type { AttackContext, AttackEffect, ChoiceSpec } from '../attacks.js';
 import { isBasicEnergy, lookupCard } from '../cards.js';
-import { pokemonName } from '../status.js';
+import { pokemonName, stadiumInPlay } from '../status.js';
 import { benchedSlots, energyCanMove } from './common.js';
 import { template } from './bw2.js';
 import { discardOwnEnergy, removeDefenderEnergy } from './dp1.js';
@@ -16,7 +16,7 @@ import { healUpTo } from './si1.js';
 /** "If there is any Stadium card in play, this attack does 30 more damage and …" (Stadium Drain, Burn, Wave). */
 const stadiumMore = (damage: number, more: number, then: (ctx: AttackContext) => void): AttackEffect => ({
   run(ctx) {
-    if (!ctx.state.stadium) return void ctx.hit(damage);
+    if (!stadiumInPlay(ctx.state)) return void ctx.hit(damage);
     ctx.hit(damage + more);
     then(ctx);
   },

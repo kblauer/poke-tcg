@@ -1,5 +1,5 @@
 import { DndContext, DragOverlay } from '@dnd-kit/core';
-import { cardPowerError, hasBenched, inPlayDef, lookupCard, powerEffect, shapeshiftCard, usableAttacks, usableEnergy, usableTool, type CardInstance, type CardLibrary, type GameAction, type InPlayPokemon, type MoveHighlight, type PlayerView, type Target } from '@poke-tcg/game-engine';
+import { activeStadium, cardPowerError, hasBenched, inPlayDef, lookupCard, powerEffect, shapeshiftCard, usableAttacks, usableEnergy, usableTool, type CardInstance, type CardLibrary, type GameAction, type InPlayPokemon, type MoveHighlight, type PlayerView, type Target } from '@poke-tcg/game-engine';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useAttack } from '../hooks/useAttack';
 import { useCardPlay } from '../hooks/useCardPlay';
@@ -190,7 +190,7 @@ export function Board({
   const zoneAbility = (card: CardInstance, zone: 'hand' | 'discard') => {
     const d = lookupCard(view.cards, card.defId);
     if (d.kind !== 'pokemon' || !d.power || powerEffect(card.defId)?.fromZone !== zone) return null;
-    const error = !myTurn ? "It's not your turn" : self.pendingChoice ? 'Finish what you are doing first' : cardPowerError({ me: self, opp: view.opponent, card, cards: view.cards, turn: view.turn, stadium: view.stadium?.card ?? null });
+    const error = !myTurn ? "It's not your turn" : self.pendingChoice ? 'Finish what you are doing first' : cardPowerError({ me: self, opp: view.opponent, card, cards: view.cards, turn: view.turn, stadium: activeStadium(view)?.card ?? null });
     return { name: d.power.name, error };
   };
   const discardAbilities: ZoneAbilities = { of: (c) => zoneAbility(c, 'discard'), use: (c) => send({ type: 'USE_CARD_POWER', cardUid: c.uid }) };
@@ -379,7 +379,7 @@ export function Board({
     phase !== 'setup' &&
     view.turn > 1 &&
     !!self.active &&
-    usableAttacks(self.active, view.cards, { recall: !!self.recall, bench: self.bench, defender: view.opponent.active, oppBench: view.opponent.bench, stadium: view.stadium?.card ?? null }).some((_, i) => attack.error(i) === null);
+    usableAttacks(self.active, view.cards, { recall: !!self.recall, bench: self.bench, defender: view.opponent.active, oppBench: view.opponent.bench, stadium: activeStadium(view)?.card ?? null }).some((_, i) => attack.error(i) === null);
 
   const playerSlot = (id: SlotId, pokemon: InPlayPokemon | null) => {
     const switchIn = retreat.targets.has(id);
@@ -591,7 +591,7 @@ export function Board({
         recall={!!self.recall}
         bench={self.bench}
         oppBench={view.opponent.bench}
-        stadium={view.stadium?.card ?? null}
+        stadium={activeStadium(view)?.card ?? null}
         pending={pending}
         attack={{
           ...attack,

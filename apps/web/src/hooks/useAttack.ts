@@ -1,5 +1,5 @@
 import {
-  answerChoice,
+  activeStadium, answerChoice,
   attackError,
   nextAttackChoice,
   validOwnEnergy,
@@ -33,7 +33,8 @@ export function useAttack({ view, send, busy, confirm = (go) => go() }: { view: 
           lostZones: [...(self.lostZone ?? []), ...(opponent.lostZone ?? [])],
           cards: view.cards,
           turn: view.turn,
-          stadium: view.stadium?.card ?? null,
+          stadium: activeStadium(view)?.card ?? null,
+          stadiumCard: view.stadium?.card ?? null,
           recall: !!self.recall,
           powersOff: self.powersOffUntil !== undefined || opponent.powersOffUntil !== undefined,
           opponentPrizes: opponent.prizeCount,

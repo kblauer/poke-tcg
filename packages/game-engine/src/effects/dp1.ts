@@ -10,7 +10,7 @@ import type { AttackContext, AttackEffect, ChoiceSpec } from '../attacks.js';
 import { hasType, lookupCard, type CardLibrary, type EnergyType } from '../cards.js';
 import { retireStadium, counts, discardTheirEnergy, energyPool, isSpecialEnergy, PRIZE_COUNT, retreatCost, type CardInstance, type InPlayPokemon, type PlayerState, type Target } from '../engine.js';
 import { shuffle } from '../rng.js';
-import { clearOnLeavingActive, countersMoved, devolvable, evolvedFromName, inPlayDef, pokemonName, removeTopEvolution, sameCards, cardsOf } from '../status.js';
+import { clearOnLeavingActive, countersMoved, devolvable, evolvedFromName, inPlayDef, pokemonName, removeTopEvolution, sameCards, cardsOf, activeStadium } from '../status.js';
 import { amnesia } from './base1.js';
 import { askAfter, benchedSlots, discardOwnEnergy, energyCanMove, energyCards, headsUntilTails, inPlay, leechSeed, opponentBenchChoice, opponentSwitches, opponentTargets, same } from './common.js';
 import { copyAttack } from './ecard2.js';
@@ -380,7 +380,7 @@ export const DP1: Record<string, Record<string, AttackEffect>> = {
       run(ctx) {
         ctx.hit(30);
         const sides = [ctx.opp, ctx.me];
-        ctx.opp.bench.forEach((p, i) => p && retreatCost(p, ctx.state.cards, sides, ctx.state.stadium?.card) === 0 && ctx.damageBenched(ctx.opp, i, 10));
+        ctx.opp.bench.forEach((p, i) => p && retreatCost(p, ctx.state.cards, sides, activeStadium(ctx.state)?.card) === 0 && ctx.damageBenched(ctx.opp, i, 10));
       },
     },
   },

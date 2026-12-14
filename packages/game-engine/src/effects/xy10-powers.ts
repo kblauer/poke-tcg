@@ -6,6 +6,23 @@
 // White Sigilyph's). Wormadam First moves damage counters as Black & White Reuniclus's Damage Swap does, only from Wormadam;
 // Serpentine Strangle is Freezing Screech's question (`onEvolveMay`); Kinesis is asked as M Alakazam-EX is played onto it
 // (`beforeEvolving`, engine.ts' EVOLVE), Raging Roar as Tyranitar evolves (`onEvolveMay`).
+// Marowak's Bodyguard (the user's scope, 2026-12-14): with it working in play, every effect of the opponent's attacks on its
+// player and their hand is prevented, and those already there removed. It covers (`bodyguarded`, powers.ts):
+// - the player effects attacks set (ATTACK_PLAYER_EFFECTS, status.ts): no Trainer, Item, Supporter, Stadium, Pokémon Tool or
+//   Special Energy cards from the hand, no Energy from the hand to the Active Pokémon (Freeze Lock), no draw (Heart Wink), no
+//   evolving from the hand (Evolution Jammer), every coin tails, a coin for each Trainer card (Dizzying Wind), counters on
+//   Benched Basics (Land Shake), no Abilities (Shadow Stitching), no Pokémon Powers (Dark Wave, Sputter): put back as the
+//   attack ends (attacks.ts' `finish`), and removed once Bodyguard works (refreshHideout, from `attackEffects`);
+// - anything that looks at, discards or moves cards from the hand, or shuffles it into the deck (`ctx.handGuarded()`, and
+//   attacks.ts' `pend` and `opponentChooses` for every question about it: Covet, Roll Up, Act Cute, Pull Away, Mental Trash,
+//   Flash Claw, Hand Control, Supernatural, Skill Hack, Scout and every look, Eerie Howl, Provoke's first half): Astonish and
+//   every random discard or shuffle (discardAtRandom, shuffleRandomIntoDeck, randomHandToDeck), Chip Off, Bad News, Rob,
+//   Strip Bare, Destructive Sound, Lost Claw, Mind Play (30 damage), the hand counts that reveal it (Poltergeist, Night Scan,
+//   Wonder Flare, Bursting Hand: none counted), Reverse Spin, and the opponent's half of Psychic Strategy, Hand Refresh,
+//   Mirror Mirror (its discard) and High Flight.
+// Not covered: damage, Special Conditions and effects on Pokémon, the hand's size (Hand Press, Power Howl), cards put into the
+// hand (a Pokémon or Energy returned, Sweet Kiss's draw, Hoodwink), the deck (top cards discarded), Ice Bind (the player's
+// own choice), and the attacking player's own hand (Hidden Power's second half).
 // From the text, to confirm with the user: Wormadam First may Knock Out the Pokémon a counter goes to (as Damage Swap, agreed);
 // Flare Witch's Fire Energy card is a basic or Special one named Fire Energy (the player may find none), attached to any of
 // the player's Pokémon; Restoring Beam needs room on the Bench; Dangerous Tentacle can't switch in a Pokémon-EX with θ Stop,
@@ -108,6 +125,11 @@ export const XY10_POWERS: Record<string, PowerEffect> = {
 
   // Mew – Memories of Dawn: it can use the attacks of the player's Basic Pokémon in play (usableAttacks).
   'xy10-29': { ...ABILITY, memoriesOfDawn: true },
+
+  // Marowak – Bodyguard: no effect of the opponent's attacks on its player or their hand, and any already there removed
+  // (`bodyguarded`, powers.ts: the attacks' player locks in attacks.ts' `finish` and refreshHideout, their reach into the
+  // hand through `handGuarded`).
+  'xy10-37': { ...ABILITY, bodyguard: true },
 
   // Regirock-EX – Regi Power: the player's Fighting Pokémon but Regirock-EX do 10 more to the opponent's Active Pokémon.
   'xy10-43': { ...ABILITY, allyMore: { amount: 10, type: 'fighting', except: 'Regirock-EX' } },

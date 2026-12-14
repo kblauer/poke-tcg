@@ -10,7 +10,7 @@ import { hasType, isBasicInPlay, lookupCard, namesMatch, type CardLibrary } from
 import { isEnergyCardOf, isSpecialEnergy, type InPlayPokemon, type Target } from '../engine.js';
 import { reactCount } from '../powers.js';
 import { shuffle } from '../rng.js';
-import { clearSpecialConditions, devolvable, inPlayDef, pokemonName, removeTopEvolution } from '../status.js';
+import { clearSpecialConditions, devolvable, inPlayDef, pokemonName, removeTopEvolution, stadiumInPlayName } from '../status.js';
 import { trainerEffect } from './index.js';
 import { benchedSlots, discardOwnEnergy, energyCardOf, energyCards, extraEnergy, guardNext, headsUntilTails, opponentBenchChoice, same, selfdestruct } from './common.js';
 import { ascension } from './ex5.js';
@@ -339,7 +339,7 @@ export const EX12: Record<string, Record<string, AttackEffect>> = {
     Ignite: {
       run(ctx) {
         ctx.hit(10);
-        if (ctx.state.stadium && lookupCard(ctx.state.cards, ctx.state.stadium.card.defId).name === 'Full Flame') ctx.inflict('burned');
+        if (stadiumInPlayName(ctx.state) === 'Full Flame') ctx.inflict('burned');
       },
     },
   },

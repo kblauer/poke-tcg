@@ -234,7 +234,22 @@ function fixGen6Names(all: TcgdexCard[]) {
   // TCGdex adds the Team Flare cards' banner to their names ("Head Ringer Team Flare Hyper Gear"): the printed name is
   // "Head Ringer" (the user's, 2026-12-13).
   for (const c of all.filter((c) => GEN6_SETS.includes(c.set.id) && c.category === 'Trainer')) c.name = c.name.replace(/ Team Flare (?:Hyper )?Gear$/, '');
+  for (const c of all) {
+    const fix = GEN6_FIXES[c.id];
+    if (!fix) continue;
+    if (fix.name) c.name = fix.name;
+    for (const [from, to] of Object.entries(fix.attacks ?? {})) for (const a of c.attacks ?? []) if (a.name === from) a.name = to;
+  }
 }
+/**
+ * Gen 6 names TCGdex has otherwise than the user's (2026-12-14): Ho-Oh as the other Ho-Oh cards; Evolutions' Japanese-print
+ * Exeggutor ("ナッシー[Exeggutor]") is Exeggutor (deck limit, names, evolving); Celebi XY93's attack is printed Sparkle Motion.
+ */
+const GEN6_FIXES: Record<string, { name?: string; attacks?: Record<string, string> }> = {
+  'xyp-XY153': { name: 'Ho-Oh' },
+  'xy12-109': { name: 'Exeggutor' },
+  'xyp-XY93': { attacks: { 'Sparkle Mine': 'Sparkle Motion' } },
+};
 fixGen6Names(cards);
 
 /** The θ Ancient Traits (Ancient Origins), by their printed text: TCGdex has no name for them. */
@@ -244,7 +259,7 @@ const THETA_TRAITS: Record<string, string> = {
   'When 1 of your Pokémon becomes this Pokémon, heal all damage from it.': 'θ Max',
 };
 /** Cards whose printed θ trait TCGdex leaves out altogether (checked on the card images). */
-const MISSING_TRAITS: Record<string, string> = { 'xy7-35': 'θ Stop' };
+const MISSING_TRAITS: Record<string, string> = { 'xy7-35': 'θ Stop', 'xyp-XY93': 'θ Stop' };
 
 /**
  * Generation 6's θ traits: TCGdex lists them as Abilities named "{title}:", their text after a "{title}: " prefix (and leaves

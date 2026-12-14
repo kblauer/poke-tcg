@@ -12,7 +12,7 @@ import { targetsIn } from '../attacks.js';
 import { isBasicEnergy, lookupCard, namesMatch, type CardLibrary, type EnergyType } from '../cards.js';
 import { isEnergyCardOf, isSpecialEnergy, type CardInstance, type InPlayPokemon, type PlayerState } from '../engine.js';
 import { shuffle } from '../rng.js';
-import { benchRoom, clearOnLeavingActive, devolvable, openBenchSlot, pokemonName, removeTopEvolution } from '../status.js';
+import { benchRoom, clearOnLeavingActive, devolvable, openBenchSlot, pokemonName, removeTopEvolution, activeStadium } from '../status.js';
 import { benchedSlots, discardOwn, energyCardOf, extraEnergy, inPlay, perHeads } from './common.js';
 import { typedCards } from './ecard1.js';
 import { discardAtRandom, eachDefending, energyAmount } from './ex1.js';
@@ -73,7 +73,7 @@ const maySwitchDefender = (s: Parameters<NonNullable<AttackEffect['choices']>>[0
 const benchNamed = (source: string, names: string[], most: number, orBasic: boolean): AttackEffect => ({
   blocked: (s) => (openBenchSlot({ bench: s.ownBench, benchLimit: s.ownBenchLimit }, s.cards, s.stadium) < 0 ? 'Your Bench is full' : null),
   run(ctx) {
-    const room = Math.min(most, benchRoom(ctx.me, ctx.state.cards, ctx.state.stadium?.card));
+    const room = Math.min(most, benchRoom(ctx.me, ctx.state.cards, activeStadium(ctx.state)?.card));
     if (ctx.me.deck.length && room) ctx.pend({ kind: 'pickFromDeck', source, filter: 'named', name: names, orBasic, toBench: true, optional: true, count: room });
   },
 });
@@ -314,7 +314,7 @@ export const EX2: Record<string, Record<string, AttackEffect>> = {
   'ex2-60': {
     'Strike and Run': {
       run(ctx) {
-        const room = Math.min(3, benchRoom(ctx.me, ctx.state.cards, ctx.state.stadium?.card));
+        const room = Math.min(3, benchRoom(ctx.me, ctx.state.cards, activeStadium(ctx.state)?.card));
         if (room && ctx.me.deck.length) ctx.pend({ kind: 'pickFromDeck', source: 'Strike and Run', filter: 'basic', toBench: true, optional: true, count: room });
         (ctx.state.queuedChoices ??= []).push({ player: ctx.me.id, source: 'Strike and Run', kind: 'switchIn', optional: true });
       },
@@ -415,5 +415,5 @@ export const EX2: Record<string, Record<string, AttackEffect>> = {
 /** Bad News (Absol), Pick On (Skarmory): the opponent's hand down to 5. */
 export function downToFive(ctx: AttackContext) {
   if (ctx.opp.hand.length < 6) return ctx.log('Your opponent has fewer than 6 cards in their hand.');
-  while (ctx.opp.hand.length > 5) discardAtRandom(ctx);
+  while (ctx.opp.hand.length > 5 && !ctx.handGuarded()) discardAtRandom(ctx);
 }

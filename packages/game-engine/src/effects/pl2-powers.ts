@@ -13,7 +13,7 @@ import { hasType, lookupCard } from '../cards.js';
 import { afflictBetweenTurns, type InPlayPokemon, type Target } from '../engine.js';
 import { ownTargets, pokemonAt, type PowerEffect, type PowerSituation } from '../powers.js';
 import { shuffle } from '../rng.js';
-import { addLog, clearOnLeavingActive, countersMoved, devolvable, inPlayDef, pokemonName, removeTopEvolution, cleanCard } from '../status.js';
+import { addLog, clearOnLeavingActive, countersMoved, devolvable, inPlayDef, pokemonName, removeTopEvolution, cleanCard, stadiumInPlay } from '../status.js';
 import { isPokemonSP } from '../trainers.js';
 import { POKE_BODY } from './common.js';
 import { DP1_POWERS } from './dp1-powers.js';
@@ -226,8 +226,8 @@ export const PL2_POWERS: Record<string, PowerEffect> = {
           p.attached = (p.attached ?? []).filter((a) => a.legendHalf);
           return gone.map(cleanCard);
         });
-        if (ctx.state.stadium?.owner === side.id) {
-          cards.push(ctx.state.stadium.card);
+        if (stadiumInPlay(ctx.state)?.owner === side.id) {
+          cards.push(stadiumInPlay(ctx.state)!.card);
           ctx.state.stadium = null;
         }
         [side.deck, ctx.state.rngState] = shuffle([...side.deck, ...cards], ctx.state.rngState);

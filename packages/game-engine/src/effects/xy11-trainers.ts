@@ -9,17 +9,38 @@
 // may be another Greedy Dice; Ninja Boy's Pokémon in play is any Basic Pokémon (Pokémon-EX too, not a Restored Pokémon), the
 // new one any Basic Pokémon card in the deck, keeping everything on the old one, which is shuffled into the deck; Special
 // Charge shuffles 1 or 2 Special Energy cards (all there are if fewer, the player picking which).
+// Pokémon Ranger (the user's scope, 2026-12-14: option a) removes every lasting effect of attacks, either player's, on both
+// players and all their Pokémon (status.ts: `removeAttackEffects`, `removePlayerAttackEffects`, the same list Bodyguard
+// reads): on a Pokémon, its `effects` (can't attack or retreat, damage less or more, protections, boosts, Amnesia, changed
+// Weakness or type…) and the markers attacks put on it (Char, Lightning Rod, Shock-wave, a Coloring counter, a power
+// switched off by an attack); on a player, the locks and boosts attacks set (no Items, no Supporters, every coin tails,
+// Protective Flame, Dragon Dance…). Damage and Special Conditions stay, and so does what an Ability, a Poké-Power or
+// Poké-Body, a Trainer card or a Stadium did (`notByAttack`; the player fields are recorded as each attack sets them).
+// From the text, to confirm with the user: it can't be played with no effect of an attack to remove (as the healing cards
+// need something to heal); it does nothing to the opponent's Pokémon with Ω Barrier, nor to an Active Pokémon whose Legendary
+// Body keeps Trainer cards off it; an effect tied to a Special Condition goes while the condition stays (Hibernation
+// Spore's 2 coins, Endless Darkness, Ferment Poison); the records of what a Pokémon did stay (Leek Slap and other
+// once-only attacks, the last attack it used).
 import { isBasicInPlay, isBasicPokemon, lookupCard } from '../cards.js';
-import { isSpecialEnergy } from '../engine.js';
+import { isSpecialEnergy, type InPlayPokemon, type PlayerState } from '../engine.js';
 import { pokemonAt } from '../powers.js';
 import { shuffle } from '../rng.js';
-import { inPlayDef } from '../status.js';
+import { trainerProof } from '../powers.js';
+import { attackEffectsOn, inPlayDef, omegaBarrier, playerAttackEffects, removeAttackEffects, removePlayerAttackEffects } from '../status.js';
 import { targetsOf, type TrainerEffect, type TrainerSituation } from '../trainers.js';
 import { fossilItem } from './bw3-trainers.js';
 import { spiritLink } from './xy6-trainers.js';
 
 /** Ninja Boy: the player's Basic Pokémon in play. */
 const basicsInPlay = (s: Pick<TrainerSituation, 'me' | 'cards'>) => targetsOf(s.me).filter((t) => isBasicInPlay(inPlayDef(s.cards, pokemonAt(s.me, t)!)));
+
+/** Pokémon Ranger: the Pokémon of `side` it reaches (not the opponent's with Ω Barrier, nor an Active Pokémon with Legendary Body). */
+const rangerReaches = (s: Pick<TrainerSituation, 'me' | 'opp' | 'cards'>, side: TrainerSituation['me'] | TrainerSituation['opp']) =>
+  [side.active, ...side.bench].filter((p): p is InPlayPokemon => !!p && !(side === s.opp && omegaBarrier(s.cards, p)) && !(side.active === p && trainerProof(side, [s.me, s.opp], s.cards)));
+
+/** Pokémon Ranger: whether any effect of an attack is there to remove. */
+const rangerHas = (s: Pick<TrainerSituation, 'me' | 'opp' | 'cards' | 'turn'>) =>
+  [s.me, s.opp].some((side) => playerAttackEffects(side, s.turn).length > 0 || rangerReaches(s, side).some((p) => attackEffectsOn(p, s.turn).length > 0));
 
 /** Special Charge: the Special Energy cards in the discard pile. */
 const specialsIn = (s: Pick<TrainerSituation, 'me' | 'cards'>) => s.me.discard.filter((c) => isSpecialEnergy(s.cards, c));
@@ -45,6 +66,19 @@ export const XY11_TRAINERS: Record<string, TrainerEffect> = {
     play(ctx) {
       const names = [...new Set(ctx.me.deck.map((c) => lookupCard(ctx.state.cards, c.defId)).filter(isBasicPokemon).map((d) => d.name))];
       ctx.pend({ kind: 'castform', source: 'Ninja Boy', target: ctx.choices.target!, names, fresh: true });
+    },
+  },
+  // Pokémon Ranger (Supporter): every lasting effect of attacks on each player and their Pokémon removed.
+  'xy11-104': {
+    supporter: true,
+    blocked: (s) => (rangerHas(s) ? null : 'There are no effects of attacks to remove'),
+    play(ctx) {
+      const s = { me: ctx.me, opp: ctx.opp, cards: ctx.state.cards };
+      for (const side of [ctx.me, ctx.opp] as PlayerState[]) {
+        removePlayerAttackEffects(side, ctx.turn);
+        for (const p of rangerReaches(s, side)) removeAttackEffects(p);
+      }
+      ctx.log('Removed all effects of attacks on each player and their Pokémon.');
     },
   },
   // Special Charge: 2 Special Energy cards from the discard pile shuffled into the deck.

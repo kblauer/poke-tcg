@@ -12,7 +12,7 @@ import { isBasicInPlay, lookupCard, type Attack, type CardLibrary, type EnergyTy
 import { canPayCost, energyPool, heldTool, type CardInstance } from '../engine.js';
 import { powerActive } from '../powers.js';
 import { shuffle } from '../rng.js';
-import { inPlayDef, pokemonName } from '../status.js';
+import { inPlayDef, pokemonName, stadiumInPlay } from '../status.js';
 import { attackEffect } from './index.js';
 import { opponentBenchChoice } from './common.js';
 import { discardOwn, energyCardOf, inPlay } from './ex2.js';
@@ -83,7 +83,7 @@ export const EX14: Record<string, Record<string, AttackEffect>> = {
     'Stadium Play': {
       run(ctx) {
         ctx.hit(10);
-        const owner = ctx.state.stadium?.owner;
+        const owner = stadiumInPlay(ctx.state)?.owner;
         if (owner === ctx.me.id) healEach(ctx, 10);
         else if (owner === ctx.opp.id) ctx.benchDamage(ctx.opp, 10);
       },

@@ -8,7 +8,7 @@
 import { isBasicEnergy, lookupCard } from '../cards.js';
 import { activeLocked, type Target } from '../engine.js';
 import { discardsLocked, ownTargets, pokemonAt, type PowerEffect, type PowerSituation } from '../powers.js';
-import { benchRoom, pokemonName } from '../status.js';
+import { benchRoom, pokemonName, activeStadium } from '../status.js';
 import { swapActive } from '../trainers.js';
 import { freeRetreat, POKE_BODY } from './ex2-powers.js';
 
@@ -59,7 +59,7 @@ export const EX3_POWERS: Record<string, PowerEffect> = {
   // Ninjask – Loose Shell: played from the hand to evolve, Shedinja may go from the deck onto the Bench.
   'ex3-18': {
     onPlayFromHand(state, owner, pokemon) {
-      if (!pokemon.evolvedFrom.length || !owner.deck.length || !benchRoom(owner, state.cards, state.stadium?.card)) return;
+      if (!pokemon.evolvedFrom.length || !owner.deck.length || !benchRoom(owner, state.cards, activeStadium(state)?.card)) return;
       state.pendingChoice = { player: owner.id, source: 'Loose Shell', kind: 'pickFromDeck', filter: 'named', name: 'Shedinja', toBench: true, optional: true };
     },
   },

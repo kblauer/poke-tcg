@@ -2,8 +2,8 @@ import type { Attack, CardLibrary } from './cards.js';
 import { DEFAULT_CPU_DIFFICULTY, type CpuDifficulty } from './cpu/index.js';
 import { recallsAttacks } from './attacks.js';
 import { attackDamageRanges, type DamageRange } from './cpu/shared.js';
-import { opponentOf, type BattleRule, type CardInstance, type GameState, type InPlayPokemon, type Phase, type PlayerId } from './engine.js';
-import { FACE_DOWN, type LogEntry } from './status.js';
+import { opponentOf, type BattleRule, type CardInstance, type GameState, type InPlayPokemon, type Phase, type PlayerId, type PlayerState } from './engine.js';
+import { FACE_DOWN, type LogEntry, stadiumInPlay, stadiumsMuted } from './status.js';
 import { seesOpponentHand } from './powers.js';
 import { choiceAnswerer, pendingChoiceView, type PendingChoice, type PendingChoiceView } from './trainers.js';
 
@@ -49,6 +49,8 @@ export interface PlayerView {
   rules: BattleRule[];
   /** The Stadium card in play, shared by both players, and who played it. */
   stadium: { card: CardInstance; owner: PlayerId; facing?: PlayerId } | null;
+  /** Wicked Wind: the last turn each Stadium and Pokémon Tool card in play has no effect (activeStadium reads it). */
+  wickedWindUntil?: number;
   /** Last turn the current player used the Stadium (Lucky Stadium). */
   stadiumUsedTurn?: number;
   /**
@@ -82,6 +84,8 @@ export interface PlayerView {
     hexManiacTurn?: number;
     /** Shadow Stitching, used on this player: the last turn their Pokémon have no Abilities. */
     stitchedUntil?: number;
+    /** The lasting effects of attacks on this player, by field: whose attack set each and to what (Pokémon Ranger). */
+    attackEffects?: PlayerState['attackEffects'];
     /** Last turn they can't attach Energy cards from the hand to their Active Pokémon (Freeze Lock). */
     freezeLockUntil?: number;
     /** The turn they last used Good Neighbor (once a turn, whichever Wigglytuff). */
@@ -140,6 +144,8 @@ export interface PlayerView {
     hexManiacTurn?: number;
     /** Shadow Stitching, used on this player: the last turn their Pokémon have no Abilities. */
     stitchedUntil?: number;
+    /** The lasting effects of attacks on this player, by field: whose attack set each and to what (Pokémon Ranger). */
+    attackEffects?: PlayerState['attackEffects'];
     /** The attack their Pokémon last used (Watch and Learn). */
     attackedWith?: { attack: Attack; source: string; turn: number };
     /** Hidden while the players are still placing their Pokémon (setup). */
@@ -191,7 +197,7 @@ export function getPlayerView(state: GameState, playerId: PlayerId): PlayerView 
     ...(state.prizesFaceUp ? [...me.prizes, ...opp.prizes] : []),
     ...(oppHand ?? []),
     ...(peek ? [peek.card] : []),
-    ...(state.stadium ? [state.stadium.card] : []),
+    ...(stadiumInPlay(state) ? [stadiumInPlay(state)!.card] : []),
   ];
   const cards: CardLibrary = {};
   for (const c of visible) cards[c.defId] = c.defId === FACE_DOWN.id ? FACE_DOWN : state.cards[c.defId]!;
@@ -208,7 +214,8 @@ export function getPlayerView(state: GameState, playerId: PlayerId): PlayerView 
     winner: state.winner,
     cpuDifficulty: state.cpuDifficulty ?? DEFAULT_CPU_DIFFICULTY,
     rules: state.rules ?? [],
-    stadium: state.stadium ?? null,
+    stadium: stadiumInPlay(state),
+    ...(stadiumsMuted(state) && { wickedWindUntil: state.wickedWindUntil }),
     ...(state.stadiumUsedTurn !== undefined && { stadiumUsedTurn: state.stadiumUsedTurn }),
     ...(state.phase === 'playing' && state.currentPlayer === playerId && me.active && oppActive && { attackDamage: attackDamage(state, playerId) }),
     log: state.log ?? [],
@@ -226,6 +233,7 @@ export function getPlayerView(state: GameState, playerId: PlayerId): PlayerView 
       ...(me.bodiesOffTurn !== undefined && { bodiesOffTurn: me.bodiesOffTurn }),
       ...(me.hexManiacTurn !== undefined && { hexManiacTurn: me.hexManiacTurn }),
       ...(me.stitchedUntil !== undefined && { stitchedUntil: me.stitchedUntil }),
+      ...(me.attackEffects && { attackEffects: me.attackEffects }),
       ...(me.freezeLockUntil !== undefined && { freezeLockUntil: me.freezeLockUntil }),
       ...(me.goodNeighborTurn !== undefined && { goodNeighborTurn: me.goodNeighborTurn }),
       ...(me.healDanceTurn !== undefined && { healDanceTurn: me.healDanceTurn }),
@@ -263,6 +271,7 @@ export function getPlayerView(state: GameState, playerId: PlayerId): PlayerView 
       ...(opp.bodiesOffTurn !== undefined && { bodiesOffTurn: opp.bodiesOffTurn }),
       ...(opp.hexManiacTurn !== undefined && { hexManiacTurn: opp.hexManiacTurn }),
       ...(opp.stitchedUntil !== undefined && { stitchedUntil: opp.stitchedUntil }),
+      ...(opp.attackEffects && { attackEffects: opp.attackEffects }),
       ...(opp.attackedWith && { attackedWith: opp.attackedWith }),
       active: oppActive,
       bench: oppBench,

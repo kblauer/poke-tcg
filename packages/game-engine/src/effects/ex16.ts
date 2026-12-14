@@ -7,7 +7,7 @@
 import type { AttackContext, AttackEffect, ChoiceSpec } from '../attacks.js';
 import { lookupCard } from '../cards.js';
 import { retireStadium, type Target } from '../engine.js';
-import { inPlayDef } from '../status.js';
+import { inPlayDef, stadiumInPlay, stadiumInPlayName } from '../status.js';
 import { skillHackFits } from '../trainers.js';
 import { benchedSlots, charmFor, guardNext } from './common.js';
 import { EX1 } from './ex1.js';
@@ -23,7 +23,7 @@ import { psychicPulse } from './ex15.js';
 import { GYM1 } from './gym1.js';
 
 /** The named Stadium is in play. */
-const stadiumIs = (ctx: AttackContext, name: string) => !!ctx.state.stadium && lookupCard(ctx.state.cards, ctx.state.stadium.card.defId).name === name;
+const stadiumIs = (ctx: AttackContext, name: string) => stadiumInPlayName(ctx.state) === name;
 
 /** `damage` to each of the opponent's Benched Pokémon with the Defending Pokémon's name (Scanblast, Dirge). */
 const sameNameBench = (damage: number): AttackEffect => ({
@@ -185,6 +185,7 @@ export const EX16: Record<string, Record<string, AttackEffect>> = {
   'ex16-97': {
     'Skill Hack': {
       run(ctx) {
+        if (ctx.handGuarded()) return;
         ctx.log(`Your opponent's hand: ${ctx.opp.hand.map((c) => lookupCard(ctx.state.cards, c.defId).name).join(', ') || 'empty'}.`);
         if (ctx.opp.hand.some((c) => skillHackFits(ctx.state.cards, c))) ctx.pend({ kind: 'skillHack', source: 'Skill Hack' });
         else ctx.log('Skill Hack had nothing to copy.');
@@ -196,7 +197,7 @@ export const EX16: Record<string, Record<string, AttackEffect>> = {
   'ex16-99': {
     Wreck: {
       run(ctx) {
-        const stadium = ctx.state.stadium;
+        const stadium = stadiumInPlay(ctx.state);
         ctx.hit(stadium ? 90 : 70);
         if (!stadium) return;
         retireStadium(ctx.state);

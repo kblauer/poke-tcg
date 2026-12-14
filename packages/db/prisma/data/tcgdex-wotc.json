@@ -390102,7 +390102,7 @@
   {
    "id": "xyp-XY153",
    "localId": "XY153",
-   "name": "Ho Oh",
+   "name": "Ho-Oh",
    "image": "https://assets.tcgdex.net/en/xy/xyp/XY153",
    "category": "Pokemon",
    "rarity": "Promo",
@@ -397955,7 +397955,7 @@
    },
    "attacks": [
     {
-     "name": "Sparkle Mine",
+     "name": "Sparkle Motion",
      "cost": [
       "Grass"
      ],
@@ -397964,6 +397964,11 @@
     }
    ],
    "abilities": [
+    {
+     "name": "θ Stop",
+     "type": "Ancient Trait",
+     "effect": "Prevent all effects of your opponent's Pokémon's Abilities done to this Pokémon."
+    },
     {
      "name": "Leap Through Time",
      "type": "Ability",
@@ -489973,7 +489978,7 @@
   {
    "id": "xy12-109",
    "localId": "109",
-   "name": "ナッシー[Exeggutor]",
+   "name": "Exeggutor",
    "image": "https://assets.tcgdex.net/en/xy/xy12/109",
    "category": "Pokemon",
    "rarity": "Secret Rare",

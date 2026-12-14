@@ -123,6 +123,7 @@ export const BW6: Record<string, Record<string, AttackEffect>> = {
     'Reverse Spin': {
       run(ctx) {
         const { opp } = ctx;
+        if (ctx.handGuarded()) return;
         [opp.deck, ctx.state.rngState] = shuffle([...opp.deck, ...opp.hand], ctx.state.rngState);
         opp.hand = [];
         const drawn = opp.deck.splice(0, 4);

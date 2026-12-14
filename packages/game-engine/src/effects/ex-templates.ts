@@ -10,7 +10,7 @@ import { hasType, isBasicEnergy, isBasicPokemon, lookupCard, namesMatch, typesOf
 import type { PendingChoice } from '../trainers.js';
 import { retireStadium, counts, discardTool, energyPool, isSpecialEnergy, newInPlay, PRIZE_COUNT, retreatCost, type Affliction, type CardInstance, type InPlayPokemon, type Target } from '../engine.js';
 import { nextRandom, shuffle } from '../rng.js';
-import { clearSpecialConditions, devolvable, evolvedFromName, hasSpecialCondition, inPlayDef, openBenchSlot, pokemonName, isEvolved } from '../status.js';
+import { clearSpecialConditions, devolvable, evolvedFromName, hasSpecialCondition, inPlayDef, openBenchSlot, pokemonName, isEvolved, activeStadium, stadiumInPlay } from '../status.js';
 import { askAfter, benchedSlots, benchSearch, benchTarget, charmFor, discardOwn, discardOwnEnergy, discardToUse, energyCardOf, energyCanMove, extraEnergy, flipToInflict, flipToProtect, guardNext, headsUntilTails, inflicts, inPlay, lure, opponentSwitches, perHeads, recoil, tailsSelfDamage } from './common.js';
 import { copyAttack, discardDefenderTrainers } from './ecard2.js';
 import { discardAtRandom, eachDefending, energyAmount, restNextTurn } from './ex1.js';
@@ -160,6 +160,7 @@ const flipDiscardDefenderEnergy = (damage: number): AttackEffect => ({
 
 /** A card from the opponent's hand at random, looked at, then shuffled into their deck. */
 function shuffleRandomIntoDeck(ctx: AttackContext) {
+  if (ctx.handGuarded()) return;
   if (!ctx.opp.hand.length) return ctx.log("Your opponent's hand is empty.");
   const [r, next] = nextRandom(ctx.state.rngState);
   ctx.state.rngState = next;
@@ -440,7 +441,7 @@ export const ATTACK_TEMPLATES: Record<string, AttackTemplate> = {
     make: (d, [n], attack) =>
       // Nothing to search for with the Bench full (the attack can still be used, for its damage).
       thenDo(d, (ctx) => {
-        if (ctx.me.deck.length && openBenchSlot(ctx.me, ctx.state.cards, ctx.state.stadium?.card) >= 0) ctx.pend({ kind: 'pickFromDeck', source: attack, filter: 'basic', toBench: true, optional: true, count: n === undefined ? 1 : num(n) });
+        if (ctx.me.deck.length && openBenchSlot(ctx.me, ctx.state.cards, activeStadium(ctx.state)?.card) >= 0) ctx.pend({ kind: 'pickFromDeck', source: attack, filter: 'basic', toBench: true, optional: true, count: n === undefined ? 1 : num(n) });
       }),
   },
 
@@ -561,9 +562,9 @@ const DP_TEMPLATES: Record<string, AttackTemplate> = {
     fits: sameBase(0),
     make: (_, [base, more]) => ({
       run(ctx) {
-        const stadium = ctx.state.stadium;
+        const stadium = stadiumInPlay(ctx.state);
         ctx.hit(stadium ? num(base) + num(more) : num(base));
-        if (stadium && ctx.state.stadium === stadium) retireStadium(ctx.state);
+        if (stadium && stadiumInPlay(ctx.state) === stadium) retireStadium(ctx.state);
       },
     }),
   },
@@ -701,7 +702,7 @@ const DP_TEMPLATES: Record<string, AttackTemplate> = {
   },
 };
 /** How many Colorless Energy the Defending Pokémon's Retreat Cost is now (Centrifugal Force). */
-const defenderRetreat = (ctx: AttackContext) => retreatCost(ctx.defender, ctx.state.cards, [ctx.opp, ctx.me], ctx.state.stadium?.card);
+const defenderRetreat = (ctx: AttackContext) => retreatCost(ctx.defender, ctx.state.cards, [ctx.opp, ctx.me], activeStadium(ctx.state)?.card);
 
 /** The damage an attack did to the attacker during the opponent's last turn (0 if none). */
 const damagedLastTurn = (ctx: AttackContext) => {
@@ -990,7 +991,7 @@ const DP_TEMPLATES_3: Record<string, AttackTemplate> = {
     pattern: re("if your opponent has (\\d+) or more cards in his or her hand, discard a number of cards without looking until your opponent has (\\d+) cards left in his or her hand"),
     make: (d, [, left]) =>
       thenDo(d, (ctx) => {
-        while (ctx.opp.hand.length > num(left)) discardAtRandom(ctx);
+        while (ctx.opp.hand.length > num(left) && !ctx.handGuarded()) discardAtRandom(ctx);
       }),
   },
   conditionNoRetreat: {
@@ -1052,7 +1053,7 @@ const DP_TEMPLATES_3: Record<string, AttackTemplate> = {
   mayDiscardStadium: {
     pattern: re('you may discard any stadium card in play'),
     make: (d) => ({
-      choices: (s): ChoiceSpec[] => (s.stadium ? [{ kind: 'boost', options: [true, false], prompt: 'Discard the Stadium card in play?' }] : []),
+      choices: (s): ChoiceSpec[] => (s.stadiumCard ? [{ kind: 'boost', options: [true, false], prompt: 'Discard the Stadium card in play?' }] : []),
       run(ctx) {
         ctx.hit(d);
         if (ctx.choices.boost) retireStadium(ctx.state);
@@ -1584,7 +1585,7 @@ const XY_TEMPLATES: Record<string, AttackTemplate> = {
   },
   stadiumMoreXY: {
     pattern: re('if there is any stadium card in play, this attack does (\\d+) more damage'),
-    make: (d, [more]) => bonusIf(d, num(more), (ctx) => !!ctx.state.stadium),
+    make: (d, [more]) => bonusIf(d, num(more), (ctx) => !!stadiumInPlay(ctx.state)),
   },
   defenderToolMore: {
     pattern: re("if your opponent's active pokemon has a pokemon tool card attached to it, this attack does (\\d+) more damage"),
@@ -1684,7 +1685,7 @@ const XY_TEMPLATES: Record<string, AttackTemplate> = {
   },
   discardStadium: {
     pattern: re('discard any stadium card in play'),
-    make: (d) => thenDo(d, (ctx) => ctx.state.stadium && retireStadium(ctx.state)),
+    make: (d) => thenDo(d, (ctx) => stadiumInPlay(ctx.state) && retireStadium(ctx.state)),
   },
   // Its player picks the Pokémon that comes in, once the attack is done (as Whirlwind); asked first whether to.
   mayOpponentSwitch: {
@@ -2001,7 +2002,7 @@ const XY_TEMPLATES: Record<string, AttackTemplate> = {
       run(ctx) {
         if (d) ctx.hit(d);
         const card = ctx.opp.discard.find((c) => c.uid === ctx.choices.oppDiscardUid && isBasicPokemon(lookupCard(ctx.state.cards, c.defId)));
-        const slot = openBenchSlot(ctx.opp, ctx.state.cards, ctx.state.stadium?.card);
+        const slot = openBenchSlot(ctx.opp, ctx.state.cards, activeStadium(ctx.state)?.card);
         if (!card || slot < 0) return;
         ctx.opp.discard = ctx.opp.discard.filter((c) => c !== card);
         const p = newInPlay(card, ctx.turn);
@@ -2140,7 +2141,7 @@ const XY_TEMPLATES: Record<string, AttackTemplate> = {
     named: true,
     make: (d, [n, name], attack) =>
       thenDo(d, (ctx) => {
-        if (ctx.me.deck.length && openBenchSlot(ctx.me, ctx.state.cards, ctx.state.stadium?.card) >= 0) ctx.pend({ kind: 'pickFromDeck', source: attack, filter: 'named', name: String(name), toBench: true, optional: true, count: num(n) });
+        if (ctx.me.deck.length && openBenchSlot(ctx.me, ctx.state.cards, activeStadium(ctx.state)?.card) >= 0) ctx.pend({ kind: 'pickFromDeck', source: attack, filter: 'named', name: String(name), toBench: true, optional: true, count: num(n) });
       }),
   },
   // Rewind, Miraculous Shine: every one of the opponent's Evolved Pokémon the attack can reach loses its highest Stage

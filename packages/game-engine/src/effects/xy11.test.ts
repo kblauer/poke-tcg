@@ -477,3 +477,105 @@ describe('Trainers', () => {
     expect(misty(after).bench.filter(Boolean).length).toBe(1);
   });
 });
+
+describe('Pokémon Ranger', () => {
+  const ranger = trainer('xy11-104', 'Pokémon Ranger', { supporter: true });
+  const giratina = def(mon('xy7-57', 'Giratina-EX', 'dragon', 170, [['Chaos Wheel', [C], 100]], { pokemonEX: true }));
+  const barrier = def(mon('test-omega', 'Omega', C, 100, [], { trait: 'omegaBarrier' } as object));
+
+  it("removes every effect of attacks on each player and their Pokémon, not damage, Special Conditions or other cards' effects", () => {
+    const s = setup(giratina, plain, { energy: ['water'] });
+    let after = attack(s, 0);
+    expect([misty(after).noSpecialEnergyUntil, misty(after).noToolsStadiumsUntil]).toEqual([s.turn + 1, s.turn + 1]);
+    const t = after.turn;
+    ash(after).active!.effects!.noAttack = t + 1;
+    misty(after).active!.effects = { noRetreat: t, cantAttack: { target: 'x', until: t }, tailwind: t, notByAttack: ['tailwind'] };
+    misty(after).active!.condition = 'asleep';
+    misty(after).active!.lightningRod = true;
+    misty(after).powersOffUntil = t; // Goop Gas Attack, a Trainer card's: not recorded as an attack's
+    after = play(after, hand(misty(after), ranger), {}, 'misty');
+    const m = misty(after);
+    expect([m.noSpecialEnergyUntil, m.noToolsStadiumsUntil, m.attackEffects, m.active!.effects, m.active!.lightningRod]).toEqual([undefined, undefined, undefined, { tailwind: t, notByAttack: ['tailwind'] }, undefined]);
+    expect([m.active!.damage, m.active!.condition, m.powersOffUntil, ash(after).active!.effects]).toEqual([100, 'asleep', t, { lastAttack: { name: 'Chaos Wheel', turn: s.turn } }]);
+  });
+
+  it("can't be played with no effect of an attack to remove", () => {
+    const s = setup(plain, plain);
+    expect(error(applyAction(s, 'ash', { type: 'PLAY_TRAINER', cardUid: hand(ash(s), ranger) }))).toBe('There are no effects of attacks to remove');
+    misty(s).active!.effects = { noRetreat: s.turn };
+    expect(error(applyAction(s, 'ash', { type: 'PLAY_TRAINER', cardUid: hand(ash(s), ranger) }))).toBe('');
+  });
+
+  it("leaves the opponent's Pokémon with Ω Barrier", () => {
+    const s = setup(plain, barrier);
+    misty(s).active!.effects = { noRetreat: s.turn };
+    expect(error(applyAction(s, 'ash', { type: 'PLAY_TRAINER', cardUid: hand(ash(s), ranger) }))).toBe('There are no effects of attacks to remove');
+  });
+});
+
+describe('Pokémon Ranger and the CPU', () => {
+  const ranger = trainer('xy11-104', 'Pokémon Ranger', { supporter: true });
+  const giratina = def(mon('xy7-57', 'Giratina-EX', 'dragon', 170, [['Chaos Wheel', [C], 100]], { pokemonEX: true }));
+
+  it('the gym leader plays it when attacks hold it back more than the player, not otherwise', async () => {
+    const { gymLeaderCpu } = await import('../cpu/gym-leader.js');
+    const s = setup(giratina, plain, { energy: ['water'] });
+    let after = attack(s, 0);
+    let uid = hand(misty(after), ranger);
+    misty(after).active!.effects = { noRetreat: after.turn };
+    expect(gymLeaderCpu(after, 'misty')).toMatchObject({ type: 'PLAY_TRAINER', cardUid: uid });
+    after = attack(setup(plain, plain, { energy: ['water'] }), 0);
+    uid = hand(misty(after), ranger);
+    ash(after).active!.effects = { noRetreat: after.turn + 1 };
+    expect(gymLeaderCpu(after, 'misty')).not.toMatchObject({ type: 'PLAY_TRAINER', cardUid: uid });
+  });
+});
+
+describe('Wicked Wind', () => {
+  const shiftry = def(mon('xy11-11', 'Shiftry', G, 140, [['Wicked Wind', [G], 40], ['Extrasensory', [C, C], 60]], { types: [G, D], stage: 'stage2' }));
+  const narrowGym = trainer('gym1-124', 'Narrow Gym');
+  const fairyGarden = trainer('xy1-117', 'Fairy Garden');
+  const delinquent = trainer('xy9-98', 'Delinquent', { supporter: true });
+  const muscleBand = trainer('xy1-121', 'Muscle Band');
+  const band = () => ({ card: card(muscleBand), until: Number.MAX_SAFE_INTEGER, tool: true });
+  const bench = (s: GameState, p: PlayerState) => applyAction(s, p.id, { type: 'PLAY_BENCH', cardUid: hand(p, plain), slot: p.bench.indexOf(null) });
+
+  it("each Stadium and Pokémon Tool in play has no effect through the opponent's next turn, then works again", () => {
+    const s = setup(shiftry, plain, { energy: ['grass'], bench: [plain, plain, plain, plain], oppBench: [plain, plain, plain, plain] });
+    s.stadium = { card: card(narrowGym), owner: 'misty' };
+    misty(s).active!.attached = [band()];
+    misty(s).active!.energy = [card({ id: 'water' })];
+    let after = attack(s, 0);
+    expect([misty(after).active!.damage, after.wickedWindUntil, misty(after).active!.toolsMuted]).toEqual([40, s.turn + 1, true]);
+    // The opponent's turn: Narrow Gym leaves room for a 5th Benched Pokémon, and Muscle Band adds nothing.
+    expect(error(bench(after, misty(after)))).toBe('');
+    after = act(after, 'misty', { type: 'PLAY_BENCH', cardUid: misty(after).hand.at(-1)!.uid, slot: 4 });
+    after = attack(after, 0, {}, 'misty');
+    expect([misty(after).bench.filter(Boolean).length, ash(after).active!.damage]).toEqual([5, 50]);
+    // The attacking player's next turn: both work again (the 5th Benched Pokémon stays).
+    expect([after.turn, misty(after).active!.toolsMuted, error(bench(after, ash(after)))]).toEqual([s.turn + 2, undefined, 'Your Bench is full (Narrow Gym limits it)']);
+    expect(misty(after).bench.filter(Boolean).length).toBe(5);
+  });
+
+  it('a muted Stadium is still a card in play: replaced, discarded, and kept to its name; one played meanwhile does nothing either', () => {
+    const muted = () => {
+      const s = setup(plain, plain, { oppBench: [plain, plain, plain, plain, plain] });
+      s.stadium = { card: card(narrowGym), owner: 'misty' };
+      s.wickedWindUntil = s.turn;
+      return s;
+    };
+    let s = muted();
+    expect(error(applyAction(s, 'ash', { type: 'PLAY_TRAINER', cardUid: hand(ash(s), narrowGym) }))).toBe('Narrow Gym is already in play');
+    s = muted();
+    let after = play(s, hand(ash(s), fairyGarden));
+    expect([after.stadium?.card.defId, misty(after).discard.some((c) => c.defId === 'gym1-124')]).toEqual(['xy1-117', true]);
+    s = muted();
+    after = play(s, hand(ash(s), delinquent));
+    expect([after.stadium ?? null, misty(after).discard.some((c) => c.defId === 'gym1-124')]).toEqual([null, true]);
+    // Narrow Gym played while the Wind works: no one returns a Benched Pokémon.
+    s = muted();
+    s.stadium = { card: card(fairyGarden), owner: 'misty' };
+    after = play(s, hand(ash(s), narrowGym));
+    expect([after.stadium?.card.defId, after.pendingChoice ?? null, misty(after).bench.filter(Boolean).length]).toEqual(['gym1-124', null, 5]);
+  });
+});

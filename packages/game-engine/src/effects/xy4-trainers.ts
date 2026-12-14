@@ -21,7 +21,7 @@ import { isBasicPokemon, lookupCard } from '../cards.js';
 import { activeLock, discardTheirEnergy, discardTool, isSpecialEnergy, newInPlay, type InPlayPokemon, type PlayerState } from '../engine.js';
 import { energyKept, pokemonAt, trainerProof } from '../powers.js';
 import { shuffle } from '../rng.js';
-import { cardsOf, cleanCard, energyProtected, inPlayDef, omegaBarrier, openBenchSlot, pokemonName } from '../status.js';
+import { cardsOf, cleanCard, energyProtected, inPlayDef, omegaBarrier, openBenchSlot, pokemonName, activeStadium } from '../status.js';
 import { targetsOf, type EnergyEffect, type TrainerEffect, type TrainerSituation } from '../trainers.js';
 import { EX6_TRAINERS } from './ex6-trainers.js';
 import { tool } from './neo1-trainers.js';
@@ -131,7 +131,7 @@ export const XY4_TRAINERS: Record<string, TrainerEffect> = {
     choices: (s) => [{ kind: 'cards', field: 'discardUids', min: 1, max: 1, options: whistleCards(s), prompt: "Choose a Basic Pokémon from your opponent's discard pile to put onto their Bench" }],
     play(ctx) {
       const card = ctx.opp.discard.find((c) => ctx.choices.discardUids?.includes(c.uid));
-      const slot = openBenchSlot(ctx.opp, ctx.state.cards, ctx.state.stadium?.card);
+      const slot = openBenchSlot(ctx.opp, ctx.state.cards, activeStadium(ctx.state)?.card);
       if (!card || slot < 0) return;
       ctx.opp.discard = ctx.opp.discard.filter((c) => c !== card);
       ctx.opp.bench[slot] = newInPlay(card, ctx.turn);

@@ -120,7 +120,7 @@ export const XY2: Record<string, Record<string, AttackEffect>> = {
     'Chip Off': {
       run(ctx) {
         if (ctx.opp.hand.length <= 4) return ctx.log('Chip Off did nothing.');
-        while (ctx.opp.hand.length > 4) discardAtRandom(ctx);
+        while (ctx.opp.hand.length > 4 && !ctx.handGuarded()) discardAtRandom(ctx);
       },
     },
   },

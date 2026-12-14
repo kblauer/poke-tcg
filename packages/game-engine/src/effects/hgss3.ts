@@ -10,7 +10,7 @@ import type { AttackContext, AttackEffect, ChoiceSpec } from '../attacks.js';
 import { hasType, isBasicPokemon, lookupCard, namesMatch } from '../cards.js';
 import { energyPool, newInPlay, type Target } from '../engine.js';
 import { nextRandom, shuffle } from '../rng.js';
-import { clearSpecialConditions, inPlayDef, openBenchSlot } from '../status.js';
+import { clearSpecialConditions, inPlayDef, openBenchSlot, activeStadium } from '../status.js';
 import { benchedSlots, flipToProtect, headsUntilTails, inPlay, opponentBenchChoice, opponentSwitches, opponentTargets, same } from './common.js';
 import { DP4 } from './dp4.js';
 import { DP7 } from './dp7.js';
@@ -286,7 +286,7 @@ export const HGSS3: Record<string, Record<string, AttackEffect>> = {
     Astonish: {
       run(ctx) {
         ctx.hit(10);
-        if (!ctx.flip() || !ctx.opp.hand.length) return;
+        if (ctx.handGuarded() || !ctx.flip() || !ctx.opp.hand.length) return;
         const [r, next] = nextRandom(ctx.state.rngState);
         ctx.state.rngState = next;
         const [card] = ctx.opp.hand.splice(Math.floor(r * ctx.opp.hand.length), 1);
@@ -325,7 +325,7 @@ export const HGSS3: Record<string, Record<string, AttackEffect>> = {
       run(ctx) {
         const top = ctx.me.deck.slice(0, 5);
         ctx.log(`Rambunctious Party shows ${top.map((c) => lookupCard(ctx.state.cards, c.defId).name).join(', ')}.`);
-        if (top.some((c) => isBasicPokemon(lookupCard(ctx.state.cards, c.defId))) && openBenchSlot(ctx.me, ctx.state.cards, ctx.state.stadium?.card) >= 0) ctx.pend({ kind: 'pickFromTop', source: 'Rambunctious Party', looked: top.map((c) => c.uid), take: 5, toBench: true });
+        if (top.some((c) => isBasicPokemon(lookupCard(ctx.state.cards, c.defId))) && openBenchSlot(ctx.me, ctx.state.cards, activeStadium(ctx.state)?.card) >= 0) ctx.pend({ kind: 'pickFromTop', source: 'Rambunctious Party', looked: top.map((c) => c.uid), take: 5, toBench: true });
         else [ctx.me.deck, ctx.state.rngState] = shuffle(ctx.me.deck, ctx.state.rngState);
       },
     },

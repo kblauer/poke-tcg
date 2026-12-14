@@ -27,12 +27,19 @@
 // Fang looks for any Pokémon BREAK in play of the opponent's; Calamity Blast's Energy is an amount (Double Colorless Energy
 // alone pays 2), its 2 Benched Pokémon picked before the attack; Stall works only on the second player's first turn (turn 2),
 // its Energy any Energy card, on any of the opponent's Pokémon picked before the attack; Furry Chance's card is discarded
-// before the damage, any Energy card counting; Sky Drop's Retreat Cost is the Defending Pokémon's as it is now (never below 0).
+// before the damage, any Energy card counting; Sky Drop's Retreat Cost is the Defending Pokémon's as it is now (never below 0);
+// Wicked Wind does its 40 damage first (Tools and the Stadium still work against it), then lasts through the Pokémon Checkup
+// after the opponent's turn (as Hex Maniac); a Stadium muted by it is still a Stadium card in play (replaced, discarded, the
+// same-name rule, and other cards' "if a (named) Stadium is in play": Stadium Power, the Synergy Effects, Hand Block), a Stadium
+// played meanwhile does nothing when played either (Narrow Gym, Giant Stump: no discards, then or after), and Sky Field
+// muted makes each player discard Benched Pokémon down to 5 (refreshHideout); a muted Tool is still a Tool attached ("has a
+// Pokémon Tool attached", the one-Tool limit, Tool discards), as with Tool Concealment; Pokémon Ranger and Bodyguard don't
+// remove it (it's on the cards in play, not on a player or their Pokémon).
 import { type AttackContext, type AttackEffect, type ChoiceSpec } from '../attacks.js';
 import { isBasicEnergy, lookupCard, namesMatch, type EnergyType } from '../cards.js';
 import { retreatCost, type InPlayPokemon, type Target } from '../engine.js';
 import { shuffle } from '../rng.js';
-import { cardsOf, inPlayDef, isEvolved, pokemonName } from '../status.js';
+import { cardsOf, inPlayDef, isEvolved, pokemonName, activeStadium } from '../status.js';
 import { benchedSlots, benchSearch, energyCardOf, inPlay, same } from './common.js';
 import { removeDefenderEnergy } from './dp1.js';
 import { DP6 } from './dp6.js';
@@ -79,6 +86,17 @@ export const XY11: Record<string, Record<string, AttackEffect>> = {
         if (!ctx.flip()) return ctx.log('Bide did nothing.');
         (ctx.attacker.effects ??= {}).endure = ctx.turn + 1;
         ctx.log(`${ctx.attackerDef.name} won't be Knocked Out by an attack next turn.`);
+      },
+    },
+  },
+  // Shiftry – Wicked Wind: until the end of the opponent's next turn, each Stadium and Pokémon Tool card in play has no effect
+  // (stadiumsMuted, status.ts: the Stadium through activeStadium, the Tools through refreshHideout's `toolsMuted`).
+  'xy11-11': {
+    'Wicked Wind': {
+      run(ctx) {
+        ctx.hit(40);
+        ctx.state.wickedWindUntil = Math.max(ctx.state.wickedWindUntil ?? 0, ctx.turn + 1);
+        ctx.log('Wicked Wind: each Stadium and Pokémon Tool card in play has no effect until the end of the next turn.');
       },
     },
   },
@@ -225,6 +243,7 @@ export const XY11: Record<string, Record<string, AttackEffect>> = {
       run(ctx) {
         const discards = [];
         for (const side of [ctx.opp, ctx.me]) {
+          if (side.hand.length > 4 && side === ctx.opp && ctx.handGuarded()) continue;
           if (side.hand.length > 4) discards.push({ player: side.id, source: 'Mirror Mirror', kind: 'discardFromHand' as const, count: side.hand.length - 4 });
           else if (side.hand.length < 4) {
             const drawn = side.deck.splice(0, 4 - side.hand.length);
@@ -385,6 +404,6 @@ export const XY11: Record<string, Record<string, AttackEffect>> = {
   },
   // Braviary – Sky Drop: 120 less 20 for each Colorless in the opponent's Active Pokémon's Retreat Cost.
   'xy11-93': {
-    'Sky Drop': { run: (ctx) => void ctx.hit(Math.max(0, 120 - 20 * retreatCost(ctx.defender, ctx.state.cards, [ctx.opp, ctx.me], ctx.state.stadium?.card))) },
+    'Sky Drop': { run: (ctx) => void ctx.hit(Math.max(0, 120 - 20 * retreatCost(ctx.defender, ctx.state.cards, [ctx.opp, ctx.me], activeStadium(ctx.state)?.card))) },
   },
 };

@@ -5,11 +5,11 @@
 // From the text: Terraforming is a Poké-Power (as printed; TCGdex says Poké-Body); the Synergy Effects work while their
 // Stadium is in play; Metal Gravity is one a retreat (RETREAT); the ☆ Rays and Cursed Eyes work as the Pokémon is put onto
 // the Bench from the hand, and are their player's choice; Chilling Breath stops every Trainer card, Supporters too.
-import { afflictBetweenTurns, opponentOf } from '../engine.js';
+import { afflictBetweenTurns, opponentOf, type GameState } from '../engine.js';
 import { type PowerEffect } from '../powers.js';
 import { lookupCard } from '../cards.js';
 import { shuffle } from '../rng.js';
-import { addLog } from '../status.js';
+import { addLog, stadiumInPlayName } from '../status.js';
 import { ECARD3_POWERS } from './ecard3-powers.js';
 import { EX1_POWERS } from './ex1-powers.js';
 import { EX2_POWERS, POKE_BODY } from './ex2-powers.js';
@@ -22,7 +22,7 @@ import { onBenchMay } from './ex14-powers.js';
 import { evolutionaryCall } from './ex15-powers.js';
 
 /** The Stadium in play is the one named (the Synergy Effects). */
-const stadiumIs = (state: { stadium?: { card: { defId: string } } | null; cards: Parameters<typeof lookupCard>[0] }, name: string) => !!state.stadium && lookupCard(state.cards, state.stadium.card.defId).name === name;
+const stadiumIs = (state: Pick<GameState, 'stadium' | 'cards'>, name: string) => stadiumInPlayName(state) === name;
 
 /** Type Shift: once a turn, it's this type until the end of the turn. */
 const typeShift = (type: 'fighting'): PowerEffect => ({
@@ -79,7 +79,7 @@ export const EX16_POWERS: Record<string, PowerEffect> = {
   // Cacturne – Poison Structure: once a turn, with Sidney's Stadium in play, the opponent's Active Pokémon is now Poisoned.
   'ex16-27': {
     oncePerTurn: true,
-    blocked: (s) => (!s.stadium || lookupCard(s.cards, s.stadium.defId).name !== "Sidney's Stadium" ? "Sidney's Stadium isn't in play" : s.opp.active ? null : 'Your opponent has no Active Pokémon'),
+    blocked: (s) => (!s.stadiumCard || lookupCard(s.cards, s.stadiumCard.defId).name !== "Sidney's Stadium" ? "Sidney's Stadium isn't in play" : s.opp.active ? null : 'Your opponent has no Active Pokémon'),
     use: (ctx) => void (ctx.opp.active && afflictBetweenTurns(ctx.state, ctx.opp.id, ctx.opp.active, 'poisoned')),
   },
   // Glalie – Synergy Effect: with Glacia's Stadium in play, 30 less from the opponent's attacks (attacks.ts).

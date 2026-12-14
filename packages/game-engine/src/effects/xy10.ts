@@ -394,6 +394,7 @@ export const XY10: Record<string, Record<string, AttackEffect>> = {
   'xy10-88': {
     Covet: {
       run(ctx) {
+        if (ctx.handGuarded()) return;
         ctx.log(`Your opponent's hand: ${ctx.opp.hand.map((c) => lookupCard(ctx.state.cards, c.defId).name).join(', ') || 'no cards'}.`);
         if (ctx.opp.hand.length) ctx.pend({ source: 'Covet', kind: 'oppHandTrainer', any: true, place: 'bottom' });
       },

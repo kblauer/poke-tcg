@@ -12,7 +12,7 @@ import { targetsIn } from '../attacks.js';
 import { isBasicInPlay, hasType, isBasicEnergy, lookupCard, typesOf } from '../cards.js';
 import { retireStadium, counts, energyPool, energyProvided, evolvesOnto, isEnergyCardOf, isSpecialEnergy, type CardInstance } from '../engine.js';
 import { shuffle } from '../rng.js';
-import { inPlayDef, pokemonName } from '../status.js';
+import { inPlayDef, pokemonName, stadiumInPlay, stadiumInPlayName } from '../status.js';
 import { benchedSlots, energyCanMove, flipToInflict, opponentBenchChoice } from './common.js';
 import { energyAmount } from './ex1.js';
 import { discardOwn, inPlay, mayDiscardFor, putCounters, typeCards } from './ex2.js';
@@ -29,7 +29,7 @@ const ownCards = (s: Parameters<NonNullable<AttackEffect['choices']>>[0]) => s.a
 const moreIf = (base: number, more: number, when: (ctx: AttackContext) => boolean): AttackEffect => ({ run: (ctx) => void ctx.hit(when(ctx) ? base + more : base) });
 
 /** The name of the Stadium in play, if any. */
-const stadiumName = (ctx: AttackContext) => (ctx.state.stadium ? lookupCard(ctx.state.cards, ctx.state.stadium.card.defId).name : null);
+const stadiumName = (ctx: AttackContext) => stadiumInPlayName(ctx.state);
 
 /** Switch one of the opponent's Benched Pokémon (the player's pick) in, then `then` to the new Defending Pokémon (Sweet Temptation, Intense Glare). */
 const lureIn = (prompt: string, then: (ctx: AttackContext) => void): AttackEffect => ({
@@ -572,7 +572,7 @@ export const EX5: Record<string, Record<string, AttackEffect>> = {
           ctx.opp.discard.push(...trainers.map((a) => a.card));
           discarded += trainers.length;
         }
-        const stadium = ctx.state.stadium;
+        const stadium = stadiumInPlay(ctx.state);
         if (stadium && stadium.owner === ctx.opp.id) {
           retireStadium(ctx.state);
           discarded++;

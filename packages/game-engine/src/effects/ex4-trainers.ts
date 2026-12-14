@@ -10,7 +10,7 @@
 import { isPokemonCard, lookupCard, type Attack } from '../cards.js';
 import { activeLocked, type CardInstance, type Target } from '../engine.js';
 import { trainerProof } from '../powers.js';
-import { openBenchSlot, pokemonName, isEvolved, toolRoom } from '../status.js';
+import { openBenchSlot, pokemonName, isEvolved, toolRoom, activeStadium } from '../status.js';
 import { def, otherHandCards, own, swapActive, targetsOf, type EnergyEffect, type TrainerEffect, type TrainerSituation } from '../trainers.js';
 import { ECARD1_TRAINERS } from './ecard1-trainers.js';
 
@@ -116,7 +116,7 @@ export const EX4_TRAINERS: Record<string, TrainerEffect> = {
       const uid = (fromHand ? ctx.choices.handUids : ctx.choices.discardUids)?.[0];
       const pile = fromHand ? ctx.me.hand : ctx.me.discard;
       const card = pile.find((c) => c.uid === uid);
-      const slot = openBenchSlot(ctx.me, ctx.state.cards, ctx.state.stadium?.card);
+      const slot = openBenchSlot(ctx.me, ctx.state.cards, activeStadium(ctx.state)?.card);
       if (!card || slot < 0) return;
       if (fromHand) ctx.me.hand = ctx.me.hand.filter((c) => c !== card);
       else ctx.me.discard = ctx.me.discard.filter((c) => c !== card);

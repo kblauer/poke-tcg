@@ -1,4 +1,4 @@
-import { hasBenched, retreatAmount, retreatCost, retreatError, type CardInstance, type GameAction, type PlayerView } from '@poke-tcg/game-engine';
+import { activeStadium, hasBenched, retreatAmount, retreatCost, retreatError, type CardInstance, type GameAction, type PlayerView } from '@poke-tcg/game-engine';
 import { useEffect, useState } from 'react';
 import { occupiedSlots, toTarget, type SlotId } from '../utils/slots';
 import { useEscape } from './useEscape';
@@ -15,7 +15,7 @@ export function useRetreat({ view, send, busy }: { view: PlayerView; send: (a: G
   const [chosen, setChosen] = useState<string[]>([]);
 
   // Both sides, for powers that change it (Retreat Aid), and the Stadium (The Rocket's Training Gym).
-  const cost = active ? retreatCost(active, view.cards, [view.self, view.opponent], view.stadium?.card) : 0;
+  const cost = active ? retreatCost(active, view.cards, [view.self, view.opponent], activeStadium(view)?.card) : 0;
   const energy = active?.energy ?? [];
   // Psychic Mirage's and Wild Growth's 2 too (retreatAmount).
   const amount = (e: CardInstance) => (active ? retreatAmount(active, e, view.cards) : 0);
@@ -34,7 +34,7 @@ export function useRetreat({ view, send, busy }: { view: PlayerView; send: (a: G
     ? 'No active Pokémon'
     : !isMyTurn(view)
       ? "It's not your turn"
-      : retreatError(active, view.cards, hasBenched(view.self), view.retreatedThisTurn, [view.self, view.opponent], view.stadium?.card);
+      : retreatError(active, view.cards, hasBenched(view.self), view.retreatedThisTurn, [view.self, view.opponent], activeStadium(view)?.card);
 
   const cancel = () => {
     setRetreating(false);

@@ -4,7 +4,7 @@ import type { AttackContext, AttackSituation } from './attacks.js';
 import { isBasicInPlay, isBasicPokemon, hasType, holonEnergy, isBasicEnergy, lookupCard, namesMatch, type CardLibrary, type EnergyType, type PokemonCardDef } from './cards.js';
 import { powerEffect, trainerEffect } from './effects/index.js';
 import { afflictBetweenTurns, counts, energyPool, toolNamed, type CardInstance, type GameState, type InPlayPokemon, type PlayerId, type PlayerState, type Target } from './engine.js';
-import { addLog, clearSpecialConditions, thetaStop, withThetaStop, effectId, evolvedFromName, flipCoin, hasSpecialCondition, isDelta, lakeTrio, levelledUp, logTool, pokemonName, inPlayDef, sameCards, specialConditionLabel, isEvolved } from './status.js';
+import { addLog, clearSpecialConditions, thetaStop, withThetaStop, effectId, evolvedFromName, flipCoin, hasSpecialCondition, isDelta, lakeTrio, levelledUp, logTool, pokemonName, inPlayDef, sameCards, specialConditionLabel, isEvolved, activeStadium, activeStadiumName, stadiumIs, stadiumInPlay } from './status.js';
 import { evolvesFromEevee, isPokemonSP, pendingChoiceView, trainersLocked, type PendingChoice, type PendingChoiceInput } from './trainers.js';
 
 /** Answers to a power's questions. Each question names the field it fills. */
@@ -67,8 +67,10 @@ export interface PowerSituation {
   source: Target;
   cards: CardLibrary;
   turn: number;
-  /** The Stadium card in play (Mt. Moon). Missing = none. */
+  /** The Stadium card in play whose effect works (Mt. Moon; activeStadium: none while Wicked Wind works). Missing = none. */
   stadium?: CardInstance | null;
+  /** The Stadium card in play, whether its effect works or not (stadiumInPlay), for handling it as a card. Missing = none. */
+  stadiumCard?: CardInstance | null;
 }
 
 /** Card-specific power behaviour. */
@@ -915,6 +917,13 @@ export interface PowerEffect {
   /** Gale Wings (an Ability): in the opening hand, it may be put face down as the Active Pokémon (SET_ACTIVE, `startsActive`). */
   galeWings?: boolean;
   /**
+   * Bodyguard (an Ability): in play, every effect of the opponent's attacks on its player and their hand is prevented, and any
+   * already there removed (`bodyguarded`): the player locks they set (attacks.ts' `finish`, removePlayerAttackEffects) and
+   * anything that looks at, discards or moves cards from the hand, the hand shuffled into the deck too (`handGuarded`,
+   * effects/common.ts; attacks.ts' `pend` and `opponentChooses`).
+   */
+  bodyguard?: boolean;
+  /**
    * Aftermath, Final Wish, Spiteful Spirit: Knocked Out by damage from the opponent's attack with it working, as it's Knocked
    * Out (resolveKnockouts; it's still in its place). `taker`: the opponent. May queue a choice (`state.queuedChoices`). True when it
    * put damage counters on a Pokémon (Destiny Burst), so the Knock Outs are checked again.
@@ -926,6 +935,13 @@ export interface PowerEffect {
 export function itemVeiled(side: Pick<PlayerState, 'active'>, sides: Sides, cards: CardLibrary): string | null {
   const p = side.active;
   return p && pokemonPower(p)?.brightVeil && powerActive(p, cards, sides) ? `${powerOf(p, cards)!.name}: Item cards don't affect your opponent's Pokémon` : null;
+}
+
+/** Bodyguard: a working one among `player`'s Pokémon in play keeps the effects of the opponent's attacks off the player and their hand (its name), or null. */
+export function bodyguarded(state: GameState, player: PlayerState): string | null {
+  const sides = state.playerOrder.map((id) => state.players[id]!);
+  const p = [player.active, ...player.bench].find((q) => !!q && !!pokemonPower(q)?.bodyguard && powerActive(q, state.cards, sides));
+  return p ? powerOf(p, state.cards)!.name : null;
 }
 
 /** Wise Aura, Overpowering Fang and Intimidating Ring: an Active Pokémon's aura stopping `pokemon`'s power, or null. */
@@ -1568,7 +1584,7 @@ export function energyFromHand(state: GameState, owner: PlayerState, target: Tar
     addLog(state, `Energy Refresh removed ${healed / 10} damage counter${healed === 10 ? '' : 's'} from ${pokemonName(state, pokemon)}.`, owner.id);
   }
   // Pokémon Park: the first time each turn a player attaches an Energy card from the hand to a Benched Pokémon, 1 damage counter off it.
-  if (pokemon && target !== 'active' && state.stadium && lookupCard(state.cards, state.stadium.card.defId).name === 'Pokémon Park' && owner.parkTurn !== state.turn) {
+  if (pokemon && target !== 'active' && stadiumIs(state, 'Pokémon Park') && owner.parkTurn !== state.turn) {
     owner.parkTurn = state.turn;
     if (pokemon.damage >= 10) {
       pokemon.damage -= 10;
@@ -1576,14 +1592,15 @@ export function energyFromHand(state: GameState, owner: PlayerState, target: Tar
     }
   }
   // Island Cave: an Energy card attached from the hand to a Water, Fighting or Metal Pokémon removes its Special Conditions.
-  const stadium = state.stadium && lookupCard(state.cards, state.stadium.card.defId).name;
+  const stadium = activeStadiumName(state);
   const caved = pokemon && ['water', 'fighting', 'metal'].some((t) => hasType(inPlayDef(state.cards, pokemon), t as EnergyType));
   if (pokemon && stadium === 'Island Cave' && caved && hasSpecialCondition(pokemon)) {
     clearSpecialConditions(pokemon);
     addLog(state, `Island Cave: ${inPlayDef(state.cards, pokemon).name} is no longer affected by Special Conditions.`, owner.id);
   }
   // A Stadium reacting to it (Frozen City).
-  if (pokemon && state.stadium) trainerEffect(state.stadium.card.defId)?.onEnergyFromHand?.(state, owner, pokemon);
+  const reacting = activeStadium(state);
+  if (pokemon && reacting) trainerEffect(reacting.card.defId)?.onEnergyFromHand?.(state, owner, pokemon);
   // Boo-Hoo: an Energy card attached from the hand to it on the turn it names makes it Asleep.
   if (pokemon && pokemon.effects?.booHoo === state.turn && pokemon.condition !== 'asleep') {
     addLog(state, `Boo-Hoo: ${pokemonName(state, pokemon)} had an Energy card attached.`, owner.id);
@@ -1805,7 +1822,7 @@ export function askPowerCancel(state: GameState, me: PlayerState, opp: PlayerSta
 }
 
 export function usePower(state: GameState, me: PlayerState, opp: PlayerState, sourceTarget: Target, given: PowerChoices): string | null {
-  const situation: PowerSituation = { me, opp, counts: situationCounts(me, opp), source: sourceTarget, cards: state.cards, turn: state.turn, stadium: state.stadium?.card ?? null };
+  const situation: PowerSituation = { me, opp, counts: situationCounts(me, opp), source: sourceTarget, cards: state.cards, turn: state.turn, stadium: activeStadium(state)?.card ?? null, stadiumCard: stadiumInPlay(state)?.card ?? null };
   const error = powerError(situation);
   if (error) return error;
   const resolved = resolvePowerChoices(situation, given);
@@ -1885,7 +1902,7 @@ export function cardPowerError(s: CardPowerSituation): string | null {
 export function useCardPower(state: GameState, me: PlayerState, opp: PlayerState, cardUid: string): string | null {
   const card = [...me.hand, ...me.discard].find((c) => c.uid === cardUid);
   if (!card) return 'Choose a card in your hand or discard pile';
-  const error = cardPowerError({ me, opp, card, cards: state.cards, turn: state.turn, stadium: state.stadium?.card ?? null });
+  const error = cardPowerError({ me, opp, card, cards: state.cards, turn: state.turn, stadium: activeStadium(state)?.card ?? null });
   if (error) return error;
   const def = lookupCard(state.cards, card.defId) as PokemonCardDef;
   const effect = powerEffect(card.defId)!;

@@ -10,7 +10,7 @@
 import type { AttackEffect, ChoiceSpec } from '../attacks.js';
 import { lookupCard, namesMatch } from '../cards.js';
 import { counts, discardTool, energyPool, isSpecialEnergy, retireStadium, retreatCost, heldTool, type CardInstance } from '../engine.js';
-import { inPlayDef, isPlasmaPokemon, openBenchSlot, pokemonName, cleanCard } from '../status.js';
+import { inPlayDef, isPlasmaPokemon, openBenchSlot, pokemonName, cleanCard, activeStadium } from '../status.js';
 import { isItemCard } from '../trainers.js';
 import { benchedSlots, energyCanMove, energyCards, inPlay, opponentBenchChoice } from './common.js';
 import { energyCardOf } from './ex2.js';
@@ -212,7 +212,7 @@ export const BW10: Record<string, Record<string, AttackEffect>> = {
   'bw10-51': {
     'Shoulder Throw': {
       run(ctx) {
-        const cost = retreatCost(ctx.defender, ctx.state.cards, [ctx.opp, ctx.me], ctx.state.stadium?.card);
+        const cost = retreatCost(ctx.defender, ctx.state.cards, [ctx.opp, ctx.me], activeStadium(ctx.state)?.card);
         ctx.hit(Math.max(0, 80 - 20 * cost));
       },
     },

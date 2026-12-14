@@ -7,7 +7,7 @@
 import { isBasicEnergy, isBasicPokemon } from '../cards.js';
 import { newInPlay } from '../engine.js';
 import { pokemonAt } from '../powers.js';
-import { inPlayDef, openBenchSlot } from '../status.js';
+import { inPlayDef, openBenchSlot, activeStadium } from '../status.js';
 import { def, own, targetsOf, type TrainerEffect } from '../trainers.js';
 import { BASE1_TRAINERS } from './base1-trainers.js';
 import { ECARD1_TRAINERS } from './ecard1-trainers.js';
@@ -69,7 +69,7 @@ export const BW1_TRAINERS: Record<string, TrainerEffect> = {
     play(ctx) {
       const card = ctx.me.discard.find((c) => c.uid === ctx.choices.discardUids![0])!;
       ctx.me.discard = ctx.me.discard.filter((c) => c !== card);
-      ctx.me.bench[openBenchSlot(ctx.me, ctx.state.cards, ctx.state.stadium?.card)] = newInPlay(card, ctx.turn);
+      ctx.me.bench[openBenchSlot(ctx.me, ctx.state.cards, activeStadium(ctx.state)?.card)] = newInPlay(card, ctx.turn);
       ctx.log(`Put ${def(ctx.state, card).name} from the discard pile onto the Bench.`);
     },
   },

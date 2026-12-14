@@ -11,7 +11,7 @@ import { targetsIn, type AttackContext, type AttackEffect, type ChoiceSpec } fro
 import { hasType, isBasicEnergy, isTrainerCard, lookupCard, namesMatch } from '../cards.js';
 import { counts, energyPool, isEnergyCardOf, isSpecialEnergy, retreatCost, type CardInstance, type InPlayPokemon, type Target } from '../engine.js';
 import { nextRandom, shuffle } from '../rng.js';
-import { countersMoved, effectId, evolvedFromName, inPlayDef, pokemonName, isEvolved } from '../status.js';
+import { countersMoved, effectId, evolvedFromName, inPlayDef, pokemonName, isEvolved, activeStadium, stadiumInPlay } from '../status.js';
 import { benchedSlots, damageChosen, energyCards, inPlay, opponentBenchChoice, opponentSwitches, opponentTargets, same } from './common.js';
 import { discardOwnEnergy } from './dp1.js';
 import { discardAtRandom, energyAmount, EX1, restNextTurn } from './ex1.js';
@@ -222,7 +222,7 @@ export const DP3: Record<string, Record<string, AttackEffect>> = {
   'dp3-13': {
     'Nature Power': {
       run(ctx) {
-        const owner = ctx.state.stadium?.owner;
+        const owner = stadiumInPlay(ctx.state)?.owner;
         ctx.hit(owner === ctx.me.id ? 80 : 60);
         if (owner === ctx.opp.id) ctx.inflict('confused');
       },
@@ -522,7 +522,7 @@ export const DP3: Record<string, Record<string, AttackEffect>> = {
         healUpTo(ctx, ctx.me, ctx.attacker, 10 * energyAmount(ctx, ctx.defender));
       },
     },
-    'Homing Uppercut': { run: (ctx) => void ctx.hit(retreatCost(ctx.defender, ctx.state.cards, [ctx.opp, ctx.me], ctx.state.stadium?.card) === 0 ? 120 : 60) },
+    'Homing Uppercut': { run: (ctx) => void ctx.hit(retreatCost(ctx.defender, ctx.state.cards, [ctx.opp, ctx.me], activeStadium(ctx.state)?.card) === 0 ? 120 : 60) },
   },
   // Charmeleon – Flare Tail: heads, a Fire Energy discarded and 20 more.
   'dp3-46': {
@@ -713,6 +713,7 @@ export const DP3: Record<string, Record<string, AttackEffect>> = {
   'dp3-86': {
     Astonish: {
       run(ctx) {
+        if (ctx.handGuarded()) return;
         if (!ctx.flip() || !ctx.opp.hand.length) return ctx.log('Astonish did nothing.');
         const [card] = ctx.opp.hand.splice(rngIndex(ctx, ctx.opp.hand.length), 1);
         [ctx.opp.deck, ctx.state.rngState] = shuffle([...ctx.opp.deck, card!], ctx.state.rngState);

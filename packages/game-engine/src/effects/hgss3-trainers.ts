@@ -4,7 +4,7 @@
 // benches a Pokémon LEGEND whose two halves it finds, with room on the Bench (the player picks when there are several,
 // agreed); Sage's Training takes 2 cards (all there are when fewer); Alph Lithograph returns the Stadium to its owner's hand.
 import { isBasicEnergy, isPokemonCard, lookupCard } from '../cards.js';
-import { addLog, openBenchSlot } from '../status.js';
+import { addLog, openBenchSlot, activeStadium, stadiumInPlay } from '../status.js';
 import { legendNames, otherHandCards, takeLegend, type EnergyEffect, type TrainerEffect } from '../trainers.js';
 import { BASE1_TRAINERS } from './base1-trainers.js';
 import { DP2_ENERGY } from './dp2-trainers.js';
@@ -51,7 +51,7 @@ export const HGSS3_TRAINERS: Record<string, TrainerEffect> = {
     play(ctx) {
       const top = ctx.me.deck.slice(0, 10);
       ctx.log(`Legend Box shows ${top.map((c) => lookupCard(ctx.state.cards, c.defId).name).join(', ')}.`);
-      const names = openBenchSlot(ctx.me, ctx.state.cards, ctx.state.stadium?.card) >= 0 ? legendNames(ctx.state.cards, top) : [];
+      const names = openBenchSlot(ctx.me, ctx.state.cards, activeStadium(ctx.state)?.card) >= 0 ? legendNames(ctx.state.cards, top) : [];
       const looked = top.map((c) => c.uid);
       if (names.length > 1) ctx.pend({ kind: 'legendPick', source: 'Legend Box', names, looked });
       else takeLegend(ctx.state, ctx.me, names[0] ?? '', 'Legend Box', looked);
@@ -75,9 +75,9 @@ export const HGSS3_TRAINERS: Record<string, TrainerEffect> = {
   },
   // Alph Lithograph: the Stadium in play back into its owner's hand.
   'hgss3-THREE': {
-    blocked: (s) => (s.stadium ? null : 'There is no Stadium card in play'),
+    blocked: (s) => (s.stadiumCard ? null : 'There is no Stadium card in play'),
     play(ctx) {
-      const stadium = ctx.state.stadium;
+      const stadium = stadiumInPlay(ctx.state);
       if (!stadium) return;
       ctx.state.players[stadium.owner]!.hand.push(stadium.card);
       ctx.state.stadium = null;

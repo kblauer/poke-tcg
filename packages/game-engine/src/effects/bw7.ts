@@ -11,7 +11,7 @@ import { isBasicEnergy, lookupCard } from '../cards.js';
 import { counts, energyPool, retireStadium, type CardInstance } from '../engine.js';
 import { attackEffect } from './index.js';
 import { nextRandom, shuffle } from '../rng.js';
-import { effectId, inPlayDef } from '../status.js';
+import { effectId, inPlayDef, stadiumInPlay } from '../status.js';
 import { benchedSlots, inPlay, same } from './common.js';
 import { DP4 } from './dp4.js';
 import { energyCardOf, discardOwn, putCounters } from './ex2.js';
@@ -29,6 +29,7 @@ const typedCards = (ctx: AttackContext, type: Parameters<typeof energyCardOf>[2]
 
 /** A card from the opponent's hand at random, shown, then shuffled into their deck (Astonish, with no coin). */
 function astonish(ctx: AttackContext) {
+  if (ctx.handGuarded()) return;
   if (!ctx.opp.hand.length) return ctx.log("Astonish did nothing: your opponent's hand is empty.");
   const [r, next] = nextRandom(ctx.state.rngState);
   ctx.state.rngState = next;
@@ -106,9 +107,9 @@ export const BW7: Record<string, Record<string, AttackEffect>> = {
   // Swanna – Defog: the Stadium in play may be discarded, for 40 more.
   'bw7-43': {
     Defog: {
-      choices: (s): ChoiceSpec[] => (s.stadium ? [{ kind: 'boost', options: [true, false], prompt: 'Discard the Stadium in play for 40 more damage?' }] : []),
+      choices: (s): ChoiceSpec[] => (s.stadiumCard ? [{ kind: 'boost', options: [true, false], prompt: 'Discard the Stadium in play for 40 more damage?' }] : []),
       run(ctx) {
-        if (!ctx.choices.boost || !ctx.state.stadium) return void ctx.hit(60);
+        if (!ctx.choices.boost || !stadiumInPlay(ctx.state)) return void ctx.hit(60);
         retireStadium(ctx.state);
         ctx.hit(100);
       },

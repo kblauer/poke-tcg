@@ -72,7 +72,7 @@ export const XY7_TRAINERS: Record<string, TrainerEffect> = {
   'xy7-77': tool('Lucky Helmet'),
   // Paint Roller: the Stadium in play discarded, then a card drawn.
   'xy7-79': {
-    blocked: (s) => (s.stadium ? null : 'There is no Stadium card in play'),
+    blocked: (s) => (s.stadiumCard ? null : 'There is no Stadium card in play'),
     play(ctx) {
       retireStadium(ctx.state);
       ctx.draw(ctx.me, 1);

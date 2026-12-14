@@ -17,7 +17,7 @@ import { lookupCard } from '../cards.js';
 import { activeLock, afflictionBlocked, opponentOf, type Target } from '../engine.js';
 import { discardsLocked, ownTargets, pokemonAt, type PowerEffect, type PowerSituation } from '../powers.js';
 import { shuffle } from '../rng.js';
-import { addLog, inPlayDef, pokemonName } from '../status.js';
+import { addLog, inPlayDef, pokemonName, activeStadium } from '../status.js';
 import { pokemonTower, swapActive, type PendingChoice } from '../trainers.js';
 import { trainerEffect } from './index.js';
 import { targetOf } from './common.js';
@@ -173,7 +173,7 @@ export const NEO4_POWERS: Record<string, PowerEffect> = {
     },
     use(ctx) {
       if (!ctx.flip()) return ctx.log('[Want] did nothing.');
-      if (pokemonTower({ stadium: ctx.state.stadium?.card, cards: ctx.state.cards })) return ctx.log('Pokémon Tower: cards in discard piles stay there.');
+      if (pokemonTower({ stadium: activeStadium(ctx.state)?.card, cards: ctx.state.cards })) return ctx.log('Pokémon Tower: cards in discard piles stay there.');
       ctx.pend({ kind: 'discardToHand', source: '[Want]', count: 1, filter: 'trainer' });
     },
   },

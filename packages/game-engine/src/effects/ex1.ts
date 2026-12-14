@@ -24,6 +24,7 @@ import { healUpTo } from './si1.js';
 
 /** Discards a card from the opponent's hand at random ("without looking": Shakedown, Knock Off). */
 export function discardAtRandom(ctx: AttackContext) {
+  if (ctx.handGuarded()) return;
   if (!ctx.opp.hand.length) return ctx.log("Your opponent's hand is empty.");
   const [r, next] = nextRandom(ctx.state.rngState);
   ctx.state.rngState = next;

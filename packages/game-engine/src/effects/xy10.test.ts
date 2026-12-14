@@ -506,3 +506,54 @@ describe('Trainers', () => {
     expect(misty(play(s, hand(ash(s), handiwork))).deck.length).toBe(deck - 2);
   });
 });
+
+describe('Bodyguard', () => {
+  const marowak = def(mon('xy10-37', 'Marowak', FI, 100, [['Bonemerang', [FI, C], 60]], { stage: 'stage1', ...power('Bodyguard') }));
+  const giratina = def(mon('xy7-57', 'Giratina-EX', 'dragon', 170, [['Chaos Wheel', [C], 100]], { pokemonEX: true }));
+  const durant = def(mon('xy2-61', 'Durant', M, 80, [['Chip Off', [C], 0]]));
+  const glameow = def(mon('xy9-93', 'Glameow', C, 60, [['Act Cute', [C], 0]]));
+  const fiveCards = (p: PlayerState) => (p.hand = Array.from({ length: 6 }, () => card({ id: 'water' })));
+
+  it("prevents the opponent's attacks' player locks, not their damage", () => {
+    const after = attack(setup(giratina, plain, { energy: ['water'], oppBench: [marowak] }), 0);
+    expect([misty(after).active!.damage, misty(after).noSpecialEnergyUntil, misty(after).noToolsStadiumsUntil, misty(after).attackEffects]).toEqual([100, undefined, undefined, undefined]);
+    expect(after.log!.some((l) => l.text.startsWith('Bodyguard'))).toBe(true);
+  });
+
+  it('removes the locks already there once it works, and Gastro Acid stops it', () => {
+    const s = setup(giratina, plain, { energy: ['water'] });
+    let after = attack(s, 0);
+    expect(misty(after).noSpecialEnergyUntil).toBe(s.turn + 1);
+    misty(after).bench[0] = { ...poke(marowak), effects: { noAbilities: after.turn + 9 } };
+    misty(after).active!.energy = [card({ id: 'water' })];
+    after = act(after, 'misty', { type: 'ATTACK', attackIndex: 0 }); // the lock stays while Gastro Acid works
+    expect(misty(after).noSpecialEnergyUntil).toBe(s.turn + 1);
+    const later = attack(setup(giratina, plain, { energy: ['water'] }), 0);
+    misty(later).bench[0] = poke(marowak);
+    const swept = endTurn(later, 'misty');
+    expect([misty(swept).noSpecialEnergyUntil, misty(swept).noToolsStadiumsUntil, misty(swept).attackEffects]).toEqual([undefined, undefined, undefined]);
+  });
+
+  it("keeps the opponent's attacks out of the hand: questions, random discards and Act Cute", () => {
+    const covet = setup(cinccino, plain, { energy: ['water'], oppBench: [marowak] });
+    misty(covet).hand = [card({ id: 'fire' })];
+    const covered = attack(covet, 0);
+    expect([covered.pendingChoice, misty(covered).hand.length]).toEqual([undefined, 2]);
+    const chip = setup(durant, plain, { energy: ['water'], oppBench: [marowak] });
+    fiveCards(misty(chip));
+    expect(misty(attack(chip, 0)).hand.length).toBe(6 + 1); // its own draw at the start of its turn
+    const cute = setup(glameow, plain, { energy: ['water'], oppBench: [marowak] });
+    misty(cute).hand = [card({ id: 'fire' })];
+    const after = attack(cute, 0);
+    expect([after.pendingChoice, misty(after).hand.length]).toEqual([undefined, 2]);
+    // Without it, Chip Off discards down to 4.
+    const bare = setup(durant, plain, { energy: ['water'] });
+    fiveCards(misty(bare));
+    expect(misty(attack(bare, 0)).hand.length).toBe(4 + 1);
+  });
+
+  it("works only for its own player: the attacking player's Marowak doesn't stop their attack", () => {
+    const s = setup(giratina, plain, { energy: ['water'], bench: [marowak] });
+    expect(misty(attack(s, 0)).noSpecialEnergyUntil).toBe(s.turn + 1);
+  });
+});
