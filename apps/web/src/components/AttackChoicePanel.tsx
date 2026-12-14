@@ -16,9 +16,9 @@ export function AttackChoicePanel({ spec, view, attack }: { spec: ChoiceSpec; vi
       <div className="flex flex-col gap-1">
         {(spec.kind === 'ownEnergy' || spec.kind === 'ownEnergyUpTo' || spec.kind === 'ownEnergyAny') && <BoardEnergyPicker options={spec.options} view={view} attack={attack} />}
         {spec.kind === 'ownDiscard' && <DiscardPicker key={spec.prompt} spec={spec} cards={cards} onDone={attack.answer} />}
-        {spec.kind === 'opponentBenchMany' && (
+        {(spec.kind === 'opponentBenchMany' || spec.kind === 'ownBenchMany') && (
           <>
-            <p className={pickHint}>Click the CPU's highlighted Pokémon to choose them.</p>
+            <p className={pickHint}>{spec.kind === 'ownBenchMany' ? 'Click your highlighted Benched Pokémon to choose them.' : "Click the CPU's highlighted Pokémon to choose them."}</p>
             <button
               className={`${option} disabled:opacity-40`}
               disabled={attack.benchPicked.length !== attack.benchCount}

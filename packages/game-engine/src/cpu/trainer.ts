@@ -28,6 +28,8 @@ import {
   withAttackMemo,
   type AttackOption,
   type Turn,
+  controlledAnswer,
+  isControlled,
 } from './shared.js';
 import { bestMove, plainEnergy, specialAttachment, type Allowed } from './evaluate.js';
 
@@ -67,6 +69,7 @@ function decide(state: GameState, cpuId: PlayerId): GameAction | null {
     case 'playing': {
       // A choice can be the CPU's during the other player's turn (Computer Error, Chain Reaction).
       if (state.pendingChoice) {
+        if (isControlled(state, cpuId)) return controlledAnswer(state);
         if (state.pendingChoice.player !== cpuId) return null;
         // After the player's Whirlwind, Ram…: the Pokémon it would promote after a Knock Out comes in.
         // (With no Benched Pokémon, as after Strike and Run found none, there's nothing to switch to: `promotion` would throw.)

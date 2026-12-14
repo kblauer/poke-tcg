@@ -3,7 +3,7 @@
 import type { AttackContext, AttackSituation } from './attacks.js';
 import { isBasicInPlay, hasType, holonEnergy, isBasicEnergy, lookupCard, namesMatch, type CardLibrary, type EnergyType, type PokemonCardDef } from './cards.js';
 import { powerEffect, trainerEffect } from './effects/index.js';
-import { counts, energyPool, type CardInstance, type GameState, type InPlayPokemon, type PlayerId, type PlayerState, type Target } from './engine.js';
+import { counts, energyPool, toolOf, type CardInstance, type GameState, type InPlayPokemon, type PlayerId, type PlayerState, type Target } from './engine.js';
 import { addLog, clearSpecialConditions, effectId, evolvedFromName, flipCoin, hasSpecialCondition, isDelta, lakeTrio, levelledUp, pokemonName, inPlayDef, sameCards, specialConditionLabel, isEvolved } from './status.js';
 import { evolvesFromEevee, isPokemonSP, pendingChoiceView, trainersLocked, type PendingChoice, type PendingChoiceInput } from './trainers.js';
 
@@ -830,6 +830,14 @@ export interface PowerEffect {
   poisonBarrier?: boolean;
   /** Stir and Snooze (an Ability): while it's Asleep, 2 coins between turns, and it wakes up only on 2 heads (betweenTurns). */
   stirAndSnooze?: boolean;
+  /** King's Song (an Ability): its player's Pokémon with these names ignore the Colorless Energy in their attacks' costs (attackError). */
+  kingsSong?: string[];
+  /** Ice Shield (an Ability): attack damage from the opponent to its player's Pokémon of `type` with Energy of that type attached is `amount` less, each one adding up (attacks.ts). */
+  allyGuardWith?: { type: EnergyType; amount: number };
+  /** Shining Spirit (an Ability): its attacks' damage isn't affected by Weakness or Resistance (attacks.ts). */
+  shiningSpirit?: boolean;
+  /** Secret Key (an Ability): its player's Pokémon of `type` have Resistance `amount` (only those with a Resistance; attacks.ts). */
+  resistanceTo?: { type: EnergyType; amount: number };
   /**
    * Aftermath, Final Wish, Spiteful Spirit: Knocked Out by damage from the opponent's attack with it working, as it's Knocked
    * Out (resolveKnockouts; it's still in its place). `taker`: the opponent. May queue a choice (`state.queuedChoices`). True when it
@@ -882,7 +890,7 @@ export function auraStops(pokemon: InPlayPokemon, cards: CardLibrary, sides: Sid
  */
 export const conditionFree = (pokemon: InPlayPokemon, cards: CardLibrary, effect: PowerEffect | undefined) =>
   holonWith(pokemon, cards, 'GL', 'grass') ||
-  !!pokemon.greenEssence || !!effect?.noConditions || (!!effect?.noConditionsWith && energyPool(pokemon, cards).some((e) => counts(e, effect.noConditionsWith!)));
+  !!pokemon.greenEssence || !!effect?.noConditions || toolOf(cards, pokemon)?.name === 'Sparkling Robe' || (!!effect?.noConditionsWith && energyPool(pokemon, cards).some((e) => counts(e, effect.noConditionsWith!)));
 
 /**
  * Holon Energy FF, GL, WP: `pokemon` (not a Pokémon-ex) has that Holon Energy card attached (its effect working) and a basic

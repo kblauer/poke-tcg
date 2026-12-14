@@ -81,6 +81,10 @@ const FIXTURES: { [K in Kind]: Fixture<K> | NotYet } = {
     { kind: 'pickFromDeck', filter: 'basic', toBench: true },
     { kind: 'pickFromDeck', filter: 'basicEnergy', attach: true },
     { kind: 'pickFromDeck', filter: 'trainer', optional: true, count: 2 },
+    { kind: 'pickFromDeck', filter: 'item', reveal: true, optional: true },
+    // Hand Control: Ash's search answered by Misty (answeredBy).
+    { kind: 'pickFromDeck', filter: 'any', answeredBy: 'misty' },
+    { kind: 'pickFromDeck', filter: 'trainer', optional: true, count: 2, answeredBy: 'misty' },
     { kind: 'pickFromDeck', filter: 'evolution', toTop: true },
     { kind: 'pickFromDeck', filter: 'basic', toBench: true, then: 'misty' },
     { kind: 'pickFromDeck', filter: 'basicEnergy', attachToActive: true, thenSwitchIn: true },
@@ -119,7 +123,12 @@ const FIXTURES: { [K in Kind]: Fixture<K> | NotYet } = {
   challenge: () => ({ kind: 'challenge' }),
   mindGames: { notYet: 'holds the Trainer card being played and its answers (Slowking): asked through the card in neo1-powers.test.ts' },
   mayFlip: () => (['herbalScent', 'fireBoost', 'softboiled', 'howl', 'vanish'] as const).map((power) => ({ kind: 'mayFlip' as const, power, target: ACTIVE })),
-  oppHandTrainer: () => [{ kind: 'oppHandTrainer' }, { kind: 'oppHandTrainer', any: true, count: 2 }],
+  oppHandTrainer: () => [{ kind: 'oppHandTrainer' }, { kind: 'oppHandTrainer', any: true, count: 2 }, { kind: 'oppHandTrainer', filter: 'item' }],
+  // Hand Control: Misty's Supporter (on the full board) chosen by Ash, or still to choose; and a question of Misty's that Ash answers.
+  handControl: (s, on) => {
+    const juniper = on === 'full' ? give(s, 'misty', 'juniper')[0]! : undefined;
+    return [{ kind: 'handControl' }, ...(juniper ? [{ kind: 'handControl' as const, cardUid: juniper, choices: {} }] : [])];
+  },
   revealEnergy: () => ({ kind: 'revealEnergy' }),
   devolveOwn: () => ({ kind: 'devolveOwn' }),
   powerPlant: () => ({ kind: 'powerPlant' }),
@@ -162,13 +171,13 @@ const FIXTURES: { [K in Kind]: Fixture<K> | NotYet } = {
   attachFromDiscard: () => [{ kind: 'attachFromDiscard', count: 1 }, { kind: 'attachFromDiscard', count: 2, type: 'fire', optional: true }],
   discardToBench: () => ({ kind: 'discardToBench', filter: 'basicNotBaby' }),
   energyAnyWay: () => ({ kind: 'energyAnyWay' }),
-  moveAttached: () => [{ kind: 'moveAttached', target: ACTIVE }, { kind: 'moveAttached', target: ACTIVE, anyEnergy: true }],
+  moveAttached: () => [{ kind: 'moveAttached', target: ACTIVE }, { kind: 'moveAttached', target: ACTIVE, anyEnergy: true }, { kind: 'moveAttached', target: 0, switchAfter: true }],
   oracle: () => ({ kind: 'oracle', picked: [] }),
   bottomPick: (s) => ({ kind: 'bottomPick', looked: s.players.ash!.deck.slice(-3).map((c) => c.uid), take: 1 }),
   evolveFromHand: () => ({ kind: 'evolveFromHand', target: ACTIVE, names: NAMES }),
   mysteryZone: () => ({ kind: 'mysteryZone' }),
   placeCounters: () => [{ kind: 'placeCounters', count: 2 }, { kind: 'placeCounters', count: 2, optional: true }],
-  discardFromHand: () => [{ kind: 'discardFromHand', count: 1 }, { kind: 'discardFromHand', count: 2, upTo: true }, { kind: 'discardFromHand', count: 1, energyOnly: true }],
+  discardFromHand: () => [{ kind: 'discardFromHand', count: 1 }, { kind: 'discardFromHand', count: 2, upTo: true }, { kind: 'discardFromHand', count: 1, energyOnly: true }, { kind: 'discardFromHand', count: 1, only: 'basicEnergy', drawEach: 2 }, { kind: 'discardFromHand', count: 1, only: 'item' }],
   energyGrounding: { notYet: 'asked as a Pokémon is Knocked Out, with the uid of the Pokémon its Energy goes to: asked through the cards (Energy Grounding, Exp. All, Golden Wing)' },
   shiftEnergy: () => ({ kind: 'shiftEnergy', from: ACTIVE, to: 0 }),
   castform: () => ({ kind: 'castform', target: ACTIVE, names: NAMES }),

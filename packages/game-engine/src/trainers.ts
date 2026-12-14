@@ -85,7 +85,23 @@ export type PendingChoice = {
   afterAttack?: boolean;
   /** Asked between turns (Team Aqua Belt): the next turn starts once it's finished. */
   betweenTurns?: boolean;
+  /**
+   * Hand Control: the player who makes this decision, when it isn't `player` (whose cards it's about): the attacker, for the
+   * opponent's Supporter they made them play (choiceAnswerer; GameState.controlled).
+   */
+  answeredBy?: PlayerId;
 } & (
+  | {
+      /**
+       * Hand Control (Hypno): the player picks a Supporter card in the opponent's hand (`cardUid`), answers its questions
+       * (`choices` so far; a question for several cards one card at a time, `picking`), and the opponent plays it
+       * (playControlled), the player answering any question it leaves too (`answeredBy`).
+       */
+      kind: 'handControl';
+      cardUid?: string;
+      choices?: TrainerChoices;
+      picking?: string[];
+    }
   | {
       kind: 'pickFromDeck';
       /**
@@ -156,7 +172,9 @@ export type PendingChoice = {
         /** Plasma Freeze, Plasma Blast: any Team Plasma card (Plasma Search), a Team Plasma Pokémon (Team Plasma Ball), a Stage 2 Pokémon (Lifesplosion). */
         | 'teamPlasma'
         | 'plasmaPokemon'
-        | 'stage2';
+        | 'stage2'
+        /** Korrina: an Item card. */
+        | 'item';
       /** 'basicMaxHp': the most HP the Basic Pokémon may have (Holon Mentor; 'pokemonMaxHp': any Pokémon, Level Ball). */
       maxHp?: number;
       /** 'minRetreat': the least printed Retreat Cost the Pokémon may have (Heavy Ball). */
@@ -521,7 +539,7 @@ export type PendingChoice = {
       kind: 'oppHandTrainer';
       any?: boolean;
       /** Instead of a Trainer card: a Baby, Basic or Evolution card (Carry Off), an Energy card (Sudden Swipe), or a Supporter card (Scam). */
-      filter?: 'pokemon' | 'energy' | 'supporter';
+      filter?: 'pokemon' | 'energy' | 'supporter' | /** Held-Item Inspection: an Item card. */ 'item';
       /** Up to this many cards, one at a time (Dark Moon); the opponent then draws as many as were shuffled away (`taken`). */
       count?: number;
       taken?: number;
@@ -921,6 +939,9 @@ export type PendingChoice = {
       type?: EnergyType;
       /** Any Energy cards, not only basic ones, and only from the Bench (Ultimate Zone). */
       anyEnergy?: boolean;
+      /** Bust In: once done, if any Energy moved (`moved`), the Benched Pokémon at `target` is switched with the Active Pokémon. */
+      switchAfter?: boolean;
+      moved?: boolean;
     }
   | {
       /** Oracle: 2 cards from the deck (`picked` so far) go on top, the rest shuffled; then they're put in any order. */
@@ -979,7 +1000,7 @@ export type PendingChoice = {
       /** A damage counter off this Pokémon of the player's for each card discarded (Exercise). */
       healOn?: Target;
       /** Only these: Pokémon Tool and Technical Machine cards (Toss), or Pokémon Tool and Rocket's Secret Machine cards (Litter); Helix Fossil, Dome Fossil and Old Amber (Primal Scythe). */
-      only?: 'toolOrMachine' | 'toolOrSecret' | 'pokemon' | 'fossilName' | /** Team Plasma cards (Cargo Jet). */ 'teamPlasma';
+      only?: 'toolOrMachine' | 'toolOrSecret' | 'pokemon' | 'fossilName' | /** Team Plasma cards (Cargo Jet). */ 'teamPlasma' | /** Positive Hand: basic Energy cards. Clobber: Item cards. */ 'basicEnergy' | 'item';
       /** With `energyOnly`: only Energy cards of this type, basic or Special (Tumble Down). */
       energyType?: EnergyType;
       /** To the Lost Zone instead of the discard pile (Vicious Claw). */
@@ -1230,6 +1251,8 @@ export interface EnergyEffect {
   attachError?: (pokemon: PokemonCardDef, inPlay: InPlayPokemon, cards: CardLibrary) => string | null;
   /** Rescue Energy: its Pokémon Knocked Out by an attack's damage goes back into the hand, its other cards discarded (resolveKnockouts). */
   rescue?: boolean;
+  /** Herbal Energy, Strong Energy: attached only to a Pokémon of this type, and discarded from any other (refreshHideout). */
+  onlyType?: EnergyType;
 }
 
 /** Card-specific Trainer behaviour. */
@@ -1565,6 +1588,148 @@ export function playTrainer(state: GameState, me: PlayerState, opp: PlayerState,
   return null;
 }
 
+/** Who answers a pending choice: its player, or the attacker making a controlled card's decisions (Hand Control). */
+export const choiceAnswerer = (choice: Pick<PendingChoice, 'player' | 'answeredBy'>): PlayerId => choice.answeredBy ?? choice.player;
+
+/**
+ * Hand Control: the Supporter cards in `owner`'s hand they could play by the cards' own conditions (`blocked`, something to
+ * choose for each question), not the turn's rules (it's played during the other player's turn, and isn't their Supporter).
+ */
+export const controllableSupporters = (state: GameState, owner: PlayerState, other: PlayerState) =>
+  owner.hand.filter((c) => {
+    const effect = trainerEffect(c.defId);
+    if (!effect?.supporter || lookupCard(state.cards, c.defId).kind !== 'trainer') return false;
+    const s = trainerSituation(state, owner, other, c);
+    if (effect.blocked?.(s)) return false;
+    const resolved = resolveTrainerChoices(s, {});
+    return !('error' in resolved) || !!resolved.need;
+  });
+
+type HandControl = Extract<PendingChoice, { kind: 'handControl' }>;
+
+/** Hand Control's Supporter (in the opponent's hand) and the question of it the attacker answers next, if any. */
+function handControlNeed(state: GameState, choice: HandControl) {
+  const owner = state.players[opponentOf(state, choice.player)]!;
+  const card = owner.hand.find((c) => c.uid === choice.cardUid);
+  if (!card) return { owner, card: undefined, need: null };
+  const resolved = resolveTrainerChoices(trainerSituation(state, owner, state.players[choice.player]!, card), choice.choices ?? {});
+  return { owner, card, need: 'need' in resolved ? (resolved.need ?? null) : null };
+}
+
+/** What the attacker sees of Hand Control: the opponent's hand to choose a Supporter from, then each of its questions from their side. */
+function handControlView(state: GameState, choice: HandControl): PendingChoiceView {
+  const me = state.players[choice.player]!;
+  const owner = state.players[opponentOf(state, choice.player)]!;
+  if (!choice.cardUid) {
+    const options = controllableSupporters(state, owner, me);
+    const prompt = options.length ? `${choice.source}: you may choose a Supporter card for your opponent to play (you make its decisions)` : `${choice.source}: your opponent has no Supporter card they can play`;
+    return { kind: 'oppHand', prompt, cards: owner.hand, options, optional: true };
+  }
+  const { card, need } = handControlNeed(state, choice);
+  const prompt = `${choice.source} (your opponent's ${card ? lookupCard(state.cards, card.defId).name : 'Supporter'}): ${need?.prompt ?? 'play it'}`;
+  if (!need) return { kind: 'options', prompt, labels: ['Play it'] };
+  // "Your" in the card's words is the opponent's: their Pokémon are the attacker's opponent's.
+  if (need.kind === 'pokemon') return need.side === 'own' ? { kind: 'oppPokemon', prompt, options: need.options } : { kind: 'ownPokemon', purpose: 'switchIn', prompt, options: need.options };
+  if (need.kind === 'stage') return { kind: 'options', prompt, labels: need.options.map((o) => (o === 'stage1' ? 'Stage 1' : 'Stage 2')) };
+  if (need.kind === 'pick') return { kind: 'options', prompt, labels: need.labels };
+  const picking = choice.picking ?? [];
+  const options = need.options.filter((c) => !picking.includes(c.uid));
+  const optional = picking.length >= need.min;
+  if (need.field === 'handUids') return { kind: 'oppHand', prompt, cards: owner.hand, options, optional };
+  return { kind: need.field === 'discardUids' ? 'pickFromDiscard' : 'pickAttached', prompt, options, optional };
+}
+
+/** Hand Control: the attacker's answer to the current question; then the next, or the Supporter played. */
+function resolveHandControl(state: GameState, me: PlayerState, choice: HandControl, answer: { cardUid?: string; target?: Target; count?: number }): string | null {
+  const owner = state.players[opponentOf(state, me.id)]!;
+  if (!choice.cardUid) {
+    if (answer.cardUid === undefined) {
+      delete state.pendingChoice;
+      addLog(state, `${choice.source}: no Supporter card chosen.`, me.id);
+      return null;
+    }
+    const card = controllableSupporters(state, owner, me).find((c) => c.uid === answer.cardUid);
+    if (!card) return "Choose a Supporter card in your opponent's hand";
+    addLog(state, `${choice.source}: chose ${lookupCard(state.cards, card.defId).name} from your opponent's hand.`, me.id);
+    return handControlNext(state, me, owner, { ...choice, cardUid: card.uid, choices: {} });
+  }
+  const { need } = handControlNeed(state, choice);
+  if (!need) return handControlNext(state, me, owner, choice);
+  const choices: TrainerChoices = { ...choice.choices };
+  if (need.kind === 'pokemon') {
+    if (answer.target === undefined || !need.options.includes(answer.target)) return 'Choose one of the highlighted Pokémon';
+    choices[need.field] = answer.target;
+  } else if (need.kind === 'stage' || need.kind === 'pick') {
+    const value = answer.count === undefined ? undefined : need.options[answer.count];
+    if (value === undefined) return 'Choose one of the answers';
+    if (need.kind === 'stage') choices.stage = value as 'stage1' | 'stage2';
+    else choices[need.field] = value as number;
+  } else {
+    const picking = choice.picking ?? [];
+    if (answer.cardUid !== undefined) {
+      if (picking.includes(answer.cardUid) || !need.options.some((c) => c.uid === answer.cardUid)) return 'Choose one of the cards offered';
+      const next = [...picking, answer.cardUid];
+      if (next.length < Math.min(need.max, need.options.length)) {
+        state.pendingChoice = { ...choice, picking: next };
+        return null;
+      }
+      choices[need.field] = next;
+    } else {
+      if (picking.length < need.min) return `Choose ${need.min - picking.length} more`;
+      choices[need.field] = picking;
+    }
+  }
+  const { picking: _, ...rest } = choice;
+  return handControlNext(state, me, owner, { ...rest, choices });
+}
+
+/** Hand Control's next question, or (none left) the opponent plays the Supporter, the attacker answering what it asks. */
+function handControlNext(state: GameState, me: PlayerState, owner: PlayerState, choice: HandControl): string | null {
+  if (handControlNeed(state, choice).need) {
+    state.pendingChoice = choice;
+    return null;
+  }
+  delete state.pendingChoice;
+  const error = playControlled(state, owner, me, choice.cardUid!, choice.choices ?? {});
+  if (error) return error;
+  state.controlled = { player: owner.id, by: me.id };
+  stampControlled(state, choice.afterAttack);
+  return null;
+}
+
+/**
+ * Hand Control: `owner` plays the Supporter card `cardUid` from their hand with `choices` the attacker made: its effect is
+ * theirs (their draws, their deck), but it isn't their Supporter for the turn (no turn's rules, Mind Games or Chaos Gym).
+ */
+export function playControlled(state: GameState, owner: PlayerState, other: PlayerState, cardUid: string, choices: TrainerChoices): string | null {
+  const card = owner.hand.find((c) => c.uid === cardUid);
+  if (!card) return "That card is not in your opponent's hand";
+  const resolved = resolveTrainerChoices(trainerSituation(state, owner, other, card), choices);
+  if ('error' in resolved) return resolved.error;
+  owner.hand = owner.hand.filter((c) => c !== card);
+  let attached = false;
+  const ctx = trainerContext(state, owner, other, card, resolved.choices, () => (attached = true));
+  addLog(state, `Played ${lookupCard(state.cards, card.defId).name} (Hand Control: your opponent makes its decisions).`, owner.id);
+  trainerEffect(card.defId)?.play?.(ctx);
+  if (!attached) owner.discard.push(card);
+  return null;
+}
+
+/**
+ * Hand Control (GameState.controlled): every question waiting for the controlled player is answered by the attacker; with
+ * `afterAttack`, the attack's turn ends once they're all done. Gone once nothing is left to ask. Called once each action is done.
+ */
+export function stampControlled(state: GameState, afterAttack?: boolean) {
+  const c = state.controlled;
+  if (!c) return;
+  for (const choice of [state.pendingChoice, ...(state.queuedChoices ?? [])]) {
+    if (!choice || choice.player !== c.player) continue;
+    choice.answeredBy = c.by;
+    if (afterAttack) choice.afterAttack = true;
+  }
+  if (!state.pendingChoice && !state.queuedChoices?.length) delete state.controlled;
+}
+
 /**
  * What a Trainer's effect runs with: `me` plays `card` (from the hand, or only its effect: Supernatural). `onAttach`: the card
  * was attached to a Pokémon (or became the Stadium), so it isn't discarded.
@@ -1816,6 +1981,7 @@ export type PendingChoiceView =
 /** The options of a pending search, for the player making it. Deck cards are sorted so their order stays secret. */
 export function pendingChoiceView(state: GameState, choice: PendingChoice): PendingChoiceView {
   if (isSkyridge(choice)) return skyridgeView(state, choice);
+  if (choice.kind === 'handControl') return handControlView(state, choice);
   if (choice.kind === 'arrangeTop') {
     const owner = choice.deckOwner ?? choice.player;
     const where = owner === choice.player ? '' : " on your opponent's deck";
@@ -1864,8 +2030,8 @@ export function pendingChoiceView(state: GameState, choice: PendingChoice): Pend
   if (choice.kind === 'oppHandTrainer') {
     const hand = state.players[opponentOfChoice(state, choice)]!.hand;
     const options = hand.filter((c) => oppHandFits(state.cards, choice, c));
-    const what = choice.any ? 'a card' : choice.filter === 'pokemon' ? 'a Baby, Basic or Evolution card' : choice.filter === 'energy' ? 'an Energy card' : 'a Trainer card';
-    const none = choice.any ? 'cards' : choice.filter === 'pokemon' ? 'Pokémon cards' : choice.filter === 'energy' ? 'Energy cards' : 'Trainer cards';
+    const what = choice.any ? 'a card' : choice.filter === 'pokemon' ? 'a Baby, Basic or Evolution card' : choice.filter === 'energy' ? 'an Energy card' : choice.filter === 'item' ? 'an Item card' : 'a Trainer card';
+    const none = choice.any ? 'cards' : choice.filter === 'pokemon' ? 'Pokémon cards' : choice.filter === 'energy' ? 'Energy cards' : choice.filter === 'item' ? 'Item cards' : 'Trainer cards';
     const prompt = options.length ? `${choice.source}: choose ${what} ${choice.place === 'discard' ? 'to discard from your opponent\'s hand' : 'for your opponent to shuffle into their deck'}` : `${choice.source}: your opponent has no ${none}`;
     return { kind: 'oppHand', prompt, cards: hand, options };
   }
@@ -2310,6 +2476,8 @@ export function pendingChoiceView(state: GameState, choice: PendingChoice): Pend
         ? 'a Pokémon-ex'
       : choice.filter === 'trainerNotSupporter'
         ? 'a Trainer card (not a Supporter card)'
+      : choice.filter === 'item'
+        ? 'an Item card'
       : choice.filter === 'typedEnergy'
         ? `a ${typeName(choice.type!)} Energy card`
       : choice.filter === 'stadium'
@@ -2398,6 +2566,7 @@ const deckFilter = (cards: CardLibrary, choice: Extract<PendingChoice, { kind: '
   if (choice.filter === 'toolOrMachine') return d.kind === 'trainer' && (!!trainerEffect(c.defId)?.tool || !!trainerEffect(c.defId)?.technicalMachine);
   if (choice.filter === 'supporter') return d.kind === 'trainer' && !!trainerEffect(c.defId)?.supporter;
   if (choice.filter === 'supporterOrStadium') return d.kind === 'trainer' && (!!trainerEffect(c.defId)?.supporter || !!trainerEffect(c.defId)?.stadium);
+  if (choice.filter === 'item') return isItemCard(cards, c);
   if (choice.filter === 'ballTrainer') return isTrainerCard(d) && /\bBall\b/.test(d.name);
   if (choice.filter === 'pokemonType') return isPokemonCard(d) && d.kind === 'pokemon' && hasType(d, choice.type!);
   // Chirp: a Pokémon with Resistance to the type (a second printed Resistance counts).
@@ -2437,6 +2606,7 @@ const discardOptions = (cards: CardLibrary, player: PlayerState, choice: Extract
 const oppHandFits = (cards: CardLibrary, choice: Extract<PendingChoice, { kind: 'oppHandTrainer' }>, c: CardInstance) => {
   const d = lookupCard(cards, c.defId);
   if (choice.filter === 'supporter') return d.kind === 'trainer' && !!trainerEffect(c.defId)?.supporter;
+  if (choice.filter === 'item') return isItemCard(cards, c);
   return choice.any || (choice.filter === 'pokemon' ? isPokemonCard(d) : choice.filter === 'energy' ? d.kind === 'energy' : isTrainerCard(d));
 };
 
@@ -2792,7 +2962,7 @@ function skyridgeView(state: GameState, choice: SkyridgeChoice): PendingChoiceVi
         kind: 'pickFromHand',
         prompt: choice.upTo ? `${choice.source}: you may discard cards from your hand, one at a time${choice.countersOn !== undefined ? ' (a damage counter for each)' : ''}` : `${choice.source}: discard ${choice.count === 1 ? `a${choice.energyOnly ? 'n Energy' : ''} card` : `${choice.count} ${choice.energyOnly ? 'Energy ' : ''}cards`} from your hand`,
         ...(choice.upTo && { optional: true }),
-        options: choice.energyOnly ? player.hand.filter((c) => { const d = lookupCard(state.cards, c.defId); return d.kind === 'energy' && (!choice.energyType || (!d.anyType && d.energyType === choice.energyType)); }) : choice.only === 'fossilName' ? player.hand.filter((c) => FOSSIL_NAMES.includes(lookupCard(state.cards, c.defId).name)) : choice.only === 'pokemon' ? player.hand.filter((c) => isPokemonCard(lookupCard(state.cards, c.defId))) : choice.only === 'teamPlasma' ? player.hand.filter((c) => !!(lookupCard(state.cards, c.defId) as { teamPlasma?: boolean }).teamPlasma) : choice.only ? player.hand.filter((c) => handTrainerFits(c, choice.only as 'toolOrMachine' | 'toolOrSecret')) : player.hand,
+        options: choice.energyOnly ? player.hand.filter((c) => { const d = lookupCard(state.cards, c.defId); return d.kind === 'energy' && (!choice.energyType || (!d.anyType && d.energyType === choice.energyType)); }) : choice.only === 'fossilName' ? player.hand.filter((c) => FOSSIL_NAMES.includes(lookupCard(state.cards, c.defId).name)) : choice.only === 'pokemon' ? player.hand.filter((c) => isPokemonCard(lookupCard(state.cards, c.defId))) : choice.only === 'teamPlasma' ? player.hand.filter((c) => !!(lookupCard(state.cards, c.defId) as { teamPlasma?: boolean }).teamPlasma) : choice.only === 'basicEnergy' ? player.hand.filter((c) => isBasicEnergy(lookupCard(state.cards, c.defId))) : choice.only === 'item' ? player.hand.filter((c) => isItemCard(state.cards, c)) : choice.only ? player.hand.filter((c) => handTrainerFits(c, choice.only as 'toolOrMachine' | 'toolOrSecret')) : player.hand,
       };
     case 'energyGrounding': {
       const p = atTarget(player, choice.target);
@@ -3446,12 +3616,17 @@ function resolveSkyridge(state: GameState, me: PlayerState, choice: SkyridgeChoi
     }
     case 'moveAttached': {
       const to = atTarget(me, choice.target);
-      if (!picked || !to) return null;
+      // Bust In: once the moving is done, with any moved, the Pokémon it went to is switched in.
+      const done = (moved: boolean) => {
+        if (choice.switchAfter && moved && typeof choice.target === 'number') swapActive(state, me, choice.target);
+        return null;
+      };
+      if (!picked || !to) return done(!!choice.moved);
       const from = [me.active, ...me.bench].find((p) => p?.energy.includes(picked))!;
       from.energy = from.energy.filter((e) => e !== picked);
       to.energy.push(picked);
       addLog(state, `${choice.source}: moved ${name(picked)} from ${name(from.card)} to ${name(to.card)}.`, me.id);
-      return otherBasicEnergy(state, me, to, choice.type, choice.anyEnergy).length ? again(choice) : null;
+      return otherBasicEnergy(state, me, to, choice.type, choice.anyEnergy).length ? again({ ...choice, ...(choice.switchAfter && { moved: true }) }) : done(true);
     }
     case 'oracle': {
       if (!picked) return view.kind === 'pickFromDeck' && view.options.length ? retry(choice, 'Choose a card from your deck') : null;
@@ -4160,6 +4335,7 @@ export function resolvePending(state: GameState, me: PlayerState, answer: { card
   const choice = state.pendingChoice!;
   const name = (c: CardInstance) => lookupCard(state.cards, c.defId).name;
   if (isSkyridge(choice)) return resolveSkyridge(state, me, choice, answer);
+  if (choice.kind === 'handControl') return resolveHandControl(state, me, choice, answer);
   if (choice.kind === 'discardToHand') {
     if (answer.cardUid === undefined && choice.exact && me.discard.some((c) => c.uid !== choice.excludeUid && discardToHandFits(state.cards, c, choice.filter, choice.excludeName))) return 'Choose one of the cards from your discard pile';
     if (answer.cardUid !== undefined) {

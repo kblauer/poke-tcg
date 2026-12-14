@@ -343,6 +343,9 @@ export function catalogCardDef(card: CatalogCard, length?: string): CardDef {
     // Boost Energy provides 3 Colorless Energy, Bounce Energy 2 (their other rules are the engine's).
     if (card.name === 'Boost Energy') return { id: card.id, kind: 'energy', name: card.name, imageUrl, energyType: 'colorless', amount: 3, basic: false, holo: isHolo(card) };
     if (card.name === 'Bounce Energy') return { id: card.id, kind: 'energy', name: card.name, imageUrl, energyType: 'colorless', amount: 2, basic: false, holo: isHolo(card) };
+    // Herbal Energy and Strong Energy (Furious Fists): 1 Grass or Fighting Energy, attached only to a Pokémon of that type (the engine's `onlyType`).
+    if (card.name === 'Herbal Energy') return { id: card.id, kind: 'energy', name: card.name, imageUrl, energyType: 'grass', basic: false, holo: isHolo(card) };
+    if (card.name === 'Strong Energy') return { id: card.id, kind: 'energy', name: card.name, imageUrl, energyType: 'fighting', basic: false, holo: isHolo(card) };
     // Full Heal, Potion and Recycle Energy provide Colorless (their effects are the engine's); Darkness and Metal Energy 1 Energy of their type. Plasma Energy is a Team Plasma card.
     return { id: card.id, kind: 'energy', name: card.name, imageUrl, energyType: known ? named : 'colorless', basic: false, holo: isHolo(card), ...(isTeamPlasma(card.id) && { teamPlasma: true }) };
   }

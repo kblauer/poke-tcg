@@ -1920,6 +1920,37 @@ const XY_TEMPLATES: Record<string, AttackTemplate> = {
     pattern: re('flip a coin until you get tails\\. for each heads, discard an energy attached to the defending pokemon'),
     make: (d, _, attack) => thenDo(d, (ctx) => removeDefenderEnergy(ctx, headsUntilTails(ctx), attack)),
   },
+  // Thorough Crunch, Twin Grapple: N coins, an Energy card off the Defending Pokémon for each heads (the player's picks when they differ).
+  flipsDiscardEnergyXY: {
+    pattern: re('flip (\\d+) coins\\. for each heads, discard an energy attached to the defending pokemon'),
+    make: (d, [coins], attack) => thenDo(d, (ctx) => removeDefenderEnergy(ctx, ctx.flips(num(coins)), attack)),
+  },
+  // Grenade Hammer: damage to N of the player's own Benched Pokémon (their pick, ownBenchMany; all of them, with no question,
+  // when they have N or fewer). "1 of your Benched Pokémon" (Raging Thunder, Overhead Throw) is the older damageOwnBench.
+  ownBenchManyXY: {
+    pattern: re(`this attack does (\\d+) damage to (\\d+|1) of your benched pokemon\\.${BENCH_RULE}`),
+    make: (d, [amount, n]) => ({
+      choices(s): ChoiceSpec[] {
+        const options = benchedSlots(s.ownBench);
+        return options.length ? [{ kind: 'ownBenchMany', count: num(n), options, prompt: `Choose ${num(n)} of your Benched Pokémon to do ${num(amount)} damage to` }] : [];
+      },
+      run(ctx) {
+        ctx.hit(d);
+        for (const slot of new Set(ctx.choices.ownBenchSlots ?? [])) if (ctx.me.bench[slot]) ctx.damageBenched(ctx.me, slot, num(amount));
+      },
+    }),
+  },
+  // Corkscrew Smash, Intelligence Gathering: the player may draw until their hand has N cards (asked before the attack).
+  mayDrawUntilXY: {
+    pattern: re('you may draw cards until you have (\\d+) cards in your hand'),
+    make: (d, [n], attack) => ({
+      choices: (s): ChoiceSpec[] => ((s.ownHand?.length ?? 0) < num(n) ? [{ kind: 'boost', options: [true, false], prompt: `${attack}: draw cards until you have ${num(n)} cards in your hand?` }] : []),
+      run(ctx) {
+        ctx.hit(d);
+        if (ctx.choices.boost) ctx.draw(Math.max(0, num(n) - ctx.me.hand.length));
+      },
+    }),
+  },
   // Fang Snipe, Stressful Eye: the opponent's hand shown, a Trainer card in it (the player's pick) discarded.
   oppHandTrainerDiscardXY: {
     pattern: re('your opponent reveals his or her hand\\. discard a trainer card you find there'),
@@ -2014,7 +2045,9 @@ const xyWording = (t: string, damage: number) =>
     t
       .replace(/\byour opponent's active pokemon\b/g, 'the defending pokemon')
       .replace(/\byour opponent switches his or her active pokemon with\b/g, 'your opponent switches the defending pokemon with')
-      .replace(/\bswitch 1 of your opponent's benched pokemon with his or her active pokemon\b/g, "switch the defending pokemon with 1 of your opponent's benched pokemon"),
+      .replace(/\bswitch 1 of your opponent's benched pokemon with his or her active pokemon\b/g, "switch the defending pokemon with 1 of your opponent's benched pokemon")
+      // Curly Ribbon: "to 1 of his or her Benched Pokémon" is the opponent's.
+      .replace(/^move an energy attached to the defending pokemon to 1 of his or her benched pokemon$/, "move an energy attached to the defending pokemon to 1 of your opponent's benched pokemon"),
     damage,
   ).replace(/^this attack does (\d+) damage\b/, 'does $1 damage');
 

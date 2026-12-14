@@ -5,7 +5,19 @@ import { attackDamageRanges, type DamageRange } from './cpu/shared.js';
 import { opponentOf, type BattleRule, type CardInstance, type GameState, type InPlayPokemon, type Phase, type PlayerId } from './engine.js';
 import { FACE_DOWN, type LogEntry } from './status.js';
 import { seesOpponentHand } from './powers.js';
-import { pendingChoiceView, type PendingChoiceView } from './trainers.js';
+import { choiceAnswerer, pendingChoiceView, type PendingChoice, type PendingChoiceView } from './trainers.js';
+
+/**
+ * The pending choice as its answerer sees it. A question about the other player's cards (Hand Control: `answeredBy`) is built
+ * from its player's side, so the answerer's "own" Pokémon are that player's opponent's: the board sides swap.
+ */
+function answererView(state: GameState, choice: PendingChoice): PendingChoiceView {
+  const view = pendingChoiceView(state, choice);
+  if (choiceAnswerer(choice) === choice.player) return view;
+  if (view.kind === 'ownPokemon') return { kind: 'oppPokemon', prompt: view.prompt, options: view.options, ...(view.optional && { optional: true }), ...(view.moveMany && { moveMany: true }), ...(view.back !== undefined && { back: view.back }) };
+  if (view.kind === 'oppPokemon') return { kind: 'ownPokemon', purpose: 'switchIn', prompt: view.prompt, options: view.options, ...(view.optional && { optional: true }), ...(view.moveMany && { moveMany: true }), ...(view.back !== undefined && { back: view.back }) };
+  return view;
+}
 
 /**
  * Each state's attackDamageRanges (a WeakMap: it goes with the state), for the same state viewed more than once (the
@@ -145,7 +157,7 @@ export function getPlayerView(state: GameState, playerId: PlayerId): PlayerView 
   const hide = (p: InPlayPokemon | null): InPlayPokemon | null => (p?.faceDown ? { ...p, card: { uid: p.card.uid, defId: FACE_DOWN.id } } : p);
   const oppActive = state.phase === 'setup' ? null : hide(opp.active);
   const oppBench = state.phase === 'setup' ? opp.bench.map(() => null) : opp.bench.map(hide);
-  const pending = state.pendingChoice?.player === playerId ? pendingChoiceView(state, state.pendingChoice) : null;
+  const pending = state.pendingChoice && choiceAnswerer(state.pendingChoice) === playerId ? answererView(state, state.pendingChoice) : null;
   const oppHand = seesOpponentHand(me, [me, opp], state.cards) ? opp.hand : undefined;
   const peek = state.peek?.player === playerId ? { card: state.peek.card, label: state.peek.label } : undefined;
   /** A player's Prize cards turned face up (Card-Flip Game). */

@@ -9,7 +9,7 @@ import { trainerEffect } from '../effects/index.js';
 import { pokemonPower } from '../powers.js';
 import { nextRandom } from '../rng.js';
 import { inPlayDef, openBenchSlot } from '../status.js';
-import { pendingChoiceView, type TrainerChoices } from '../trainers.js';
+import { choiceAnswerer, pendingChoiceView, type TrainerChoices } from '../trainers.js';
 import { strongPower } from './costs.js';
 
 /** Card names compared without accents, spaces or case ('Pokémon Breeder' = 'pokemonbreeder'). */
@@ -206,13 +206,13 @@ function choiceSets(s: AttackSituation, attackIndex: number): AttackChoices[] {
     const result = resolveChoices(s, attackIndex, given);
     if ('choices' in result) return void out.push(result.choices);
     if (!result.need) return;
-    for (const value of answers(result.need)) walk(answerChoice(given, result.need, value));
+    for (const value of answers(result.need, s)) walk(answerChoice(given, result.need, value));
   };
   walk({});
   return out;
 }
 
-function answers(spec: ChoiceSpec): AttackChoices[keyof AttackChoices][] {
+function answers(spec: ChoiceSpec, s: AttackSituation): AttackChoices[keyof AttackChoices][] {
   switch (spec.kind) {
     case 'ownEnergy':
       return combinations(spec.options, spec.count).map((picked) => picked.map((e) => e.uid));
@@ -232,6 +232,15 @@ function answers(spec: ChoiceSpec): AttackChoices[keyof AttackChoices][] {
     }
     case 'opponentBenchMany':
       return spec.repeat ? slotMultisets(spec.options, spec.count) : slotCombinations(spec.options, Math.min(spec.count, spec.options.length));
+    // Its own Benched Pokémon (Grenade Hammer): those it minds least losing first, the most HP left (a tie goes to the first).
+    case 'ownBenchMany': {
+      const left = (slot: number) => {
+        const p = s.ownBench[slot];
+        return p ? inPlayDef(s.cards, p).hp - p.damage : 0;
+      };
+      const healthiest = [...spec.options].sort((a, b) => left(b) - left(a));
+      return slotCombinations(healthiest, Math.min(spec.count, spec.options.length));
+    }
     case 'eitherDiscard':
       return spec.options.map((c) => [c.uid]);
     case 'oppDiscard':
@@ -679,6 +688,32 @@ export const acceptsChallenge = (state: GameState, cpu: PlayerState) =>
 export const rpsHand = (state: GameState) => Math.floor(nextRandom((state.rngState + (state.log?.length ?? 0)) >>> 0)[0] * 3);
 
 /** Finishing a search: the most wanted card (see wantedCards), a Basic, an Energy that helps, or anything. Pokédex: wanted cards on top. */
+/**
+ * Hand Control, every difficulty: whether the pending choice is one the CPU answers as the attacker deciding for the opponent
+ * (Hand Control's own question, and the questions of the opponent's Supporter it made them play: `answeredBy`).
+ */
+export const isControlled = (state: GameState, cpuId: PlayerId) => {
+  const choice = state.pendingChoice;
+  return !!choice && choiceAnswerer(choice) === cpuId && (choice.kind === 'handControl' || choice.player !== cpuId);
+};
+
+/**
+ * Hand Control's answers (isControlled): it takes a Supporter from the opponent's hand when there is one (so they can't play
+ * it on their turn), then decides the card as little in its owner's favour as it may: nothing where it may take nothing
+ * ("up to" searches), no cards drawn where the count is open, the first option where one must be picked.
+ */
+export function controlledAnswer(state: GameState): GameAction {
+  const choice = state.pendingChoice!;
+  const view = pendingChoiceView(state, choice);
+  if (view.kind === 'arrangeTop') return { type: 'RESOLVE_CHOICE', order: view.cards.map((c) => c.uid) };
+  if (view.kind === 'options' || view.kind === 'challenge') return { type: 'RESOLVE_CHOICE', count: 0 };
+  if (view.kind === 'drawCount') return { type: 'RESOLVE_CHOICE', count: 0 };
+  if (view.kind === 'ownPokemon' || view.kind === 'oppPokemon') return view.options.length && !view.optional ? { type: 'RESOLVE_CHOICE', target: view.options[0] } : { type: 'RESOLVE_CHOICE' };
+  const [pick] = view.options;
+  const takes = choice.kind === 'handControl' && !choice.cardUid;
+  return { type: 'RESOLVE_CHOICE', ...(pick && (takes || !view.optional) && { cardUid: pick.uid }) };
+}
+
 export function resolveSearch(t: Turn): GameAction {
   const view = pendingChoiceView(t.state, t.state.pendingChoice!);
   if (view.kind === 'challenge') return { type: 'RESOLVE_CHOICE', count: acceptsChallenge(t.state, t.me) ? 1 : 0 };

@@ -2,7 +2,7 @@ import { hasType, isBasicPokemon, lookupCard } from '../cards.js';
 import { inPlayDef, openBenchSlot } from '../status.js';
 import { evolveError, megaEndsTurn, type GameAction, type GameState, type PlayerId, type PlayerState } from '../engine.js';
 import { pendingChoiceView } from '../trainers.js';
-import { acceptsChallenge, chooseActive, inPlay, lostWorldWin, optionalCost, pleadAnswer, rpsHand, turnOf } from './shared.js';
+import { acceptsChallenge, chooseActive, controlledAnswer, isControlled, inPlay, lostWorldWin, optionalCost, pleadAnswer, rpsHand, turnOf } from './shared.js';
 
 /**
  * The 'passive' CPU, with almost no strategy. Besides the moves the rules force (choose an active,
@@ -21,6 +21,7 @@ export function passiveCpu(state: GameState, cpuId: PlayerId): GameAction | null
       return state.pendingPromotion === cpuId ? { type: 'PROMOTE', slot: cpu.bench.findIndex((p) => p !== null) } : null;
     case 'playing':
       // Choices from its own Pokémon (Pure Body) or the other player's cards (Computer Error, Chain Reaction, Whirlwind: its first benched Pokémon comes in).
+      if (isControlled(state, cpuId)) return controlledAnswer(state);
       if (state.pendingChoice) return state.pendingChoice.player === cpuId ? finishSearch(state) : null;
       if (state.currentPlayer !== cpuId) return null;
       return turnAction(state, cpu) ?? { type: 'END_TURN' };

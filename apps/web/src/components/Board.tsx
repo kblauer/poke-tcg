@@ -351,6 +351,20 @@ export function Board({
             pick: (t) => attack.toggleBench(t === 'active' ? -1 : t),
             picked: attack.benchPicked.map((s): Target => (s === -1 ? 'active' : s)),
           }
+      : attack.spec?.kind === 'ownBenchMany'
+        ? // Several of the player's own Benched Pokémon (Grenade Hammer): the attack's panel is hidden while your Pokémon are clicked
+          // (panelShown), so the last one needed answers it.
+          {
+            side: 'own',
+            options: attack.spec.options,
+            pick: (t) => {
+              if (typeof t !== 'number') return;
+              const next = attack.benchPicked.includes(t) ? attack.benchPicked.filter((s) => s !== t) : [...attack.benchPicked, t];
+              if (next.length === attack.benchCount) attack.answer(next);
+              else attack.toggleBench(t);
+            },
+            picked: attack.benchPicked,
+          }
       : power.spec?.kind === 'ownPokemon' || power.spec?.kind === 'oppPokemon'
         ? { side: power.spec.kind === 'ownPokemon' ? 'own' : 'opp', options: power.spec.options, pick: power.answer }
         : trainer.spec?.kind === 'pokemon' && trainer.card && !trainer.error(trainer.card)
@@ -370,6 +384,8 @@ export function Board({
   const playerSlot = (id: SlotId, pokemon: InPlayPokemon | null) => {
     const switchIn = retreat.targets.has(id);
     const choosable = pokemonPick?.side === 'own' && pokemonPick.options.includes(toTarget(id));
+    // One of several picked so far (Grenade Hammer), shown as the CPU's picked Pokémon are (OpponentArea).
+    const chosen = choosable && (pokemonPick?.picked?.includes(toTarget(id)) ?? false);
     const trainerTarget = pokemon !== null && (ownDrop?.includes(toTarget(id)) ?? false);
     const isTarget = highlighted.has(id) || switchIn || choosable || trainerTarget;
     const canPromote = promoting && id !== 'active' && pokemon !== null;
@@ -397,8 +413,8 @@ export function Board({
         cards={view.cards}
         large={id === 'active'}
         droppable={(highlighted.has(id) || switchIn || trainerTarget) && !busy}
-        highlight={isTarget ? 'target' : canPromote ? 'promote' : powerSelected ? 'power' : null}
-        label={choosable ? 'Choose' : switchIn ? 'Switch' : trainerTarget ? 'Play' : isTarget ? heldLabel : canPromote ? 'Promote' : null}
+        highlight={chosen ? 'power' : isTarget ? 'target' : canPromote ? 'promote' : powerSelected ? 'power' : null}
+        label={chosen ? 'Chosen' : choosable ? 'Choose' : switchIn ? 'Switch' : trainerTarget ? 'Play' : isTarget ? heldLabel : canPromote ? 'Promote' : null}
         // While a card is held (a Trainer only when it's for one of these), retreating or a Pokémon is being chosen, fade the ones that can't be picked so the targets stand out.
         dimmed={((heldCard !== undefined && (!draggingTrainer || ownDrop !== null)) || retreat.ready || pokemonPick !== null) && pokemon !== null && !isTarget}
         loading={busySlot === id}

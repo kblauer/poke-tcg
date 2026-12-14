@@ -89,10 +89,11 @@ export function useAttack({ view, send, busy, confirm = (go) => go() }: { view: 
       setEnergyPicked((p) => (p.includes(uid) ? p.filter((u) => u !== uid) : [...p, uid].slice(-max)));
     },
     /** How many of the opponent's Pokémon the question wants: all of them if there are fewer, unless one may be picked again (Rock Blast). */
-    benchCount: spec?.kind === 'opponentBenchMany' ? (spec.repeat ? spec.count : Math.min(spec.count, spec.options.length)) : 0,
+    // The player's own Benched Pokémon too (Grenade Hammer: ownBenchMany).
+    benchCount: spec?.kind === 'opponentBenchMany' ? (spec.repeat ? spec.count : Math.min(spec.count, spec.options.length)) : spec?.kind === 'ownBenchMany' ? Math.min(spec.count, spec.options.length) : 0,
     /** Picks or unpicks one of the opponent's benched Pokémon, keeping at most as many as the question asks for (`repeat`: every click is another pick). */
     toggleBench: (slot: number) => {
-      const count = spec?.kind === 'opponentBenchMany' ? spec.count : 1;
+      const count = spec?.kind === 'opponentBenchMany' || spec?.kind === 'ownBenchMany' ? spec.count : 1;
       const repeat = spec?.kind === 'opponentBenchMany' && spec.repeat;
       setBenchPicked((p) => (p.includes(slot) && !repeat ? p.filter((s) => s !== slot) : [...p, slot].slice(-count)));
     },
