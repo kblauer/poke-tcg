@@ -609,7 +609,7 @@ export interface PowerEffect {
    * Battle Aura (its player's δ Pokémon), Extra Feather (their Stage 2 Pokémon-ex): 10 more to the Defending Pokémon, each one adding up.
    * Ancient Scream, Fight Song (Black & White series): `amount` more for its player's Pokémon (of `type`), each one adding up too.
    */
-  allyMore?: 'delta' | 'stage2ex' | { amount: number; type?: EnergyType; /** Dignified Fighter: only its player's Basic Pokémon's attacks. */ basicOnly?: boolean };
+  allyMore?: 'delta' | 'stage2ex' | { amount: number; type?: EnergyType; /** Dignified Fighter: only its player's Basic Pokémon's attacks. */ basicOnly?: boolean; /** Regi Power: not this Pokémon's attacks. */ except?: string };
   /** Extra Smoke: attack damage to its player's Stage 2 Pokémon-ex is 10 less, before Weakness and Resistance, each one adding up. */
   extraSmoke?: boolean;
   /** Solid Shell (Cloyster δ): attacks by the opponent's Pokémon do nothing to its player's Benched δ Pokémon. */
@@ -860,6 +860,17 @@ export interface PowerEffect {
   zapZone?: boolean;
   /** Nervous Seed: as its player's Active Pokémon, the opponent's Basic Pokémon's attacks cost 1 Colorless more (attackError, as Downer Material). */
   nervousSeed?: boolean;
+  /** Hand Block: while its player has a Stadium card in play, the opponent can't attach Special Energy cards from their hand (engine.ts). */
+  handBlock?: boolean;
+  /** Metal Fortress: nothing from the opponent's attacks, damage included, to its player's Benched Pokémon (attacks.ts' immune). */
+  metalFortress?: boolean;
+  /** Energy Keeper: basic Energy cards on its player's Basic Pokémon can't be discarded by the opponent's attacks, Abilities or Trainer cards (energyKept). */
+  energyKeeper?: boolean;
+  /** Memories of Dawn: it can use the attacks of its player's Basic Pokémon in play (usableAttacks). */
+  memoriesOfDawn?: boolean;
+  /** Kinesis: its player playing a card of this name from the hand to evolve it, before it evolves, `beforeEvolving` runs (engine.ts' EVOLVE). */
+  evolvesInto?: string;
+  beforeEvolving?: (state: GameState, owner: PlayerState, pokemon: InPlayPokemon) => void;
   /** Dragon Road: while any Stadium card is in play, its player's Dragon Pokémon retreat for this much less (retreatCost). */
   dragonRoad?: number;
   /** Clear Humming: its player's Pokémon of this type have no Weakness (attacks.ts, as Green Shield). */
@@ -958,7 +969,7 @@ export const bindingAura = (sides: Sides, cards: CardLibrary) =>
 
 /** Insomnia, Self-control, Carefree, Magma Armor: a working power keeps this one Special Condition off the Pokémon. */
 export const conditionBarred = (effect: PowerEffect | undefined, affliction: string, pokemon?: InPlayPokemon) =>
-  (affliction === 'asleep' && !!effect?.noSleep) || (affliction === 'confused' && !!pokemon?.heavyBoots) || !!effect?.immuneTo?.includes(affliction as 'asleep' | 'confused' | 'paralyzed') || (!!pokemon?.sidneyGuard && affliction !== 'poisoned' && affliction !== 'burned' && affliction !== 'toxic');
+  (affliction === 'asleep' && !!effect?.noSleep) || (affliction === 'confused' && !!pokemon?.heavyBoots) || !!effect?.immuneTo?.includes(affliction as 'asleep' | 'confused' | 'paralyzed') || (!!pokemon?.sidneyGuard && affliction !== 'poisoned' && affliction !== 'burned' && affliction !== 'toxic') || !!pokemon?.chaosTower?.includes((affliction === 'toxic' ? 'poisoned' : affliction) as 'poisoned');
 
 export interface PowerContext {
   state: GameState;
@@ -1279,10 +1290,17 @@ export const discardsLocked = (sides: Sides, cards: CardLibrary) => anyWorking(s
 
 /**
  * Unown K's Keep: `owner`'s Pokémon with Unown in its name, while one of their Unown K works, can't have Energy cards
- * discarded by the opponent's attacks, Pokémon Powers or Trainer cards. `sides`: both players'.
+ * discarded by the opponent's attacks, Pokémon Powers or Trainer cards. `sides`: both players'. Energy Keeper (an Ability):
+ * while one of `owner`'s works, the basic Energy cards on their Basic Pokémon can't be either; with `energy`, whether that card
+ * is kept, without it whether every Energy card on the Pokémon is (some is, the others aren't: the card's own check does it).
  */
-export const energyKept = (owner: Pick<PlayerState, 'active' | 'bench' | 'powersOffUntil'>, sides: Sides, cards: CardLibrary, pokemon: InPlayPokemon) =>
-  inPlayDef(cards, pokemon).name.includes('Unown') && allInPlay([owner]).some((p) => pokemonPower(p)?.keep && powerActive(p, cards, sides));
+export const energyKept = (owner: Pick<PlayerState, 'active' | 'bench' | 'powersOffUntil'>, sides: Sides, cards: CardLibrary, pokemon: InPlayPokemon, energy?: CardInstance) => {
+  if (inPlayDef(cards, pokemon).name.includes('Unown') && allInPlay([owner]).some((p) => pokemonPower(p)?.keep && powerActive(p, cards, sides))) return true;
+  if (!isBasicInPlay(inPlayDef(cards, pokemon)) || !allInPlay([owner]).some((p) => pokemonPower(p)?.energyKeeper && powerActive(p, cards, sides))) return false;
+  const kept = (e: CardInstance) => !e.provides && isBasicEnergy(lookupCard(cards, e.defId));
+  const all = pokemon.energy.filter((e) => !e.provides);
+  return energy ? kept(energy) : all.length > 0 && all.every(kept);
+};
 
 /**
  * Legendary Body (agreed: every Trainer card, either player's, but Stadiums): `side`'s Active Pokémon with it working (or

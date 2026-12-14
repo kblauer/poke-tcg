@@ -5,10 +5,10 @@
 import { applyWeaknessResistance, damageChosenActive, damageChosenBenched, performCopiedAttack, recallsAttacks, usableAttacks, type AttackChoices } from './attacks.js';
 import { conditionProof, evolvesFromName, hasType, isBasicEnergy, isBasicPokemon, isLegend, isPokemonCard, isTrainerCard, lookupCard, namesMatch, typeName, type Attack, type CardLibrary, type CardDef, type EnergyType, type PokemonCardDef } from './cards.js';
 import { powerEffect, trainerEffect } from './effects/index.js';
-import { activeLocked, afflictBetweenTurns, energyProvided, xyFirstTurn, conditionLabel, discardTheirEnergy, isEnergyCardOf, isSpecialEnergy, retireStadium, discardTool, evolvesOnto, newInPlay, opponentOf, toolOf, heldTool, heldTools, toolsOf, type CardInstance, type GameState, type InPlayPokemon, type PlayerId, type PlayerState, type Target } from './engine.js';
+import { activeLocked, afflictBetweenTurns, energyProvided, xyFirstTurn, conditionLabel, discardTheirEnergy, isEnergyCardOf, isSpecialEnergy, retireStadium, discardTool, evolvesOnto, newInPlay, opponentOf, PRIZE_COUNT, toolOf, heldTool, heldTools, toolsOf, type CardInstance, type GameState, type InPlayPokemon, type PlayerId, type PlayerState, type Target } from './engine.js';
 import { nextRandom, shuffle } from './rng.js';
-import { askChoice, conditionFree, stickyHold, discardsLocked, itemVeiled, offerChainReaction, powerActive, primalLocked, supportersVeiled, trainerProof, trainersBlocked, trainersDusted, pokemonPower, askPowerCancel, isPokePower, type PowerChoices } from './powers.js';
-import { addLog, baseUid, benchRoom, toolLimit, toolRoom, omegaBarrier, clearOnLeavingActive, clearSpecialConditions, countersMoved, devolvable, effectId, energyProtected, evolvedHook, flipCoin, inPlayDef, isDelta, isDeltaCard, isPlasmaPokemon, legendPair, openBenchSlot, pokemonName, removeTopCard, removeTopEvolution, sameCards, shapeshiftCard, isEvolved, cardsOf, cleanCard } from './status.js';
+import { askChoice, conditionFree, stickyHold, discardsLocked, itemVeiled, offerChainReaction, powerActive, primalLocked, supportersVeiled, trainerProof, trainersBlocked, trainersDusted, pokemonPower, askPowerCancel, isPokePower, energyKept, type PowerChoices } from './powers.js';
+import { addLog, baseUid, benchRoom, toolLimit, toolRoom, omegaBarrier, clearOnLeavingActive, clearSpecialConditions, countersMoved, devolvable, effectId, energyProtected, evolvedHook, flipCoin, inPlayDef, isDelta, isDeltaCard, isPlasmaPokemon, legendPair, openBenchSlot, pokemonName, removeTopCard, removeTopEvolution, sameCards, shapeshiftCard, isEvolved, cardsOf, cleanCard, thetaStop } from './status.js';
 
 /** Answers to a Trainer's questions. Each question names the field it fills. */
 export interface TrainerChoices {
@@ -183,7 +183,9 @@ export type PendingChoice = {
         | 'pokemonEXExcept'
         /** Brigette: a Basic Pokémon-EX, or a Basic Pokémon that isn't a Pokémon-EX. */
         | 'basicEX'
-        | 'basicNotEX';
+        | 'basicNotEX'
+        /** Restoring Beam: a Restored Pokémon. */
+        | 'restored';
       /** 'basicMaxHp': the most HP the Basic Pokémon may have (Holon Mentor; 'pokemonMaxHp': any Pokémon, Level Ball). */
       maxHp?: number;
       /** 'minRetreat': the least printed Retreat Cost the Pokémon may have (Heavy Ball). */
@@ -923,7 +925,7 @@ export type PendingChoice = {
   | {
       /** A "may" as a card is played (Energy Recharge, Flame Vapor, Streaming Mantle, Retro Energy): yes (count 0) or no (count 1). */
       kind: 'mayUse';
-      power: 'energyRecharge' | 'breakwing' | 'flameVapor' | 'streamingMantle' | 'retroEnergy' | 'belt' | 'healingShower' | 'legendaryAscent' | 'froth' | 'dragonBoost' | 'lightningBurst' | 'evoFlame' | 'evoThunder' | 'evoSwirl' | 'excavate' | 'crushChance' | 'crimsonRay' | 'yellowRay' | 'blueRay' | 'earthFissure' | 'sharpEye' | 'freezeUp' | 'evolutionaryVitality' | 'evolutionaryToxic' | 'flameDash' | 'aquaRecovery' | 'sereneGrace' | 'freezingScreech' | 'darknessShade' | 'flameCharge' | 'sheetLightning' | 'primalSwirl' | 'dragonPulse' | 'modeCrash' | 'curseBreath' | 'timeWalk' | 'setUp' | 'psychicBind' | 'unownBang' | 'junk' | 'castOffShell' | 'shootPoison' | 'ironShell' | 'emperorAura' | 'blazeDance' | 'sunshineSong' | 'evolutionaryGas' | 'healingBreath' | 'reverseTime' | 'letLoose' | 'flashBite' | 'brightLook' | 'disruptingSpy' | 'darknessSend' | 'dowsingCode' | 'doubleFall' | 'unownReturn' | 'unownFlash' | 'blissfulNurse' | 'oceanGrow' | 'stardustSong' | 'celebrationWind' | 'hotSnort' | 'clawSnag' | 'unownDark' | 'spookyWhirlpool' | 'unownCure' | 'mapping' | 'selfGeneration' | 'sporprise' | 'giantFan' | 'topplingWind' | 'unrulyClaw' | 'setUpSix' | 'sereneGraceEight' | 'maxWind' | 'gothicFear' | 'twistedIncantation';
+      power: 'energyRecharge' | 'breakwing' | 'flameVapor' | 'streamingMantle' | 'retroEnergy' | 'belt' | 'healingShower' | 'legendaryAscent' | 'froth' | 'dragonBoost' | 'lightningBurst' | 'evoFlame' | 'evoThunder' | 'evoSwirl' | 'excavate' | 'crushChance' | 'crimsonRay' | 'yellowRay' | 'blueRay' | 'earthFissure' | 'sharpEye' | 'freezeUp' | 'evolutionaryVitality' | 'evolutionaryToxic' | 'flameDash' | 'aquaRecovery' | 'sereneGrace' | 'freezingScreech' | 'darknessShade' | 'flameCharge' | 'sheetLightning' | 'primalSwirl' | 'dragonPulse' | 'modeCrash' | 'curseBreath' | 'timeWalk' | 'setUp' | 'psychicBind' | 'unownBang' | 'junk' | 'castOffShell' | 'shootPoison' | 'ironShell' | 'emperorAura' | 'blazeDance' | 'sunshineSong' | 'evolutionaryGas' | 'healingBreath' | 'reverseTime' | 'letLoose' | 'flashBite' | 'brightLook' | 'disruptingSpy' | 'darknessSend' | 'dowsingCode' | 'doubleFall' | 'unownReturn' | 'unownFlash' | 'blissfulNurse' | 'oceanGrow' | 'stardustSong' | 'celebrationWind' | 'hotSnort' | 'clawSnag' | 'unownDark' | 'spookyWhirlpool' | 'unownCure' | 'mapping' | 'selfGeneration' | 'sporprise' | 'giantFan' | 'topplingWind' | 'unrulyClaw' | 'setUpSix' | 'sereneGraceEight' | 'maxWind' | 'gothicFear' | 'twistedIncantation' | 'kinesis' | 'ragingRoar';
       /** The Pokémon it's about. */
       target: Target;
     }
@@ -2438,7 +2440,7 @@ export function pendingChoiceView(state: GameState, choice: PendingChoice): Pend
           : choice.kind === 'removeEach' && choice.toLostZone
           ? "put an Energy card in the Lost Zone from your opponent's"
           : "discard an Energy card from your opponent's";
-    return { kind: 'pickAttached', prompt: `${choice.source}: ${what} ${lookupCard(state.cards, p.card.defId).name}`, options: p.energy.filter((e) => !e.provides && (choice.kind !== 'removeEach' || ((!choice.onlySpecial || isSpecialEnergy(state.cards, e)) && (!choice.types || discardFits(state.cards, { types: choice.types }, e))))) };
+    return { kind: 'pickAttached', prompt: `${choice.source}: ${what} ${lookupCard(state.cards, p.card.defId).name}`, options: p.energy.filter((e) => !e.provides && (choice.kind !== 'removeEach' || ((!choice.onlySpecial || isSpecialEnergy(state.cards, e)) && (!choice.types || discardFits(state.cards, { types: choice.types }, e)) && (choice.toHand || choice.toDeck || choice.toBottom || choice.toLostZone || !energyKept(opp, [opp, state.players[choice.player]!], state.cards, p, e))))) };
   }
   if (choice.kind === 'lunarPower') {
     if (!choice.card) {
@@ -2609,6 +2611,8 @@ export function pendingChoiceView(state: GameState, choice: PendingChoice): Pend
         ? 'an Item card'
       : choice.filter === 'specialEnergy'
         ? 'a Special Energy card'
+      : choice.filter === 'restored'
+        ? 'a Restored Pokémon'
       : choice.filter === 'pokemonEXExcept'
         ? `a Pokémon-EX (not ${choice.name})`
       : choice.filter === 'typedEnergy'
@@ -2729,6 +2733,7 @@ const deckFilter = (cards: CardLibrary, choice: Extract<PendingChoice, { kind: '
   if (choice.filter === 'pokemonEXExcept') return d.kind === 'pokemon' && !d.trainerText && !!d.pokemonEX && d.name !== choice.name;
   if (choice.filter === 'basicEX') return isBasicPokemon(d) && d.kind === 'pokemon' && !!d.pokemonEX;
   if (choice.filter === 'basicNotEX') return isBasicPokemon(d) && d.kind === 'pokemon' && !d.pokemonEX;
+  if (choice.filter === 'restored') return d.kind === 'pokemon' && !d.trainerText && !!d.restored;
   // "A Lightning Energy card": basic or Special of the type (as energyCardOf, agreed for the EX sets). A Stadium card (Spacial Rend).
   if (choice.filter === 'typedEnergy') return d.kind === 'energy' && !d.anyType && d.energyType === choice.type;
   if (choice.filter === 'stadium') return d.kind === 'trainer' && !!trainerEffect(c.defId)?.stadium;
@@ -2958,6 +2963,8 @@ function skyridgeView(state: GameState, choice: SkyridgeChoice): PendingChoiceVi
       const name = state.stadium ? cardName(state.stadium.card) : 'The Stadium';
       // Reverse Valley: that player's Darkness Pokémon do 10 more, their Metal Pokémon take 10 less.
       if (name === 'Reverse Valley') return { kind: 'options', prompt: `${choice.source}: which way does Reverse Valley face? (That player's Darkness Pokémon do 10 more damage; their Metal Pokémon take 10 less.)`, labels: ['It faces your opponent', 'It faces you'] };
+      // Chaos Tower: that player's Pokémon can't be Asleep or Paralyzed, the other player's Confused or Poisoned.
+      if (name === 'Chaos Tower') return { kind: 'options', prompt: `${choice.source}: which way does Chaos Tower face? (That player's Pokémon can't be Asleep or Paralyzed; the other player's can't be Confused or Poisoned.)`, labels: ['It faces your opponent', 'It faces you'] };
       return { kind: 'options', prompt: `${choice.source}: which way does ${name} face? (That player's Bench holds 3; the other player's Grass, Fire and Water Pokémon do 20 less.)`, labels: ["Your opponent's Bench holds 3", 'Your Bench holds 3'] };
     }
     case 'mayUse': {
@@ -3040,6 +3047,8 @@ function skyridgeView(state: GameState, choice: SkyridgeChoice): PendingChoiceVi
         maxWind: 'heal all damage from one of your Pokémon?',
         gothicFear: 'leave both Active Pokémon Confused?',
         twistedIncantation: 'have your opponent shuffle their hand into their deck and draw a card for each of their remaining Prize cards?',
+        kinesis: "put 2 damage counters on your opponent's Active Pokémon and 3 on one of their Benched Pokémon?",
+        ragingRoar: 'attach a Darkness Energy from your discard pile to Tyranitar for each Prize card your opponent has taken?',
       }[choice.power];
       return { kind: 'options', prompt: `${choice.source}: ${text}`, labels: ['Yes', 'No'] };
     }
@@ -3583,6 +3592,20 @@ function resolveSkyridge(state: GameState, me: PlayerState, choice: SkyridgeChoi
       if (choice.power === 'gothicFear') {
         for (const side of [opp, me]) if (side.active) afflictBetweenTurns(state, side.id, side.active, 'confused');
         return null;
+      }
+      // Kinesis: 2 damage counters on the opponent's Active Pokémon, then 3 on one of their Benched Pokémon (none on one with θ Stop).
+      if (choice.power === 'kinesis') {
+        if (opp.active && !thetaStop(state.cards, opp.active)) {
+          opp.active.damage += 20;
+          addLog(state, `${choice.source}: 2 damage counters on ${name(opp.active.card)}.`, me.id);
+        }
+        const skip = opp.bench.flatMap((q) => (q && thetaStop(state.cards, q) ? [q.card.uid] : []));
+        return opp.bench.some((q) => q && !skip.includes(q.card.uid)) ? again({ player: me.id, source: choice.source, kind: 'placeCounters', count: 3, together: true, ...(skip.length && { skip }) }) : null;
+      }
+      // Raging Roar: a basic Darkness Energy card from the discard pile onto Tyranitar for each Prize card the opponent has taken.
+      if (choice.power === 'ragingRoar') {
+        const n = Math.max(0, PRIZE_COUNT - opp.prizes.length);
+        return n && me.discard.some((c) => isBasicEnergyOf(state.cards, c, 'darkness')) ? again({ player: me.id, source: choice.source, kind: 'attachFromDiscard', count: n, target: choice.target, type: 'darkness' }) : null;
       }
       // Twisted Incantation: the opponent's hand into their deck, then a card drawn for each of their Prize cards left.
       if (choice.power === 'twistedIncantation') {

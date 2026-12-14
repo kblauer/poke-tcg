@@ -19,6 +19,7 @@ import { discardOwn, energyCardOf, EX2 } from './ex2.js';
 import { EX6 } from './ex6.js';
 import { EX8 } from './ex8.js';
 import { energyCanGo } from './neo3.js';
+import { energyKept } from '../powers.js';
 import { healUpTo } from './si1.js';
 
 export { discardOwnEnergy };
@@ -94,7 +95,8 @@ export function returnOwnEnergy(ctx: AttackContext, count: number, source: strin
  */
 export function removeDefenderEnergy(ctx: AttackContext, count: number, source: string, { toBottom = false, toLostZone = false, onlySpecial = false, target = 'active' as Target, types }: { toBottom?: boolean; toLostZone?: boolean; onlySpecial?: boolean; target?: Target; types?: EnergyType[] } = {}) {
   const p = target === 'active' ? ctx.opp.active : ctx.opp.bench[target];
-  const cards = p ? energyCards(p).filter((e) => (!onlySpecial || isSpecialEnergy(ctx.state.cards, e)) && (!types || types.some((t) => energyCardOf(ctx.state.cards, e, t)))) : [];
+  // Energy Keeper: the basic Energy cards it keeps aren't discarded.
+  const cards = p ? energyCards(p).filter((e) => (!onlySpecial || isSpecialEnergy(ctx.state.cards, e)) && (!types || types.some((t) => energyCardOf(ctx.state.cards, e, t))) && (toBottom || toLostZone || !energyKept(ctx.opp, [ctx.opp, ctx.me], ctx.state.cards, p, e))) : [];
   if (count <= 0 || !p || !cards.length || !ctx.canAffect(ctx.opp, p)) return;
   if (!(toBottom || toLostZone ? energyCanMove(ctx, p) : energyCanGo(ctx, p))) return;
   if (cards.length > count && !sameCards(ctx.state.cards, cards)) return askAfter(ctx, { kind: 'removeEach', source, targets: Array<Target>(count).fill(target), ...(toBottom && { toBottom }), ...(toLostZone && { toLostZone }), ...(onlySpecial && { onlySpecial }), ...(types && { types }) });

@@ -150,6 +150,10 @@ export interface PokemonEffects {
   endlessDarkness?: boolean;
   /** Moon Skip: on this turn, a Pokémon its attack Knocks Out gives 1 more Prize card. */
   morePrize?: number;
+  /** Endgame: on this turn, a Mega Evolution Pokémon its attack's damage Knocks Out gives 2 more Prize cards. */
+  megaPrizes?: number;
+  /** Crystal Ray: no damage to it from the attacks of Evolved Pokémon, through this turn (attacks.ts). */
+  evolvedDamageProof?: number;
   /** Attack damage to it is `amount` less, before Weakness and Resistance, through turn `until` (Delta Reduction). */
   reduceBefore?: { amount: number; until: number };
   /** It has no Weakness through this turn (Aqua Flower). */
@@ -240,7 +244,7 @@ export interface PokemonEffects {
    * Aqua Trance, Slow-Acting Poison: at the end of turn `turn` (the opponent's next), it's now `affliction`, if it's still the
    * Active Pokémon; benching or evolving it ends this, as it ends Special Conditions (agreed).
    */
-  delayed?: { affliction?: 'asleep' | 'poisoned' | 'confused'; counters?: number; turn: number; /** Doom Desire: Knocked Out. */ knockOut?: boolean; /** Energy Dissolve: an Energy card discarded. */ discardEnergy?: boolean; /** Enigma Berry: this much healed. */ heal?: number };
+  delayed?: { affliction?: 'asleep' | 'poisoned' | 'confused'; counters?: number; turn: number; /** Doom Desire: Knocked Out. */ knockOut?: boolean; /** Cacophony: it and all cards attached discarded. */ discard?: boolean; /** Energy Dissolve: an Energy card discarded. */ discardEnergy?: boolean; /** Enigma Berry: this much healed. */ heal?: number };
   /** Magical Step: Confused, it does 60 to itself instead of 30. */
   magicalStep?: boolean;
   /** Dragon Dance (BREAKthrough's Haxorus): while it stays Active, its attacks do 100 more to the opponent's Active Pokémon (only 100, however many times). */
@@ -338,6 +342,8 @@ export interface InPlayPokemon {
   healedTurn?: number;
   /** Heavy Boots works on it (its Retreat Cost 3 or more: refreshHideout): 20 more HP, and it can't be Confused (conditionBarred). */
   heavyBoots?: boolean;
+  /** Chaos Tower (the Stadium in play): the Special Conditions it can't have, by which way the Stadium faces (refreshHideout; conditionBarred). */
+  chaosTower?: ('asleep' | 'paralyzed' | 'confused' | 'poisoned')[];
   /** Special Condition; only the active Pokémon can have one. Missing in older games. */
   condition?: SpecialCondition | null;
   /** Turn Paralysis was applied; it wears off after its owner's next turn. */
@@ -1440,6 +1446,9 @@ function act(prev: GameState, playerId: PlayerId, action: GameAction): ActionRes
         playedFromHand(state, me, target);
         return afterOwnMove(state, me, opp);
       }
+      // Kinesis: the Pokémon's own power reacting to the card it's evolving into, before it evolves (its question asked as it does).
+      const before = pokemonPower(target);
+      if (before?.beforeEvolving && before.evolvesInto && namesMatch(evolutionDef.name, before.evolvesInto) && powerActive(target, state.cards, [me, opp])) before.beforeEvolving(state, me, target);
       // Evolving removes Special Conditions and the effects of attacks.
       addLog(state, `Evolved ${pokemonName(state, target)} into ${evolutionDef.name}.`, me.id);
       if (target.condition === 'asleep') target.evolvedAsleep = state.turn;
@@ -1515,6 +1524,8 @@ function act(prev: GameState, playerId: PlayerId, action: GameAction): ActionRes
       state.growthAttach = growth || second ? 'done' : traitOf(state.cards, target) === 'alphaGrowth' ? baseUid(target) : 'done';
       if ((me.noSpecialEnergyUntil ?? 0) >= state.turn && isSpecialEnergy(state.cards, energy)) return fail(`${(me.noToolsStadiumsUntil ?? 0) >= state.turn ? 'Chaos Wheel' : 'Bind Pulse'}: you can't attach Special Energy cards from your hand this turn`);
       if ((me.noAttachUntil ?? 0) >= state.turn) return fail("Emperor Aura: you can't attach Energy cards from your hand this turn");
+      // Hand Block: with the opponent's Stadium in play, their working Barbaracle keeps Special Energy cards in this player's hand.
+      if (state.stadium?.owner === opp.id && isSpecialEnergy(state.cards, energy) && [opp.active, ...opp.bench].some((p) => p && pokemonPower(p)?.handBlock && powerActive(p, state.cards, [opp, me]))) return fail("Hand Block: you can't attach Special Energy cards from your hand while your opponent has a Stadium card in play");
       if (target.effects?.noEnergy !== undefined) return fail(`Energy cards can't be attached to ${pokemonName(state, target)} this turn`);
       if (action.target === 'active' && (me.freezeLockUntil ?? 0) >= state.turn) return fail("Freeze Lock: you can't attach Energy cards from your hand to your Active Pokémon this turn");
       // Miracle Energy goes only on Shining and Light Pokémon, Boost Energy only on an Evolved Pokémon; Anti-Lightning.
@@ -2552,6 +2563,14 @@ function betweenTurns(state: GameState) {
       active.damage = Math.max(active.damage, inPlayDef(state.cards, active).hp);
       addLog(state, `Doom Desire: ${pokemonName(state, active)} is Knocked Out.`, id);
     }
+    // Cacophony: it and all cards attached discarded (not a Knock Out: no Prize cards).
+    if (delayed.discard) {
+      const owner = state.players[id]!;
+      owner.discard.push(...cardsOf(active));
+      owner.active = null;
+      addLog(state, `Cacophony: ${pokemonName(state, active)} and all cards attached to it were discarded.`, id);
+      continue;
+    }
     const energy = delayed.discardEnergy ? active.energy.filter((e) => !e.provides) : [];
     if (energy.length && !sameCards(state.cards, energy)) (state.queuedChoices ??= []).push({ player: opponentOf(state, id), source: 'Energy Dissolve', kind: 'removeEach', targets: ['active'], betweenTurns: true });
     const dissolved = sameCards(state.cards, energy) ? energy[0] : undefined;
@@ -3056,6 +3075,8 @@ export function resolveKnockouts(state: GameState, favoured: PlayerId): PlayerId
       const d = lookupCard(state.cards, pokemon.card.defId);
       // Moon Skip: 1 more for a Pokémon its attack Knocked Out this turn.
       const skip = pokemon.knockedByAttack === state.turn && state.currentPlayer !== id && taker.active?.effects?.morePrize === state.turn ? 1 : 0;
+      // Endgame: 2 more for a Mega Evolution Pokémon its attack Knocked Out this turn.
+      const endgame = pokemon.knockedByAttack === state.turn && state.currentPlayer !== id && taker.active?.effects?.megaPrizes === state.turn && d.kind === 'pokemon' && d.stage === 'mega' ? 2 : 0;
       // Expert Belt: 1 more. Double Fall: 1 more for a Pokémon Salamence's attack Knocked Out this turn.
       const belt = toolNamed(state.cards, pokemon, 'Expert Belt') ? 1 : 0;
       const fall = pokemon.knockedByAttack === state.turn && state.currentPlayer !== id && taker.doubleFallTurn === state.turn && !!taker.active && namesMatch(inPlayDef(state.cards, taker.active).name, 'Salamence') ? 1 : 0;
@@ -3067,7 +3088,7 @@ export function resolveKnockouts(state: GameState, favoured: PlayerId): PlayerId
       // A Pokémon-ex, a Pokémon-EX or a Pokémon LEGEND gives up 2 Prize cards.
       // Life Dew: 1 fewer.
       const dew = toolNamed(state.cards, pokemon, 'Life Dew') ? 1 : 0;
-      for (let n = (givesTwoPrizes(d) ? 2 : 1) + skip + belt + fall + virus + plus - dew; n > 0; n--) {
+      for (let n = (givesTwoPrizes(d) ? 2 : 1) + skip + endgame + belt + fall + virus + plus - dew; n > 0; n--) {
         const prize = taker.prizes.pop();
         if (prize) taker.hand.push(prize);
       }
@@ -3120,6 +3141,13 @@ export function resolveKnockouts(state: GameState, favoured: PlayerId): PlayerId
         pokemon.energy = pokemon.energy.filter((e) => !back.includes(e));
         owner.hand.push(...back.map(cleanCard));
         if (back.length) addLog(state, `Time Shard: ${back.length} basic Energy card${back.length === 1 ? '' : 's'} went back to the hand.`, id);
+      }
+      // Energy Pouch: Knocked Out by the opponent's attack damage, all its basic Energy cards go into the hand.
+      if (pokemon.knockedByAttack === state.turn && state.currentPlayer !== id && toolNamed(state.cards, pokemon, 'Energy Pouch')) {
+        const back = pokemon.energy.filter((e) => !e.provides && isBasicEnergy(lookupCard(state.cards, e.defId)));
+        pokemon.energy = pokemon.energy.filter((e) => !back.includes(e));
+        owner.hand.push(...back.map(cleanCard));
+        if (back.length) addLog(state, `Energy Pouch: ${back.length} basic Energy card${back.length === 1 ? '' : 's'} went into the hand.`, id);
       }
       // Lucky Egg: Knocked Out by the opponent's attack damage, cards drawn until the hand has 7.
       if (pokemon.knockedByAttack === state.turn && state.currentPlayer !== id && toolNamed(state.cards, pokemon, 'Lucky Egg') && owner.hand.length < 7) {
@@ -3383,6 +3411,21 @@ function refreshHideout(state: GameState) {
           addLog(state, `Sidney's Stadium: ${pokemonName(state, p)} is no longer affected by that Special Condition.`, player.id);
         }
       } else delete p.sidneyGuard;
+      // Chaos Tower: the player it faces has Pokémon that can't be Asleep or Paralyzed, the other player's can't be Confused or
+      // Poisoned (any they have are removed).
+      if (stadium === 'Chaos Tower' && state.stadium?.facing) {
+        const barred = state.stadium.facing === player.id ? (['asleep', 'paralyzed'] as const) : (['confused', 'poisoned'] as const);
+        p.chaosTower = [...barred];
+        const gone = barred.filter((c) => (c === 'poisoned' ? !!p.poison : p.condition === c));
+        for (const c of gone) {
+          if (c === 'poisoned') delete p.poison;
+          else {
+            p.condition = null;
+            delete p.paralyzedTurn;
+          }
+        }
+        if (gone.length) addLog(state, `Chaos Tower: ${pokemonName(state, p)} is no longer ${gone.map((c) => (c === 'poisoned' ? 'Poisoned' : conditionLabel(c))).join(' or ')}.`, player.id);
+      } else delete p.chaosTower;
       // Holon Legacy: no Poké-Powers for δ Pokémon. Cessation Crystal on either Active Pokémon: no powers for anyone.
       if (stadium === 'Holon Legacy' && isDelta(state.cards, p)) p.stadiumMuted = 'powers';
       if (sides.some((s) => s.active && toolNamed(state.cards, s.active, 'Cessation Crystal'))) p.stadiumMuted = 'all';

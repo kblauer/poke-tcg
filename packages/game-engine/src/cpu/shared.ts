@@ -1030,6 +1030,8 @@ export const attackWith = (o: AttackOption | null): GameAction | null => (o ? { 
 function parallelFacing(t: Turn): number {
   // Reverse Valley: it faces whichever player has more Darkness and Metal Pokémon in play, the CPU itself on a tie.
   if (t.state.stadium && lookupCard(t.state.cards, t.state.stadium.card.defId).name === 'Reverse Valley') return reverseValleyFacing(t.state.cards, t.me, t.opp);
+  // Chaos Tower: it faces the CPU itself (its Pokémon can't be Asleep or Paralyzed).
+  if (t.state.stadium && lookupCard(t.state.cards, t.state.stadium.card.defId).name === 'Chaos Tower') return 1;
   const over = (p: PlayerState) => Math.max(0, p.bench.filter(Boolean).length - 3);
   const weakened = (p: PlayerState) => (p.active && (['grass', 'fire', 'water'] as const).some((type) => hasType(inPlayDef(t.state.cards, p.active!), type)) ? 1 : 0);
   const facingThem = 2 * over(t.opp) - weakened(t.me);

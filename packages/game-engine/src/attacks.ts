@@ -240,9 +240,10 @@ export function usableAttacks(
   const fellows = working?.fellowship;
   // LINK (Unown L): every attack of every other Unown in play, either player's.
   const unown = working?.link ? [...bench, defender, ...oppBench].filter((p) => p && def(cards, p).name.startsWith('Unown')) : [];
+  // Memories of Dawn: every attack of the player's Basic Pokémon in play (its others are on the Bench).
   // Evolution Memories: every attack of the player's other Pokémon in play that evolve from Eevee.
   const eevees = working?.evolutionMemories ? bench.filter((p) => p && namesMatch(def(cards, p).evolvesFrom ?? '', 'Eevee')) : [];
-  const others = [...(fellows ? bench.filter((p) => p && fellows.some((n) => namesMatch(def(cards, p).name, n))) : []), ...(working?.versatile ? [...bench, defender, ...oppBench] : []), ...unown, ...eevees];
+  const others = [...(fellows ? bench.filter((p) => p && fellows.some((n) => namesMatch(def(cards, p).name, n))) : []), ...(working?.versatile ? [...bench, defender, ...oppBench] : []), ...unown, ...eevees, ...(working?.memoriesOfDawn ? bench.filter((p) => p && isBasicInPlay(def(cards, p))) : [])];
   const shared = [...new Set(others)].flatMap((p) => {
     if (!p || p.faceDown) return [];
     const d = def(cards, p);
@@ -1219,6 +1220,8 @@ function createContext(
     neutral(p) ||
     quickened(p, owner) ||
     (owner.active !== p && !!benchShielded(owner, state.cards, sides, turn)) ||
+    // Metal Fortress: the player's working Bronzong keeps the opponent's attacks off their Benched Pokémon.
+    (owner === opp && owner.active !== p && [owner.active, ...owner.bench].some((q) => q && passive(q)?.metalFortress)) ||
     // UNSEEN: the player's Unown U on the Bench keeps the opponent's attacks off their Benched Unown.
     (owner === opp && owner.active !== p && def(state.cards, p).name.startsWith('Unown') && owner.bench.some((q) => q && passive(q)?.unseen));
   /** Vermilion City Gym's 10 more damage, done once. */
@@ -1309,7 +1312,9 @@ function createContext(
     const revealed = (!!opp.active?.energy.length && [opp.active, ...opp.bench].some((q) => q && passive(q)?.solarRevelation)) || (!!opp.active && !!passive(opp.active)?.windCharm);
     // Wonder Energy: nothing but damage to the Fairy Pokémon it's on (onlyType discards it from any other).
     const wonder = !!opp.active && energyCount(state.cards, opp.active, 'Wonder Energy') > 0;
-    const crystal = !!opp.active && (!!passive(opp.active)?.crystalBody || veiled || guarded || revealed || wonder || active(opp.active.effects?.effectProof, turn));
+    // Bent Spoon: nothing but damage to the Pokémon it's attached to.
+    const spoon = !!opp.active && toolNamed(state.cards, opp.active, 'Bent Spoon');
+    const crystal = !!opp.active && (!!passive(opp.active)?.crystalBody || veiled || guarded || revealed || wonder || spoon || active(opp.active.effects?.effectProof, turn));
     if (!shielded() && !crystal) return false;
     log(crystal && !shielded() ? `The attack's effects other than damage don't affect ${ctx.defenderDef.name}.` : `${ctx.defenderDef.name} is protected from the attack's effects.`, opp.id);
     return true;
@@ -1419,6 +1424,11 @@ function createContext(
     if (damage > 0 && owner !== me && active(p.effects?.timeCircle, turn) && (attackerDef.stage === 'stage1' || attackerDef.stage === 'stage2')) {
       damage = noted('Time Circle', damage, 0);
       log(`Time Circle prevented the damage to ${pokemonName(state, p)}.`, owner.id);
+    }
+    // Crystal Ray: no damage from the opponent's Evolved Pokémon for a while.
+    if (damage > 0 && owner !== me && active(p.effects?.evolvedDamageProof, turn) && isEvolved(state.cards, attacker)) {
+      damage = noted('Crystal Ray', damage, 0);
+      log(`The damage to ${pokemonName(state, p)} from an Evolution Pokémon was prevented.`, owner.id);
     }
     // Lonely Bone: 20 less from the opponent's attacks for each Marowak in its player's discard pile.
     const bones = owner !== me && passive(p)?.lonelyBone ? owner.discard.filter((c) => namesMatch(lookupCard(state.cards, c.defId).name, 'Marowak')).length : 0;
@@ -1908,6 +1918,11 @@ function createContext(
       log(`Wonder Energy: the attack's effects don't affect ${pokemonName(state, p)}.`, player.id);
       return true;
     }
+    // Bent Spoon: the Pokémon it's attached to.
+    if (player === opp && toolNamed(state.cards, p, 'Bent Spoon')) {
+      log(`Bent Spoon: the attack's effects don't affect ${pokemonName(state, p)}.`, player.id);
+      return true;
+    }
     // Wind Charm: every one of them, while its Pokémon is the Active one.
     if (player === opp && !!player.active && !!passive(player.active)?.windCharm) {
       log(`Wind Charm: the attack's effects don't affect ${pokemonName(state, p)}.`, player.id);
@@ -2041,7 +2056,7 @@ function createContext(
     const allies = [me.active, ...me.bench].reduce((n, q) => {
       const kind = q ? passive(q)?.allyMore : undefined;
       // Ancient Scream, Fight Song: `amount` more for each, to the player's Pokémon (of its type).
-      if (typeof kind === 'object') return n + ((!kind.type || hasType(attackerDef, kind.type)) && (!kind.basicOnly || isBasicInPlay(attackerDef)) ? kind.amount : 0);
+      if (typeof kind === 'object') return n + ((!kind.type || hasType(attackerDef, kind.type)) && (!kind.basicOnly || isBasicInPlay(attackerDef)) && (!kind.except || !namesMatch(attackerDef.name, kind.except)) ? kind.amount : 0);
       const fits = kind === 'delta' ? isDelta(state.cards, attacker) : kind === 'stage2ex' ? !!attackerDef.ex && attackerDef.stage === 'stage2' : false;
       return n + (fits ? 10 : 0);
     }, 0);
@@ -2603,6 +2618,7 @@ function createContext(
       if (energyKept(opp, sides, state.cards, defender)) return log(`[Keep]: ${ctx.defenderDef.name}'s Energy cards can't be discarded.`, opp.id);
       const energy = defender.energy.find((e) => e.uid === uid);
       if (!energy) return;
+      if (energyKept(opp, sides, state.cards, defender, energy)) return log(`Energy Keeper: ${ctx.defenderDef.name}'s basic Energy can't be discarded.`, opp.id);
       defender.energy = defender.energy.filter((e) => e !== energy);
       log(`Discarded ${lookupCard(state.cards, energy.defId).name} from ${ctx.defenderDef.name}.`, opp.id);
       discardTheirEnergy(state, opp, [energy]);

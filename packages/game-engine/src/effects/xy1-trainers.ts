@@ -28,7 +28,7 @@ const pokemonInDiscard = (s: TrainerSituation) => s.me.discard.filter((c) => isP
 const gruntEnergy = (s: TrainerSituation) => {
   const p = s.opp.active;
   if (!p || energyProtected(s.cards, p) || energyKept(s.opp, [s.opp, s.me], s.cards, p) || trainerProof(s.opp, [s.me, s.opp], s.cards, p)) return [];
-  return p.energy.filter((e) => !e.provides);
+  return p.energy.filter((e) => !e.provides && !energyKept(s.opp, [s.opp, s.me], s.cards, p, e));
 };
 
 /** Has any Energy providing `type` attached (Fairy Garden, Shadow Circle). */
