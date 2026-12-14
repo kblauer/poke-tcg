@@ -39,6 +39,7 @@ export function useAttack({ view, send, busy, confirm = (go) => go() }: { view: 
           opponentPrizes: opponent.prizeCount,
           ownPrizes: self.prizeCount,
           ...(opponent.attackedWith && { opponentLastAttack: opponent.attackedWith }),
+          ...(self.attackedWith && { ownLastAttack: self.attackedWith }),
         }
       : null;
 

@@ -172,6 +172,8 @@ export interface AttackSituation {
   ownPrizes?: number;
   /** The attack the opponent's Pokémon last used, by name and card, and when (Watch and Learn). */
   opponentLastAttack?: { attack: Attack; source: string; turn: number };
+  /** The attack the attacking player's Pokémon last used, by name and card, and when (Barrier). */
+  ownLastAttack?: { attack: Attack; source: string; turn: number };
 }
 
 /** An attack the Pokémon can use, and the card it's printed on (its effect's card id). */
@@ -1046,6 +1048,7 @@ export const attackSituation = (state: GameState, me: PlayerState, opp: PlayerSt
   opponentPrizes: opp.prizes.length,
   ownPrizes: me.prizes.length,
   ...(opp.attackedWith && { opponentLastAttack: opp.attackedWith }),
+  ...(me.attackedWith && { ownLastAttack: me.attackedWith }),
 });
 
 /** Whether the attack can be used with these answers: the complete choices, or why not. */
@@ -1205,7 +1208,8 @@ function createContext(
     // Renegade Pulse ('mega'): nor by Mega Evolution Pokémon (Primal Reversion too).
     if (from === 'mega') return theirs && attackerDef.stage === 'mega';
     if (theirs && !def(state.cards, p).pokemonEX && toolNamed(state.cards, p, 'Silver Mirror') && isPlasmaPokemon(state.cards, attacker)) return true;
-    return (evolved && !!passive(p)?.neutralShield) || (!!from && theirs && (!!attackerDef.ex || (from === 'evolvedOrEx' && evolved)));
+    // Neutral Shield: the opponent's Evolved Pokémon only ("excluding your own"; the XY print's "your opponent's Evolution Pokémon").
+    return (evolved && theirs && !!passive(p)?.neutralShield) || (!!from && theirs && (!!attackerDef.ex || (from === 'evolvedOrEx' && evolved)));
   };
   /** Flee: the Defending Pokémon that took damage and switches out once the attack is over; nothing else the attack does affects it. */
   let fled: InPlayPokemon | null = null;

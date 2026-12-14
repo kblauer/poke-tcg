@@ -115,6 +115,8 @@ export interface PlayerView {
     peek?: { card: CardInstance; label: string };
     /** Recall was played this turn: the Active Pokémon can use the attacks of the cards it evolved from (usableAttacks). */
     recall?: boolean;
+    /** The attack their Pokémon last used (Barrier). */
+    attackedWith?: { attack: Attack; source: string; turn: number };
   };
   opponent: {
     id: PlayerId;
@@ -245,6 +247,7 @@ export function getPlayerView(state: GameState, playerId: PlayerId): PlayerView 
       ...(me.ready && { ready: true }),
       ...(peek && { peek }),
       ...(recallsAttacks(state, me) && { recall: true }),
+      ...(me.attackedWith && { attackedWith: me.attackedWith }),
     },
     opponent: {
       id: opp.id,

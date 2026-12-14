@@ -160,6 +160,8 @@ export interface PokemonEffects {
   weaknessOffUntil?: number;
   /** On turn `turn`, its attacks do `amount` more to the Defending Pokémon, before Weakness and Resistance (Crystal Laser). */
   nextTurnMore?: { amount: number; turn: number };
+  /** Little Grudge: Knocked Out by the opponent's attack's damage through this turn, an Energy is discarded from the Attacking Pokémon. */
+  littleGrudge?: number;
   /** The last attack it used, and when (Earthdrill needs Lie Low the turn before). */
   lastAttack?: { name: string; turn: number };
   /** Attacks it can't use again while it stays in play, even if it's benched (Hyper Needle, Ancestral Memory). */
@@ -338,6 +340,8 @@ export interface InPlayPokemon {
   playedTurn: number;
   /** The last turn it became its player's Active Pokémon from the Bench (newActives; Surprise Strike). */
   becameActiveTurn?: number;
+  /** Buzzap Thunder: Knocked Out by its own Ability, its card goes to the Pokémon with this base uid as 2 Lightning Energy (resolveKnockouts). */
+  buzzapTo?: string;
   /** The last turn damage was healed from it (markHealed: Soaking Horn, Power Creation). */
   healedTurn?: number;
   /** Heavy Boots works on it (its Retreat Cost 3 or more: refreshHideout): 20 more HP, and it can't be Confused (conditionBarred). */
@@ -2988,7 +2992,7 @@ export function afflictionBlocked(state: GameState, owner: PlayerId, pokemon: In
 function expireEffects(pokemon: InPlayPokemon, turn: number) {
   const e = pokemon.effects;
   if (!e) return;
-  for (const key of ['preventDamage', 'preventAll', 'harden', 'destinyBond', 'sandAttack', 'smokescreen', 'minimize', 'noRetreat', 'swordsDance', 'energyBurn', 'lightScreen', 'mirrorShell', 'noAttack', 'noEnergy', 'fireWall', 'focusEnergy', 'crosscounter', 'screech', 'endure', 'pollenShield', 'counter', 'secretePoison', 'slime', 'pursuit', 'lockOn', 'triggeredPoison', 'effectProof', 'pulseGuard', 'dodge', 'reflectShield', 'armorUp', 'noEvolve', 'heavier', 'tailwind', 'noPokePowers', 'conditionProof', 'stockpile', 'silverWind', 'cometPunch', 'evolvedProof', 'exProof', 'pokemonEXProof', 'pokemonEXShield', 'basicDamageProof', 'allergicShock', 'pivot', 'hustle', 'fizzle', 'crunch', 'sealed', 'hoverHit', 'pressure', 'jetShoot', 'lvxProof', 'graffiti', 'moonlightFang', 'headwind', 'timeCircle', 'noAbilities', 'excitingShake', 'afterimage'] as const) {
+  for (const key of ['preventDamage', 'preventAll', 'harden', 'destinyBond', 'sandAttack', 'smokescreen', 'minimize', 'noRetreat', 'swordsDance', 'energyBurn', 'lightScreen', 'mirrorShell', 'noAttack', 'noEnergy', 'fireWall', 'focusEnergy', 'crosscounter', 'screech', 'endure', 'pollenShield', 'counter', 'secretePoison', 'slime', 'pursuit', 'lockOn', 'triggeredPoison', 'effectProof', 'pulseGuard', 'dodge', 'reflectShield', 'armorUp', 'noEvolve', 'heavier', 'tailwind', 'noPokePowers', 'conditionProof', 'stockpile', 'silverWind', 'cometPunch', 'evolvedProof', 'exProof', 'pokemonEXProof', 'pokemonEXShield', 'basicDamageProof', 'allergicShock', 'pivot', 'hustle', 'fizzle', 'crunch', 'sealed', 'hoverHit', 'pressure', 'jetShoot', 'lvxProof', 'graffiti', 'moonlightFang', 'headwind', 'timeCircle', 'noAbilities', 'excitingShake', 'afterimage', 'littleGrudge'] as const) {
     if (e[key] !== undefined && e[key] <= turn) delete e[key];
   }
   if (e.charm && e.charm.until <= turn) delete e.charm;
@@ -3130,6 +3134,11 @@ export function resolveKnockouts(state: GameState, favoured: PlayerId): PlayerId
         addLog(state, `Fainting Spell: ${pokemonName(state, taker.active)} is Knocked Out.`, id);
         resented = true;
       }
+      // Little Grudge: Knocked Out by the damage of the opponent's attack the turn after it used it, an Energy card discarded from
+      // the Attacking Pokémon (its player's pick, asked between turns: removeEach).
+      if (pokemon.knockedByAttack === state.turn && state.currentPlayer !== id && (pokemon.effects?.littleGrudge ?? -1) >= state.turn && taker.active?.energy.some((e) => !e.provides)) {
+        (state.queuedChoices ??= []).push({ player: id, source: 'Little Grudge', kind: 'removeEach', targets: ['active'], betweenTurns: true });
+      }
       // Burning Coat: the opponent's Active Entei Knocked it Out with its attack's damage; the top 3 cards of its owner's deck are discarded.
       if (pokemon.knockedByAttack === state.turn && state.currentPlayer !== id && taker.active && pokemonPower(taker.active)?.burningCoat && powerActive(taker.active, state.cards, sides)) {
         const top = owner.deck.splice(0, 3);
@@ -3247,6 +3256,14 @@ export function resolveKnockouts(state: GameState, favoured: PlayerId): PlayerId
       owner.discard = owner.discard.filter((c) => c !== pokemon.card);
       (state.queuedChoices ??= []).push({ player: id, source: 'Energy Shift', kind: 'attachCard', card: pokemon.card, asEnergy: true });
     };
+    /** Buzzap Thunder: the card of the Pokémon Knocked Out by it goes to the Pokémon picked, as 2 Lightning Energy, instead of the discard pile. */
+    const buzzed = (pokemon: InPlayPokemon) => {
+      const to = pokemon.buzzapTo === undefined ? undefined : [owner.active, ...owner.bench].find((p) => p && p !== pokemon && !isOut(p) && baseUid(p) === pokemon.buzzapTo);
+      if (!to || !owner.discard.includes(pokemon.card)) return;
+      owner.discard = owner.discard.filter((c) => c !== pokemon.card);
+      to.energy.push({ ...pokemon.card, provides: { type: 'lightning', amount: 2 } });
+      addLog(state, `Buzzap Thunder: ${pokemonName(state, pokemon)} was attached to ${pokemonName(state, to)} as 2 Lightning Energy.`, id);
+    };
     // Scram: with exactly 10 HP left, Brock's Primeape is shuffled into its owner's deck with every card attached.
     for (const p of [owner.active, ...owner.bench]) {
       if (!p || !pokemonPower(p)?.scram || !powerActive(p, state.cards, sides) || inPlayDef(state.cards, p).hp - p.damage !== 10) continue;
@@ -3259,9 +3276,10 @@ export function resolveKnockouts(state: GameState, favoured: PlayerId): PlayerId
     if (owner.active && isOut(owner.active) && !phoenix(owner.active)) {
       knockOut(owner.active);
       shifted(owner.active);
+      buzzed(owner.active);
       owner.active = null;
     }
-    owner.bench = owner.bench.map((p) => (p && isOut(p) && !phoenix(p) ? (knockOut(p), shifted(p), null) : p));
+    owner.bench = owner.bench.map((p) => (p && isOut(p) && !phoenix(p) ? (knockOut(p), shifted(p), buzzed(p), null) : p));
   }
   if (resented) return resolveKnockouts(state, favoured);
   const winners = state.playerOrder.filter((id) => {
