@@ -2398,3 +2398,489 @@ export const PREMADE_GEN5: PremadeDeck[] = [
     ],
   },
 ];
+
+export const PREMADE_GEN6: PremadeDeck[] = [
+  {
+    id: 'g6-darkrai-giratina',
+    gen: 6,
+    name: 'Darkrai-EX/Giratina-EX',
+    text: 'Darkrai-EX and Giratina-EX hit hard on Dark Energy from Max Elixir, with Double Dragon Energy and Parallel City for support.',
+    cover: 'xy9-74',
+    source: 'https://jklaczpokemon.com/xy-decks-1/#darkrai-exgiratina-ex',
+    list: [
+      ['xy9-74', 3], // Darkrai-EX
+      ['xy7-57', 2], // Giratina-EX
+      ['xy6-77', 2], // Shaymin-EX
+      ['xy1-78', 2], // Yveltal
+      ['xyp-XY170', 1], // Salamence-EX
+      ['xy7-36', 1], // Hoopa-EX
+      ['xy8-145', 2], // Parallel City
+      ['xy1-122', 4], // Professor Sycamore
+      ['xy10-105', 4], // N
+      ['xy2-90', 2], // Lysandre
+      ['xy4-99', 1], // Lysandre's Trump Card
+      ['xy4-109', 4], // VS Seeker
+      ['xy2-99', 4], // Ultra Ball
+      ['xy9-102', 4], // Max Elixir
+      ['xy6-92', 3], // Trainers' Mail
+      ['xy9-99', 3], // Fighting Fury Belt
+      ['xy8-137', 2], // Float Stone
+      ['xy5-127', 1], // Escape Rope
+      ['xy8-149', 1], // Super Rod
+      ['xy2-97', 1], // Startling Megaphone
+      ['xy1-138', 9], // Darkness Energy
+      ['xy6-97', 4], // Double Dragon Energy
+    ],
+  },
+  {
+    id: 'g6-m-gardevoir-aromatisse',
+    gen: 6,
+    name: 'M Gardevoir-EX/Aromatisse',
+    text: 'Aromatisse\'s Fairy Transfer moves Fairy Energy onto M Gardevoir-EX\'s Brilliant Arrow, helped by Fairy Garden.',
+    cover: 'xy5-106',
+    source: 'https://jklaczpokemon.com/xy-decks-1/#m-gardevoir-exaromatisse',
+    list: [
+      ['xy5-105', 3], // Gardevoir-EX
+      ['xy5-106', 3], // M Gardevoir-EX
+      ['xy1-96', 3], // Xerneas
+      ['xy2-67', 2], // Spritzee
+      ['xy1-93', 2], // Aromatisse
+      ['xy4-58', 1], // Malamar-EX
+      ['xy6-77', 1], // Shaymin-EX
+      ['xy1-117', 3], // Fairy Garden
+      ['xy10-105', 3], // N
+      ['xy1-122', 3], // Professor Sycamore
+      ['xy2-90', 2], // Lysandre
+      ['xy5-141', 1], // Teammates
+      ['xy8-148', 1], // Skyla
+      ['xy4-99', 1], // Lysandre's Trump Card
+      ['xy2-99', 4], // Ultra Ball
+      ['xy4-109', 3], // VS Seeker
+      ['xy5-130', 3], // Gardevoir Spirit Link
+      ['xy9-103', 3], // Max Potion
+      ['xy7-76', 2], // Level Ball
+      ['xy6-86', 2], // Mega Turbo
+      ['xy2-97', 1], // Startling Megaphone
+      ['xy1-123', 1], // Professor's Letter
+      ['xy1-140', 12], // Fairy Energy
+    ],
+  },
+  {
+    id: 'g6-greninja',
+    gen: 6,
+    name: 'Greninja',
+    text: 'Talonflame and Trainers\' Mail dig out the pieces for Greninja BREAK\'s Giant Water Shuriken, spread over the opponent\'s Pokémon.',
+    cover: 'xy9-41',
+    source: 'https://jklaczpokemon.com/xy-decks-1/#greninja',
+    list: [
+      ['xy11-96', 4], // Talonflame
+      ['xy9-38', 3], // Froakie
+      ['xy9-39', 4], // Frogadier
+      ['xy9-40', 3], // Greninja
+      ['xy1-41', 1], // Greninja
+      ['xy9-41', 3], // Greninja BREAK
+      ['xy5-137', 3], // Rough Seas
+      ['xy1-122', 4], // Professor Sycamore
+      ['xy10-105', 4], // N
+      ['xy8-136', 1], // Fisherman
+      ['xy7-69', 1], // Ace Trainer
+      ['xy4-109', 4], // VS Seeker
+      ['xy5-125', 4], // Dive Ball
+      ['xy6-92', 4], // Trainers' Mail
+      ['xy9-97', 3], // Bursting Balloon
+      ['xy2-99', 2], // Ultra Ball
+      ['xy8-149', 2], // Super Rod
+      ['xy2-97', 1], // Startling Megaphone
+      ['xy1-134', 7], // Water Energy
+      ['xy9-113', 2], // Splash Energy
+    ],
+  },
+  {
+    id: 'g6-m-manectric-ex',
+    gen: 6,
+    name: 'M Manectric-EX',
+    text: 'M Manectric-EX\'s Turbo Bolt is backed by Ho-Oh-EX and Max Elixir, with Manectric Spirit Link and Rough Seas.',
+    cover: 'xy4-24',
+    source: 'https://jklaczpokemon.com/xy-decks-1/#m-manectric-ex',
+    list: [
+      ['xy4-23', 3], // Manectric-EX
+      ['xy4-24', 3], // M Manectric-EX
+      ['xy9-92', 2], // Ho-Oh-EX
+      ['xy6-77', 2], // Shaymin-EX
+      ['xy7-36', 1], // Hoopa-EX
+      ['xy7-24', 1], // Regice
+      ['xy8-123', 1], // Smeargle
+      ['xy5-137', 2], // Rough Seas
+      ['xy1-122', 4], // Professor Sycamore
+      ['xy2-90', 2], // Lysandre
+      ['xy10-105', 1], // N
+      ['xy4-91', 1], // AZ
+      ['xyp-XY177', 1], // Karen
+      ['xy2-93', 1], // Pokémon Center Lady
+      ['xy7-75', 1], // Hex Maniac
+      ['xy4-109', 4], // VS Seeker
+      ['xy2-99', 4], // Ultra Ball
+      ['xy9-102', 4], // Max Elixir
+      ['xy6-92', 3], // Trainers' Mail
+      ['xy4-100', 3], // Manectric Spirit Link
+      ['xy9-99', 2], // Fighting Fury Belt
+      ['xy5-127', 1], // Escape Rope
+      ['xy4-92', 1], // Battle Compressor
+      ['xy1-135', 5], // Lightning Energy
+      ['xy1-132', 3], // Grass Energy
+      ['xy1-134', 3], // Water Energy
+      ['xy1-133', 1], // Fire Energy
+    ],
+  },
+  {
+    id: 'g6-m-rayquaza-ex',
+    gen: 6,
+    name: 'M Rayquaza-EX',
+    text: 'Sky Field and Shaymin-EX fill the Bench, then Rayquaza-EX and M Rayquaza-EX hit hard on Double Colorless Energy.',
+    cover: 'xy6-76',
+    source: 'https://jklaczpokemon.com/xy-decks-1/#m-rayquaza-ex',
+    list: [
+      ['xy6-77', 4], // Shaymin-EX
+      ['xy6-75', 3], // Rayquaza-EX
+      ['xy6-76', 3], // M Rayquaza-EX
+      ['xy7-36', 2], // Hoopa-EX
+      ['xy12-72', 2], // Dragonite-EX
+      ['xy11-75', 1], // Magearna-EX
+      ['xy6-89', 4], // Sky Field
+      ['xy1-122', 2], // Professor Sycamore
+      ['xy10-105', 2], // N
+      ['xy2-90', 1], // Lysandre
+      ['xy7-75', 1], // Hex Maniac
+      ['xy4-99', 1], // Lysandre's Trump Card
+      ['xy2-99', 4], // Ultra Ball
+      ['xy5-122', 4], // Acro Bike
+      ['xy6-92', 4], // Trainers' Mail
+      ['xy4-109', 4], // VS Seeker
+      ['xy6-86', 3], // Mega Turbo
+      ['xy4-92', 3], // Battle Compressor
+      ['xy6-87', 3], // Rayquaza Spirit Link
+      ['xy8-137', 2], // Float Stone
+      ['xy1-139', 3], // Metal Energy
+      ['xy1-130', 4], // Double Colorless Energy
+    ],
+  },
+  {
+    id: 'g6-night-march',
+    gen: 6,
+    name: 'Night March',
+    text: 'Joltik, Pumpkaboo and Lampent hit for more for each Pokémon in the discard pile, fed by Battle Compressor and Puzzle of Time.',
+    cover: 'xy4-26',
+    source: 'https://jklaczpokemon.com/xy-decks-1/#night-march',
+    list: [
+      ['xy4-26', 4], // Joltik
+      ['xy4-44', 4], // Pumpkaboo
+      ['xy4-42', 4], // Lampent
+      ['xy6-77', 3], // Shaymin-EX
+      ['xy10-29', 2], // Mew
+      ['xyp-XY67', 1], // Jirachi
+      ['xy4-93', 2], // Dimension Valley
+      ['xy1-122', 4], // Professor Sycamore
+      ['xy2-90', 2], // Lysandre
+      ['xy10-105', 1], // N
+      ['xy5-141', 1], // Teammates
+      ['xy4-91', 1], // AZ
+      ['xy7-75', 1], // Hex Maniac
+      ['xy11-104', 1], // Pokémon Ranger
+      ['xy4-109', 4], // VS Seeker
+      ['xy2-99', 4], // Ultra Ball
+      ['xy9-109', 4], // Puzzle of Time
+      ['xy4-92', 4], // Battle Compressor
+      ['xy6-92', 4], // Trainers' Mail
+      ['xy5-127', 1], // Escape Rope
+      ['xy9-99', 1], // Fighting Fury Belt
+      ['xy2-97', 1], // Startling Megaphone
+      ['xy11-105', 1], // Special Charge
+      ['xy4-106', 1], // Target Whistle
+      ['xy1-130', 4], // Double Colorless Energy
+    ],
+  },
+  {
+    id: 'g6-primal-groudon-ex',
+    gen: 6,
+    name: 'Primal Groudon-EX',
+    text: 'Primal Groudon-EX\'s Gaia Volcano hits hard on Strong Energy and Fighting Energy, backed by Wobbuffet, Robo Substitute and Silent Lab.',
+    cover: 'xy5-86',
+    source: 'https://jklaczpokemon.com/xy-decks-1/#primal-groudon-ex',
+    list: [
+      ['xy4-36', 4], // Wobbuffet
+      ['xy5-85', 3], // Groudon-EX
+      ['xy5-86', 3], // Primal Groudon-EX
+      ['xy5-140', 3], // Silent Lab
+      ['xy3-90', 1], // Fighting Stadium
+      ['xy1-122', 4], // Professor Sycamore
+      ['xy3-95', 4], // Korrina
+      ['xy10-105', 2], // N
+      ['xy2-90', 2], // Lysandre
+      ['xy2-93', 2], // Pokémon Center Lady
+      ['xy5-141', 1], // Teammates
+      ['xy4-109', 4], // VS Seeker
+      ['xy4-102', 4], // Robo Substitute
+      ['xy6-86', 2], // Mega Turbo
+      ['xy6-91', 2], // Switch
+      ['xy1-119', 2], // Hard Charm
+      ['xy3-91', 1], // Focus Sash
+      ['xy5-127', 1], // Escape Rope
+      ['xy2-99', 1], // Ultra Ball
+      ['xy1-123', 1], // Professor's Letter
+      ['xy2-97', 1], // Startling Megaphone
+      ['xy1-137', 8], // Fighting Energy
+      ['xy3-104', 4], // Strong Energy
+    ],
+  },
+  {
+    id: 'g6-trevenant',
+    gen: 6,
+    name: 'Trevenant',
+    text: 'Trevenant\'s Forest\'s Curse locks Items while Trevenant BREAK\'s Silent Fear and Dimension Valley\'s cheaper Psychic attacks wear the opponent down.',
+    cover: 'xy9-66',
+    source: 'https://jklaczpokemon.com/xy-decks-1/#trevenant',
+    list: [
+      ['xy9-64', 4], // Phantump
+      ['xy1-55', 4], // Trevenant
+      ['xy9-66', 3], // Trevenant BREAK
+      ['xy6-77', 2], // Shaymin-EX
+      ['xy4-36', 2], // Wobbuffet
+      ['xy4-93', 4], // Dimension Valley
+      ['xy1-122', 4], // Professor Sycamore
+      ['xy10-105', 3], // N
+      ['xy6-94', 3], // Wally
+      ['xy9-98', 1], // Delinquent
+      ['xy2-90', 1], // Lysandre
+      ['xy4-109', 4], // VS Seeker
+      ['xy2-99', 4], // Ultra Ball
+      ['xy6-92', 4], // Trainers' Mail
+      ['xy9-97', 4], // Bursting Balloon
+      ['xy7-76', 2], // Level Ball
+      ['xy8-137', 2], // Float Stone
+      ['xy8-149', 1], // Super Rod
+      ['xy1-136', 4], // Psychic Energy
+      ['xy4-112', 4], // Mystery Energy
+    ],
+  },
+  {
+    id: 'g6-vespiquen-vileplume',
+    gen: 6,
+    name: 'Vespiquen/Vileplume',
+    text: 'Vespiquen hits harder for each Pokémon with Bee Revenge in the discard pile, while Vileplume shuts off the opponent\'s Items.',
+    cover: 'xy7-10',
+    source: 'https://jklaczpokemon.com/xy-decks-1/#vespiquenvileplume',
+    list: [
+      ['xy7-9', 4], // Combee
+      ['xy7-10', 4], // Vespiquen
+      ['xy7-30', 4], // Unown
+      ['xy6-77', 4], // Shaymin-EX
+      ['xy7-1', 3], // Oddish
+      ['xy7-2', 3], // Gloom
+      ['xy7-3', 2], // Vileplume
+      ['xy5-121', 1], // Bunnelby
+      ['xy7-74', 4], // Forest of Giant Plants
+      ['xy1-122', 4], // Professor Sycamore
+      ['xy2-99', 4], // Ultra Ball
+      ['xy6-92', 4], // Trainers' Mail
+      ['xy7-76', 4], // Level Ball
+      ['xy5-122', 3], // Acro Bike
+      ['xy4-92', 3], // Battle Compressor
+      ['xy8-137', 2], // Float Stone
+      ['xy1-121', 1], // Muscle Band
+      ['g1-70', 1], // Revitalizer
+      ['xy11-105', 1], // Special Charge
+      ['xy1-130', 4], // Double Colorless Energy
+    ],
+  },
+  {
+    id: 'g6-yveltal-zoroark',
+    gen: 6,
+    name: 'Yveltal-EX/Zoroark',
+    text: 'Yveltal-EX and Seismitoad-EX attack on Darkness and Double Colorless Energy, with Zoroark\'s Mind Jack and Parallel City behind them.',
+    cover: 'xy1-79',
+    source: 'https://jklaczpokemon.com/xy-decks-1/#yveltal-exzoroark',
+    list: [
+      ['xy8-89', 2], // Zorua
+      ['xy8-91', 2], // Zoroark
+      ['xy8-92', 1], // Zoroark BREAK
+      ['xy1-79', 2], // Yveltal-EX
+      ['xy3-20', 2], // Seismitoad-EX
+      ['xy6-77', 2], // Shaymin-EX
+      ['xy1-78', 1], // Yveltal
+      ['xy8-94', 1], // Yveltal
+      ['xy8-84', 1], // Gallade
+      ['xy8-145', 2], // Parallel City
+      ['xy1-122', 4], // Professor Sycamore
+      ['xy10-105', 2], // N
+      ['xy2-90', 2], // Lysandre
+      ['xy5-141', 1], // Teammates
+      ['xy5-133', 1], // Maxie's Hidden Ball Trick
+      ['xy4-91', 1], // AZ
+      ['xy9-98', 1], // Delinquent
+      ['xy4-99', 1], // Lysandre's Trump Card
+      ['xy2-99', 4], // Ultra Ball
+      ['xy4-92', 4], // Battle Compressor
+      ['xy4-109', 4], // VS Seeker
+      ['xy6-92', 4], // Trainers' Mail
+      ['xy1-121', 2], // Muscle Band
+      ['xy8-137', 2], // Float Stone
+      ['xy1-123', 1], // Professor's Letter
+      ['xy1-138', 6], // Darkness Energy
+      ['xy1-130', 4], // Double Colorless Energy
+    ],
+  },
+  {
+    id: 'g6-m-alakazam-ex',
+    gen: 6,
+    name: 'M Alakazam-EX',
+    text: 'M Alakazam-EX\'s Zen Force and Wobbuffet wear the opponent down, with Dimension Valley lowering Psychic attack costs.',
+    cover: 'xy10-26',
+    source: 'https://jklaczpokemon.com/xy-decks-2/#m-alakazam-ex',
+    list: [
+      ['xy10-25', 4], // Alakazam-EX
+      ['xy10-26', 4], // M Alakazam-EX
+      ['xy4-36', 4], // Wobbuffet
+      ['xy7-36', 1], // Hoopa-EX
+      ['xy4-93', 4], // Dimension Valley
+      ['xy1-122', 4], // Professor Sycamore
+      ['xy10-105', 4], // N
+      ['xy2-90', 2], // Lysandre
+      ['xy4-91', 2], // AZ
+      ['xy4-109', 4], // VS Seeker
+      ['xy10-95', 4], // Devolution Spray
+      ['xy2-99', 4], // Ultra Ball
+      ['xy6-92', 4], // Trainers' Mail
+      ['xy10-90', 4], // Alakazam Spirit Link
+      ['xy8-149', 1], // Super Rod
+      ['xy1-136', 6], // Psychic Energy
+      ['xy4-112', 4], // Mystery Energy
+    ],
+  },
+  {
+    id: 'g6-garchomp',
+    gen: 6,
+    name: 'Garchomp',
+    text: 'Gible evolves into Garchomp with Rare Candy, powered by Strong Energy, while Octillery and Level Ball find the pieces.',
+    cover: 'xy9-70',
+    source: 'https://jklaczpokemon.com/xy-decks-2/#garchomp',
+    list: [
+      ['xy9-68', 4], // Gible
+      ['xy9-69', 2], // Gabite
+      ['xy9-70', 4], // Garchomp
+      ['xy8-31', 2], // Remoraid
+      ['xy8-33', 2], // Octillery
+      ['xy3-63', 1], // Hawlucha
+      ['xyp-XY67', 1], // Jirachi
+      ['xy3-90', 2], // Fighting Stadium
+      ['xy3-95', 4], // Korrina
+      ['xy1-122', 2], // Professor Sycamore
+      ['xy10-105', 2], // N
+      ['xy2-90', 2], // Lysandre
+      ['xy4-109', 4], // VS Seeker
+      ['xy5-135', 4], // Rare Candy
+      ['xy7-76', 4], // Level Ball
+      ['xy6-92', 3], // Trainers' Mail
+      ['xy2-99', 2], // Ultra Ball
+      ['xy9-103', 2], // Max Potion
+      ['xy3-91', 2], // Focus Sash
+      ['xy1-121', 2], // Muscle Band
+      ['xy1-137', 5], // Fighting Energy
+      ['xy3-104', 4], // Strong Energy
+    ],
+  },
+  {
+    id: 'g6-m-mewtwo-ex',
+    gen: 6,
+    name: 'M Mewtwo-EX',
+    text: 'M Mewtwo-EX\'s Psychic Infinity hits hard on Psychic Energy, helped by Mega Turbo, Float Stone and Garbodor.',
+    cover: 'xy8-64',
+    source: 'https://jklaczpokemon.com/xy-decks-2/#m-mewtwo-ex',
+    list: [
+      ['xy8-62', 4], // Mewtwo-EX
+      ['xy8-64', 3], // M Mewtwo-EX
+      ['xy9-56', 2], // Trubbish
+      ['xy9-57', 2], // Garbodor
+      ['xy6-77', 2], // Shaymin-EX
+      ['xy7-36', 1], // Hoopa-EX
+      ['xy5-139', 2], // Shrine of Memories
+      ['xy8-145', 1], // Parallel City
+      ['xy1-122', 4], // Professor Sycamore
+      ['xy10-105', 2], // N
+      ['xy2-90', 2], // Lysandre
+      ['xy4-91', 1], // AZ
+      ['xy4-109', 4], // VS Seeker
+      ['xy2-99', 4], // Ultra Ball
+      ['xy6-86', 4], // Mega Turbo
+      ['xy8-144', 4], // Mewtwo Spirit Link
+      ['xy8-137', 4], // Float Stone
+      ['xy6-92', 3], // Trainers' Mail
+      ['xy1-136', 7], // Psychic Energy
+      ['xy10-114', 4], // Double Colorless Energy
+    ],
+  },
+  {
+    id: 'g6-serperior',
+    gen: 6,
+    name: 'Serperior',
+    text: 'Forest of Giant Plants evolves Snivy into Serperior at once, with Super Scoop Up and Level Ball keeping it going.',
+    cover: 'xy10-7',
+    source: 'https://jklaczpokemon.com/xy-decks-2/#serperior',
+    list: [
+      ['xy10-5', 4], // Snivy
+      ['xy10-6', 4], // Servine
+      ['xy10-7', 4], // Serperior
+      ['xy6-77', 2], // Shaymin-EX
+      ['xy7-5', 1], // Spinarak
+      ['xy7-6', 1], // Ariados
+      ['xy7-74', 4], // Forest of Giant Plants
+      ['xy1-122', 4], // Professor Sycamore
+      ['xy10-105', 2], // N
+      ['xy4-91', 2], // AZ
+      ['xy2-90', 2], // Lysandre
+      ['xy8-138', 1], // Giovanni's Scheme
+      ['xy4-109', 4], // VS Seeker
+      ['xy2-99', 4], // Ultra Ball
+      ['xy3-100', 4], // Super Scoop Up
+      ['xy7-76', 2], // Level Ball
+      ['xy6-92', 2], // Trainers' Mail
+      ['g1-70', 2], // Revitalizer
+      ['xy1-121', 2], // Muscle Band
+      ['xy8-137', 1], // Float Stone
+      ['xy1-132', 8], // Grass Energy
+    ],
+  },
+  {
+    id: 'g6-primal-kyogre-ex',
+    gen: 6,
+    name: 'Primal Kyogre-EX',
+    text: 'Primal Kyogre-EX\'s Tidal Storm is powered by Water Energy, Rough Seas and Kyogre Spirit Link.',
+    cover: 'xy5-55',
+    source: 'https://jklaczpokemon.com/xy-decks-2/#primal-kyogre-ex',
+    list: [
+      ['xy5-54', 3], // Kyogre-EX
+      ['xy5-55', 3], // Primal Kyogre-EX
+      ['xy9-32', 2], // Manaphy-EX
+      ['xy10-20', 1], // Glaceon-EX
+      ['xy6-77', 1], // Shaymin-EX
+      ['xy6-16', 1], // Articuno
+      ['xy7-24', 1], // Regice
+      ['xy6-40', 1], // Absol
+      ['xy5-137', 4], // Rough Seas
+      ['xy1-122', 4], // Professor Sycamore
+      ['xy10-105', 4], // N
+      ['xy2-90', 2], // Lysandre
+      ['xy4-91', 2], // AZ
+      ['xy4-104', 1], // Shauna
+      ['xy2-93', 1], // Pokémon Center Lady
+      ['xy4-109', 4], // VS Seeker
+      ['xy5-125', 3], // Dive Ball
+      ['xy2-99', 2], // Ultra Ball
+      ['xy5-132', 2], // Kyogre Spirit Link
+      ['xy1-119', 2], // Hard Charm
+      ['xy1-123', 2], // Professor's Letter
+      ['xy5-126', 2], // Energy Retrieval
+      ['xy1-134', 10], // Water Energy
+      ['xy10-114', 2], // Double Colorless Energy
+    ],
+  },
+];

@@ -1,17 +1,17 @@
 import { cardImplemented } from '@poke-tcg/game-engine';
 import { describe, expect, it } from 'vitest';
 import { deckErrors, expandDeck } from './decks.js';
-import { GEN2_SETS, GEN3_SETS, GEN4_SETS, GEN5_SETS, POOL_SETS } from './pool.js';
+import { GEN2_SETS, GEN3_SETS, GEN4_SETS, GEN5_SETS, GEN6_SETS, POOL_SETS } from './pool.js';
 import { PREMADE_DECKS, premadeDeck } from './premade-decks.js';
 import { catalogDef } from './test-pool.js';
 
 /** Each generation's sets, Gen 1 first. */
-const GEN_SETS = [POOL_SETS, GEN2_SETS, GEN3_SETS, GEN4_SETS, GEN5_SETS];
+const GEN_SETS = [POOL_SETS, GEN2_SETS, GEN3_SETS, GEN4_SETS, GEN5_SETS, GEN6_SETS];
 const setOf = (id: string) => id.replace(/-reverse$/, '').replace(/-[^-]+$/, '');
 
 describe('premade decks', () => {
-  it('are up to 15 a generation, Gen 1 to 5, each id once', () => {
-    for (let gen = 1; gen <= 5; gen++) {
+  it('are up to 15 a generation, Gen 1 to 6, each id once', () => {
+    for (let gen = 1; gen <= 6; gen++) {
       const n = PREMADE_DECKS.filter((d) => d.gen === gen).length;
       expect(n, `Gen ${gen}`).toBeGreaterThan(0);
       expect(n, `Gen ${gen}`).toBeLessThanOrEqual(15);
