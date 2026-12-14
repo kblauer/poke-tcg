@@ -200,6 +200,10 @@ export interface PokemonEffects {
   pokemonEXProof?: number;
   /** Resistance Desert: until this turn, attacks by the opponent's Pokémon-EX don't affect it. */
   pokemonEXShield?: number;
+  /** Diamond Force: until this turn, while it's the Active Pokémon, no damage to its player's Pokémon from the opponent's Pokémon-EX (attacks.ts' barriers). */
+  diamondForce?: number;
+  /** Type Switch: it's this type until the end of turn `until` (inPlayDef). */
+  typeSwitch?: { type: EnergyType; until: number };
   /** Flash Ray: until this turn, no damage to it from the attacks of Basic Pokémon, either player's. */
   basicDamageProof?: number;
   /** Allergic Shock: damaged by an attack during this turn (the attacking player's next one), it's Knocked Out (attacks.ts' fortitude). */
@@ -2982,7 +2986,7 @@ export function afflictionBlocked(state: GameState, owner: PlayerId, pokemon: In
   const name = pokemonName(state, pokemon);
   const e = pokemon.effects;
   const shielded = (e?.flashTouch && state.players[owner]!.active === pokemon && affliction !== 'burned') || (e?.pollenShield ?? -1) >= state.turn || (e?.conditionProof ?? -1) >= state.turn;
-  if (conditionProof(inPlayDef(state.cards, pokemon)) || conditionFree(pokemon, state.cards, effect) || (affliction === 'poisoned' && effect?.noPoison) || conditionBarred(effect, affliction, pokemon) || shielded || greenAroma(state.players[owner]!, pokemon, state.cards, sides)) {
+  if (conditionProof(inPlayDef(state.cards, pokemon)) || conditionFree(pokemon, state.cards, effect) || (affliction === 'poisoned' && effect?.noPoison) || conditionBarred(effect, affliction, pokemon) || shielded || greenAroma(state.players[owner]!, pokemon, state.cards, sides, affliction)) {
     return `${name} can't be affected by Special Conditions.`;
   }
   const guard = state.rules?.find((r) => r.kind === 'conditionGuard' && r.player === owner && r.conditions.includes(affliction));
@@ -2992,10 +2996,11 @@ export function afflictionBlocked(state: GameState, owner: PlayerId, pokemon: In
 function expireEffects(pokemon: InPlayPokemon, turn: number) {
   const e = pokemon.effects;
   if (!e) return;
-  for (const key of ['preventDamage', 'preventAll', 'harden', 'destinyBond', 'sandAttack', 'smokescreen', 'minimize', 'noRetreat', 'swordsDance', 'energyBurn', 'lightScreen', 'mirrorShell', 'noAttack', 'noEnergy', 'fireWall', 'focusEnergy', 'crosscounter', 'screech', 'endure', 'pollenShield', 'counter', 'secretePoison', 'slime', 'pursuit', 'lockOn', 'triggeredPoison', 'effectProof', 'pulseGuard', 'dodge', 'reflectShield', 'armorUp', 'noEvolve', 'heavier', 'tailwind', 'noPokePowers', 'conditionProof', 'stockpile', 'silverWind', 'cometPunch', 'evolvedProof', 'exProof', 'pokemonEXProof', 'pokemonEXShield', 'basicDamageProof', 'allergicShock', 'pivot', 'hustle', 'fizzle', 'crunch', 'sealed', 'hoverHit', 'pressure', 'jetShoot', 'lvxProof', 'graffiti', 'moonlightFang', 'headwind', 'timeCircle', 'noAbilities', 'excitingShake', 'afterimage', 'littleGrudge'] as const) {
+  for (const key of ['preventDamage', 'preventAll', 'harden', 'destinyBond', 'sandAttack', 'smokescreen', 'minimize', 'noRetreat', 'swordsDance', 'energyBurn', 'lightScreen', 'mirrorShell', 'noAttack', 'noEnergy', 'fireWall', 'focusEnergy', 'crosscounter', 'screech', 'endure', 'pollenShield', 'counter', 'secretePoison', 'slime', 'pursuit', 'lockOn', 'triggeredPoison', 'effectProof', 'pulseGuard', 'dodge', 'reflectShield', 'armorUp', 'noEvolve', 'heavier', 'tailwind', 'noPokePowers', 'conditionProof', 'stockpile', 'silverWind', 'cometPunch', 'evolvedProof', 'exProof', 'pokemonEXProof', 'pokemonEXShield', 'diamondForce', 'basicDamageProof', 'allergicShock', 'pivot', 'hustle', 'fizzle', 'crunch', 'sealed', 'hoverHit', 'pressure', 'jetShoot', 'lvxProof', 'graffiti', 'moonlightFang', 'headwind', 'timeCircle', 'noAbilities', 'excitingShake', 'afterimage', 'littleGrudge'] as const) {
     if (e[key] !== undefined && e[key] <= turn) delete e[key];
   }
   if (e.charm && e.charm.until <= turn) delete e.charm;
+  if (e.typeSwitch && e.typeSwitch.until <= turn) delete e.typeSwitch;
   if (e.weaknessUntil !== undefined && e.weaknessUntil <= turn) {
     delete e.weakness;
     delete e.weaknessUntil;
@@ -3193,6 +3198,14 @@ export function resolveKnockouts(state: GameState, favoured: PlayerId): PlayerId
       // Rebirth: the card goes back to the hand once it's discarded, unless its power isn't working (Asleep…).
       const reborn = !!pokemonPower(pokemon)?.rebirth && powerActive(pokemon, state.cards, sides) && !discardsLocked(sides, state.cards);
       owner.discard.push(...cardsOf(pokemon));
+      // Leap Through Time: its owner flips; heads, it and every card attached to it are shuffled into the deck (no Prize card, below).
+      const leap = !!pokemonPower(pokemon)?.leapThroughTime && powerActive(pokemon, state.cards, sides) && flipCoin(state, 'Leap Through Time', id);
+      if (leap) {
+        const cards = cardsOf(pokemon);
+        owner.discard = owner.discard.filter((c) => !cards.some((x) => x.uid === c.uid));
+        [owner.deck, state.rngState] = shuffle([...owner.deck, ...cards], state.rngState);
+        addLog(state, `Leap Through Time: ${pokemonName(state, pokemon)} and its cards were shuffled into the deck.`, id);
+      }
       // Water Rescue: a Water Pokémon (not Floatzel GL) Knocked Out by the opponent's attack may go back into the hand, asked between turns.
       if (pokemon.knockedByAttack === state.turn && state.currentPlayer !== id && pokemon.lostZone !== state.turn && hasType(inPlayDef(state.cards, pokemon), 'water') && inPlayDef(state.cards, pokemon).name !== 'Floatzel GL' && [owner.active, ...owner.bench].some((q) => q && q !== pokemon && pokemonPower(q)?.waterRescue && powerActive(q, state.cards, sides))) {
         const uids = cardsOf(pokemon).map((c) => c.uid);
@@ -3204,7 +3217,7 @@ export function resolveKnockouts(state: GameState, favoured: PlayerId): PlayerId
         addLog(state, `Rebirth: ${pokemonName(state, pokemon)} returned to the hand.`, id);
       }
       // Darkness Lost: Knocked Out by it, the Pokémon and its cards go to the Lost Zone instead.
-      if (pokemon.lostZone === state.turn) {
+      if (pokemon.lostZone === state.turn && !leap) {
         const cards = cardsOf(pokemon);
         owner.discard = owner.discard.filter((c) => !cards.some((x) => x.uid === c.uid));
         (owner.lostZone ??= []).push(...cards);
@@ -3233,6 +3246,7 @@ export function resolveKnockouts(state: GameState, favoured: PlayerId): PlayerId
       if (def.kind === 'pokemon' && def.trainerText) return;
       // Empty Shell: the opponent takes no Prize cards for Shedinja, while the body works (Ancient Wind, Imprison and Stadiums turn it off).
       if (pokemonPower(pokemon)?.noPrizes && powerActive(pokemon, state.cards, sides)) return addLog(state, `Empty Shell: no Prize cards for ${pokemonName(state, pokemon)}.`, id);
+      if (leap) return addLog(state, `Leap Through Time: no Prize cards for ${pokemonName(state, pokemon)}.`, id);
       // Camouflage Gas: Knocked Out while Confused, no Prize card.
       if (pokemonPower(pokemon)?.camouflageGas && pokemon.condition === 'confused' && powerActive(pokemon, state.cards, sides)) return addLog(state, `Camouflage Gas: no Prize cards for ${pokemonName(state, pokemon)}.`, id);
       // A Pokémon-ex gives up 2 Prize cards.

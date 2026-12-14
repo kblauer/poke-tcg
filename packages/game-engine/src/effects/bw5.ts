@@ -40,7 +40,7 @@ export function randomHandToDeck(state: AttackContext['state'], player: PlayerSt
 }
 
 /** "Shuffle this Pokémon and all cards attached to it into your deck", once the attack is over. */
-function shuffleSelf(ctx: AttackContext) {
+export function shuffleSelf(ctx: AttackContext) {
   const p = ctx.attacker;
   if (ctx.me.active !== p) return;
   const locked = activeLocked(ctx.state, ctx.me.id);

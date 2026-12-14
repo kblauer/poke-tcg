@@ -1375,6 +1375,11 @@ function createContext(
       damage = noted('Protect Wing', damage, Math.max(0, damage - 20));
       log(`Protect Wing reduced the damage to ${pokemonName(state, p)} by 20.`, owner.id);
     }
+    // Diamond Force: while its Pokémon stays the Active one, no damage to its player's Pokémon from the opponent's Pokémon-EX.
+    if (damage > 0 && owner === opp && attackerDef.pokemonEX && owner.active && active(owner.active.effects?.diamondForce, turn)) {
+      log(`Diamond Force prevented the damage to ${pokemonName(state, p)}.`, owner.id);
+      return noted('Diamond Force', damage, 0);
+    }
     // Cotton Spore: on its owner's heads, no damage from the opponent's attack. Smooth Coat, an Ability, the same from any
     // attack, its own player's too (the user's, 2026-10-26: it doesn't say whose).
     const spore = def(state.cards, p).power?.name ?? 'Cotton Spore';
@@ -1984,7 +1989,8 @@ function createContext(
     const defenderDef = def(state.cards, defender);
     if (amount <= 0) return 0;
     // Zap Zone: a Lightning Pokémon's damage isn't changed by effects on the Defending Pokémon (as Shred: Weakness and Resistance stay).
-    if (!swift && hasType(attackerDef, 'lightning') && [me.active, ...me.bench].some((q) => q && passive(q)?.zapZone)) {
+    // Despotic Fang: the same for its own attacks.
+    if (!swift && ((hasType(attackerDef, 'lightning') && [me.active, ...me.bench].some((q) => q && passive(q)?.zapZone)) || passive(attacker)?.despoticFang)) {
       swift = true;
       keepWeakness = true;
       keepResistance = true;
@@ -2594,7 +2600,7 @@ function createContext(
       const defender = opp.active!;
       const name = pokemonName(state, defender);
       if (untouchable()) return;
-      if (conditionProof(def(state.cards, defender)) || conditionFree(defender, state.cards, passive(defender)) || conditionBarred(passive(defender), affliction, defender) || (defender.effects?.flashTouch && affliction !== 'burned') || active(defender.effects?.conditionProof, turn) || greenAroma(opp, defender, state.cards, sides)) return log(`${name} can't be affected by Special Conditions.`, opp.id);
+      if (conditionProof(def(state.cards, defender)) || conditionFree(defender, state.cards, passive(defender)) || conditionBarred(passive(defender), affliction, defender) || (defender.effects?.flashTouch && affliction !== 'burned') || active(defender.effects?.conditionProof, turn) || greenAroma(opp, defender, state.cards, sides, affliction)) return log(`${name} can't be affected by Special Conditions.`, opp.id);
       if ((affliction === 'poisoned' || affliction === 'toxic') && passive(defender)?.noPoison) return log(`${name} can't be Poisoned.`, opp.id);
       if (affliction !== 'burned' && active(defender.effects?.pollenShield, turn)) return log(`Pollen Shield: ${name} can't be ${affliction === 'toxic' || affliction === 'poisoned' ? 'Poisoned' : conditionLabel(affliction)}.`, opp.id);
       const guard = state.rules?.find((r) => r.kind === 'conditionGuard' && r.player === opp.id && r.conditions.includes(affliction === 'toxic' ? 'poisoned' : affliction));

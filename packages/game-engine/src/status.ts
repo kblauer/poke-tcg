@@ -319,6 +319,8 @@ export function inPlayDef(cards: CardLibrary, pokemon: InPlayPokemon): PokemonCa
   }
   // Crystal Type: the type of the basic Energy card attached from the hand, until the end of the turn.
   if (pokemon.crystalType) d = { ...d, type: pokemon.crystalType, types: undefined };
+  // Type Switch: the type chosen, until the end of its player's next turn.
+  if (pokemon.effects?.typeSwitch) d = { ...d, type: pokemon.effects.typeSwitch.type, types: undefined };
   // Type Change: the Defending Pokémon's types, until the end of the turn.
   if (pokemon.typesCopied?.length) d = { ...d, type: pokemon.typesCopied[0]!, types: pokemon.typesCopied.length > 1 ? pokemon.typesCopied : undefined };
   // Submerge: Lanturn is a Water Pokémon until the end of the turn.

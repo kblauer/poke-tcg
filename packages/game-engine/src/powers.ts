@@ -863,6 +863,14 @@ export interface PowerEffect {
   zapZone?: boolean;
   /** Nervous Seed: as its player's Active Pokémon, the opponent's Basic Pokémon's attacks cost 1 Colorless more (attackError, as Downer Material). */
   nervousSeed?: boolean;
+  /** Despotic Fang: its own attacks' damage to the opponent's Active Pokémon isn't changed by effects on it (attacks.ts, as Zap Zone). */
+  despoticFang?: boolean;
+  /** Frozen Charm: its player's Pokémon with Energy of this type attached can't be Paralyzed (greenAroma; its `refresh` removes Paralysis). */
+  frozenCharm?: EnergyType;
+  /** Devour Light: every Pokémon BREAK in play has no Abilities, its previous Evolution's too (garbotoxinStops). */
+  devourLight?: boolean;
+  /** Leap Through Time: Knocked Out, its owner flips; heads, it and its cards are shuffled into the deck and no Prize card is taken (engine.ts' knockOut). */
+  leapThroughTime?: boolean;
   /** Hand Block: while its player has a Stadium card in play, the opponent can't attach Special Energy cards from their hand (engine.ts). */
   handBlock?: boolean;
   /** Metal Fortress: nothing from the opponent's attacks, damage included, to its player's Benched Pokémon (attacks.ts' immune). */
@@ -1117,7 +1125,11 @@ export const toxicGas = (sides: Sides) =>
  * itself excepted). Gastro Acid: it has no Abilities for a while (`noAbilities`). Silent Lab: a Basic Pokémon has none (refreshHideout).
  */
 export const garbotoxinStops = (pokemon: InPlayPokemon, sides: Sides, cards: CardLibrary) =>
-  pokemon.effects?.noAbilities !== undefined || !!pokemon.silentLab || hexManiac(sides) || stitched(pokemon, sides) || garbotoxinWorks(pokemon, thetaSides(pokemon, sides, cards)) || (!hasType(inPlayDef(cards, pokemon), 'psychic') && bideBarricaded(thetaSides(pokemon, sides, cards)));
+  pokemon.effects?.noAbilities !== undefined || !!pokemon.silentLab || hexManiac(sides) || stitched(pokemon, sides) || garbotoxinWorks(pokemon, thetaSides(pokemon, sides, cards)) || (!hasType(inPlayDef(cards, pokemon), 'psychic') && bideBarricaded(thetaSides(pokemon, sides, cards))) || devoured(pokemon, thetaSides(pokemon, sides, cards), cards);
+
+/** Devour Light: a Pokémon BREAK, with a Pokémon in play whose Devour Light works (never a Pokémon BREAK itself, so it never waits on itself). */
+const devoured = (pokemon: InPlayPokemon, sides: Sides, cards: CardLibrary) =>
+  inPlayDef(cards, pokemon).stage === 'break' && allInPlay(sides).some((p) => p !== pokemon && !!pokemonPower(p)?.devourLight && powerActive(p, cards, sides));
 
 /** θ Stop: the opponent's Abilities (Garbotoxin, Bide Barricade) don't reach a Pokémon with it: only its own side's are read. */
 const thetaSides = (pokemon: InPlayPokemon, sides: Sides, cards: CardLibrary): Sides =>
@@ -1723,13 +1735,14 @@ export const powerCanceller = (state: GameState, player: PlayerState, other: Pla
 
 /**
  * Green Aroma: `owner`'s working Venusaur keeps their Grass Pokémon `pokemon` free of Special Conditions. Sweet Veil: their working
- * Slurpuff, their Pokémon with Energy of its type attached. The power's name, or null.
+ * Slurpuff, their Pokémon with Energy of its type attached. Frozen Charm: the same, from Paralysis only, so only when
+ * `affliction` (the Special Condition being given) is Paralyzed. The power's name, or null.
  */
-export const greenAroma = (owner: Pick<PlayerState, 'active' | 'bench'>, pokemon: InPlayPokemon, cards: CardLibrary, sides: Sides): string | null => {
+export const greenAroma = (owner: Pick<PlayerState, 'active' | 'bench'>, pokemon: InPlayPokemon, cards: CardLibrary, sides: Sides, affliction?: string): string | null => {
   const keeper = [owner.active, ...owner.bench].find((p) => {
     const effect = p && pokemonPower(p);
-    if (!p || !effect || !(effect.greenAroma || effect.sweetVeil)) return false;
-    const kept = effect.greenAroma ? hasType(inPlayDef(cards, pokemon), 'grass') : energyPool(pokemon, cards).some((e) => counts(e, effect.sweetVeil!));
+    if (!p || !effect || !(effect.greenAroma || effect.sweetVeil || (effect.frozenCharm && affliction === 'paralyzed'))) return false;
+    const kept = effect.greenAroma ? hasType(inPlayDef(cards, pokemon), 'grass') : energyPool(pokemon, cards).some((e) => counts(e, (effect.sweetVeil ?? effect.frozenCharm)!));
     return kept && powerActive(p, cards, sides);
   });
   return keeper ? (powerOf(keeper, cards)?.name ?? 'Green Aroma') : null;
