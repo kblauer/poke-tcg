@@ -137,6 +137,7 @@ void main() {
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }`;
 const FACTOR = [THREE.ZeroFactor, THREE.OneFactor, THREE.SrcColorFactor, THREE.OneMinusSrcColorFactor, THREE.DstColorFactor, THREE.OneMinusDstColorFactor, THREE.SrcAlphaFactor, THREE.OneMinusSrcAlphaFactor];
+const CULL = { 0: THREE.DoubleSide, 1: THREE.BackSide, 2: THREE.FrontSide };
 const programs = new Map();
 function material(m, names) {
   const blend = m.blend || 0x01010000;
@@ -147,7 +148,8 @@ function material(m, names) {
     vertexShader: VERTEX,
     fragmentShader: programs.get(m),
     uniforms: Object.fromEntries([0, 1, 2].map((k) => [`t${k}`, { value: names[k] ? texture(names[k], m.wrap?.[k]) : WHITE }])),
-    side: THREE.DoubleSide,
+    // The material's face culling (PICA: 0 none, 1 front faces culled, 2 back faces culled; ?cull=swap to test the other way).
+    side: CULL[(params.get('cull') === 'swap' ? [0, 2, 1] : [0, 1, 2])[m.cull ?? 0]] ?? THREE.DoubleSide,
     depthWrite,
   });
   if (!(sf === 1 && df === 0)) {

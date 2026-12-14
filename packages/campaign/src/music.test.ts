@@ -30,10 +30,12 @@ describe('auto play music', () => {
   it("every run type's maps and towns have their songs, at every step, in both soundtracks", () => {
     for (const id of RUN_TYPE_IDS) {
       const type = runType(id);
+      // A region with no album of its own yet (Kalos: Black's until an X and Y album is added) plays its fallback's songs.
+      const own = !!type.gym && !!REGION_MUSIC[type.generation];
       for (const map of type.routes ?? []) {
-        if (type.gym) expect(REGION_MUSIC[type.generation]!.original.routes[map.name], `${id}: ${map.name}`).toBeDefined();
+        if (own) expect(REGION_MUSIC[type.generation]!.original.routes[map.name], `${id}: ${map.name}`).toBeDefined();
       }
-      if (type.gym) expect(REGION_MUSIC[type.generation]!.original.towns[id], `${id}'s town`).toBeDefined();
+      if (own) expect(REGION_MUSIC[type.generation]!.original.towns[id], `${id}'s town`).toBeDefined();
       const steps = createRun(id, [], 1).steps.length;
       for (const soundtrack of SOUNDTRACKS) {
         for (let p = 0; p <= steps; p++) for (const s of runMusic(viewAt(id, p), soundtrack).songs) expect(inList(s), `${id} step ${p}: ${s.title}`).toBe(true);

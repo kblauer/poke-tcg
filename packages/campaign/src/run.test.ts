@@ -1267,9 +1267,10 @@ describe('Gen 5 runs', () => {
 describe('Gen 6 runs', () => {
   const bossSteps = (s: RunState) => s.steps.flatMap((st) => st.options).filter((o) => o.kind === 'gymTrainer' || isBossKind(o.kind));
 
-  it("a Kalos gym run is 10 encounters along its map (Route 13's live 3D scene), then its Gym Trainer and leader; every battle under the XY era's first-turn rule", () => {
+  it("a Kalos gym run is 10 encounters along its map (Route 13's live 3D scene), then its Gym Trainer and leader in Lumiose Gym; every battle under the XY era's first-turn rule", () => {
     const s = createRun('lumiose', deck, 3);
     expect(runType('lumiose').routes!.map((r) => [r.name, r.spots.length])).toEqual([['Route 13', 10]]);
+    expect(runType('lumiose').gym!.name).toBe('Lumiose Gym');
     expect(bossSteps(s).map((o) => o.kind)).toEqual(['gymTrainer', 'gymLeader']);
     expect(bossSteps(s)[1]!.trainer).toBe('Clemont');
     expect(s.steps.length).toBe(12);

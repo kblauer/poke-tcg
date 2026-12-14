@@ -5,16 +5,15 @@ import { bossSummary, bossTypes, generation, GENERATIONS, generationBadges, gene
 import { DP_SETS, EX_SETS, GEN4_SETS, GEN5_SETS, GEN6_SETS } from './pool.js';
 
 const kanto = generation(1);
-/** The Kalos runs whose maps are drawn (issue #305's step 2), the rest still on the icon map. */
-const KALOS_DRAWN = ['santalune', 'cyllage', 'coumarine', 'lumiose', 'laverre', 'anistar', 'shalour', 'snowbelle'];
+/** The Kalos gym runs (issue #305's step 2: their maps and gyms live 3D scenes). */
+const KALOS_GYM_RUNS = ['santalune', 'cyllage', 'coumarine', 'lumiose', 'laverre', 'anistar', 'shalour', 'snowbelle'];
 const none = { badges: new Set<string>(), beaten: new Set<string>() };
 
 describe('run types and their maps', () => {
-  it("every run type has its maps, the same the site loads for it by its region (loadRunMaps); only Kalos's not drawn yet are still on the icon map", async () => {
+  it('every run type has its maps, the same the site loads for it by its region (loadRunMaps)', async () => {
     for (const id of RUN_TYPE_IDS) {
       const maps = await loadRunMaps(id);
-      if (RUN_TYPE_INFO[id].generation === 6 && !KALOS_DRAWN.includes(id)) expect(maps.routes, id).toEqual([]);
-      else expect(maps.routes.length, id).toBeGreaterThan(0);
+      expect(maps.routes.length, id).toBeGreaterThan(0);
       expect(maps.routes, id).toBe(runType(id).routes);
       expect(maps.gym, id).toBe(runType(id).gym);
       expect({ ...runType(id), routes: undefined, gym: undefined }, id).toEqual({ ...RUN_TYPE_INFO[id], routes: undefined, gym: undefined });
@@ -30,20 +29,24 @@ describe('run types and their maps', () => {
       const names = [...new Set(type.routes!.map((r) => r.name.replace(/ \(.*\)$/, '')))];
       const places = [...new Set(names.map((n) => n.replace(/ (\d+F|B\d+F)$/, '')))];
       const along = places.length === 1 && places[0] !== names[0] ? places[0] : names.join(', ');
-      expect(type.description.startsWith(`${along}, ${type.gym!.name}. `), `${id}: ${type.description}`).toBe(true);
+      // A map's other name in brackets after its own (Kalos's "Route 13 (Lumiose Badlands)") is the description's own.
+      expect(type.description.replace(/ \([^)]*\)/g, '').startsWith(`${along}, ${type.gym!.name}. `), `${id}: ${type.description}`).toBe(true);
     }
   });
 
-  it("a Kalos gym run with maps but no gym interior yet has a step per route spot, its maps (live 3D scenes) named in its description", () => {
-    for (const id of KALOS_DRAWN) {
+  it("a Kalos run's maps, gym and rooms are live 3D scenes: each gym run's routes and gym (its Gym Trainer's and leader's two spots), the boss runs' rooms", () => {
+    for (const id of KALOS_GYM_RUNS) {
       const type = runType(id);
-      expect(type.gym, id).toBeUndefined();
-      expect(type.segments[0]!.steps, id).toBe(type.routes!.reduce((n, r) => n + r.spots.length, 0));
-      for (const r of type.routes!) {
-        expect(type.description.includes(r.name), `${id}: ${type.description}`).toBe(true);
-        expect(r.scene, r.name).toMatch(/^\/routes\/xy\/\w+\/$/);
-      }
+      expect(type.gym?.spots, id).toHaveLength(2);
+      expect(type.gym?.stands, id).toHaveLength(2);
     }
+    for (const id of RUN_TYPE_IDS.filter((t) => RUN_TYPE_INFO[t].generation === 6)) {
+      const type = runType(id);
+      for (const r of [...type.routes!, ...(type.gym ? [type.gym] : [])]) expect(r.scene, `${id}: ${r.name}`).toMatch(/^\/routes\/xy\/\w+\/$/);
+    }
+    // The Gym Challenge: the 8 gyms with Coumarine's Pokémon Center after the fourth; the Champion run ends in the League's rooms.
+    expect(runType('kalosGyms').routes!.map((r) => r.name)).toEqual(['Santalune Gym', 'Cyllage Gym', 'Shalour Gym', 'Coumarine Gym', 'Pokémon Center', 'Lumiose Gym', 'Laverre Gym', 'Anistar Gym', 'Snowbelle Gym']);
+    expect(runType('kalosChampion').routes!.map((r) => r.name).slice(-5)).toEqual(["Malva's Room", "Siebold's Room", "Wikstrom's Room", "Drasna's Room", "Diantha's Room"]);
   });
 });
 

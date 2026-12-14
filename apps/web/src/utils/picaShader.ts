@@ -14,6 +14,8 @@ export interface PicaMaterial {
   blend?: number;
   /** The PICA's depth register: bit 12 writes depth. */
   depth?: number;
+  /** The PICA's face culling: 0 none, 1 front faces culled, 2 back faces culled. */
+  cull?: number;
   /** The combiner's stages: [sources, operands, combiners, constant colour, scales]. */
   tev?: [number, number, number, number, number][];
   /** [which stages write the buffer, its first colour]. */
@@ -152,4 +154,13 @@ export const renderOrderOf = (m: PicaMaterial) => (writesDepth(m) ? 0 : 1000) + 
 /** A texture unit's wrap mode (0 and 1 clamp, 2 repeat, 3 mirror; repeat when it has none), as kalosScene.ts names them. */
 export function wrapOf(mode: number | undefined): 'clamp' | 'repeat' | 'mirror' {
   return mode === 0 || mode === 1 ? 'clamp' : mode === 3 ? 'mirror' : 'repeat';
+}
+
+/**
+ * Which faces of a material are drawn: the game's own culling (PICA: 1 culls front faces, 2 back faces), so the rooms'
+ * ceilings and backdrops, which X's camera only ever sees from inside, don't cover them from above (Cyllage Gym was black,
+ * Diantha's chamber white, with both sides drawn).
+ */
+export function sideOf(m: PicaMaterial): 'both' | 'front' | 'back' {
+  return m.cull === 1 ? 'back' : m.cull === 2 ? 'front' : 'both';
 }

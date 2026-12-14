@@ -163,7 +163,8 @@ def demo(zone, outdir, start_edge='right'):
     """The prototype viewer: the scene, the walk grid and a start tile in map.json's `demo`, the viewer and the sprite."""
     grid = scene(zone, outdir)
     area = largest_area(grid['rows'])
-    start = edge_tile(grid['rows'], area, start_edge)
+    # (A map with no walkable tile, Anistar Gym's, all on rails: the middle.)
+    start = edge_tile(grid['rows'], area, start_edge) if area else (len(grid['rows'][0]) // 2, len(grid['rows']) // 2)
     path = os.path.join(outdir, 'map.json')
     data = json.load(open(path))
     data |= {'rows': grid['rows'], 'grass': grid['grass'], 'start': start}

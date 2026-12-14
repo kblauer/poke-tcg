@@ -80,7 +80,7 @@ const GYM_RUN_STEPS = 10;
 /**
  * One gym: along its maps (its routes and gym interior: its region's run maps), one encounter per route spot, then the
  * gym (FireRed's in Kanto, HeartGold/SoulSilver's in Johto, Emerald's in Hoenn, Diamond and Pearl's in Sinnoh, Black's
- * in Unova; none yet in Kalos, on the icon map): the Gym Trainer, then the gym leader (`slot`: one of several at random in Striaton's). `place`: "City" or
+ * in Unova, X's in Kalos): the Gym Trainer, then the gym leader (`slot`: one of several at random in Striaton's). `place`: "City" or
  * "Town". `along`: where the encounters are, the maps' names (a map's two areas once: "Route 42"), or one name for several
  * maps of one place ("Pokémon Tower"); run-types.test.ts checks it against the maps.
  */
@@ -249,8 +249,8 @@ export const RUN_TYPE_INFO = {
     generation: 5,
     requires: 'gymChallenge',
   },
-  // Each Kalos gym's maps, from X and Y (issue #305; the maps proposed there, the user's for now, 2026-12-14, are on the
-  // icon map until they're drawn): 10 encounters, then the gym, in the order X and Y visit them.
+  // Each Kalos gym's maps and interior, from X (issue #305; the maps proposed there, the user's for now, 2026-12-14; live
+  // 3D scenes): 10 encounters, then the gym, in the order X and Y visit them.
   santalune: gymRun('viola', 'Santalune', 6, 'City', 'Santalune Forest'),
   cyllage: gymRun('grant', 'Cyllage', 6, 'City', 'Route 7'),
   shalour: gymRun('korrina', 'Shalour', 6, 'City', 'Route 10, Route 11'),

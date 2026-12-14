@@ -5,7 +5,7 @@
 // It knows nothing of runs: KalosRouteView says where each sprite stands and what the camera follows. Loaded only with
 // KalosRouteView (three.js is a chunk of its own: scripts/check-dist.mjs).
 import * as THREE from 'three';
-import { blendOf, fragmentShader, renderOrderOf, VERTEX_SHADER, wrapOf, writesDepth, type PicaMaterial } from './picaShader';
+import { blendOf, fragmentShader, renderOrderOf, sideOf, VERTEX_SHADER, wrapOf, writesDepth, type PicaMaterial } from './picaShader';
 
 /** A mesh of map.json (version 2): its material, textures and its arrays' byte offsets into map.bin. */
 interface SceneMesh {
@@ -90,6 +90,7 @@ const FOV = 30;
 const EASES = { linear: (k: number) => k, 'ease-in-out': (k: number) => (k < 0.5 ? 2 * k * k : 1 - (2 - 2 * k) ** 2 / 2) };
 /** The overworld sprites' feet, in map pixels above their image's bottom (the prototype's 8% of 32). */
 const FOOT = 2.56;
+const SIDES = { both: THREE.DoubleSide, front: THREE.FrontSide, back: THREE.BackSide };
 
 const images = new Map<string, Promise<HTMLImageElement>>();
 /** An image, loaded once per URL (kept, as RouteView keeps its sprites). */
@@ -187,7 +188,7 @@ export async function createKalosScene(container: HTMLElement, folder: string, t
       vertexShader: VERTEX_SHADER,
       fragmentShader: programs.get(index)!,
       uniforms: Object.fromEntries([0, 1, 2].map((k) => [`t${k}`, { value: names[k] ? texture(names[k]!, m.wrap?.[k]) : white }])),
-      side: THREE.DoubleSide,
+      side: SIDES[sideOf(m)],
       depthWrite: writesDepth(m),
     });
     const blend = blendOf(m);

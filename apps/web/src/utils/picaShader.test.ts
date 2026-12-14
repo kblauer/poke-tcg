@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { alphaKeep, blendOf, fragmentShader, renderOrderOf, wrapOf, writesDepth, type PicaMaterial } from './picaShader';
+import { alphaKeep, blendOf, fragmentShader, renderOrderOf, sideOf, wrapOf, writesDepth, type PicaMaterial } from './picaShader';
 
 /** Route 7's first material (its grass), as xy_live.py writes it in map.json. */
 const GRASS: PicaMaterial = {
@@ -99,5 +99,14 @@ describe('blending and depth', () => {
   });
   it('maps the wrap modes', () => {
     expect([0, 1, 2, 3, undefined].map(wrapOf)).toEqual(['clamp', 'clamp', 'repeat', 'mirror', 'repeat']);
+  });
+});
+
+describe('sideOf', () => {
+  it("draws the faces the game draws: its culling register (rooms' ceilings are culled from above)", () => {
+    expect(sideOf({ cull: 0 })).toBe('both');
+    expect(sideOf({})).toBe('both');
+    expect(sideOf({ cull: 1 })).toBe('back');
+    expect(sideOf({ cull: 2 })).toBe('front');
   });
 });
