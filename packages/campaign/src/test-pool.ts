@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { cardImplemented, type CardDef } from '@poke-tcg/game-engine';
 import { cardRarity, catalogCardDef, type CatalogCard } from './card-fixes.js';
 import type { PackSet } from './packs.js';
-import { GEN2_DONE_SETS, GEN2_SETS, GEN3_SETS, GEN4_SETS, GEN5_SETS, POOL_SETS, type PoolCard } from './pool.js';
+import { GEN2_DONE_SETS, GEN2_SETS, GEN3_SETS, GEN4_SETS, GEN5_SETS, GEN6_SETS, POOL_SETS, type PoolCard } from './pool.js';
 
 /** A snapshot card (TcgdexCard, packages/db/prisma/tcgdex.ts): the fields the seed takes out of it, the rest its Card.data. */
 export interface Row {
@@ -122,6 +122,14 @@ export const GEN5_TEST_POOL: PoolCard[] = rows
     return def && cardImplemented(def) ? [{ def, rarity: rarity(r) }] : [];
   });
 
+/** Gen 6's pool as the API will build it: the cards of GEN6_SETS (the XY series, every one's effects done) the engine plays fully. No Gen 6 runs yet: self-play's. */
+export const GEN6_TEST_POOL: PoolCard[] = rows
+  .filter((r) => GEN6_SETS.includes(r.id.split('-')[0]!))
+  .flatMap((r) => {
+    const def = toDef(r);
+    return def && cardImplemented(def) ? [{ def, rarity: rarity(r) }] : [];
+  });
+
 /** Cards added by hand to the catalog (packages/db/prisma/data/custom-cards.json), in the snapshot's shape. */
 const custom = (JSON.parse(readFileSync(new URL('../../db/prisma/data/custom-cards.json', import.meta.url), 'utf8')) as { cards: Row[] }).cards;
 
@@ -146,7 +154,8 @@ export const testDef = (id: string) => {
 /**
  * As the seed's reverseHoloCard: TCGdex's reverse prints up to EX Unseen Forces and in Gen 4's sets, the rule after it in
  * the later EX sets (not Pokémon-ex, Gold Stars or secret rares), and Gen 5's rule (every card numbered in the set but
- * the Pokémon-EX, Ultra and Secret Rares and basic Energy; none in Dragon Vault or the Radiant Collection).
+ * the Pokémon-EX, Ultra and Secret Rares and basic Energy; none in Dragon Vault or the Radiant Collection); Gen 6's
+ * (the XY series, Double Crisis, Generations) from `variants.reverse`, which the fetch sets (markGen6Prints).
  */
 const reverseHolo = (r: Row) => {
   const set = r.id.split('-')[0]!;
@@ -155,7 +164,7 @@ const reverseHolo = (r: Row) => {
     const official = sets.find((s) => s.id === set)?.cardCount.official ?? Infinity;
     return /^[0-9]+$/.test(number) && Number(number) <= official && r.suffix !== 'EX' && r.rarity !== 'Ultra Rare' && r.rarity !== 'Secret Rare' && !(r.category === 'Energy' && r.energyType === 'Normal');
   }
-  if (!/^(ex|dp|pl|hgss|col)[0-9]+$/.test(set)) return false;
+  if (!/^(ex|dp|pl|hgss|col|xy|dc|g)[0-9]+$/.test(set)) return false;
   if (r.variants?.reverse) return true;
   if (!set.startsWith('ex')) return false;
   const official = sets.find((s) => s.id === set)?.cardCount.official ?? Infinity;
@@ -168,7 +177,7 @@ export function testPackSet(setId: string): PackSet {
   for (const r of rows) {
     if (r.id.split('-')[0] !== setId || (r.category === 'Energy' && r.name !== 'Double Colorless Energy')) continue;
     set[rarity(r) === 'holo' ? 'holo' : rarity(r)].push(r.id);
-    // The reverse-holo prints the seed makes of the EX, Gen 4 and Gen 5 cards (reverseHoloCard in packages/db/prisma/holo-energy.ts).
+    // The reverse-holo prints the seed makes of the EX, Gen 4, Gen 5 and Gen 6 cards (reverseHoloCard in packages/db/prisma/holo-energy.ts).
     if (reverseHolo(r)) (set.reverse ??= []).push(`${r.id}-reverse`);
   }
   return set;

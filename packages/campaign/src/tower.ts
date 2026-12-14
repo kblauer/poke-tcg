@@ -10,7 +10,7 @@ import { TOWER_TRAINERS, type TowerTrainer } from './battle-tower-trainers.js';
 import { generateDeck, trainerFavorites } from './decks.js';
 import type { PoolCard } from './pool.js';
 import { pick, rngFrom, seed, type Rng } from './random.js';
-import { generation, GENERATIONS } from './run-types.js';
+import { generation, generationRules, GENERATIONS } from './run-types.js';
 
 /** Floors a generation's opponents fill (the user's: 1–10 Gen 1, 11–20 Gen 2…). */
 const FLOORS_PER_GENERATION = 10;
@@ -183,7 +183,7 @@ export function towerBattleSetup(state: TowerState, pool: readonly PoolCard[]): 
   if (state.phase !== 'battle' || !o) throw new Error('No battle to start');
   const opponent = trainerKey(o);
   const deck = generateDeck(pool, rngFrom(o.deckSeed), { favorites: trainerFavorites(opponent), rules: generation(towerGeneration(state.floor)).deckRules, difficulty: 'gymLeader' });
-  return { deck, difficulty: 'gymLeader', rules: [], opponent };
+  return { deck, difficulty: 'gymLeader', rules: generationRules(towerGeneration(state.floor)), opponent };
 }
 
 /**
@@ -202,6 +202,8 @@ export const TOWER_DECK_NAMES: Record<EnergyType, string[]> = {
   colorless: ['Wild Card', 'Swift Strike', 'Normal Force', 'Endless Stamina', 'Jack of All Trades', 'Hyper Beam'],
   // Generation 5's Dragon type (the Gen 5 floors' decks).
   dragon: ['Dragon Rage', 'Draco Meteor', 'Outrage', 'Dragon Dance', 'Twister', 'Dragon Tail'],
+  // Generation 6's Fairy type (no tower decks have it yet).
+  fairy: ['Moonblast', 'Dazzling Gleam', 'Misty Terrain', 'Fairy Wind', 'Sweet Kiss', 'Charm Offensive'],
 };
 
 /** A deck's main type: the type the most of its Pokémon cards are (a card of two types counts for both; the first such on a tie). */

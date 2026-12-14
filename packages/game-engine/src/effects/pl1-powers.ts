@@ -12,7 +12,7 @@
 import { isBasicEnergy, lookupCard } from '../cards.js';
 import { afflictBetweenTurns, counts, energyPool, type Target } from '../engine.js';
 import { discardsLocked, ownTargets, pokemonAt, type PowerEffect, type PowerSituation } from '../powers.js';
-import { addLog, inPlayDef, pokemonName } from '../status.js';
+import { addLog, inPlayDef, markNotByAttack, pokemonName } from '../status.js';
 import { isPokemonSP } from '../trainers.js';
 import { POKE_BODY } from './common.js';
 import { DP3_POWERS } from './dp3-powers.js';
@@ -175,7 +175,7 @@ export const PL1_POWERS: Record<string, PowerEffect> = {
   // Skuntank G – Poison Structure: with a Stadium in play, each Active Pokémon (not a Pokémon SP) is now Poisoned.
   'pl1-94': {
     oncePerTurn: true,
-    blocked: (s) => (s.stadium ? null : 'There is no Stadium card in play'),
+    blocked: (s) => (s.stadiumCard ? null : 'There is no Stadium card in play'),
     use(ctx) {
       for (const side of [ctx.me, ctx.opp]) {
         const p = side.active;
@@ -227,6 +227,7 @@ export const PL1_POWERS: Record<string, PowerEffect> = {
     oncePerTurn: true,
     use(ctx) {
       (ctx.source.effects ??= {}).cheerfulVoice = ctx.state.turn + 2;
+      markNotByAttack(ctx.source, 'cheerfulVoice');
       ctx.log(`${pokemonName(ctx.state, ctx.source)}'s attacks do 60 more damage next turn. The turn ends.`);
       ctx.state.endTurnNow = true;
     },

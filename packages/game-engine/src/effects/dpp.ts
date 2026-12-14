@@ -27,7 +27,7 @@ const theirs = (ctx: AttackContext, t: Target) => (t === 'active' ? ctx.opp.acti
 /** Technical Machines attached to a Pokémon. */
 const machinesOn = (p: InPlayPokemon) => (p.attached ?? []).filter((a) => trainerEffect(a.card.defId)?.technicalMachine);
 /** Evolution Wish, as Time Call: a card from the deck that evolves from one of the player's Pokémon. */
-const evolutionWish = (source: string): AttackEffect => ({
+export const evolutionWish = (source: string): AttackEffect => ({
   run(ctx) {
     const names = [...new Set(inPlay(ctx.me).map((p) => lookupCard(ctx.state.cards, p.card.defId).name))];
     if (ctx.me.deck.length) ctx.pend({ kind: 'evolveMany', source, names, done: [], once: true, limits: true });

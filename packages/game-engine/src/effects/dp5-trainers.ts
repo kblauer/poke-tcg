@@ -2,7 +2,7 @@
 // Stadium is a Stadium (attaching Energy, engine.ts); Old Amber, Dome Fossil and Helix Fossil play as Basic Pokémon, as EX
 // Legend Maker's Mysterious Fossil does. Call Energy's ability is used from the Active Pokémon (USE_ENERGY).
 // From the text: Call Energy ends the turn once its search is done, whatever it found.
-import { addLog, clearSpecialConditions, openBenchSlot, pokemonName } from '../status.js';
+import { addLog, clearSpecialConditions, openBenchSlot, pokemonName, activeStadium } from '../status.js';
 import type { EnergyEffect, TrainerEffect } from '../trainers.js';
 import { BASE1_TRAINERS } from './base1-trainers.js';
 import { DP1_TRAINERS } from './dp1-trainers.js';
@@ -36,7 +36,7 @@ export const DP5_ENERGY: Record<string, EnergyEffect> = {
   // Call Energy: on the Active Pokémon, once a turn, up to 2 Basic Pokémon from the deck onto the Bench; then the turn ends.
   'dp5-92': {
     use: {
-      blocked: (state, me) => (!me.deck.length ? 'Your deck is empty' : openBenchSlot(me, state.cards, state.stadium?.card) < 0 ? 'Your Bench is full' : null),
+      blocked: (state, me) => (!me.deck.length ? 'Your deck is empty' : openBenchSlot(me, state.cards, activeStadium(state)?.card) < 0 ? 'Your Bench is full' : null),
       run(state, me) {
         state.endTurnNow = true;
         state.pendingChoice = { player: me.id, source: 'Call Energy', kind: 'pickFromDeck', filter: 'basic', toBench: true, optional: true, count: 2 };

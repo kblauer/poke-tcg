@@ -2,6 +2,7 @@ import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import BoltIcon from '@mui/icons-material/Bolt';
 import CycloneIcon from '@mui/icons-material/Cyclone';
 import DarkModeIcon from '@mui/icons-material/DarkMode';
+import FilterVintageIcon from '@mui/icons-material/FilterVintage';
 import LocalFireDepartmentIcon from '@mui/icons-material/LocalFireDepartment';
 import SettingsIcon from '@mui/icons-material/Settings';
 import SpaIcon from '@mui/icons-material/Spa';
@@ -26,6 +27,8 @@ const ICONS: Record<EnergyType, ComponentType<{ sx?: object }>> = {
   colorless: StarIcon,
   // Dragon (Black & White series): no dragon among Material's symbols, so a swirl.
   dragon: CycloneIcon,
+  // Fairy (XY series): a flower, the nearest of Material's symbols to the Fairy Energy's.
+  fairy: FilterVintageIcon,
 };
 
 /** Rainbow Energy (every type): a rainbow disc. */

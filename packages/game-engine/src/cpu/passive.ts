@@ -1,8 +1,8 @@
 import { hasType, isBasicPokemon, lookupCard } from '../cards.js';
-import { inPlayDef, openBenchSlot } from '../status.js';
-import { evolveError, type GameAction, type GameState, type PlayerId, type PlayerState } from '../engine.js';
+import { inPlayDef, openBenchSlot, activeStadium } from '../status.js';
+import { evolveError, megaEndsTurn, type GameAction, type GameState, type PlayerId, type PlayerState } from '../engine.js';
 import { pendingChoiceView } from '../trainers.js';
-import { acceptsChallenge, chooseActive, inPlay, lostWorldWin, optionalCost, pleadAnswer, rpsHand, turnOf } from './shared.js';
+import { acceptsChallenge, chooseActive, controlledAnswer, isControlled, inPlay, lostWorldWin, optionalCost, pleadAnswer, rpsHand, turnOf } from './shared.js';
 
 /**
  * The 'passive' CPU, with almost no strategy. Besides the moves the rules force (choose an active,
@@ -21,6 +21,7 @@ export function passiveCpu(state: GameState, cpuId: PlayerId): GameAction | null
       return state.pendingPromotion === cpuId ? { type: 'PROMOTE', slot: cpu.bench.findIndex((p) => p !== null) } : null;
     case 'playing':
       // Choices from its own Pokémon (Pure Body) or the other player's cards (Computer Error, Chain Reaction, Whirlwind: its first benched Pokémon comes in).
+      if (isControlled(state, cpuId)) return controlledAnswer(state);
       if (state.pendingChoice) return state.pendingChoice.player === cpuId ? finishSearch(state) : null;
       if (state.currentPlayer !== cpuId) return null;
       return turnAction(state, cpu) ?? { type: 'END_TURN' };
@@ -53,7 +54,7 @@ function finishSearch(state: GameState): GameAction {
   if (choice.kind === 'moveAttached' || choice.kind === 'energyAnyWay' || (choice.kind === 'deltaSwitch' && !choice.cardUid)) return { type: 'RESOLVE_CHOICE' };
   // A search onto a full Bench finds nothing (a card picked would be refused: Playground with 5 Benched Pokémon).
   const me = state.players[choice.player]!;
-  if (choice.kind === 'pickFromDeck' && choice.toBench && openBenchSlot(me, state.cards, state.stadium?.card) < 0) return { type: 'RESOLVE_CHOICE' };
+  if (choice.kind === 'pickFromDeck' && choice.toBench && openBenchSlot(me, state.cards, activeStadium(state)?.card) < 0) return { type: 'RESOLVE_CHOICE' };
   const [pick] = view.options;
   return { type: 'RESOLVE_CHOICE', ...(pick && { cardUid: pick.uid }) };
 }
@@ -66,7 +67,7 @@ function turnAction(state: GameState, cpu: PlayerState): GameAction | null {
   const won = lostWorldWin(state, cpu.id);
   if (won) return won;
   // Bench every Basic in hand while there's room.
-  const emptySlot = openBenchSlot(cpu, state.cards, state.stadium?.card);
+  const emptySlot = openBenchSlot(cpu, state.cards, activeStadium(state)?.card);
   const basic = cpu.hand.find((c) => isBasicPokemon(def(c.defId)));
   if (emptySlot >= 0 && basic) return { type: 'PLAY_BENCH', cardUid: basic.uid, slot: emptySlot };
 
@@ -75,7 +76,7 @@ function turnAction(state: GameState, cpu: PlayerState): GameAction | null {
     const evolution = def(card.defId);
     if (evolution.kind !== 'pokemon' || evolution.stage === 'basic') continue;
     const sides = state.playerOrder.map((id) => state.players[id]!);
-    const target = inPlay(cpu).find(([, p]) => evolveError(evolution, p, state.cards, state.turn, sides, state.stadium?.card) === null);
+    const target = inPlay(cpu).find(([, p]) => !megaEndsTurn(evolution, p) && evolveError(evolution, p, state.cards, state.turn, sides, activeStadium(state)?.card) === null);
     if (target) return { type: 'EVOLVE', cardUid: card.uid, target: target[0] };
   }
 

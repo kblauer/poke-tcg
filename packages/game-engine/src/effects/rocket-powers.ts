@@ -9,7 +9,7 @@ import { conditionProof, isBasicPokemon, isPokemonCard, lookupCard, type CardLib
 import { applyWeaknessResistance } from '../attacks.js';
 import { afflictionBlocked, counts, energyPool, isEnergyCardOf, type CardInstance, type GameState, type InPlayPokemon, type PlayerState, type Target } from '../engine.js';
 import { discardsLocked, ownTargets, pokemonAt, powerActive, type PowerContext, type PowerEffect, type PowerSituation } from '../powers.js';
-import { addLog, effectId, flipCoin, inPlayDef, openBenchSlot, pokemonName } from '../status.js';
+import { addLog, effectId, flipCoin, inPlayDef, openBenchSlot, pokemonName, activeStadium } from '../status.js';
 import { pokemonTower, type PendingChoice, type PendingChoiceInput } from '../trainers.js';
 import { powerEffect } from './index.js';
 
@@ -47,7 +47,7 @@ const HOLO: Record<string, PowerEffect> = {
   // Dark Dragonite – Summon Minions: when you play it from your hand, put up to 2 Basic Pokémon from your deck onto your Bench.
   'base5-5': {
     onPlayFromHand(state, owner) {
-      if (openBenchSlot(owner, state.cards, state.stadium?.card) < 0 || !owner.deck.some((c) => isBasicPokemon(lookupCard(state.cards, c.defId)))) return;
+      if (openBenchSlot(owner, state.cards, activeStadium(state)?.card) < 0 || !owner.deck.some((c) => isBasicPokemon(lookupCard(state.cards, c.defId)))) return;
       pend(state, owner, { source: 'Summon Minions', kind: 'pickFromDeck', filter: 'basic', toBench: true, optional: true, count: 2 });
     },
   },
@@ -81,7 +81,7 @@ const HOLO: Record<string, PowerEffect> = {
   'base5-12': {
     onPlayFromHand(state, owner) {
       if (!owner.discard.some((c) => isPokemonCard(lookupCard(state.cards, c.defId)))) return;
-      if (pokemonTower({ stadium: state.stadium?.card, cards: state.cards })) return addLog(state, 'Pokémon Tower: cards in discard piles stay there.', owner.id);
+      if (pokemonTower({ stadium: activeStadium(state)?.card, cards: state.cards })) return addLog(state, 'Pokémon Tower: cards in discard piles stay there.', owner.id);
       if (discardsLocked(Object.values(state.players), state.cards)) return addLog(state, 'Allergic Pollen: cards in discard piles are not affected.', owner.id);
       pend(state, owner, { source: 'Reel In', kind: 'discardToHand', count: 3 });
     },

@@ -11,7 +11,7 @@
 import { lookupCard, typesOf } from '../cards.js';
 import { activeLocked, afflictBetweenTurns, energyPool, isEnergyCardOf } from '../engine.js';
 import { discardsLocked, ownTargets, pokemonAt, type PowerEffect, type PowerSituation } from '../powers.js';
-import { addLog, evolvedFromName, hasSpecialCondition, inPlayDef, pokemonName, cleanCard } from '../status.js';
+import { addLog, evolvedFromName, markNotByAttack, hasSpecialCondition, inPlayDef, pokemonName, cleanCard } from '../status.js';
 import { swapActive } from '../trainers.js';
 import { onEvolveMay, onlyActive, onlyBenched } from './common.js';
 import { EX1_POWERS } from './ex1-powers.js';
@@ -85,6 +85,7 @@ export const DP2_POWERS: Record<string, PowerEffect> = {
     onAttackDamage(ctx) {
       if (!ctx.attackName) return;
       (ctx.attacker.effects ??= {}).amnesia = { attack: ctx.attackName, until: ctx.turn + 2 };
+      markNotByAttack(ctx.attacker, 'amnesia');
       ctx.log(`Memory Out: ${ctx.attackerDef.name} can't use ${ctx.attackName} next turn.`, ctx.opp.id);
     },
   },
@@ -125,6 +126,7 @@ export const DP2_POWERS: Record<string, PowerEffect> = {
     blocked: (s) => onlyActive(s, 'Slaking'),
     use(ctx) {
       const e = (ctx.source.effects ??= {});
+      markNotByAttack(ctx.source, 'boostedAttack', 'noAttack', 'noRetreat');
       if (ctx.flip()) {
         e.boostedAttack = { attack: 'Lazy Blow', turn: ctx.state.turn };
         return ctx.log("Lazy Blow's base damage is 130 this turn.");
@@ -215,6 +217,7 @@ export const DP2_POWERS: Record<string, PowerEffect> = {
     onPlayFromHand(state, owner, pokemon) {
       if (owner.active !== pokemon || !pokemon.levelUpFrom || hasSpecialCondition(pokemon)) return;
       (pokemon.effects ??= {}).preventAll = state.turn + 1;
+      markNotByAttack(pokemon, 'preventAll');
       addLog(state, 'Stance: all effects of attacks on Lucario are prevented during the next turn.', owner.id);
     },
   },

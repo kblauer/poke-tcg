@@ -3007,4 +3007,1224 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'bw11-108': { 'Energy Wheel': ['energyFromBench', 0], Hurricane: ['moveToBench', 80, 'a basic energy'] }, // Tornadus
   'bw11-114': { Outrage: ['rage', 20, 20, 10], 'Blue Flare': ['discardTypedBW', 120, 2, 'fire'] }, // Reshiram
   'bw11-115': { Outrage: ['rage', 20, 20, 10], 'Bolt Strike': ['recoil', 120, 40] }, // Zekrom
+  'xy0-1': { 'String Shot': ['flipCondition', 10, 'paralyzed'] }, // Weedle
+  'xy0-2': { Collect: ['draw', 0], 'Fury Swipes': ['perHeads', 10, 3, 10] }, // Pansage
+  'xy0-4': { 'Leech Seed': ['heal', 20, 1] }, // Quilladin
+  'xy0-5': { 'Tumbling Attack': ['flipForMore', 80, 80, 40] }, // Chesnaught
+  'xy0-7': { Collect: ['draw', 0], 'Fury Swipes': ['perHeads', 10, 3, 10] }, // Pansear
+  'xy0-9': { Firebreathing: ['flipForMore', 20, 20, 20] }, // Braixen
+  'xy0-10': { 'Fire Blast': ['discardAnyAmountXY', 120, 'an'] }, // Delphox
+  'xy0-11': { Collect: ['draw', 0], 'Fury Swipes': ['perHeads', 10, 3, 10] }, // Panpour
+  'xy0-13': { 'Aqua Wave': ['perHeadsMore', 40, 2, 40, 20] }, // Frogadier
+  'xy0-14': { 'Mat Block': ['flipDiscardDefenderEnergy', 40] }, // Greninja
+  'xy0-17': { 'Hard Bite': ['flipForMore', 40, 40, 20] }, // Mightyena
+  'xy0-20': { 'Wicked Jab': ['flipCondition', 20, 'paralyzed'] }, // Bisharp
+  'xy0-21': { 'Continuous Slash': ['untilTails', 30, 30] }, // Honedge
+  'xy0-23': { 'Double Stomp': ['perHeadsMore', 50, 2, 50, 20] }, // Granbull
+  'xy0-24': { 'Draining Kiss': ['heal', 10, 1] }, // Swirlix
+  'xy0-26': { 'Rock Smash': ['flipForMore', 10, 10, 30] }, // Snorlax
+  'xy0-27': { 'Sitdown Splash': ['flipForMore', 50, 50, 20] }, // Miltank
+  'xy0-28': { 'Jump On': ['flipForMore', 20, 20, 20] }, // Skitty
+  'xy0-31': { 'Razor Wind': ['tailsNothing', 20] }, // Fletchling
+  'xy0-32': { 'Tight Jaw': ['flipCondition', 20, 'paralyzed'] }, // Furfrou
+  'xy0-33': { 'Tight Jaw': ['flipCondition', 20, 'paralyzed'] }, // Furfrou
+  'xyp-XY04': { 'Disarming Voice': ['condition', 20, 'confused'] }, // Sylveon
+  'xyp-XY05': { Geomancy: ['benchEachSearchAttach', 0, 2, 'fairy'], 'Rainbow Spear': ['discardAnyAmountXY', 100, 'an'] }, // Xerneas
+  'xyp-XY06': { 'Oblivion Wing': ['attachTypedToBench', 30, 'darkness'], 'Darkness Blade': ['tailsNoAttackNext', 100] }, // Yveltal
+  'xyp-XY07': { 'Break Through': ['benchOne', 60, 30], 'X Blast': ['notNextTurnSelf', 140, 'x blast'] }, // Xerneas-EX
+  'xyp-XY08': { 'Evil Ball': ['bothActivesEnergyMore', 20, 20], 'Y Cyclone': ['moveEnergyFromXY', 90] }, // Yveltal-EX
+  'xyp-XY09': { 'Dual Chop': ['perHeads', 30, 2, 30], 'Power Blast': ['discardAnyAmountXY', 120, 'an'] }, // Garchomp-EX
+  'xyp-XY10': { 'Poison Breath': ['flipCondition', 60, 'poisoned'] }, // Dragalge
+  'xyp-XY100': { 'Psy Bolt': ['flipCondition', 20, 'paralyzed'] }, // Mewtwo
+  'xyp-XY101': { 'Psy Bolt': ['flipCondition', 20, 'paralyzed'] }, // Mewtwo
+  'xyp-XY102': { 'Crystal Breath': ['rest', 160] }, // Aurorus-EX
+  'xyp-XY103': { 'Wonder Bomb': ['flipDiscardDefenderEnergy', 100] }, // Mawile-EX
+  'xyp-XY104': { 'Twin Grapple': ['flipsDiscardEnergyXY', 130, 2] }, // M Mawile-EX
+  'xyp-XY106': { 'Stormy Seas': ['headsSearchAttachXY', 0, 'water'] }, // Gyarados-EX
+  'xyp-XY107': { 'Shatter Shot': ['typedEnergyTimes', 30, 30, 'psychic'] }, // Mewtwo-EX
+  'xyp-XY109': { 'Berserker Splash': ['bothBenches', 80, 10], 'Aqua Tail': ['flipPerTypedMore', 90, 'water', 90, 30] }, // Gyarados
+  'xyp-XY11': { 'Take Down': ['recoil', 30, 10] }, // Skiddo
+  'xyp-XY110': { Clairvoyance: ['lookOppHand', 0] }, // Mew
+  'xyp-XY113': { 'Marine Guidance': ['searchRevealXY', 0, 'a water pokemon'], 'Aqua Ring': ['teleport', 30] }, // Manaphy
+  'xyp-XY115': { Aromatherapy: ['healEach', 0, 3], 'Magical Leaf': ['flipMoreHeal', 40, 40, 20, 2] }, // Shaymin
+  'xyp-XY116': { 'Power Blast': ['discardAnyAmountXY', 120, 'an'] }, // Arceus
+  'xyp-XY117': { 'Victory Ball': ['discardTyped', 50, 'fire'] }, // Victini
+  'xyp-XY118': { 'Sacred Sword': ['notNextTurnSelf', 100, 'sacred sword'] }, // Keldeo
+  'xyp-XY119': { 'Linear Attack': ['snipe', 0, 30], 'Destructor Beam': ['flipDiscardDefenderEnergy', 90] }, // Genesect
+  'xyp-XY120': { 'Soprano Wave': ['flipsEachOpponentTimesXY', 0, 3, 10], 'Entrancing Melody': ['condition', 30, 'confused'] }, // Meloetta
+  'xyp-XY122': { 'Rapid Spin': ['gyroBall', 30], 'Splash Bomb': ['tailsSelfDamage', 120, 30] }, // Blastoise-EX
+  'xyp-XY123': { 'Poison Powder': ['condition', 60, 'poisoned'], 'Jungle Hammer': ['heal', 90, 3] }, // Venusaur-EX
+  'xyp-XY124': { 'Iron Tail': ['untilTails', 30, 30] }, // Pikachu-EX
+  'xyp-XY125': { 'Photon Wave': ['charm', 30, 30] }, // Mewtwo-EX
+  'xyp-XY126': { Replace: ['energyAnyWay', 0] }, // Mew-EX
+  'xyp-XY127': { 'Flying Flare': ['mayMoreRecoil', 80, 80, 40, 20] }, // Moltres
+  'xyp-XY128': { 'Blizzard Burn': ['rest', 130] }, // White Kyurem
+  'xyp-XY129': { Rumble: ['noRetreat', 30], Geostrike: ['ownBench', 120, 10] }, // Zygarde
+  'xyp-XY13': { 'Machamp Crush': ['charm', 80, 40] }, // Machamp
+  'xyp-XY131': { 'Fury Swipes': ['perHeads', 10, 3, 10] }, // Pansear
+  'xyp-XY132': { 'Sleep Poison': ['flipTwoConditions', 0, 'asleep', 'poisoned'] }, // Gastly
+  'xyp-XY133': { 'Ninja Blade': ['notNextTurnSelf', 130, 'ninja blade'] }, // Ash Greninja-EX
+  'xyp-XY135': { 'Cosmic Circle': ['energyAnyWay', 100, 'psychic'] }, // Beheeyem BREAK
+  'xyp-XY137': { 'Dizzying Poison': ['twoConditions', 0, 'confused', 'poisoned'] }, // Vivillon
+  'xyp-XY138': { Bubble: ['flipCondition', 0, 'paralyzed'] }, // Froakie
+  'xyp-XY139': { Aromatherapy: ['healEach', 0, 3], 'Magical Leaf': ['flipMoreHeal', 20, 20, 20, 2] }, // Floette
+  'xyp-XY14': { 'Eerie Wave': ['condition', 20, 'confused'], 'Wood Hammer': ['tailsSelfDamage', 90, 20] }, // Trevenant
+  'xyp-XY140': { 'Bone Rush': ['untilTails', 30, 30], 'Mach Claw': ['noResistance', 90] }, // Lucario
+  'xyp-XY141': { 'Dual Claw': ['perHeads', 20, 2, 20] }, // Rayquaza
+  'xyp-XY142': { 'Shining Eyes': ['countersOnDamagedXY', 0, 2], 'Mind Bend': ['condition', 30, 'confused'] }, // Azelf
+  'xyp-XY143': { 'Epic Splash': ['eitherTailsNothing', 30, 2] }, // Magikarp
+  'xyp-XY144': { 'Assault Boom': ['defenderToolMore', 50, 70] }, // Yanmega
+  'xyp-XY147': { 'Hyperspace Punch': ['snipeMany', 0, 2, 20], Pitfall: ['notNextTurnSelf', 130, 'pitfall'] }, // Hoopa
+  'xyp-XY148': { 'Floral Gain': ['healCureSelf', 60, 20] }, // Shaymin-EX
+  'xyp-XY149': { 'Break Through': ['benchOne', 60, 30], 'X Blast': ['notNextTurnSelf', 140, 'x blast'] }, // Xerneas-EX
+  'xyp-XY15': { 'Cotton Guard': ['guardAfter', 30, 30], 'Sleepy Ball': ['condition', 60, 'asleep'] }, // Slurpuff
+  'xyp-XY150': { 'Evil Ball': ['bothActivesEnergyMore', 20, 20], 'Y Cyclone': ['moveEnergyFromXY', 90] }, // Yveltal-EX
+  'xyp-XY150a': { 'Evil Ball': ['bothActivesEnergyMore', 20, 20], 'Y Cyclone': ['moveEnergyFromXY', 90] }, // Yveltal-EX
+  'xyp-XY151': { 'Land\'s Pulse': ['stadiumMoreXY', 20, 20], 'Cell Storm': ['heal', 60, 3] }, // Zygarde-EX
+  'xyp-XY152': { Rumble: ['noRetreat', 30], Geostrike: ['ownBench', 120, 10] }, // Zygarde
+  'xyp-XY154': { 'Shining Flame': ['notNextTurnSelf', 160, 'shining flame'] }, // Ho-Oh BREAK
+  'xyp-XY156': { Aeroblast: ['perHeadsMore', 80, 2, 80, 20] }, // Lugia
+  'xyp-XY157': { 'Pin Missile': ['perHeads', 40, 4, 40] }, // Beedrill-EX
+  'xyp-XY16': { 'Push Down': ['opponentSwitches', 30], 'Forest Press': ['flipPerTypedMore', 60, 'grass', 60, 30] }, // Gogoat
+  'xyp-XY161': { 'Destructive Flame': ['flipDiscardDefenderEnergy', 20] }, // Braixen
+  'xyp-XY162': { 'Aqua Shower': ['spreadAll', 0, 20], 'Dual Cut': ['perHeads', 60, 2, 60] }, // Greninja
+  'xyp-XY163': { Smokescreen: ['smokescreen', 30] }, // Weezing
+  'xyp-XY164': { 'Concentrated Fire': ['flipPerTypedTimes', 50, 'fire', 50], 'Combustion Impact': ['opponentSwitches', 100] }, // Volcanion
+  'xyp-XY165': { Entertain: ['healOwnBenched', 0, 40] }, // Magearna
+  'xyp-XY166': { 'Hollow Geist': ['twoConditions', 120, 'poisoned', 'confused'] }, // M Gengar-EX
+  'xyp-XY167': { Shred: ['ignoreEffects', 30], 'Hyper Beam': ['flipDiscardDefenderEnergy', 100] }, // Garchomp-EX
+  'xyp-XY17': { 'Brave Fire': ['recoil', 120, 30] }, // Charizard-EX
+  'xyp-XY170': { 'Dragon Strike': ['notNextTurnSelf', 130, 'dragon strike'] }, // Salamence-EX
+  'xyp-XY173': { 'Volcanic Heat': ['rest', 130] }, // Volcanion-EX
+  'xyp-XY174': { 'Thunder Shock': ['flipCondition', 30, 'paralyzed'], 'Mega Thunderbolt': ['discardAll', 160] }, // Pikachu-EX
+  'xyp-XY178': { 'Shadow Cage': ['noRetreat', 60] }, // Absol
+  'xyp-XY179': { 'Body Slam': ['flipCondition', 50, 'paralyzed'] }, // Snorlax
+  'xyp-XY18': { 'Pin Missile': ['perHeads', 40, 4, 40], 'Wild Tackle': ['recoil', 120, 20] }, // Chesnaught-EX
+  'xyp-XY180': { 'Turbo Flame': ['attachBasicsToBench', 80, 2] }, // Arcanine BREAK
+  'xyp-XY183': { 'Photon Wave': ['charm', 30, 30] }, // Mewtwo-EX
+  'xyp-XY184': { 'Shadow Claw': ['randomDiscardBW', 110] }, // Giratina
+  'xyp-XY185': { 'Concentrated Fire': ['flipPerTypedTimes', 50, 'fire', 50], 'Combustion Impact': ['opponentSwitches', 100] }, // Volcanion
+  'xyp-XY186': { Entertain: ['healOwnBenched', 0, 40] }, // Magearna
+  'xyp-XY187': { 'Leech Seed': ['heal', 10, 1] }, // Celebi
+  'xyp-XY188': { Aromatherapy: ['healEach', 0, 3], 'Magical Leaf': ['flipMoreHeal', 40, 40, 20, 2] }, // Shaymin
+  'xyp-XY189': { 'Victory Ball': ['discardTyped', 50, 'fire'] }, // Victini
+  'xyp-XY19': { Psybeam: ['flipCondition', 20, 'confused'] }, // Delphox-EX
+  'xyp-XY190': { 'Marine Guidance': ['searchRevealXY', 0, 'a water pokemon'], 'Aqua Ring': ['teleport', 30] }, // Manaphy
+  'xyp-XY191': { 'Sacred Sword': ['notNextTurnSelf', 100, 'sacred sword'] }, // Keldeo
+  'xyp-XY192': { Clairvoyance: ['lookOppHand', 0], Psychic: ['perDefenderEnergyMore', 40, 40, 10] }, // Mew
+  'xyp-XY193': { 'Soprano Wave': ['flipsEachOpponentTimesXY', 0, 3, 10], 'Entrancing Melody': ['condition', 30, 'confused'] }, // Meloetta
+  'xyp-XY195': { 'Iron Head': ['untilTails', 30, 30] }, // Jirachi
+  'xyp-XY196': { 'Linear Attack': ['snipe', 0, 30], 'Destructor Beam': ['flipDiscardDefenderEnergy', 90] }, // Genesect
+  'xyp-XY20': { Sharpshooting: ['snipe', 0, 30], 'Aqua Blast': ['discardTypedAmountXY', 120, 1, 'water'] }, // Greninja-EX
+  'xyp-XY202': { Charge: ['searchAttach', 0, 'lightning', '@'], Thunderbolt: ['discardAll', 70] }, // Pikachu
+  'xyp-XY22': { Hypnoblast: ['condition', 30, 'asleep'] }, // Darkrai
+  'xyp-XY23': { 'Spirit Dance': ['perHeadsMore', 60, 2, 60, 30] }, // Shiftry
+  'xyp-XY24': { 'Shadow Bullet': ['benchOne', 60, 20] }, // Greninja
+  'xyp-XY25': { 'Second Bite': ['meditate', 40, 40, 10] }, // Krookodile-EX
+  'xyp-XY26': { Crunch: ['flipDiscardDefenderEnergy', 30], 'Royal Flare': ['discardAnyAmountXY', 120, 2] }, // Pyroar
+  'xyp-XY28': { 'Poison Powder': ['condition', 60, 'poisoned'], 'Jungle Hammer': ['heal', 90, 3] }, // Venusaur-EX
+  'xyp-XY29': { 'Fire Blast': ['discardAnyAmountXY', 120, 'an'] }, // Charizard-EX
+  'xyp-XY30': { 'Rapid Spin': ['gyroBall', 30], 'Splash Bomb': ['tailsSelfDamage', 120, 30] }, // Blastoise-EX
+  'xyp-XY31': { 'Aurora Gain': ['noWeaknessNext', 50] }, // Xerneas
+  'xyp-XY32': { 'Air Crash': ['flipDiscardDefenderEnergy', 50] }, // Yveltal
+  'xyp-XY34': { 'Squared Attack': ['perHeads', 50, 4, 50] }, // Metagross-EX
+  'xyp-XY35': { 'Gatling Slug': ['perTypedProvidedMoreXY', 130, 130, 10, 'metal'] }, // M Metagross-EX
+  'xyp-XY36': { 'Quick Attack': ['flipForMore', 10, 10, 10] }, // Treecko
+  'xyp-XY37': { Ember: ['tailsDiscardTyped', 20, 'fire'] }, // Torchic
+  'xyp-XY40': { 'Stick On': ['attachFromDiscard', 10, 'basic'] }, // Ditto
+  'xyp-XY41': { 'Water Pulse': ['condition', 30, 'asleep'] }, // Kyogre-EX
+  'xyp-XY42': { 'Rip Claw': ['flipDiscardDefenderEnergy', 30] }, // Groudon-EX
+  'xyp-XY43': { Moonblast: ['charm', 20, 20], 'Luminous Swirl': ['perHeadsMore', 80, 2, 80, 40] }, // Diancie-EX
+  'xyp-XY45': { 'Cross Slash': ['notNextTurnSelf', 130, 'cross slash'] }, // Gallade-EX
+  'xyp-XY47': { 'Hyper Beam': ['flipDiscardDefenderEnergy', 60] }, // Heliolisk
+  'xyp-XY48': { Psyblast: ['flipDiscardDefenderEnergy', 60] }, // Meowstic
+  'xyp-XY49': { 'Stone Edge': ['flipForMore', 80, 80, 40] }, // Regirock
+  'xyp-XY51': { 'Spring Tides': ['untilTails', 30, 30], 'Ocean Cyclone': ['benchAll', 80, 10] }, // Kyogre
+  'xyp-XY52': { 'Rock Smash': ['flipForMore', 20, 20, 20], 'Break Ground': ['ownBench', 100, 10] }, // Groudon
+  'xyp-XY53': { Agility: ['agility', 20], 'Strong Slash': ['notNextTurnSelf', 130, 'strong slash'] }, // Sceptile-EX
+  'xyp-XY54': { 'Fist of Focus': ['attachFromDiscard', 30], 'Flare Storm': ['flipPerTypedMore', 100, 'fire', 100, 20] }, // Blaziken-EX
+  'xyp-XY55': { 'Hydro Tackle': ['recoil', 120, 20] }, // Swampert-EX
+  'xyp-XY56': { 'Double Slap': ['perHeads', 40, 2, 40] }, // Blissey
+  'xyp-XY57': { 'Repeating Drill': ['perHeads', 20, 5, 20], Nosedive: ['recoil', 80, 20] }, // Fearow
+  'xyp-XY59': { 'Call for Goons': ['benchSearch', 0, 3], 'Dragon Pulse': ['discardTopOwn', 130] }, // Salamence
+  'xyp-XY60': { Thrash: ['flipMoreOrSelf', 100, 100, 30, 30] }, // Gyarados
+  'xyp-XY61': { 'Spiral Buzz': ['untilTailsMore', 80, 80, 30] }, // Flygon-EX
+  'xyp-XY62': { 'Dark Fang': ['flipRandomDiscard', 20], 'Dark Edge': ['charm', 100, 20] }, // Absol-EX
+  'xyp-XY64': { 'Dragon Pulse': ['millSelf', 130, 3] }, // Rayquaza
+  'xyp-XY65': { 'Suersonic Flight': ['tailsNothing', 40] }, // Latios
+  'xyp-XY66': { Aeroscream: ['tailsDiscardEnergy', 130, 2] }, // Rayquaza-EX
+  'xyp-XY67': { 'Dream Dance': ['bothActivesCondition', 20, 'asleep'] }, // Jirachi
+  'xyp-XY67a': { 'Dream Dance': ['bothActivesCondition', 20, 'asleep'] }, // Jirachi
+  'xyp-XY69': { Aeroscream: ['tailsDiscardEnergy', 130, 2] }, // Rayquaza-EX
+  'xyp-XY70': { 'Dragon Impact': ['discardAnyAmountXY', 190, 3] }, // Tyrantrum-EX
+  'xyp-XY71': { 'Hyperspace Fury': ['discardSnipeXY', 0, 2, 100] }, // Hoopa-EX
+  'xyp-XY72': { 'Light Pulse': ['effectProofNextXY', 110] }, // Latios-EX
+  'xyp-XY74': { 'Repeater Blaze': ['untilTailsMore', 90, 90, 20] }, // Reshiram
+  'xyp-XY75': { 'Cross Slicer': ['noEnergyNextXY', 80] }, // Palkia
+  'xyp-XY76': { 'Voltage Storm': ['benchAll', 90, 10] }, // Zekrom
+  'xyp-XY77': { 'Time Freeze': ['noEvolveNextXY', 80] }, // Dialga
+  'xyp-XY79': { 'Sky Blade': ['benchedNamedMore', 70, 'latias', 50] }, // Latios
+  'xyp-XY80': { 'Thunder Nail': ['flipCondition', 40, 'paralyzed'], 'Frozen Slice': ['recoil', 120, 20] }, // Black Kyurem
+  'xyp-XY81': { 'Hyper Beam': ['flipDiscardDefenderEnergy', 40], 'Flare Blizzard': ['notNextTurnSelf', 120, 'flare blizzard'] }, // White Kyurem
+  'xyp-XY82': { 'Gigas Punch': ['bothTailsNothing', 100] }, // Regigigas
+  'xyp-XY83': { 'Judgment Blast': ['basicTypesMore', 10, 30] }, // Arceus
+  'xyp-XY84': { 'Iron Tail': ['untilTails', 30, 30] }, // Pikachu-EX
+  'xyp-XY85': { 'Wonder Trick': ['opponentSwitches', 100] }, // Hoopa-EX
+  'xyp-XY86': { 'Moonsault Blaze': ['attackMoreNext', 100, 'moonsault blaze', 100] }, // M Blaziken-EX
+  'xyp-XY89': { 'Thunder Wave': ['flipCondition', 0, 'paralyzed'], 'Electric Ring': ['benchedNamedMore', 30, 'hoopa', 30] }, // Pikachu
+  'xyp-XY90': { 'Double Spin': ['perHeads', 30, 2, 30] }, // Hoopa
+  'xyp-XY93': { 'Sparkle Motion': ['putCountersEach', 0, 1] }, // Celebi
+  'xyp-XY95': { 'Quick Attack': ['flipForMore', 10, 10, 20] }, // Pikachu
+  'xyp-XY96': { 'Mach Claw': ['noResistance', 30] }, // Umbreon
+  'xyp-XY97': { 'Rock Smash': ['flipForMore', 30, 30, 30] }, // Aerodactyl-EX
+  'xyp-XY98': { 'Rock Drill Dive': ['bothBenches', 110, 10] }, // M Aerodactyl-EX
+  'xy1-1': { 'Poison Powder': ['condition', 60, 'poisoned'], 'Jungle Hammer': ['heal', 90, 3] }, // Venusaur-EX
+  'xy1-2': { 'Crisis Vine': ['twoConditions', 120, 'paralyzed', 'poisoned'] }, // M Venusaur-EX
+  'xy1-3': { 'Leaf Munch': ['defenderTypeMore', 10, 'grass', 20] }, // Weedle
+  'xy1-4': { Harden: ['harden', 0, 60] }, // Kakuna
+  'xy1-5': { 'Poison Jab': ['condition', 20, 'poisoned'] }, // Beedrill
+  'xy1-7': { 'Mach Punch': ['benchOne', 50, 10] }, // Ledian
+  'xy1-8': { 'Luring Glow': ['lureXY', 0], 'Signal Beam': ['condition', 30, 'confused'] }, // Volbeat
+  'xy1-9': { Pheromotion: ['searchRevealXY', 0, 'a grass pokemon'], 'Quick Attack': ['flipForMore', 20, 20, 20] }, // Illumise
+  'xy1-10': { 'Leech Seed': ['heal', 20, 1] }, // Pansage
+  'xy1-11': { Torment: ['amnesia', 20] }, // Simisage
+  'xy1-12': { 'Pin Missile': ['perHeads', 10, 4, 10] }, // Chespin
+  'xy1-13': { Scrunch: ['flipPreventDamage', 0], 'Wood Hammer': ['recoil', 70, 10] }, // Quilladin
+  'xy1-14': { Touchdown: ['heal', 90, 2] }, // Chesnaught
+  'xy1-16': { 'Stun Spore': ['flipCondition', 40, 'paralyzed'] }, // Spewpa
+  'xy1-17': { 'Colorful Wind': ['basicTypesMore', 30, 30] }, // Vivillon
+  'xy1-18': { Lead: ['searchRevealXY', 0, 'flip a coin. if heads, ', 'a supporter card'] }, // Skiddo
+  'xy1-19': { Lead: ['searchRevealXY', 0, 2, 'supporter cards'], 'Charge Dash': ['mayMoreRecoil', 70, 70, 20, 20] }, // Gogoat
+  'xy1-20': { Flamethrower: ['discardAnyAmountXY', 50, 'an'] }, // Slugma
+  'xy1-22': { Fireworks: ['discardAnyAmountXY', 30, 'an'] }, // Pansear
+  'xy1-23': { Yawn: ['condition', 0, 'asleep'], Flamethrower: ['discardTyped', 90, 'fire'] }, // Simisear
+  'xy1-25': { 'Clairvoyant Eye': ['arrangeOwnTop', 0, 3], 'Fire Tail Slap': ['discardTyped', 40, 'fire'] }, // Braixen
+  'xy1-26': { 'Blaze Ball': ['perTypedProvidedMoreXY', 50, 50, 20, 'fire'] }, // Delphox
+  'xy1-27': { 'Flame Charge': ['searchAttach', 0, 'fire', '@'] }, // Fletchinder
+  'xy1-28': { 'Flare Blitz': ['discardAllTyped', 100, 'fire'] }, // Talonflame
+  'xy1-29': { 'Rapid Spin': ['gyroBall', 30], 'Splash Bomb': ['tailsSelfDamage', 120, 30] }, // Blastoise-EX
+  'xy1-30': { 'Hydro Bombard': ['benchN', 120, 30, 2] }, // M Blastoise-EX
+  'xy1-32': { 'Clamp Crush': ['flipConditionDiscardXY', 30, 'paralyzed'], 'Spike Cannon': ['perHeads', 30, 5, 30] }, // Cloyster
+  'xy1-33': { 'Reckless Charge': ['recoil', 30, 10] }, // Staryu
+  'xy1-34': { Recover: ['discardHealAllXY', 0], 'Core Splash': ['typedEnergyMore', 60, 'psychic', 60, 30] }, // Starmie
+  'xy1-35': { 'Hydro Pump': ['perTypedProvidedMoreXY', 10, 10, 20, 'water'] }, // Lapras
+  'xy1-36': { Refresh: ['healCureSelf', 0, 30], 'Spiny Rush': ['untilTailsMore', 20, 20, 20] }, // Corsola
+  'xy1-37': { 'Water Splash': ['flipForMore', 10, 10, 20] }, // Panpour
+  'xy1-38': { Recycle: ['discardToTop', 0] }, // Simipour
+  'xy1-39': { Bounce: ['flipSwitchSelf', 10] }, // Froakie
+  'xy1-40': { Lick: ['flipCondition', 30, 'paralyzed'] }, // Frogadier
+  'xy1-41': { 'Mist Slash': ['swift', 50] }, // Greninja
+  'xy1-42': { Nuzzle: ['flipCondition', 0, 'paralyzed'], 'Quick Attack': ['flipForMore', 20, 20, 10] }, // Pikachu
+  'xy1-43': { 'Circle Circuit': ['perOwnBenched', 20, 20], Thunderbolt: ['discardAll', 100] }, // Raichu
+  'xy1-46': { 'Energy Glide': ['searchAttachSwitch', 0, 'lightning'], 'Electron Crush': ['mayDiscardMore', 60, 30] }, // Emolga-EX
+  'xy1-48': { 'Poison Jab': ['condition', 50, 'poisoned'] }, // Arbok
+  'xy1-50': { Psybeam: ['condition', 60, 'confused'] }, // Grumpig
+  'xy1-51': { 'Poison Sting': ['condition', 20, 'poisoned'] }, // Venipede
+  'xy1-52': { 'Continuous Tumble': ['untilTails', 30, 30] }, // Whirlipede
+  'xy1-53': { 'Random Peck': ['perHeadsMore', 20, 2, 20, 20], 'Poison Ring': ['conditionNoRetreatXY', 70, 'poisoned'] }, // Scolipede
+  'xy1-54': { Astonish: ['randomToDeckXY', 0] }, // Phantump
+  'xy1-55': { 'Tree Slam': ['benchN', 60, 20, 2] }, // Trevenant
+  'xy1-56': { 'Confuse Ray': ['condition', 0, 'confused'] }, // Pumpkaboo
+  'xy1-57': { 'Eerie Voice': ['putCountersEach', 0, 2] }, // Gourgeist
+  'xy1-58': { Mine: ['mineXY', 0] }, // Diglett
+  'xy1-59': { Earthquake: ['ownBench', 60, 10], 'Rock Tumble': ['noResistance', 60] }, // Dugtrio
+  'xy1-60': { 'Dig Out': ['digOutTyped', 10, 'fighting'] }, // Rhyhorn
+  'xy1-62': { 'Rock Blast': ['flipPerTypedTimes', 50, 'fighting', 50], 'Rock Wrecker': ['noWRRest', 130] }, // Rhyperior
+  'xy1-63': { 'Double Draw': ['draw', 0, 2], Moonblast: ['charm', 20, 20] }, // Lunatone
+  'xy1-64': { 'Cosmic Spin': ['benchedNamedMore', 10, 'lunatone', 30] }, // Solrock
+  'xy1-65': { Pummel: ['flipForMore', 20, 20, 20] }, // Timburr
+  'xy1-66': { Pummel: ['flipForMore', 20, 20, 20], 'Hammer Arm': ['millOne', 60] }, // Gurdurr
+  'xy1-67': { 'Dynamic Punch': ['flipMoreCondition', 60, 60, 40, 'confused'] }, // Conkeldurr
+  'xy1-68': { Filch: ['draw', 0], 'Rip Claw': ['flipDiscardDefenderEnergy', 30] }, // Sableye
+  'xy1-70': { Crunch: ['flipDiscardDefenderEnergy', 20] }, // Krokorok
+  'xy1-71': { 'Knock Back': ['opponentSwitches', 80] }, // Krookodile
+  'xy1-72': { 'Nasty Plot': ['searchAny', 0] }, // Zorua
+  'xy1-73': { Corner: ['noRetreat', 30], 'Night Claw': ['tailsDiscardEnergy', 100, 2] }, // Zoroark
+  'xy1-74': { 'Confusion Wave': ['bothActivesCondition', 0, 'confused'] }, // Inkay
+  'xy1-75': { Puncture: ['noResistance', 20] }, // Inkay
+  'xy1-76': { 'Distortion Beam': ['headsOrTails', 30, 'asleep', 'confused'] }, // Malamar
+  'xy1-77': { 'Mental Panic': ['smokescreen', 30], Puncture: ['noResistance', 70] }, // Malamar
+  'xy1-78': { 'Oblivion Wing': ['attachTypedToBench', 30, 'darkness'], 'Darkness Blade': ['tailsNoAttackNext', 100] }, // Yveltal
+  'xy1-79': { 'Evil Ball': ['bothActivesEnergyMore', 20, 20], 'Y Cyclone': ['moveEnergyFromXY', 90] }, // Yveltal-EX
+  'xy1-80': { Joust: ['discardDefenderToolsFirst', 30], 'Tailspin Piledriver': ['damagedMore', 80, 80, 40] }, // Skarmory-EX
+  'xy1-81': { 'Cut Down': ['flipDiscardDefenderEnergy', 0] }, // Pawniard
+  'xy1-82': { 'Metal Sound': ['condition', 0, 'confused'], 'Metal Wallop': ['attackMoreNext', 40, 'metal wallop', 40] }, // Bisharp
+  'xy1-84': { 'Dual Blades': ['perHeads', 30, 2, 30] }, // Doublade
+  'xy1-85': { 'Buster Swing': ['noResistance', 120] }, // Aegislash
+  'xy1-87': { 'Heartfelt Song': ['discardDefenderTypedXY', 0, 'darkness'] }, // Jigglypuff
+  'xy1-88': { 'Body Slam': ['flipCondition', 20, 'paralyzed'] }, // Jigglypuff
+  'xy1-89': { 'Hocus Pinkus': ['noAttackNext', 60] }, // Wigglytuff
+  'xy1-90': { 'Balloon Barrage': ['perOwnEnergy', 20, 20], 'Double-Edge': ['recoil', 90, 10] }, // Wigglytuff
+  'xy1-91': { Massage: ['healOwnBenched', 0, 60], 'Slap Down': ['perHeadsMore', 40, 2, 40, 20] }, // Mr. Mime
+  'xy1-92': { 'Sweet Scent': ['healOne', 0, 2] }, // Spritzee
+  'xy1-95': { 'Draining Kiss': ['heal', 30, 3] }, // Slurpuff
+  'xy1-96': { Geomancy: ['benchEachSearchAttach', 0, 2, 'fairy'], 'Rainbow Spear': ['discardAnyAmountXY', 100, 'an'] }, // Xerneas
+  'xy1-97': { 'Break Through': ['benchOne', 60, 30], 'X Blast': ['notNextTurnSelf', 140, 'x blast'] }, // Xerneas-EX
+  'xy1-98': { 'Double Hit': ['perHeads', 30, 2, 30] }, // Doduo
+  'xy1-99': { Rage: ['rage', 20, 20, 10], Endeavor: ['perHeadsMore', 50, 2, 50, 20] }, // Dodrio
+  'xy1-100': { 'Take Down': ['recoil', 30, 10], 'Seething Anger': ['flipPerCounterTimes', 30, 30] }, // Tauros
+  'xy1-101': { Glare: ['flipCondition', 0, 'paralyzed'], 'Second Bite': ['meditate', 10, 10, 10] }, // Dunsparce
+  'xy1-102': { 'Aerial Ace': ['flipForMore', 10, 10, 30] }, // Taillow
+  'xy1-104': { 'Heal Bell': ['healEach', 0, 1] }, // Skitty
+  'xy1-105': { 'Fake Out': ['flipCondition', 30, 'paralyzed'] }, // Delcatty
+  'xy1-106': { 'Hyper Fang': ['tailsNothing', 40] }, // Bidoof
+  'xy1-107': { 'Double Headbutt': ['perHeads', 30, 2, 30] }, // Bibarel
+  'xy1-109': { 'Jump On': ['flipForMore', 50, 50, 20] }, // Herdier
+  'xy1-110': { 'Bite Off': ['pokemonEXMore', 60, 60, 60], 'Wild Barking': ['benchOne', 80, 20] }, // Stoutland
+  'xy1-111': { Dig: ['agility', 10] }, // Bunnelby
+  'xy1-112': { Dig: ['agility', 50] }, // Diggersby
+  'xy1-113': { 'Me First': ['draw', 0] }, // Fletchling
+  'xy1-114': { 'Energy Cutoff': ['flipDiscardDefenderEnergy', 80] }, // Furfrou
+  'xy1-141': { 'Poison Powder': ['condition', 60, 'poisoned'], 'Jungle Hammer': ['heal', 90, 3] }, // Venusaur-EX
+  'xy1-142': { 'Rapid Spin': ['gyroBall', 30], 'Splash Bomb': ['tailsSelfDamage', 120, 30] }, // Blastoise-EX
+  'xy1-143': { 'Energy Glide': ['searchAttachSwitch', 0, 'lightning'], 'Electron Crush': ['mayDiscardMore', 60, 30] }, // Emolga-EX
+  'xy1-144': { 'Evil Ball': ['bothActivesEnergyMore', 20, 20], 'Y Cyclone': ['moveEnergyFromXY', 90] }, // Yveltal-EX
+  'xy1-145': { Joust: ['discardDefenderToolsFirst', 30], 'Tailspin Piledriver': ['damagedMore', 80, 80, 40] }, // Skarmory-EX
+  'xy1-146': { 'Break Through': ['benchOne', 60, 30], 'X Blast': ['notNextTurnSelf', 140, 'x blast'] }, // Xerneas-EX
+  'xy2-2': { Harden: ['harden', 0, 60] }, // Metapod
+  'xy2-5': { 'Call for Family': ['benchSearch', 0] }, // Seedot
+  'xy2-8': { 'Sleep Powder': ['flipCondition', 10, 'asleep'] }, // Roselia
+  'xy2-9': { Whiplash: ['untilTailsDiscardEnergyXY', 0], 'Mega Drain': ['heal', 70, 2] }, // Roserade
+  'xy2-10': { 'Prickly Needles': ['perHeads', 20, 2, 20] }, // Maractus
+  'xy2-11': { 'Fire Blast': ['discardAnyAmountXY', 120, 'an'] }, // Charizard-EX
+  'xy2-12': { 'Combustion Blast': ['notNextTurnSelf', 150, 'combustion blast'] }, // Charizard-EX
+  'xy2-13': { 'Crimson Dive': ['recoil', 300, 50] }, // M Charizard-EX
+  'xy2-14': { Agility: ['agility', 10] }, // Ponyta
+  'xy2-15': { Agility: ['agility', 20], Overrun: ['benchOne', 40, 20] }, // Rapidash
+  'xy2-16': { Flamethrower: ['tailsDiscardAny', 80] }, // Torkoal
+  'xy2-17': { Firebreathing: ['flipForMore', 20, 20, 20] }, // Fletchinder
+  'xy2-21': { 'Poison Sting': ['condition', 20, 'poisoned'] }, // Qwilfish
+  'xy2-22': { 'Surprise Attack': ['tailsNothing', 10] }, // Feebas
+  'xy2-25': { Rest: ['healSleepSelf', 0, 60] }, // Sealeo
+  'xy2-26': { 'Powder Snow': ['condition', 60, 'asleep'], 'Big Tusk': ['karateChop', 120, 120, 10] }, // Walrein
+  'xy2-27': { 'Spike Draw': ['draw', 20] }, // Luvdisc
+  'xy2-28': { 'Quick Attack': ['flipForMore', 10, 10, 20] }, // Buizel
+  'xy2-29': { 'Screw Tail': ['flipDiscardDefenderEnergy', 30] }, // Floatzel
+  'xy2-30': { 'Stomp Off': ['millOne', 0] }, // Bergmite
+  'xy2-31': { 'Frost Barrier': ['guardAfter', 40, 20], Shatter: ['discardStadium', 90] }, // Avalugg
+  'xy2-32': { 'Paralyzing Gaze': ['flipCondition', 0, 'paralyzed'] }, // Shinx
+  'xy2-34': { 'Fang Snipe': ['oppHandTrainerDiscardXY', 40], 'Wild Charge': ['recoil', 120, 30] }, // Luxray
+  'xy2-35': { 'Dual Bullet': ['snipeMany', 0, 2, 50] }, // Magnezone-EX
+  'xy2-36': { 'Destructive Beam': ['flipDiscardDefenderEnergy', 0] }, // Helioptile
+  'xy2-37': { 'Quick Attack': ['flipForMore', 60, 60, 30] }, // Heliolisk
+  'xy2-38': { Revival: ['oppDiscardToBenchXY', 0], 'Sneaky Placement': ['putCountersDefender', 0, 1] }, // Duskull
+  'xy2-39': { 'Confuse Ray': ['condition', 0, 'confused'], 'Cursed Drop': ['countersAnyWay', 0, 4] }, // Dusclops
+  'xy2-41': { 'Triple Poison': ['toxicN', 0, 3], 'Smash Uppercut': ['noResistance', 80] }, // Toxicroak-EX
+  'xy2-42': { 'Fake Out': ['flipCondition', 10, 'paralyzed'] }, // Espurr
+  'xy2-43': { Psychic: ['perDefenderEnergyMore', 60, 60, 10] }, // Meowstic
+  'xy2-44': { 'Spit Poison': ['flipCondition', 0, 'poisoned'] }, // Skrelp
+  'xy2-45': { Flail: ['flail', 10, 10] }, // Geodude
+  'xy2-46': { 'Double-Edge': ['recoil', 60, 20] }, // Graveler
+  'xy2-47': { 'Stone Edge': ['flipForMore', 60, 60, 30], Explosion: ['recoil', 150, 100] }, // Golem
+  'xy2-48': { 'Double Scratch': ['perHeads', 30, 2, 30] }, // Binacle
+  'xy2-51': { 'Icy Wind': ['condition', 0, 'asleep'] }, // Sneasel
+  'xy2-52': { 'Call for Family': ['benchSearch', 0, 2], 'Claw Rend': ['damagedMore', 60, 60, 30] }, // Weavile
+  'xy2-53': { Smokescreen: ['smokescreen', 0] }, // Stunky
+  'xy2-54': { Collect: ['draw', 0] }, // Stunky
+  'xy2-55': { 'Push Down': ['opponentSwitches', 30], 'Acid Spray': ['flipDiscardDefenderEnergy', 70] }, // Skuntank
+  'xy2-56': { 'Surprise Attack': ['tailsNothing', 40] }, // Sandile
+  'xy2-57': { 'Dark Clamp': ['noRetreat', 10], 'Double Swing': ['perHeads', 60, 2, 60] }, // Krokorok
+  'xy2-58': { 'Tail Rap': ['perHeads', 20, 2, 20] }, // Scraggy
+  'xy2-59': { Corner: ['noRetreat', 30] }, // Scrafty
+  'xy2-60': { 'Iron Crash': ['retreatCostMore', 20, 20, 20] }, // Forretress
+  'xy2-61': { 'X-Scissor': ['flipForMore', 20, 20, 20] }, // Durant
+  'xy2-62': { Aromatherapy: ['healEach', 0, 1] }, // Flabébé
+  'xy2-65': { 'Petal Blizzard': ['spreadAll', 0, 10] }, // Floette
+  'xy2-66': { 'Brilliant Search': ['searchCardsXY', 0, 3], 'Petal Blizzard': ['spreadAll', 0, 20] }, // Florges
+  'xy2-67': { 'Fickle Attack': ['tailsNothing', 30] }, // Spritzee
+  'xy2-68': { 'Crystal Barrier': ['agility', 0] }, // Carbink
+  'xy2-69': { 'Wild Blaze': ['millSelf', 300, 5] }, // M Charizard-EX
+  'xy2-70': { Revenge: ['revenge', 20, 20, 70] }, // Druddigon
+  'xy2-71': { 'Poison Breath': ['flipCondition', 60, 'poisoned'] }, // Dragalge
+  'xy2-72': { Gooey: ['heal', 0, 1] }, // Goomy
+  'xy2-73': { Gooey: ['heal', 0, 3] }, // Sliggoo
+  'xy2-74': { 'Heavy Whip': ['flipForMore', 80, 80, 40] }, // Goodra
+  'xy2-75': { 'Peck Off': ['discardDefenderToolsFirst', 10] }, // Pidgey
+  'xy2-76': { 'Sand-Attack': ['smokescreen', 0], Ambush: ['flipForMore', 20, 20, 20] }, // Pidgeotto
+  'xy2-77': { Clutch: ['noRetreat', 40], 'Strong Gust': ['attackMoreNext', 60, 'strong gust', 60] }, // Pidgeot
+  'xy2-78': { 'Triple Draw': ['draw', 0, 3], 'Kindred Kick': ['flipForMore', 70, 70, 30] }, // Kangaskhan-EX
+  'xy2-79': { 'Wham Bam Punch': ['untilTailsMore', 100, 100, 30] }, // M Kangaskhan-EX
+  'xy2-80': { 'Sleepy Press': ['healSleepSelf', 120, 20] }, // Snorlax
+  'xy2-82': { Slam: ['perHeads', 30, 2, 30] }, // Furret
+  'xy2-84': { Bounce: ['teleport', 10] }, // Buneary
+  'xy2-85': { 'Sitdown Bounce': ['tailsNoAttackNext', 80] }, // Lopunny
+  'xy2-86': { 'Quick Attack': ['flipForMore', 10, 10, 10] }, // Fletchling
+  'xy2-87': { 'Tight Jaw': ['flipCondition', 20, 'paralyzed'] }, // Furfrou
+  'xy2-100': { 'Fire Blast': ['discardAnyAmountXY', 120, 'an'] }, // Charizard-EX
+  'xy2-101': { 'Dual Bullet': ['snipeMany', 0, 2, 50] }, // Magnezone-EX
+  'xy2-102': { 'Triple Poison': ['toxicN', 0, 3], 'Smash Uppercut': ['noResistance', 80] }, // Toxicroak-EX
+  'xy2-103': { 'Triple Draw': ['draw', 0, 3], 'Kindred Kick': ['flipForMore', 70, 70, 30] }, // Kangaskhan-EX
+  'xy2-107': { 'Crimson Dive': ['recoil', 300, 50] }, // M Charizard-EX
+  'xy2-108': { 'Wild Blaze': ['millSelf', 300, 5] }, // M Charizard-EX
+  'xy2-109': { 'Wham Bam Punch': ['untilTailsMore', 100, 100, 30] }, // M Kangaskhan-EX
+  'xy3-1': { 'Knock Off': ['randomDiscardBW', 0] }, // Bellsprout
+  'xy3-2': { 'Spit Poison': ['condition', 40, 'poisoned'] }, // Weepinbell
+  'xy3-3': { 'Spiral Drain': ['heal', 60, 3] }, // Victreebel
+  'xy3-4': { 'Guard Press': ['guardAfter', 40, 20], 'Giga Power': ['mayMoreRecoil', 80, 80, 40, 20] }, // Heracross-EX
+  'xy3-5': { 'Big Bang Horn': ['karateChop', 180, 180, 10] }, // M Heracross-EX
+  'xy3-7': { 'Soothing Scent': ['condition', 30, 'asleep'], 'Magical Leaf': ['flipMoreHeal', 50, 50, 30, 3] }, // Leafeon
+  'xy3-8': { 'Jump On': ['flipForMore', 10, 10, 10] }, // Shelmet
+  'xy3-10': { Ember: ['discardTyped', 30, 'fire'] }, // Magmar
+  'xy3-11': { 'Flame Charge': ['searchAttach', 30, 'fire', '@'], 'Twin Bursts': ['benchedNamedMore', 80, 'electivire', 80] }, // Magmortar
+  'xy3-12': { 'Quick Attack': ['flipForMore', 10, 10, 30] }, // Torchic
+  'xy3-13': { 'Midair Strike': ['flipForMore', 50, 50, 20] }, // Combusken
+  'xy3-14': { Clutch: ['noRetreat', 50], 'Burning Shot': ['discardSnipeXY', 0, 2, 150] }, // Blaziken
+  'xy3-15': { 'Spiral Current': ['conditionNoRetreatXY', 20, 'confused'] }, // Poliwag
+  'xy3-16': { 'Finishing Blow': ['damagedMore', 50, 50, 50] }, // Poliwhirl
+  'xy3-17': { Steamroll: ['benchOne', 60, 30], Submission: ['recoil', 130, 30] }, // Poliwrath
+  'xy3-19': { Blizzard: ['benchAll', 30, 10], 'Ice Edge': ['flipForMore', 60, 60, 30] }, // Glaceon
+  'xy3-20': { 'Quaking Punch': ['itemLock', 30], 'Grenade Hammer': ['ownBenchManyXY', 130, 30, 2] }, // Seismitoad-EX
+  'xy3-21': { 'Fury Swipes': ['perHeads', 10, 3, 10] }, // Cubchoo
+  'xy3-22': { 'Igloo Hold': ['retreatCostMore', 20, 20, 20], 'Mountain Drop': ['stadiumMoreXY', 80, 40] }, // Beartic
+  'xy3-23': { Bubble: ['flipCondition', 0, 'paralyzed'] }, // Clauncher
+  'xy3-24': { 'Reverse Thrust': ['teleport', 30], 'Splash Cannon': ['perTypedProvidedMoreXY', 50, 50, 20, 'water'] }, // Clawitzer
+  'xy3-26': { 'Icy Wind': ['condition', 70, 'asleep'] }, // Aurorus
+  'xy3-27': { 'Thunder Shock': ['flipCondition', 20, 'paralyzed'] }, // Pikachu
+  'xy3-28': { 'Thunder Shock': ['flipCondition', 30, 'paralyzed'] }, // Raichu
+  'xy3-29': { Ambush: ['flipForMore', 20, 20, 20] }, // Electabuzz
+  'xy3-30': { Gigavolt: ['flipMoreOrCondition', 60, 60, 30, 'paralyzed'] }, // Electivire
+  'xy3-31': { 'Electric Tail': ['flipCondition', 30, 'paralyzed'] }, // Plusle
+  'xy3-33': { 'Raging Thunder Punch': ['defenderToolMore', 30, 30], 'Lightning Slam': ['notNextTurnSelf', 100, 'lightning slam'] }, // Thundurus
+  'xy3-34': { Entrainment: ['benchSearch', 0, 2], 'Energy Short': ['perDefenderEnergy', 20, 20] }, // Dedenne
+  'xy3-36': { Hypnoblast: ['condition', 60, 'asleep'] }, // Hypno
+  'xy3-37': { Hug: ['noRetreat', 30] }, // Jynx
+  'xy3-38': { 'Poison Sting': ['flipCondition', 0, 'poisoned'] }, // Skorupi
+  'xy3-39': { 'Psy Bolt': ['flipCondition', 10, 'paralyzed'] }, // Gothita
+  'xy3-41': { 'Psy Report': ['lookOppHand', 60] }, // Gothitelle
+  'xy3-42': { 'Rock Smash': ['flipForMore', 30, 30, 30] }, // Golett
+  'xy3-43': { Wreck: ['stadiumMore', 60, 60, 60] }, // Golurk
+  'xy3-46': { 'Machamp Crush': ['charm', 80, 40] }, // Machamp
+  'xy3-47': { 'Stretch Kick': ['benchOne', 0, 30] }, // Hitmonlee
+  'xy3-48': { 'Bullet Punch': ['perHeadsMore', 20, 2, 20, 20] }, // Hitmonchan
+  'xy3-49': { 'Quick Draw': ['draw', 0], Helicoptero: ['teleport', 40] }, // Hitmontop
+  'xy3-50': { 'Giga Drain': ['drain', 20], 'Sky Uppercut': ['noResistance', 70] }, // Breloom
+  'xy3-53': { 'Mountain Munch': ['millOne', 0] }, // Trapinch
+  'xy3-54': { 'Missile Jab': ['noResistance', 30], 'Corkscrew Smash': ['mayDrawUntilXY', 60, 6] }, // Lucario-EX
+  'xy3-55': { 'Rising Fist': ['discardDefenderEnergy', 140] }, // M Lucario-EX
+  'xy3-55a': { 'Rising Fist': ['discardDefenderEnergy', 140] }, // M Lucario-EX
+  'xy3-56': { Lunge: ['tailsNothing', 30] }, // Mienfoo
+  'xy3-57': { 'Aero Turn': ['returnSelfXY', 40] }, // Mienshao
+  'xy3-58': { 'Shout of Power': ['assistFromDiscard', 20] }, // Landorus
+  'xy3-60': { 'Comet Punch': ['perHeads', 10, 4, 10] }, // Pancham
+  'xy3-61': { Crunch: ['flipDiscardDefenderEnergy', 50] }, // Tyrunt
+  'xy3-62': { 'Giga Impact': ['rest', 150] }, // Tyrantrum
+  'xy3-64': { 'Moonsault Stomp': ['stadiumMoreXY', 60, 40] }, // Hawlucha-EX
+  'xy3-65': { Venoshock: ['conditionNamedMore', 20, 'poisoned', 20, 40], 'Venomous Fang': ['condition', 80, 'poisoned'] }, // Drapion
+  'xy3-67': { 'Machine Gun Headbutt': ['flipsTimesSelfCondition', 50, 3, 50, 'confused'] }, // Scrafty
+  'xy3-68': { 'Hammer Arm': ['millOne', 80] }, // Pangoro
+  'xy3-69': { Moonlight: ['heal', 0, 3] }, // Clefairy
+  'xy3-70': { Moonblast: ['charm', 10, 10] }, // Clefairy
+  'xy3-71': { 'Follow Me': ['lureXY', 0], Moonblast: ['charm', 30, 30] }, // Clefable
+  'xy3-72': { 'Curly Ribbon': ['moveDefenderEnergy', 30], 'Echoed Voice': ['attackMoreNext', 50, 'echoed voice', 50] }, // Sylveon
+  'xy3-73': { 'Fairy Lock': ['noRetreat', 30] }, // Klefki
+  'xy3-74': { 'Jet Sonic': ['mayDiscardMore', 80, 40] }, // Dragonite-EX
+  'xy3-75': { 'Charge Energy': ['searchRevealXY', 0, 2, 'basic energy cards'] }, // Vibrava
+  'xy3-77': { Boomburst: ['spreadAll', 0, 30] }, // Noivern
+  'xy3-78': { Lunge: ['tailsNothing', 50] }, // Lickitung
+  'xy3-79': { 'Knock Off': ['randomDiscardBW', 50], Lickichop: ['untilTailsMore', 60, 60, 30] }, // Lickilicky
+  'xy3-81': { 'Big Yawn': ['bothActivesCondition', 0, 'asleep'] }, // Slakoth
+  'xy3-82': { 'Reckless Charge': ['tailsSelfDamage', 70, 20] }, // Vigoroth
+  'xy3-83': { Amnesia: ['amnesia', 50], 'Knuckle Sandwich': ['discardAnyAmountXY', 120, 'an'] }, // Slaking
+  'xy3-85': { 'Thorough Crunch': ['flipsDiscardEnergyXY', 30, 2] }, // Watchog
+  'xy3-86': { 'Push Down': ['mayOpponentSwitch', 20], 'Twister Throw': ['sameHandMore', 60, 60, 60] }, // Tornadus
+  'xy3-105': { 'Guard Press': ['guardAfter', 40, 20], 'Giga Power': ['mayMoreRecoil', 80, 80, 40, 20] }, // Heracross-EX
+  'xy3-106': { 'Quaking Punch': ['itemLock', 30], 'Grenade Hammer': ['ownBenchManyXY', 130, 30, 2] }, // Seismitoad-EX
+  'xy3-107': { 'Missile Jab': ['noResistance', 30], 'Corkscrew Smash': ['mayDrawUntilXY', 60, 6] }, // Lucario-EX
+  'xy3-108': { 'Jet Sonic': ['mayDiscardMore', 80, 40] }, // Dragonite-EX
+  'xy3-112': { 'Big Bang Horn': ['karateChop', 180, 180, 10] }, // M Heracross-EX
+  'xy3-113': { 'Rising Fist': ['discardDefenderEnergy', 140] }, // M Lucario-EX
+  'xy4-1': { 'Stun Spore': ['flipCondition', 20, 'paralyzed'] }, // Venonat
+  'xy4-2': { 'Noxious Scales': ['twoConditions', 50, 'confused', 'poisoned'] }, // Venomoth
+  'xy4-3': { 'Air Slash': ['discardAnyAmountXY', 30, 'an'] }, // Yanma
+  'xy4-4': { Windfall: ['shuffleHandDraw', 0, 6] }, // Yanmega
+  'xy4-5': { Nap: ['heal', 0, 2] }, // Sewaddle
+  'xy4-6': { Protect: ['agility', 0] }, // Swadloon
+  'xy4-7': { 'Leaf Storm': ['healTypeEachXY', 70, 20, 'grass'] }, // Leavanny
+  'xy4-10': { Acrobatics: ['perHeadsMore', 30, 2, 30, 30], 'Jet Shoot': ['takeMoreNext', 120, 40] }, // Talonflame
+  'xy4-11': { Roar: ['opponentSwitches', 0] }, // Litleo
+  'xy4-12': { 'Inferno Onrush': ['recoil', 110, 30] }, // Pyroar
+  'xy4-14': { 'Guard Claw': ['guardAfter', 20, 20] }, // Kingler
+  'xy4-15': { 'Fury Strikes': ['perHeads', 10, 3, 10] }, // Totodile
+  'xy4-16': { Crunch: ['flipDiscardDefenderEnergy', 40] }, // Croconaw
+  'xy4-17': { 'Hyper Whirlpool': ['untilTailsDiscardEnergyXY', 60], 'Second Strike': ['damagedMore', 80, 80, 80] }, // Feraligatr
+  'xy4-19': { 'Neon Sign': ['searchRevealXY', 0, 2, 'pokemon'], 'Water Pulse': ['condition', 30, 'asleep'] }, // Lumineon
+  'xy4-20': { 'Confuse Ray': ['condition', 0, 'confused'] }, // Frillish
+  'xy4-21': { 'Ensnaring Spray': ['perDefenderEnergyMore', 50, 50, 10] }, // Jellicent
+  'xy4-23': { Overrun: ['benchOne', 20, 20], 'Assault Laser': ['defenderToolMore', 60, 60] }, // Manectric-EX
+  'xy4-24': { 'Turbo Bolt': ['attachBasicsToBench', 110, 2] }, // M Manectric-EX
+  'xy4-24a': { 'Turbo Bolt': ['attachBasicsToBench', 110, 2] }, // M Manectric-EX
+  'xy4-25': { Pachi: ['flipForMore', 20, 20, 30] }, // Pachirisu
+  'xy4-27': { Electroweb: ['noRetreat', 60] }, // Galvantula
+  'xy4-28': { 'Tail Rap': ['perHeadsMore', 10, 2, 10, 20] }, // Helioptile
+  'xy4-29': { 'Quick Attack': ['flipForMore', 10, 10, 10] }, // Helioptile
+  'xy4-30': { 'Parabolic Spark': ['discardTypedAnyTimesXY', 30, 'lightning', 30] }, // Heliolisk
+  'xy4-31': { 'Skill Dive': ['snipe', 0, 10] }, // Zubat
+  'xy4-32': { 'Swoop Across': ['spreadAll', 0, 10] }, // Golbat
+  'xy4-33': { 'Skill Dive': ['snipe', 0, 30] }, // Crobat
+  'xy4-36': { 'Psychic Assault': ['meditate', 10, 10, 10] }, // Wobbuffet
+  'xy4-37': { 'Poison Gas': ['flipCondition', 0, 'poisoned'] }, // Gulpin
+  'xy4-38': { 'Poison Gas': ['condition', 30, 'poisoned'] }, // Swalot
+  'xy4-39': { 'See Through': ['lookOppHand', 0], 'Double Headbutt': ['perHeads', 20, 2, 20] }, // Munna
+  'xy4-40': { 'Dream Dance': ['bothActivesCondition', 30, 'asleep'] }, // Musharna
+  'xy4-41': { 'Trip Over': ['flipForMore', 10, 10, 10] }, // Litwick
+  'xy4-42': { 'Cursed Drop': ['countersAnyWay', 0, 3] }, // Lampent
+  'xy4-43': { 'Cursed Drop': ['countersAnyWay', 0, 6] }, // Chandelure
+  'xy4-45': { 'Horror Note': ['handTimes', 10, 10] }, // Gourgeist
+  'xy4-46': { 'Rock Cannon': ['untilTails', 20, 20] }, // Gligar
+  'xy4-47': { 'Submission Hold': ['noEnergyNextXY', 20], 'Poison Jab': ['flipCondition', 60, 'poisoned'] }, // Gliscor
+  'xy4-50': { 'Overdrive Smash': ['attackMoreNext', 60, 'overdrive smash', 40] }, // Gigalith
+  'xy4-51': { Ambush: ['flipForMore', 10, 10, 10] }, // Murkrow
+  'xy4-52': { Hypnoblast: ['condition', 20, 'asleep'], 'Nightmare Mambo': ['conditionNamedMore', 60, 'asleep', 60, 60] }, // Honchkrow
+  'xy4-53': { Lunge: ['tailsNothing', 30] }, // Poochyena
+  'xy4-54': { Crunch: ['flipDiscardDefenderEnergy', 30] }, // Mightyena
+  'xy4-55': { 'B Cancel': ['noEvolveNextXY', 10], 'Confuse Ray': ['flipCondition', 30, 'confused'] }, // Spiritomb
+  'xy4-56': { 'Fake Out': ['flipCondition', 10, 'paralyzed'] }, // Purrloin
+  'xy4-57': { 'Gentle Bite': ['charm', 10, 60], 'Mach Claw': ['noResistance', 40] }, // Liepard
+  'xy4-58': { MAXamar: ['flipPerEnergy', 60, 60] }, // Malamar-EX
+  'xy4-59': { 'Iron Wing': ['discardTyped', 90, 'metal'] }, // Skarmory
+  'xy4-62': { 'Full Metal Impact': ['discardTypedAmountXY', 150, 2, 'metal'] }, // Dialga-EX
+  'xy4-63': { 'Steel Drop': ['stadiumMoreXY', 40, 40], 'Steam Blast': ['discardAnyAmountXY', 130, 'an'] }, // Heatran
+  'xy4-64': { 'Poke Through': ['randomDiscardBW', 20], 'Spiral Rush': ['untilTailsMore', 60, 60, 30] }, // Escavalier
+  'xy4-65': { 'Slash Blast': ['perTypedProvidedMoreXY', 40, 40, 20, 'metal'] }, // Aegislash-EX
+  'xy4-65a': { 'Slash Blast': ['perTypedProvidedMoreXY', 40, 40, 20, 'metal'] }, // Aegislash-EX
+  'xy4-66': { 'Call for Family': ['benchSearch', 0, 2], 'Dull Light': ['condition', 20, 'confused'] }, // Klefki
+  'xy4-67': { Lead: ['searchRevealXY', 0, 'a supporter card'] }, // Florges-EX
+  'xy4-68': { 'Lick Away': ['cureSelf', 0] }, // Swirlix
+  'xy4-69': { 'Light Pulse': ['effectProofNextXY', 60] }, // Slurpuff
+  'xy4-70': { Nuzzle: ['flipCondition', 0, 'paralyzed'], 'Spiral Drain': ['heal', 60, 2] }, // Dedenne
+  'xy4-71': { Sparkle: ['smokescreen', 0], 'Diamond Storm': ['healTypeEachXY', 60, 30, 'fairy'] }, // Diancie
+  'xy4-72': { 'Gnaw Off': ['flipForMore', 20, 20, 10] }, // Deino
+  'xy4-73': { Slam: ['perHeads', 30, 2, 30] }, // Zweilous
+  'xy4-74': { 'Crazy Headbutt': ['discardAnyAmountXY', 130, 'an'] }, // Hydreigon
+  'xy4-75': { Gooey: ['heal', 0, 1] }, // Goomy
+  'xy4-76': { Gooey: ['heal', 0, 3] }, // Sliggoo
+  'xy4-77': { 'Dragon Pulse': ['discardTopOwn', 130] }, // Goodra
+  'xy4-78': { Whirlwind: ['opponentSwitches', 10] }, // Spearow
+  'xy4-79': { Fly: ['fly', 40] }, // Fearow
+  'xy4-80': { Nap: ['heal', 0, 3] }, // Chansey
+  'xy4-81': { 'Charge Dash': ['mayMoreRecoil', 60, 60, 20, 20] }, // Blissey
+  'xy4-82': { Psybite: ['typedEnergyMore', 50, 'psychic', 50, 30] }, // Girafarig
+  'xy4-83': { 'Screaming Fit': ['bothActivesCondition', 0, 'confused'] }, // Whismur
+  'xy4-84': { 'Energy Press': ['perDefenderEnergyMore', 30, 30, 30] }, // Loudred
+  'xy4-85': { Boomburst: ['spreadAll', 0, 20] }, // Exploud
+  'xy4-86': { Daunt: ['charm', 80, 40] }, // Regigigas
+  'xy4-88': { 'Smithereen Smash': ['flipDiscardDefenderEnergy', 30], Earthquake: ['ownBench', 80, 10] }, // Diggersby
+  'xy4-89': { 'Quick Attack': ['flipForMore', 10, 10, 20] }, // Fletchling
+  'xy4-90': { 'Tight Jaw': ['flipCondition', 20, 'paralyzed'] }, // Furfrou
+  'xy4-113': { Overrun: ['benchOne', 20, 20], 'Assault Laser': ['defenderToolMore', 60, 60] }, // Manectric-EX
+  'xy4-115': { MAXamar: ['flipPerEnergy', 60, 60] }, // Malamar-EX
+  'xy4-116': { Lead: ['searchRevealXY', 0, 'a supporter card'] }, // Florges-EX
+  'xy4-120': { 'Turbo Bolt': ['attachBasicsToBench', 110, 2] }, // M Manectric-EX
+  'xy4-122': { 'Full Metal Impact': ['discardTypedAmountXY', 150, 2, 'metal'] }, // Dialga-EX
+  'xy5-1': { Multiply: ['benchSelf', 0, 'Weedle'] }, // Weedle
+  'xy5-3': { Twineedle: ['perHeads', 50, 2, 50] }, // Beedrill
+  'xy5-4': { Absorb: ['heal', 20, 2] }, // Tangela
+  'xy5-5': { 'Mega Drain': ['heal', 50, 2], 'Grass Knot': ['retreatCostMore', 80, 80, 10] }, // Tangrowth
+  'xy5-6': { 'Quick Attack': ['flipForMore', 10, 10, 10] }, // Treecko
+  'xy5-7': { Agility: ['agility', 40] }, // Grovyle
+  'xy5-9': { 'Leaf Blade': ['flipForMore', 30, 30, 30] }, // Sceptile
+  'xy5-12': { 'Solar Ray': ['healEach', 80, 2] }, // Ludicolo
+  'xy5-14': { 'Air Slash': ['discardAnyAmountXY', 50, 'an'] }, // Masquerain
+  'xy5-15': { Spore: ['condition', 0, 'asleep'] }, // Shroomish
+  'xy5-16': { 'Dynamic Punch': ['flipMoreCondition', 40, 40, 20, 'confused'] }, // Breloom
+  'xy5-17': { Acrobatics: ['perHeadsMore', 10, 2, 10, 20], Pester: ['conditionMore', 30, 30, 30] }, // Volbeat
+  'xy5-18': { 'Twirling Sign': ['condition', 10, 'confused'] }, // Illumise
+  'xy5-19': { 'Dark Forest': ['noRetreat', 20], 'Wood Blast': ['perTypedProvidedMoreXY', 50, 50, 20, 'grass'] }, // Trevenant-EX
+  'xy5-20': { Roar: ['opponentSwitches', 0] }, // Vulpix
+  'xy5-21': { 'Flickering Flames': ['condition', 70, 'asleep'] }, // Ninetales
+  'xy5-22': { 'Grass Fire': ['discardDefenderTypedXY', 0, 'grass'] }, // Slugma
+  'xy5-23': { 'Flame Burst': ['benchN', 20, 20, 2], Flamethrower: ['discardAnyAmountXY', 90, 'an'] }, // Magcargo
+  'xy5-24': { 'Indomitable Blaze': ['pokemonEXMore', 60, 60, 60] }, // Magcargo
+  'xy5-25': { Ember: ['tailsDiscardTyped', 20, 'fire'] }, // Torchic
+  'xy5-26': { Claw: ['tailsNothing', 20] }, // Torchic
+  'xy5-27': { 'Quick Attack': ['flipForMore', 20, 20, 20] }, // Combusken
+  'xy5-28': { 'Heat Blow': ['discardAnyAmountXY', 100, 'an'] }, // Blaziken
+  'xy5-29': { 'Tumbling Attack': ['flipForMore', 30, 30, 30], 'Explosive Jet': ['discardTypedAnyTimesXY', 50, 'fire', 50] }, // Camerupt-EX
+  'xy5-30': { Bubble: ['flipCondition', 0, 'paralyzed'] }, // Horsea
+  'xy5-31': { 'Knockout Needle': ['bothHeadsMore', 10, 10, 40] }, // Seadra
+  'xy5-32': { Lunge: ['tailsNothing', 20] }, // Staryu
+  'xy5-34': { Endeavor: ['perHeadsMore', 40, 2, 40, 20] }, // Marshtomp
+  'xy5-35': { 'Water Arrow': ['snipe', 0, 60] }, // Swampert
+  'xy5-36': { 'Hydro Pump': ['perTypedProvidedMoreXY', 40, 40, 30, 'water'] }, // Swampert
+  'xy5-37': { Astonish: ['randomToDeckXY', 30], 'Splash Dance': ['attackMoreNext', 60, 'splash dance', 60] }, // Ludicolo
+  'xy5-38': { 'High Breaching': ['selfAsleep', 120] }, // Wailord-EX
+  'xy5-40': { Amnesia: ['amnesia', 20], 'Rising Lunge': ['flipForMore', 60, 60, 30] }, // Whiscash
+  'xy5-41': { Earthquake: ['ownBench', 120, 20] }, // Whiscash
+  'xy5-42': { 'Knock Off': ['randomDiscardBW', 0] }, // Corphish
+  'xy5-43': { 'Float On': ['tailsSelfDamage', 10, 10] }, // Feebas
+  'xy5-44': { 'Aqua Swirl': ['mayOpponentSwitch', 60] }, // Milotic
+  'xy5-45': { 'Ball Roll': ['untilTails', 30, 30] }, // Spheal
+  'xy5-47': { 'Freezing Headbutt': ['flipCondition', 30, 'paralyzed'] }, // Sealeo
+  'xy5-48': { 'Knock Over': ['mayDiscardStadium', 50], 'Frozen Splash': ['defenderTypeMore', 70, 'fighting', 70] }, // Walrein
+  'xy5-49': { 'Shell Protection': ['harden', 0, 50] }, // Clamperl
+  'xy5-50': { 'Powerful Storm': ['allEnergyTimesXY', 20, 20], Crunch: ['flipDiscardDefenderEnergy', 70] }, // Huntail
+  'xy5-51': { Captivate: ['lureFirst', 0], Psychic: ['perDefenderEnergyMore', 30, 30, 10] }, // Gorebyss
+  'xy5-52': { 'Psy Bolt': ['flipCondition', 30, 'paralyzed'] }, // Gorebyss
+  'xy5-53': { 'Spring Tides': ['untilTails', 30, 30], 'Ocean Cyclone': ['benchAll', 80, 10] }, // Kyogre
+  'xy5-54': { 'Water Pulse': ['condition', 30, 'asleep'] }, // Kyogre-EX
+  'xy5-56': { 'Deep Sea Swirl': ['shuffleHandDraw', 0, 6] }, // Manaphy
+  'xy5-58': { Dive: ['agility', 40], 'Take Down': ['recoil', 80, 20] }, // Lanturn
+  'xy5-59': { Charge: ['searchAttach', 0, 'lightning', '@'] }, // Electrike
+  'xy5-60': { 'Thunder Fang': ['flipCondition', 10, 'paralyzed'] }, // Electrike
+  'xy5-61': { 'Lightning Turn': ['teleport', 30] }, // Manectric
+  'xy5-62': { 'Water Splash': ['flipForMore', 10, 10, 10] }, // Tynamo
+  'xy5-63': { 'Buzz Flip': ['perHeads', 30, 4, 30] }, // Eelektrik
+  'xy5-64': { Thrash: ['flipMoreOrSelf', 50, 50, 20, 20] }, // Eelektrik
+  'xy5-65': { Electricannon: ['mayDiscardAllTypedMoreXY', 80, 'lightning', 50] }, // Eelektross
+  'xy5-68': { 'Double Kick': ['perHeads', 40, 2, 40], 'Poison Fang': ['toxicN', 60, 2] }, // Nidoqueen
+  'xy5-69': { 'Poison Jab': ['condition', 30, 'poisoned'] }, // Nidoqueen
+  'xy5-70': { 'Lost in the Waves': ['returnSelfXY', 10] }, // Tentacool
+  'xy5-72': { 'Dancing Tentacles': ['twoConditions', 0, 'confused', 'poisoned'], 'Stick and Absorb': ['healNoRetreat', 30, 3] }, // Tentacruel
+  'xy5-73': { 'Synchro Star': ['sameEnergyMore', 10, 60] }, // Starmie
+  'xy5-74': { 'Take Down': ['recoil', 40, 10] }, // Rhyhorn
+  'xy5-75': { 'Take Down': ['recoil', 50, 10] }, // Rhydon
+  'xy5-76': { 'Rock Shower': ['flipsEachOpponentTimesXY', 0, 3, 20], 'Stone Edge': ['flipForMore', 80, 80, 40] }, // Rhyperior
+  'xy5-77': { 'Hammer Arm': ['millOne', 100] }, // Rhyperior
+  'xy5-78': { Stiffen: ['guardAfter', 0, 40] }, // Nosepass
+  'xy5-80': { 'Pure Power': ['countersAnyWay', 0, 4], 'Windmill Kick': ['condition', 60, 'confused'] }, // Medicham
+  'xy5-81': { 'Calm Mind': ['heal', 0, 3], 'Yoga Kick': ['noWeaknessResistance', 30] }, // Medicham
+  'xy5-83': { 'Solar Generator': ['searchRevealXY', 0, 2, 'special energy cards'], 'Knock Away': ['flipForMore', 20, 20, 20] }, // Solrock
+  'xy5-84': { 'Rock Smash': ['flipForMore', 20, 20, 20], 'Break Ground': ['ownBench', 100, 10] }, // Groudon
+  'xy5-85': { 'Rip Claw': ['flipDiscardDefenderEnergy', 30] }, // Groudon-EX
+  'xy5-86': { 'Gaia Volcano': ['stadiumMore', 100, 100, 100] }, // Primal Groudon-EX
+  'xy5-88': { 'Resistance Desert': ['pokemonEXShieldXY', 60], 'Double-Edge': ['recoil', 100, 20] }, // Hippowdon
+  'xy5-89': { 'Fury Swipes': ['perHeads', 10, 3, 10] }, // Drilbur
+  'xy5-90': { 'Ear Dig': ['untilTailsMill', 0] }, // Diggersby
+  'xy5-91': { Hunt: ['lureThenHitXY', 0, 30], 'Jagged Fang': ['discardOwnThenDefenderXY', 100] }, // Sharpedo-EX
+  'xy5-93': { 'Steel Headbutt': ['flipForMore', 50, 50, 30], 'Raging Hammer': ['rage', 60, 60, 10] }, // Aggron-EX
+  'xy5-95': { 'Triple Smash': ['perHeads', 30, 3, 30], 'Reinforced Nose': ['toolMore', 50, 50, 50] }, // Probopass
+  'xy5-96': { 'Drill Run': ['flipDiscardDefenderEnergy', 20], 'Straight Claw': ['mayDiscardMore', 60, 30] }, // Excadrill
+  'xy5-97': { 'Mach Claw': ['noResistance', 50] }, // Excadrill
+  'xy5-98': { 'Metal Sound': ['condition', 0, 'confused'] }, // Honedge
+  'xy5-100': { 'Protect Charge': ['guardAfter', 80, 20] }, // Aegislash
+  'xy5-101': { 'Lock Up': ['noRetreat', 30] }, // Mr. Mime
+  'xy5-103': { 'Bubble Beam': ['flipCondition', 30, 'paralyzed'], Superpower: ['mayMoreRecoil', 60, 60, 30, 30] }, // Azumarill
+  'xy5-104': { 'Tail Rap': ['perHeads', 30, 2, 30], 'Dwindling Wave': ['karateChop', 100, 100, 10] }, // Azumarill
+  'xy5-105': { 'Life Leap': ['drain', 20], 'Shining Wind': ['noWeaknessNext', 100] }, // Gardevoir-EX
+  'xy5-106': { 'Brilliant Arrow': ['allEnergyTimesXY', 30, 30, 'fairy'] }, // M Gardevoir-EX
+  'xy5-107': { Shred: ['ignoreEffects', 30] }, // Kingdra
+  'xy5-108': { 'Gather Strength': ['searchRevealXY', 0, 4, 'basic energy cards'], 'Dragon Blast': ['discardTwoTypes', 150, 'water', 'lightning'] }, // Kingdra
+  'xy5-109': { 'Sand Attack': ['smokescreen', 20] }, // Vibrava
+  'xy5-110': { 'Sand Tomb': ['noRetreat', 80] }, // Flygon
+  'xy5-111': { 'Sand Attack': ['smokescreen', 0] }, // Zigzagoon
+  'xy5-112': { 'Fury Swipes': ['perHeads', 30, 3, 30], 'Dash Attack': ['benchOne', 0, 30] }, // Linoone
+  'xy5-113': { Charm: ['charm', 0, 20] }, // Skitty
+  'xy5-114': { Replace: ['energyAnyWay', 0], 'Play Rough': ['flipForMore', 30, 30, 30] }, // Delcatty
+  'xy5-115': { 'Staggering Steps': ['flipConditionOrSelf', 0, 'confused', 'confused'], Uproar: ['spreadAll', 0, 10] }, // Spinda
+  'xy5-116': { Scrunch: ['flipPreventDamage', 0] }, // Bidoof
+  'xy5-117': { Drench: ['typedEnergyMore', 20, 'water', 20, 20] }, // Bidoof
+  'xy5-118': { Yawn: ['condition', 0, 'asleep'], 'Continuous Headbutt': ['untilTails', 80, 80] }, // Bibarel
+  'xy5-119': { Derail: ['discardSpecialDefender', 80] }, // Bouffalant
+  'xy5-120': { 'Trip Over': ['flipForMore', 10, 10, 30] }, // Bunnelby
+  'xy5-121': { Burrow: ['millOne', 0] }, // Bunnelby
+  'xy5-145': { 'Dark Forest': ['noRetreat', 20], 'Wood Blast': ['perTypedProvidedMoreXY', 50, 50, 20, 'grass'] }, // Trevenant-EX
+  'xy5-146': { 'Tumbling Attack': ['flipForMore', 30, 30, 30], 'Explosive Jet': ['discardTypedAnyTimesXY', 50, 'fire', 50] }, // Camerupt-EX
+  'xy5-147': { 'High Breaching': ['selfAsleep', 120] }, // Wailord-EX
+  'xy5-148': { 'Water Pulse': ['condition', 30, 'asleep'] }, // Kyogre-EX
+  'xy5-150': { 'Rip Claw': ['flipDiscardDefenderEnergy', 30] }, // Groudon-EX
+  'xy5-151': { 'Gaia Volcano': ['stadiumMore', 100, 100, 100] }, // Primal Groudon-EX
+  'xy5-152': { Hunt: ['lureThenHitXY', 0, 30], 'Jagged Fang': ['discardOwnThenDefenderXY', 100] }, // Sharpedo-EX
+  'xy5-153': { 'Steel Headbutt': ['flipForMore', 50, 50, 30], 'Raging Hammer': ['rage', 60, 60, 10] }, // Aggron-EX
+  'xy5-155': { 'Life Leap': ['drain', 20], 'Shining Wind': ['noWeaknessNext', 100] }, // Gardevoir-EX
+  'xy5-156': { 'Brilliant Arrow': ['allEnergyTimesXY', 30, 30, 'fairy'] }, // M Gardevoir-EX
+  'dc1-1': { Ember: ['discardAnyAmountXY', 30, 'an'] }, // Team Magma's Numel
+  'dc1-2': { 'Flame Ball': ['moveToBench', 60, 'a basic energy'] }, // Team Magma's Camerupt
+  'dc1-4': { Splatter: ['snipe', 0, 20] }, // Team Aqua's Sealeo
+  'dc1-5': { 'Power Blow': ['perOwnEnergy', 30, 30] }, // Team Aqua's Walrein
+  'dc1-6': { 'Aqua Impact': ['retreatCostMore', 80, 80, 20] }, // Team Aqua's Kyogre-EX
+  'dc1-8': { Pester: ['conditionMore', 60, 60, 60] }, // Team Aqua's Muk
+  'dc1-9': { 'Venomous Fang': ['flipCondition', 10, 'poisoned'] }, // Team Aqua's Seviper
+  'dc1-10': { Telekinesis: ['snipeNoWR', 0, 20] }, // Team Magma's Baltoy
+  'dc1-13': { 'Take Down': ['recoil', 60, 10] }, // Team Magma's Lairon
+  'dc1-14': { 'Rock Stomp': ['discardTypedAnyAmountXY', 40, 'fighting', 40, 'fighting'], 'Boulder Storm': ['benchDamaged', 120, 20] }, // Team Magma's Aggron
+  'dc1-15': { 'Magma Quake': ['damagedMore', 80, 80, 80] }, // Team Magma's Groudon-EX
+  'dc1-16': { Roar: ['opponentSwitches', 0] }, // Team Aqua's Poochyena
+  'dc1-17': { Infiltrate: ['lookOppHand', 0] }, // Team Magma's Poochyena
+  'dc1-18': { Crunch: ['flipDiscardDefenderEnergy', 80] }, // Team Aqua's Mightyena
+  'dc1-20': { 'Fin Smack': ['perHeads', 10, 2, 10] }, // Team Aqua's Carvanha
+  'xy6-1': { Loathe: ['flipSwitchSelf', 0] }, // Exeggcute
+  'xy6-3': { Flock: ['benchSelf', 0, 'Wurmple'] }, // Wurmple
+  'xy6-4': { 'String Shot': ['flipCondition', 10, 'paralyzed'] }, // Silcoon
+  'xy6-5': { Whirlwind: ['mayOpponentSwitch', 80] }, // Beautifly
+  'xy6-6': { 'Poison Sting': ['condition', 0, 'poisoned'], 'Iron Defense': ['flipPreventDamage', 0] }, // Cascoon
+  'xy6-7': { Psybeam: ['condition', 30, 'confused'], 'Twilight Poison': ['twoConditions', 80, 'asleep', 'poisoned'] }, // Dustox
+  'xy6-8': { 'Wind Shard': ['benchOne', 0, 50] }, // Dustox
+  'xy6-9': { 'Slight Intrusion': ['recoil', 20, 10] }, // Nincada
+  'xy6-10': { 'Afterimage Assault': ['benchCopiesXY', 30, 2, 'Ninjask'] }, // Ninjask
+  'xy6-11': { 'Hopeless Scream': ['flail', 50, 50] }, // Shedinja
+  'xy6-12': { Stomp: ['flipForMore', 50, 50, 20] }, // Tropius
+  'xy6-13': { 'Me First': ['draw', 0], 'Psy Bolt': ['flipCondition', 20, 'paralyzed'] }, // Victini
+  'xy6-14': { 'Peck Off': ['discardDefenderToolsFirst', 10] }, // Fletchinder
+  'xy6-15': { 'Brave Bird': ['recoil', 90, 20] }, // Talonflame
+  'xy6-16': { 'Find Ice': ['searchRevealXY', 0, 3, 'water energy cards'] }, // Articuno
+  'xy6-17': { 'Chilling Sigh': ['condition', 0, 'asleep'], 'Tri Edge': ['perHeadsMore', 20, 3, 20, 40] }, // Articuno
+  'xy6-19': { Swallow: ['drain', 30], 'Water Pulse': ['condition', 70, 'asleep'] }, // Pelipper
+  'xy6-20': { 'Tail Whip': ['flipNoAttack', 0] }, // Pikachu
+  'xy6-21': { 'Thunder Wave': ['flipCondition', 0, 'paralyzed'], 'Big Explosion': ['recoil', 60, 60] }, // Voltorb
+  'xy6-22': { 'Continuous Tumble': ['untilTails', 20, 20] }, // Electrode
+  'xy6-23': { 'Raging Thunder': ['damageOwnBench', 120, 40] }, // Zapdos
+  'xy6-25': { 'Random Spark': ['snipe', 0, 30] }, // Manectric
+  'xy6-26': { Headlock: ['flipMoreOrCondition', 30, 30, 30, 'paralyzed'], 'Voltage Rush': ['recoil', 150, 50] }, // Thundurus-EX
+  'xy6-28': { Psywave: ['perDefenderEnergy', 10, 10] }, // Natu
+  'xy6-29': { 'Future Sight': ['arrangeEither', 0, 5], 'Stressful Eye': ['oppHandTrainerDiscardXY', 30] }, // Xatu
+  'xy6-32': { 'Curse Deeply': ['putCountersDefender', 0, 5] }, // Banette
+  'xy6-33': { 'Overdrive Smash': ['attackMoreNext', 30, 'overdrive smash', 60] }, // Deoxys
+  'xy6-34': { 'Swift Lunge': ['mayOpponentSwitch', 30] }, // Gallade-EX
+  'xy6-35': { 'Unwavering Blade': ['benchDamaged', 110, 30] }, // M Gallade-EX
+  'xy6-36': { 'Stun Poison': ['flipTwoConditions', 0, 'paralyzed', 'poisoned'] }, // Gligar
+  'xy6-37': { 'Rock Slide': ['benchN', 20, 20, 2] }, // Gliscor
+  'xy6-38': { 'Sand Attack': ['smokescreen', 0] }, // Binacle
+  'xy6-39': { 'Midair Strike': ['flipForMore', 40, 40, 40] }, // Hawlucha
+  'xy6-40': { 'Mach Claw': ['noResistance', 30] }, // Absol
+  'xy6-41': { 'Rip Off': ['randomToDeckXY', 0], Psybeam: ['flipCondition', 20, 'confused'] }, // Inkay
+  'xy6-45': { 'Powerful Slap': ['flipPerEnergy', 50, 50], 'Aura Sphere': ['benchOne', 70, 20] }, // Togekiss
+  'xy6-47': { 'Spin Tackle': ['tailsSelfDamage', 60, 20] }, // Carbink
+  'xy6-48': { 'Play Rough': ['flipForMore', 20, 20, 20] }, // Klefki
+  'xy6-49': { Slam: ['perHeads', 20, 2, 20] }, // Dratini
+  'xy6-50': { 'Shed Skin': ['heal', 0, 3], Slam: ['perHeads', 60, 2, 60] }, // Dragonair
+  'xy6-53': { 'Midnight Eyes': ['condition', 30, 'asleep'] }, // Altaria
+  'xy6-54': { 'Continuous Headbutt': ['untilTails', 30, 30] }, // Bagon
+  'xy6-55': { Leer: ['flipCondition', 0, 'paralyzed'], 'Almost Flight': ['recoil', 30, 10] }, // Bagon
+  'xy6-57': { Shatter: ['discardStadium', 60], 'Steam Blast': ['discardAnyAmountXY', 170, 3] }, // Salamence
+  'xy6-58': { 'Light Pulse': ['effectProofNextXY', 110] }, // Latios-EX
+  'xy6-59': { 'Sonic Ace': ['discardSnipeXY', 0, 2, 120] }, // M Latios-EX
+  'xy6-61': { 'Dragon Ascent': ['discardAnyAmountXY', 300, 2] }, // M Rayquaza-EX
+  'xy6-62': { Shred: ['ignoreEffects', 80] }, // Hydreigon-EX
+  'xy6-63': { 'Bright Wing': ['discardTyped', 110, 'fire'] }, // Reshiram
+  'xy6-64': { 'Energy Stream': ['attachFromDiscard', 30, 'basic'] }, // Zekrom
+  'xy6-66': { 'Drill Run': ['flipDiscardDefenderEnergy', 70] }, // Fearow
+  'xy6-67': { 'Feelin\' Fine': ['draw', 0], 'Fury Swipes': ['perHeads', 20, 3, 20] }, // Meowth
+  'xy6-68': { Burrow: ['millOne', 0] }, // Dunsparce
+  'xy6-69': { 'Call for Family': ['benchSearch', 0, 2], 'Blow Through': ['stadiumMoreXY', 30, 30] }, // Skarmory
+  'xy6-70': { 'Double Peck': ['perHeads', 10, 2, 10] }, // Taillow
+  'xy6-71': { Clutch: ['noRetreat', 20], 'Aerial Ace': ['flipForMore', 60, 60, 30] }, // Swellow
+  'xy6-73': { 'Bind Wound': ['healOne', 0, 2] }, // Swablu
+  'xy6-75': { 'Intensifying Burn': ['pokemonEXMore', 10, 10, 50], 'Dragon Pulse': ['millSelf', 100, 3] }, // Rayquaza-EX
+  'xy6-76': { 'Emerald Break': ['perOwnBenched', 30, 30] }, // M Rayquaza-EX
+  'xy6-77': { 'Sky Return': ['returnSelfXY', 30] }, // Shaymin-EX
+  'xy6-77a': { 'Sky Return': ['returnSelfXY', 30] }, // Shaymin-EX
+  'xy6-79': { Fly: ['fly', 40] }, // Tranquill
+  'xy6-80': { 'Quick Attack': ['flipForMore', 30, 30, 30] }, // Unfezant
+  'xy6-81': { 'Feather Dance': ['nextTurnMoreSelf', 0, 80], 'Sky Attack': ['tailsNothing', 120] }, // Unfezant
+  'xy6-82': { Acrobatics: ['perHeadsMore', 10, 2, 10, 10] }, // Fletchling
+  'xy6-98': { Headlock: ['flipMoreOrCondition', 30, 30, 30, 'paralyzed'], 'Voltage Rush': ['recoil', 150, 50] }, // Thundurus-EX
+  'xy6-99': { 'Swift Lunge': ['mayOpponentSwitch', 30] }, // Gallade-EX
+  'xy6-100': { 'Unwavering Blade': ['benchDamaged', 110, 30] }, // M Gallade-EX
+  'xy6-101': { 'Light Pulse': ['effectProofNextXY', 110] }, // Latios-EX
+  'xy6-102': { 'Sonic Ace': ['discardSnipeXY', 0, 2, 120] }, // M Latios-EX
+  'xy6-103': { Shred: ['ignoreEffects', 80] }, // Hydreigon-EX
+  'xy6-104': { 'Intensifying Burn': ['pokemonEXMore', 10, 10, 50], 'Dragon Pulse': ['millSelf', 100, 3] }, // Rayquaza-EX
+  'xy6-105': { 'Emerald Break': ['perOwnBenched', 30, 30] }, // M Rayquaza-EX
+  'xy6-106': { 'Sky Return': ['returnSelfXY', 30] }, // Shaymin-EX
+  'xy7-1': { 'Trip Over': ['flipForMore', 10, 10, 10] }, // Oddish
+  'xy7-4': { Windmill: ['teleport', 20], 'Flower Tornado': ['energyAnyWay', 60, 'grass'] }, // Bellossom
+  'xy7-5': { 'String Shot': ['flipCondition', 0, 'paralyzed'] }, // Spinarak
+  'xy7-6': { Impound: ['noRetreat', 30] }, // Ariados
+  'xy7-7': { 'Sleep Poison': ['flipTwoConditions', 10, 'asleep', 'poisoned'], 'Unseen Claw': ['conditionMore', 60, 60, 70] }, // Sceptile-EX
+  'xy7-10': { 'Intelligence Gathering': ['mayDrawUntilXY', 10, 6] }, // Vespiquen
+  'xy7-11': { 'Bee Drain': ['drain', 20], 'Fury Swipes': ['perHeads', 30, 3, 30] }, // Vespiquen
+  'xy7-12': { 'Prize Count': ['morePrizesMore', 40, 40, 80] }, // Virizion
+  'xy7-13': { 'Heat Breath': ['flipForMore', 60, 60, 20] }, // Flareon
+  'xy7-14': { 'Combat Blaze': ['perOppBenchedMore', 20, 20, 20] }, // Entei
+  'xy7-15': { 'Flame Screen': ['guardAfter', 30, 30], 'Heat Tackle': ['tailsSelfDamage', 130, 30] }, // Entei
+  'xy7-17': { Flamethrower: ['discardAnyAmountXY', 60, 'an'] }, // Volcarona
+  'xy7-18': { 'Burning Scales': ['perHeadsMore', 20, 2, 20, 20], 'Wind Wheel': ['opponentSwitches', 80] }, // Volcarona
+  'xy7-19': { 'Epic Splash': ['eitherTailsNothing', 30, 2] }, // Magikarp
+  'xy7-20': { 'Berserker Splash': ['bothBenches', 80, 10], 'Aqua Tail': ['flipPerTypedMore', 90, 'water', 90, 30] }, // Gyarados
+  'xy7-21': { Thrash: ['flipMoreOrSelf', 100, 100, 30, 30] }, // Gyarados
+  'xy7-23': { 'Take Down': ['recoil', 30, 10] }, // Relicanth
+  'xy7-24': { 'Ice Beam': ['flipCondition', 30, 'paralyzed'], 'Resistance Blizzard': ['pokemonEXShieldXY', 70] }, // Regice
+  'xy7-25': { Glaciate: ['spreadAll', 0, 30] }, // Kyurem-EX
+  'xy7-26': { 'Thunder Blast': ['discardAnyAmountXY', 80, 'an'] }, // Jolteon
+  'xy7-27': { 'Sparkling Tail': ['swift', 100] }, // Ampharos-EX
+  'xy7-32': { 'Future Spin': ['arrangeEither', 0, 3] }, // Baltoy
+  'xy7-33': { Rewind: ['devolveEachOppXY', 0], 'Hyper Beam': ['flipDiscardDefenderEnergy', 30] }, // Claydol
+  'xy7-34': { 'Smash Punch': ['tailsNothing', 30] }, // Golett
+  'xy7-35': { Superpower: ['mayMoreRecoil', 80, 80, 40, 20] }, // Golurk
+  'xy7-36': { 'Hyperspace Fury': ['discardSnipeXY', 0, 2, 100] }, // Hoopa-EX
+  'xy7-38': { Nap: ['heal', 0, 2] }, // Wooper
+  'xy7-39': { Landslide: ['noResistance', 80] }, // Quagsire
+  'xy7-40': { 'Unyielding Rock': ['pokemonEXMore', 60, 60, 60] }, // Regirock
+  'xy7-41': { 'Dig Out': ['digOutTyped', 20, 'fighting'], 'Double Lariat': ['perHeads', 90, 2, 90] }, // Golurk
+  'xy7-42': { 'Break Ground': ['ownBench', 130, 10] }, // Tyranitar-EX
+  'xy7-43': { 'Destroyer King': ['meditate', 110, 110, 60] }, // M Tyranitar-EX
+  'xy7-44': { 'Furtive Drop': ['putCountersDefender', 0, 3] }, // Sableye
+  'xy7-45': { 'Ink Spit': ['smokescreen', 10] }, // Inkay
+  'xy7-48': { 'Bullet Punch': ['perHeadsMore', 50, 2, 50, 20] }, // Metang
+  'xy7-49': { 'Iron Cannon': ['mayDiscardAllTypedMoreXY', 80, 'metal', 80] }, // Metagross
+  'xy7-50': { 'Guard Press': ['guardAfter', 80, 20] }, // Metagross
+  'xy7-51': { 'Iron Head': ['untilTails', 30, 30] }, // Registeel
+  'xy7-53': { 'Calm Mind': ['heal', 0, 3] }, // Kirlia
+  'xy7-54': { Telekinesis: ['snipeNoWR', 0, 50] }, // Gardevoir
+  'xy7-55': { 'Cotton Bed': ['condition', 10, 'asleep'] }, // Cottonee
+  'xy7-59': { Bubble: ['flipCondition', 0, 'paralyzed'] }, // Sliggoo
+  'xy7-61': { 'Act Tough': ['typedEnergyMore', 10, 'darkness', 10, 20] }, // Meowth
+  'xy7-62': { 'Fake Out': ['flipCondition', 30, 'paralyzed'], Ambush: ['flipForMore', 40, 40, 30] }, // Persian
+  'xy7-63': { Lunge: ['tailsNothing', 30] }, // Eevee
+  'xy7-65': { 'Tri Attack': ['perHeads', 30, 3, 30] }, // Porygon2
+  'xy7-67': { 'Dazzle Blast': ['condition', 50, 'confused'] }, // Porygon-Z
+  'xy7-68': { 'Aero Ball': ['bothActivesEnergyTimes', 20, 20], 'Deep Hurricane': ['stadiumMore', 80, 80, 70] }, // Lugia-EX
+  'xy7-84': { 'Sleep Poison': ['flipTwoConditions', 10, 'asleep', 'poisoned'], 'Unseen Claw': ['conditionMore', 60, 60, 70] }, // Sceptile-EX
+  'xy7-86': { Glaciate: ['spreadAll', 0, 30] }, // Kyurem-EX
+  'xy7-87': { 'Sparkling Tail': ['swift', 100] }, // Ampharos-EX
+  'xy7-89': { 'Hyperspace Fury': ['discardSnipeXY', 0, 2, 100] }, // Hoopa-EX
+  'xy7-91': { 'Break Ground': ['ownBench', 130, 10] }, // Tyranitar-EX
+  'xy7-92': { 'Destroyer King': ['meditate', 110, 110, 60] }, // M Tyranitar-EX
+  'xy7-94': { 'Aero Ball': ['bothActivesEnergyTimes', 20, 20], 'Deep Hurricane': ['stadiumMore', 80, 80, 70] }, // Lugia-EX
+  'xy7-97': { 'Gaia Volcano': ['stadiumMore', 100, 100, 100] }, // Primal Groudon-EX
+  'xy7-98': { 'Emerald Break': ['perOwnBenched', 30, 30] }, // M Rayquaza-EX
+  'xy8-1': { Blot: ['heal', 10, 1] }, // Paras
+  'xy8-2': { 'X-Scissor': ['flipForMore', 30, 30, 30] }, // Parasect
+  'xy8-3': { 'Overhead Throw': ['damageOwnBench', 30, 20], 'Heavy Suplex': ['retreatCostMore', 40, 40, 20] }, // Pinsir
+  'xy8-4': { Swagger: ['flipDiscardDefenderEnergy', 10] }, // Cacnea
+  'xy8-5': { 'Fury Swipes': ['perHeads', 10, 3, 10] }, // Pansage
+  'xy8-6': { 'Fire Fling': ['typedEnergyToHandXY', 0, 3, 'fire'], 'Hand Fling': ['handTimes', 10, 10] }, // Simisage
+  'xy8-7': { Nosh: ['heal', 0, 2] }, // Chespin
+  'xy8-9': { 'Tree Climb': ['searchRevealXY', 0, 'a grass energy card'] }, // Chespin
+  'xy8-10': { 'Pin Missile': ['perHeads', 40, 4, 40] }, // Quilladin
+  'xy8-11': { 'Spike Lariat': ['damagedMore', 60, 60, 60], 'Adamantine Press': ['guardAfter', 100, 20] }, // Chesnaught
+  'xy8-13': { 'String Shot': ['flipCondition', 0, 'paralyzed'] }, // Scatterbug
+  'xy8-14': { Protect: ['agility', 0] }, // Spewpa
+  'xy8-15': { 'Sleep Powder': ['condition', 60, 'asleep'] }, // Vivillon
+  'xy8-16': { 'Rising Lunge': ['flipForMore', 20, 20, 20] }, // Skiddo
+  'xy8-17': { Overrun: ['benchOne', 10, 30], 'Horn Leech': ['heal', 90, 3] }, // Gogoat
+  'xy8-18': { Ember: ['discardTyped', 30, 'fire'] }, // Cyndaquil
+  'xy8-20': { 'Flare Destroy': ['discardOwnThenDefenderXY', 130] }, // Typhlosion
+  'xy8-21': { 'Grand Flame': ['attachTypedToBench', 50, 'fire'] }, // Houndoom-EX
+  'xy8-22': { 'Inferno Fang': ['mayDiscardAllTypedMoreXY', 80, 'fire', 80] }, // M Houndoom-EX
+  'xy8-23': { 'Fury Swipes': ['perHeads', 10, 3, 10] }, // Pansear
+  'xy8-24': { 'Water Fling': ['typedEnergyToHandXY', 0, 3, 'water'], 'Hand Fling': ['handTimes', 10, 10] }, // Simisear
+  'xy8-25': { Firebreathing: ['flipForMore', 10, 10, 30] }, // Fennekin
+  'xy8-26': { Flamethrower: ['discardAnyAmountXY', 70, 'an'] }, // Braixen
+  'xy8-27': { 'Reckless Charge': ['recoil', 20, 10] }, // Goldeen
+  'xy8-28': { 'Reckless Charge': ['recoil', 40, 10] }, // Seaking
+  'xy8-29': { 'Continuous Spin': ['untilTails', 10, 10] }, // Staryu
+  'xy8-30': { 'Deep Sea Swirl': ['shuffleHandDraw', 0, 7] }, // Starmie
+  'xy8-31': { 'Wild River': ['teleport', 0] }, // Remoraid
+  'xy8-32': { 'Ion Pool': ['discardStadium', 0] }, // Remoraid
+  'xy8-33': { Hug: ['noRetreat', 40] }, // Octillery
+  'xy8-34': { 'Ice Breath': ['flipCondition', 0, 'paralyzed'], 'Instant Freeze': ['sameHandMore', 50, 50, 100] }, // Glalie-EX
+  'xy8-37': { 'Ice Beam': ['flipCondition', 30, 'paralyzed'] }, // Prinplup
+  'xy8-39': { 'Powder Snow': ['condition', 0, 'asleep'], 'Double Smash': ['perHeads', 30, 2, 30] }, // Snover
+  'xy8-41': { 'Fury Swipes': ['perHeads', 10, 3, 10] }, // Panpour
+  'xy8-42': { 'Green Fling': ['typedEnergyToHandXY', 0, 3, 'grass'], 'Hand Fling': ['handTimes', 10, 10] }, // Simipour
+  'xy8-43': { Stiffen: ['guardAfter', 0, 20] }, // Vanillite
+  'xy8-44': { 'Ice Edge': ['flipForMore', 10, 10, 30], 'Icy Wind': ['condition', 30, 'asleep'] }, // Vanillish
+  'xy8-45': { 'Deep Freeze': ['headsOrTails', 70, 'paralyzed', 'confused'] }, // Vanilluxe
+  'xy8-48': { Agility: ['agility', 10] }, // Pikachu
+  'xy8-49': { Electrosmash: ['flipForMore', 70, 70, 20] }, // Raichu
+  'xy8-50': { 'Grand Bolt': ['discardAll', 170] }, // Raichu BREAK
+  'xy8-52': { 'Shock Generator': ['flipCondition', 0, 'paralyzed'] }, // Magnemite
+  'xy8-53': { 'Static Shock': ['flipCondition', 0, 'paralyzed'], 'Electro Ball': ['discardAnyAmountXY', 70, 'an'] }, // Magneton
+  'xy8-54': { 'Thunder Blast': ['discardTyped', 100, 'lightning'] }, // Magnezone
+  'xy8-55': { 'Thunder Lance': ['perTypedProvidedMoreXY', 50, 50, 20, 'lightning'] }, // Raikou
+  'xy8-56': { Revenge: ['revenge', 20, 20, 80], 'Thunder Blast': ['discardAnyAmountXY', 80, 'an'] }, // Stunfisk
+  'xy8-57': { 'Thunder Shock': ['flipCondition', 10, 'paralyzed'] }, // Dedenne
+  'xy8-58': { 'Sleep Poison': ['flipTwoConditions', 0, 'asleep', 'poisoned'] }, // Gastly
+  'xy8-59': { 'Poison Ring': ['conditionNoRetreatXY', 0, 'poisoned'] }, // Haunter
+  'xy8-61': { 'Photon Wave': ['charm', 30, 30] }, // Mewtwo-EX
+  'xy8-62': { 'Shatter Shot': ['typedEnergyTimes', 30, 30, 'psychic'] }, // Mewtwo-EX
+  'xy8-65': { Haunt: ['putCountersDefender', 0, 2] }, // Misdreavus
+  'xy8-66': { 'Curse Deeply': ['condition', 60, 'confused'] }, // Mismagius
+  'xy8-67': { 'Mirror Barrier': ['flipPreventDamage', 0] }, // Wobbuffet
+  'xy8-68': { Nap: ['heal', 0, 3] }, // Ralts
+  'xy8-69': { 'Quick Turn': ['perHeads', 30, 2, 30] }, // Kirlia
+  'xy8-70': { 'Moonlight Gain': ['heal', 70, 2] }, // Cresselia
+  'xy8-72': { 'Wave Amplification': ['attackMoreNext', 0, 'returning echo', 60] }, // Swoobat
+  'xy8-73': { 'Psych Up': ['attackMoreNext', 10, 'psych up', 20] }, // Elgyem
+  'xy8-74': { Psybeam: ['condition', 50, 'confused'] }, // Beheeyem
+  'xy8-75': { 'Double Scratch': ['perHeads', 10, 2, 10], 'Sand Tomb': ['noRetreat', 20] }, // Sandshrew
+  'xy8-76': { Swift: ['swift', 80] }, // Sandslash
+  'xy8-77': { 'Whimsy Tackle': ['tailsNothing', 50] }, // Cubone
+  'xy8-78': { Sharpshooting: ['snipe', 0, 30] }, // Marowak
+  'xy8-79': { 'Bone Revenge': ['perPrizeTakenMore', 20, 20, 40] }, // Marowak BREAK
+  'xy8-80': { 'Powder Snow': ['condition', 0, 'asleep'] }, // Swinub
+  'xy8-81': { 'Push Down': ['opponentSwitches', 30] }, // Piloswine
+  'xy8-83': { 'Nose Jet': ['smokescreen', 30] }, // Hippopotas
+  'xy8-85': { 'Prima Rondo': ['typedEnergyMore', 60, 'psychic', 60, 50] }, // Meloetta
+  'xy8-86': { 'Pompous Punch': ['randomDiscardBW', 10] }, // Pancham
+  'xy8-87': { 'Skyward Kick': ['noResistance', 40] }, // Hawlucha
+  'xy8-88': { Derail: ['discardSpecialDefender', 30], 'Pin Missile': ['perHeads', 40, 3, 40] }, // Cacturne
+  'xy8-89': { 'Moonless Madness': ['condition', 0, 'confused'], 'Dark Edge': ['discardAnyAmountXY', 30, 'an'] }, // Zorua
+  'xy8-90': { 'Whiny Voice': ['randomToDeckXY', 0], 'Dark Edge': ['discardAnyAmountXY', 30, 'an'] }, // Zorua
+  'xy8-91': { 'Mind Jack': ['perOppBenchedMore', 10, 10, 30] }, // Zoroark
+  'xy8-92': { 'Foul Play': ['foulPlay', 0] }, // Zoroark BREAK
+  'xy8-93': { 'Disorderly Flip': ['perHeads', 10, 4, 10] }, // Inkay
+  'xy8-96': { 'Pain Amplifier': ['countersOnDamagedXY', 0, 3], 'Knock Away': ['flipForMore', 70, 70, 20] }, // Bronzong
+  'xy8-97': { Juggling: ['perHeads', 10, 4, 10] }, // Mr. Mime
+  'xy8-98': { Roar: ['opponentSwitches', 0] }, // Snubbull
+  'xy8-102': { Aromatherapy: ['healEach', 0, 3], 'Magical Leaf': ['flipMoreHeal', 20, 20, 20, 2] }, // Floette
+  'xy8-103': { 'Wonder Shine': ['condition', 70, 'confused'] }, // Florges
+  'xy8-105': { Flail: ['flail', 10, 10] }, // Spritzee
+  'xy8-106': { Hug: ['noRetreat', 30] }, // Aromatisse
+  'xy8-109': { 'Extra Chop': ['recoil', 20, 10] }, // Axew
+  'xy8-111': { 'Dragon Pulse': ['millSelf', 130, 3] }, // Haxorus
+  'xy8-112': { Tuning: ['mime', 0], 'Air Slash': ['discardAnyAmountXY', 120, 'an'] }, // Noivern
+  'xy8-113': { 'Synchro Woofer': ['sameHandMore', 70, 70, 80] }, // Noivern BREAK
+  'xy8-115': { 'Simultaneous Peck': ['eitherTailsNothing', 30, 2], 'Doduo Delivery': ['draw', 0, 2] }, // Doduo
+  'xy8-116': { 'Double Stab': ['perHeads', 10, 2, 10], 'Doduo Delivery': ['draw', 0, 2] }, // Doduo
+  'xy8-117': { 'Fury Attack': ['perHeads', 40, 3, 40] }, // Dodrio
+  'xy8-118': { 'Knock Away': ['flipForMore', 50, 50, 30] }, // Snorlax
+  'xy8-119': { 'Proclaim the Night': ['itemLock', 0] }, // Hoothoot
+  'xy8-122': { 'Drag Off': ['lureThenHitXY', 0, 50], 'Swing Around': ['perHeadsMore', 80, 2, 80, 40] }, // Ursaring
+  'xy8-124': { 'Bind Wound': ['healOne', 0, 2] }, // Swablu
+  'xy8-126': { 'Quick Attack': ['flipForMore', 30, 30, 30] }, // Staravia
+  'xy8-127': { 'Brave Bird': ['recoil', 120, 20] }, // Staraptor
+  'xy8-128': { Sing: ['condition', 0, 'asleep'], 'Aerial Ace': ['flipForMore', 10, 10, 30] }, // Chatot
+  'xy8-130': { 'Dual Cut': ['perHeads', 80, 2, 80] }, // Braviary
+  'xy8-131': { Blot: ['heal', 10, 1] }, // Noibat
+  'xy8-132': { 'Mysterious Beam': ['flipDiscardDefenderEnergy', 0] }, // Noibat
+  'xy8-153': { 'Grand Flame': ['attachTypedToBench', 50, 'fire'] }, // Houndoom-EX
+  'xy8-154': { 'Inferno Fang': ['mayDiscardAllTypedMoreXY', 80, 'fire', 80] }, // M Houndoom-EX
+  'xy8-155': { 'Ice Breath': ['flipCondition', 0, 'paralyzed'], 'Instant Freeze': ['sameHandMore', 50, 50, 100] }, // Glalie-EX
+  'xy8-157': { 'Photon Wave': ['charm', 30, 30] }, // Mewtwo-EX
+  'xy8-158': { 'Shatter Shot': ['typedEnergyTimes', 30, 30, 'psychic'] }, // Mewtwo-EX
+  'xy8-163': { 'Photon Wave': ['charm', 30, 30] }, // Mewtwo-EX
+  'xy8-164': { 'Shatter Shot': ['typedEnergyTimes', 30, 30, 'psychic'] }, // Mewtwo-EX
+  'xy9-1': { Blot: ['heal', 10, 1] }, // Chikorita
+  'xy9-2': { 'Body Slam': ['flipCondition', 20, 'paralyzed'] }, // Bayleef
+  'xy9-3': { 'Green Force': ['drain', 50] }, // Meganium
+  'xy9-5': { 'Bug Hunch': ['searchRevealXY', 0, 3, 'grass pokemon'] }, // Kricketot
+  'xy9-7': { Aromatherapy: ['healEach', 0, 1] }, // Petilil
+  'xy9-8': { 'Leaf Slice': ['perHeads', 30, 2, 30] }, // Lilligant
+  'xy9-9': { 'Mountain Munch': ['millOne', 10] }, // Durant
+  'xy9-11': { Flamethrower: ['discardAnyAmountXY', 90, 'an'] }, // Arcanine
+  'xy9-14': { 'Spiral Punch': ['untilTailsMore', 20, 20, 20], 'Strong Flare': ['discardAnyAmountXY', 150, 2] }, // Emboar-EX
+  'xy9-15': { 'Reinforced Flame': ['toolMore', 20, 20, 20] }, // Heatmor
+  'xy9-17': { Derail: ['discardSpecialDefender', 20] }, // Golduck
+  'xy9-19': { 'Tail Lure': ['searchRevealXY', 0, 'a pokemon'] }, // Slowpoke
+  'xy9-20': { 'Careless Head': ['flipForMore', 10, 10, 50] }, // Slowbro
+  'xy9-21': { 'Psych Up': ['attackMoreNext', 40, 'psych up', 40] }, // Slowking
+  'xy9-22': { 'Razor Shell': ['flipForMore', 10, 10, 10] }, // Shellder
+  'xy9-26': { 'Stormy Seas': ['headsSearchAttachXY', 0, 'water'], 'Splash Burn': ['ownBench', 130, 10] }, // Gyarados-EX
+  'xy9-28': { 'Errand-Running': ['searchRevealXY', 0, 'a trainer card'], 'Water Splash': ['flipForMore', 80, 80, 20] }, // Lapras
+  'xy9-29': { 'Spike Cannon': ['perHeads', 30, 2, 30] }, // Corsola
+  'xy9-31': { 'Pearl Hurricane': ['benchOne', 120, 30] }, // Palkia-EX
+  'xy9-32': { 'Mineral Pump': ['healEach', 60, 3, 'benched '] }, // Manaphy-EX
+  'xy9-33': { Round: ['round', 10, 10, 'round'] }, // Tympole
+  'xy9-34': { 'Frog Hop': ['flipForMore', 20, 20, 20] }, // Palpitoad
+  'xy9-35': { 'Shaky Fall': ['conditionNoRetreatXY', 90, 'confused'] }, // Seismitoad
+  'xy9-36': { Lunge: ['tailsNothing', 20] }, // Ducklett
+  'xy9-37': { 'Brave Bird': ['recoil', 80, 20] }, // Swanna
+  'xy9-38': { Bubble: ['flipCondition', 0, 'paralyzed'] }, // Froakie
+  'xy9-39': { 'Water Duplicates': ['benchCopiesXY', 0, 3, 'Frogadier'] }, // Frogadier
+  'xy9-44': { Roar: ['opponentSwitches', 0] }, // Shinx
+  'xy9-45': { 'Thunder Fang': ['flipCondition', 30, 'paralyzed'] }, // Luxio
+  'xy9-46': { Snarl: ['charm', 100, 20] }, // Luxray
+  'xy9-47': { 'Wild Fury': ['untilTailsMore', 130, 130, 40] }, // Luxray BREAK
+  'xy9-48': { 'Reckless Charge': ['recoil', 20, 10] }, // Blitzle
+  'xy9-50': { 'Focused Wish': ['flipForMore', 10, 10, 20] }, // Drowzee
+  'xy9-52': { 'Miraculous Shine': ['devolveEachOppXY', 0], Psyshock: ['ignoreEffects', 70] }, // Espeon-EX
+  'xy9-53': { 'Pin Missile': ['perHeads', 10, 4, 10] }, // Skorupi
+  'xy9-54': { 'Poison Claws': ['condition', 70, 'poisoned'] }, // Drapion
+  'xy9-55': { 'Psy Report': ['lookOppHand', 30] }, // Sigilyph
+  'xy9-56': { 'Acid Spray': ['flipDiscardDefenderEnergy', 10] }, // Trubbish
+  'xy9-57': { 'Offensive Bomb': ['twoConditions', 60, 'confused', 'poisoned'] }, // Garbodor
+  'xy9-60': { Stab: ['putCountersDefender', 0, 1] }, // Honedge
+  'xy9-61': { 'Stab Deeply': ['putCountersDefender', 0, 3] }, // Doublade
+  'xy9-62': { 'Megaton Slash': ['benchN', 100, 10, 2] }, // Aegislash
+  'xy9-63': { Hide: ['agility', 0] }, // Skrelp
+  'xy9-64': { Ascension: ['evolveFromDeck', 0] }, // Phantump
+  'xy9-65': { 'Energy Press': ['perDefenderEnergyMore', 70, 70, 10] }, // Trevenant
+  'xy9-66': { 'Silent Fear': ['putCountersEach', 0, 3] }, // Trevenant BREAK
+  'xy9-69': { 'Sand Tomb': ['noRetreat', 20] }, // Gabite
+  'xy9-70': { 'Bite Off': ['pokemonEXMore', 80, 80, 80] }, // Garchomp
+  'xy9-72': { 'Razor Wind': ['tailsNothing', 40] }, // Nuzleaf
+  'xy9-74': { 'Dark Pulse': ['perOwnTypedAllMore', 20, 20, 20, 'darkness'], 'Dark Head': ['conditionNamedMore', 80, 'asleep', 80, 80] }, // Darkrai-EX
+  'xy9-75': { 'Buster Swing': ['noResistance', 90] }, // Pangoro
+  'xy9-76': { 'Steel Wing': ['guardAfter', 20, 20] }, // Scizor-EX
+  'xy9-78': { 'Tight Jaw': ['flipCondition', 10, 'paralyzed'] }, // Mawile
+  'xy9-79': { Harden: ['harden', 0, 60] }, // Ferroseed
+  'xy9-81': { Sing: ['condition', 0, 'asleep'], 'Double Slap': ['perHeads', 10, 2, 10] }, // Clefairy
+  'xy9-82': { 'Tumbling Attack': ['flipForMore', 50, 50, 30] }, // Clefable
+  'xy9-83': { 'Hurricane Wing': ['perHeads', 50, 4, 50] }, // Togekiss-EX
+  'xy9-85': { 'Dizzying Cologne': ['pokemonEXMore', 20, 20, 40] }, // Aromatisse
+  'xy9-86': { 'Severe Poison': ['toxicN', 0, 4], 'Dragon Pulse': ['discardTopOwn', 60] }, // Dragalge
+  'xy9-90': { 'Call for Family': ['benchSearch', 0] }, // Dunsparce
+  'xy9-91': { 'Mystifying Horns': ['flipCondition', 0, 'confused'] }, // Stantler
+  'xy9-92': { 'Elemental Feather': ['benchOne', 130, 30] }, // Ho-Oh-EX
+  'xy9-94': { 'Nyan Press': ['flipMoreOrCondition', 40, 40, 40, 'paralyzed'] }, // Purugly
+  'xy9-95': { Collect: ['draw', 0], 'Tight Jaw': ['flipCondition', 30, 'paralyzed'] }, // Furfrou
+  'xy9-114': { 'Stormy Seas': ['headsSearchAttachXY', 0, 'water'], 'Splash Burn': ['ownBench', 130, 10] }, // Gyarados-EX
+  'xy9-116': { 'Mineral Pump': ['healEach', 60, 3, 'benched '] }, // Manaphy-EX
+  'xy9-117': { 'Miraculous Shine': ['devolveEachOppXY', 0], Psyshock: ['ignoreEffects', 70] }, // Espeon-EX
+  'xy9-118': { 'Dark Pulse': ['perOwnTypedAllMore', 20, 20, 20, 'darkness'], 'Dark Head': ['conditionNamedMore', 80, 'asleep', 80, 80] }, // Darkrai-EX
+  'xy9-119': { 'Steel Wing': ['guardAfter', 20, 20] }, // Scizor-EX
+  'xy9-121': { 'Elemental Feather': ['benchOne', 130, 30] }, // Ho-Oh-EX
+  'xy9-123': { 'Stormy Seas': ['headsSearchAttachXY', 0, 'water'], 'Splash Burn': ['ownBench', 130, 10] }, // Gyarados-EX
+  'g1-RC1': { 'Run Around': ['teleport', 0] }, // Chikorita
+  'g1-RC10': { Rest: ['healSleepSelf', 0, 30], Pachi: ['flipForMore', 10, 10, 20] }, // Dedenne
+  'g1-RC11': { 'Psychic Assault': ['meditate', 10, 10, 10] }, // Wobbuffet
+  'g1-RC12': { 'Starvin\'': ['tailsNothing', 30] }, // Gulpin
+  'g1-RC13': { Wish: ['searchAny', 0] }, // Jirachi
+  'g1-RC14': { Twinkle: ['condition', 0, 'asleep'] }, // Espurr
+  'g1-RC15': { Psychic: ['perDefenderEnergyMore', 60, 60, 10] }, // Meowstic
+  'g1-RC16': { 'Oblivion Wing': ['attachTypedToBench', 30, 'darkness'], 'Darkness Blade': ['tailsNoAttackNext', 100] }, // Yveltal
+  'g1-RC18': { 'Petal Blizzard': ['spreadAll', 0, 10] }, // Floette
+  'g1-RC19': { 'Lick Away': ['cureSelf', 0] }, // Swirlix
+  'g1-RC2': { 'Worry Seed': ['flipCondition', 10, 'confused'] }, // Shroomish
+  'g1-RC20': { 'Lap Up': ['draw', 0, 3] }, // Slurpuff
+  'g1-RC21': { 'Dress Up': ['toolMore', 30, 30, 30] }, // Sylveon-EX
+  'g1-RC22': { Sparkle: ['smokescreen', 0], 'Diamond Storm': ['healTypeEachXY', 60, 30, 'fairy'] }, // Diancie
+  'g1-RC23': { 'Bind Wound': ['healOne', 0, 2] }, // Swablu
+  'g1-RC28': { 'Blaze Ball': ['perTypedProvidedMoreXY', 50, 50, 20, 'fire'] }, // Flareon-EX
+  'g1-RC29': { Nuzzle: ['flipCondition', 0, 'paralyzed'], 'Quick Attack': ['flipForMore', 20, 20, 10] }, // Pikachu
+  'g1-RC30': { 'Life Leap': ['drain', 20], 'Shining Wind': ['noWeaknessNext', 100] }, // Gardevoir-EX
+  'g1-RC31': { 'Brilliant Arrow': ['allEnergyTimesXY', 30, 30, 'fairy'] }, // M Gardevoir-EX
+  'g1-RC32': { 'Dress Up': ['toolMore', 30, 30, 30] }, // Sylveon-EX
+  'g1-RC4': { 'Call for Support': ['searchRevealXY', 0, 'a supporter card'] }, // Charmeleon
+  'g1-RC5': { 'Combustion Blast': ['notNextTurnSelf', 130, 'combustion blast'] }, // Charizard
+  'g1-RC6': { 'Blaze Ball': ['perTypedProvidedMoreXY', 50, 50, 20, 'fire'] }, // Flareon-EX
+  'g1-RC8': { 'Snowy Drop': ['countersAnyWay', 0, 4] }, // Froslass
+  'g1-RC9': { 'Circle Circuit': ['perOwnBenched', 20, 20], Thunderbolt: ['discardAll', 100] }, // Raichu
+  'g1-1': { 'Frog Hop': ['flipForMore', 40, 40, 40], 'Poison Impact': ['twoConditions', 80, 'asleep', 'poisoned'] }, // Venusaur-EX
+  'g1-2': { 'Bloom Buster': ['flipBenchAll', 130, 30] }, // M Venusaur-EX
+  'g1-4': { Harden: ['harden', 0, 60] }, // Metapod
+  'g1-6': { Blot: ['heal', 10, 1] }, // Paras
+  'g1-7': { 'X-Scissor': ['flipForMore', 30, 30, 30] }, // Parasect
+  'g1-8': { Absorb: ['heal', 20, 2] }, // Tangela
+  'g1-9': { 'Overhead Throw': ['damageOwnBench', 30, 20], 'Heavy Suplex': ['retreatCostMore', 40, 40, 20] }, // Pinsir
+  'g1-10': { 'Leaf Blade': ['flipForMore', 30, 30, 30] }, // Leafeon-EX
+  'g1-11': { 'Flame Cloak': ['attachFromDiscard', 30, 'fire'], 'Burning Breath': ['perHeadsMore', 80, 2, 80, 40] }, // Charizard-EX
+  'g1-12': { 'Heat Typhoon': ['flipPerTypedMore', 100, 'fire', 100, 50] }, // M Charizard-EX
+  'g1-13': { 'Fire Blast': ['tailsDiscardTyped', 130, 'fire'] }, // Ninetales-EX
+  'g1-14': { Agility: ['agility', 10] }, // Ponyta
+  'g1-15': { Agility: ['agility', 20], Overrun: ['benchOne', 40, 20] }, // Rapidash
+  'g1-16': { Ember: ['discardTyped', 30, 'fire'] }, // Magmar
+  'g1-17': { 'Hyper Whirlpool': ['flipDiscardDefenderEnergy', 60], 'Hydro Press': ['benchOne', 100, 20] }, // Blastoise-EX
+  'g1-20': { 'Clamp Crush': ['flipConditionDiscardXY', 30, 'paralyzed'], 'Spike Cannon': ['perHeads', 30, 5, 30] }, // Cloyster
+  'g1-22': { 'Epic Splash': ['eitherTailsNothing', 30, 2] }, // Magikarp
+  'g1-23': { 'Berserker Splash': ['bothBenches', 80, 10], 'Aqua Tail': ['flipPerTypedMore', 90, 'water', 90, 30] }, // Gyarados
+  'g1-24': { 'Bubble Drain': ['heal', 30, 3], 'Deep Squall': ['karateChop', 130, 130, 10] }, // Vaporeon-EX
+  'g1-25': { 'Find Ice': ['searchRevealXY', 0, 3, 'water energy cards'] }, // Articuno
+  'g1-26': { Nuzzle: ['flipCondition', 0, 'paralyzed'], 'Quick Attack': ['flipForMore', 20, 20, 10] }, // Pikachu
+  'g1-27': { 'Circle Circuit': ['perOwnBenched', 20, 20], Thunderbolt: ['discardAll', 100] }, // Raichu
+  'g1-28': { Swift: ['swift', 30] }, // Jolteon-EX
+  'g1-28a': { Swift: ['swift', 30] }, // Jolteon-EX
+  'g1-29': { 'Raging Thunder': ['damageOwnBench', 120, 40] }, // Zapdos
+  'g1-30': { 'Skill Dive': ['snipe', 0, 10] }, // Zubat
+  'g1-31': { 'Swoop Across': ['spreadAll', 0, 10] }, // Golbat
+  'g1-33': { 'Sleep Poison': ['flipTwoConditions', 0, 'asleep', 'poisoned'] }, // Gastly
+  'g1-34': { 'Poison Ring': ['conditionNoRetreatXY', 0, 'poisoned'] }, // Haunter
+  'g1-36': { Hug: ['noRetreat', 30] }, // Jynx
+  'g1-37': { 'Mind Shock': ['noWeaknessResistance', 60] }, // Meowstic-EX
+  'g1-38': { Mine: ['mineXY', 0] }, // Diglett
+  'g1-39': { Earthquake: ['ownBench', 60, 10], 'Rock Tumble': ['noResistance', 60] }, // Dugtrio
+  'g1-42': { 'Machamp Crush': ['charm', 80, 40] }, // Machamp
+  'g1-43': { Flail: ['flail', 10, 10] }, // Geodude
+  'g1-44': { 'Double-Edge': ['recoil', 60, 20] }, // Graveler
+  'g1-45': { 'Stone Edge': ['flipForMore', 60, 60, 30], Explosion: ['recoil', 150, 100] }, // Golem
+  'g1-46': { 'Megaton Fall': ['recoil', 180, 60] }, // Golem-EX
+  'g1-47': { 'Stretch Kick': ['benchOne', 0, 30] }, // Hitmonlee
+  'g1-48': { 'Bullet Punch': ['perHeadsMore', 20, 2, 20, 20] }, // Hitmonchan
+  'g1-49': { 'Take Down': ['recoil', 40, 10] }, // Rhyhorn
+  'g1-50': { Moonlight: ['heal', 0, 3] }, // Clefairy
+  'g1-51': { 'Follow Me': ['lureFirst', 0], Moonblast: ['charm', 30, 30] }, // Clefable
+  'g1-52': { Juggling: ['perHeads', 10, 4, 10] }, // Mr. Mime
+  'g1-54': { 'Fake Out': ['flipCondition', 30, 'paralyzed'], Ambush: ['flipForMore', 40, 40, 30] }, // Persian
+  'g1-55': { 'Double Stab': ['perHeads', 10, 2, 10], 'Doduo Delivery': ['draw', 0, 2] }, // Doduo
+  'g1-56': { 'Fury Attack': ['perHeads', 40, 3, 40] }, // Dodrio
+  'g1-57': { 'Take Down': ['recoil', 30, 10], 'Seething Anger': ['flipPerCounterTimes', 30, 30] }, // Tauros
+  'g1-58': { 'Sleepy Press': ['healSleepSelf', 120, 20] }, // Snorlax
+  'xy10-1': { Wrap: ['flipCondition', 30, 'paralyzed'] }, // Shuckle
+  'xy10-3': { 'Solar Ray': ['healEach', 20, 2], 'Leaf Cutter': ['flipForMore', 60, 60, 30] }, // Wormadam
+  'xy10-5': { Blot: ['heal', 10, 1] }, // Snivy
+  'xy10-7': { 'Slashing Strike': ['notNextTurnSelf', 80, 'slashing strike'] }, // Serperior
+  'xy10-8': { 'Find a Friend': ['searchRevealXY', 0, 'a pokemon'] }, // Deerling
+  'xy10-9': { 'Flying Flare': ['mayMoreRecoil', 80, 80, 40, 20] }, // Moltres
+  'xy10-10': { 'Tail Whip': ['flipNoAttack', 0] }, // Fennekin
+  'xy10-12': { 'Destructive Flame': ['flipDiscardDefenderEnergy', 20] }, // Braixen
+  'xy10-13': { 'Flickering Flames': ['condition', 40, 'asleep'] }, // Delphox
+  'xy10-16': { 'Freezing Breath': ['headsOrTails', 20, 'paralyzed', 'asleep'] }, // Dewgong
+  'xy10-20': { 'Second Bite': ['meditate', 20, 20, 10] }, // Glaceon-EX
+  'xy10-21': { 'Blizzard Burn': ['rest', 130] }, // White Kyurem
+  'xy10-22': { 'Swing Around': ['perHeadsMore', 10, 2, 10, 20] }, // Binacle
+  'xy10-26': { 'Zen Force': ['meditate', 10, 10, 30] }, // M Alakazam-EX
+  'xy10-27': { Division: ['benchCopiesXY', 0, 2, 'Koffing'] }, // Koffing
+  'xy10-29': { Encounter: ['searchRevealXY', 0, 'a pokemon'] }, // Mew
+  'xy10-30': { 'Rocket Jump': ['tailsNothing', 30] }, // Spoink
+  'xy10-31': { 'Head Walking': ['oppDiscardToBenchXY', 0, 3], 'Knock Back': ['opponentSwitches', 50] }, // Grumpig
+  'xy10-32': { Psybeam: ['condition', 20, 'confused'] }, // Gothita
+  'xy10-37': { Bonemerang: ['perHeads', 60, 2, 60] }, // Marowak
+  'xy10-39': { Cling: ['drain', 50], 'X-Scissor': ['flipForMore', 80, 80, 60] }, // Kabutops
+  'xy10-40': { 'Reckless Charge': ['recoil', 20, 10] }, // Larvitar
+  'xy10-41': { 'Mountain Munch': ['millOne', 0] }, // Larvitar
+  'xy10-42': { Thrash: ['flipMoreOrSelf', 20, 20, 20, 20] }, // Pupitar
+  'xy10-43': { 'Bedrock Press': ['guardAfter', 100, 20] }, // Regirock-EX
+  'xy10-43a': { 'Bedrock Press': ['guardAfter', 100, 20] }, // Regirock-EX
+  'xy10-44': { 'Twin Bursts': ['benchedNamedMore', 60, 'mothim', 60] }, // Wormadam
+  'xy10-45': { 'Double Smash': ['perHeads', 10, 2, 10] }, // Riolu
+  'xy10-46': { 'Smash Punch': ['tailsNothing', 30] }, // Riolu
+  'xy10-48': { Backflip: ['draw', 0], 'Wicked Jab': ['flipCondition', 30, 'paralyzed'] }, // Hawlucha
+  'xy10-49': { 'Stone Edge': ['flipForMore', 60, 60, 30] }, // Carbink
+  'xy10-52': { Lookout: ['lureFirst', 0] }, // Zygarde
+  'xy10-53': { Rumble: ['noRetreat', 30], Geostrike: ['ownBench', 120, 10] }, // Zygarde
+  'xy10-54a': { 'Land\'s Pulse': ['stadiumMoreXY', 20, 20], 'Cell Storm': ['heal', 60, 3] }, // Zygarde-EX
+  'xy10-57': { Leer: ['flipCondition', 0, 'paralyzed'] }, // Vullaby
+  'xy10-59': { 'Strike Back': ['flail', 20, 20], 'Iron Head': ['untilTailsMore', 60, 60, 20] }, // Wormadam
+  'xy10-60': { 'Iron Defense': ['agility', 0] }, // Bronzor
+  'xy10-61': { 'Guard Press': ['guardAfter', 60, 20] }, // Bronzong
+  'xy10-63': { 'Vacuum Wave': ['noWeaknessResistance', 50] }, // Lucario
+  'xy10-66': { Expand: ['guardAfter', 30, 30], 'Double Slap': ['perHeads', 60, 2, 60] }, // Wigglytuff
+  'xy10-67': { Mimic: ['mime', 0], Juggling: ['perHeads', 20, 4, 20] }, // Mr. Mime
+  'xy10-68': { Ruckus: ['tailsNothing', 50] }, // Snubbull
+  'xy10-71': { 'Light Steps': ['moveEnergyFromXY', 40] }, // Whimsicott
+  'xy10-72': { 'Wonder Stage': ['stadiumMoreXY', 60, 50] }, // Diancie-EX
+  'xy10-73': { 'Big Storm': ['discardStadium', 20] }, // Kingdra-EX
+  'xy10-76': { 'Jet Draft': ['discardSpecialDefender', 120] }, // Aerodactyl
+  'xy10-77': { Swallow: ['drain', 50] }, // Snorlax
+  'xy10-78': { 'Intensifying Burn': ['pokemonEXMore', 60, 60, 60] }, // Lugia
+  'xy10-79': { 'Flash of Destruction': ['discardAnyAmountXY', 150, 2] }, // Lugia BREAK
+  'xy10-80': { Round: ['round', 10, 10, 'round'] }, // Whismur
+  'xy10-81': { Stomp: ['flipForMore', 40, 40, 40] }, // Loudred
+  'xy10-82': { Ambush: ['flipForMore', 80, 80, 40] }, // Exploud
+  'xy10-83': { 'Shining Wind': ['noWeaknessNext', 80] }, // Altaria-EX
+  'xy10-84': { 'Drain Slap': ['heal', 20, 2] }, // Audino-EX
+  'xy10-88': { 'Last Resort': ['tailsNothing', 60] }, // Cinccino
+  'xy10-89': { 'Sweeping Cure': ['healOwnBenched', 0, 90], 'Knock Away': ['flipForMore', 30, 30, 30] }, // Cinccino
+  'xy10-116': { 'Second Bite': ['meditate', 20, 20, 10] }, // Glaceon-EX
+  'xy10-118': { 'Zen Force': ['meditate', 10, 10, 30] }, // M Alakazam-EX
+  'xy10-122': { 'Big Storm': ['discardStadium', 20] }, // Kingdra-EX
+  'xy10-123': { 'Shining Wind': ['noWeaknessNext', 80] }, // Altaria-EX
+  'xy11-1': { Slam: ['perHeads', 30, 2, 30], 'Mega Drain': ['heal', 40, 2] }, // Tangela
+  'xy11-2': { 'Leaf Storm': ['healTypeEachXY', 80, 40, 'grass'], Flog: ['flipForMore', 110, 110, 30] }, // Tangrowth
+  'xy11-5': { 'Fluffy Transport': ['lureFirst', 0] }, // Jumpluff
+  'xy11-6': { Scout: ['lookOppHand', 0] }, // Yanma
+  'xy11-7': { 'Assault Boom': ['defenderToolMore', 50, 70] }, // Yanmega
+  'xy11-8': { 'Barrier Break': ['swift', 100] }, // Yanmega BREAK
+  'xy11-10': { Harden: ['harden', 0, 60] }, // Nuzleaf
+  'xy11-11': { Extrasensory: ['sameHandMore', 60, 60, 60] }, // Shiftry
+  'xy11-13': { 'Crazy Spore': ['twoConditions', 0, 'confused', 'poisoned'] }, // Amoonguss
+  'xy11-15': { 'Shimmering Scales': ['headsOrTails', 20, 'confused', 'paralyzed'], 'Power Hurricane': ['discardAll', 120] }, // Volcarona
+  'xy11-16': { 'Returning Flames': ['typedEnergyToHandXY', 0, 2, 'fire'] }, // Ponyta
+  'xy11-17': { 'Fire Blast': ['discardTyped', 70, 'fire'] }, // Rapidash
+  'xy11-18': { Ember: ['tailsDiscardTyped', 30, 'fire'] }, // Chimchar
+  'xy11-20': { 'Flare Blitz': ['discardAllTyped', 120, 'fire'] }, // Infernape
+  'xy11-21': { 'Flare Blitz': ['discardAllTyped', 150, 'fire'] }, // Talonflame BREAK
+  'xy11-22': { Lunge: ['tailsNothing', 30] }, // Litleo
+  'xy11-23': { 'Flame Charge': ['searchAttach', 60, 'fire', '@'], Incinerate: ['discardDefenderToolsFirst', 90] }, // Pyroar
+  'xy11-24': { 'Kaiser Tackle': ['recoil', 180, 50] }, // Pyroar BREAK
+  'xy11-26': { 'Volcanic Heat': ['rest', 130] }, // Volcanion-EX
+  'xy11-27': { 'Dwindling Wave': ['karateChop', 90, 90, 10] }, // Mantine
+  'xy11-29': { 'Water Pulse': ['condition', 60, 'asleep'] }, // Gastrodon
+  'xy11-31': { 'Razor Shell': ['flipForMore', 30, 30, 20] }, // Dewott
+  'xy11-32': { Pike: ['benchOne', 90, 30] }, // Samurott
+  'xy11-33': { 'Double Pincers': ['perHeads', 10, 2, 10] }, // Clauncher
+  'xy11-36': { 'Ice Block': ['heal', 0, 3] }, // Bergmite
+  'xy11-37': { Crunch: ['flipDiscardDefenderEnergy', 30] }, // Avalugg
+  'xy11-38': { 'Thunder Wave': ['flipCondition', 0, 'paralyzed'] }, // Mareep
+  'xy11-39': { 'Thunder Shock': ['flipCondition', 50, 'paralyzed'] }, // Flaaffy
+  'xy11-40': { Gigavolt: ['flipMoreOrCondition', 80, 80, 40, 'paralyzed'] }, // Ampharos
+  'xy11-42': { Electroweb: ['noRetreat', 30] }, // Galvantula
+  'xy11-44': { 'Nido Press': ['benchedNamedMore', 40, 'nidorina', 40] }, // Nidorino
+  'xy11-47': { 'Eerie Wave': ['condition', 30, 'confused'] }, // Drifblim
+  'xy11-49': { 'Flickering Flames': ['condition', 20, 'asleep'] }, // Lampent
+  'xy11-51': { 'Hyperspace Punch': ['snipeMany', 0, 2, 20], 'Portal Strike': ['notNextTurnSelf', 130, 'portal strike'] }, // Hoopa
+  'xy11-53': { Swagger: ['flipDiscardDefenderEnergy', 20] }, // Primeape
+  'xy11-54': { 'Thunder Wave': ['flipCondition', 0, 'paralyzed'] }, // Nosepass
+  'xy11-55': { 'Bounce Back': ['opponentSwitches', 40], 'Rock Tomb': ['noRetreat', 80] }, // Probopass
+  'xy11-56': { 'X-Scissor': ['flipForMore', 20, 20, 20] }, // Anorith
+  'xy11-57': { 'Guard Claw': ['guardAfter', 100, 30] }, // Armaldo
+  'xy11-59': { 'Poison Jab': ['flipCondition', 50, 'poisoned'] }, // Toxicroak
+  'xy11-60': { 'Nyan Roll': ['agility', 10] }, // Sneasel
+  'xy11-62': { Nightmare: ['condition', 10, 'asleep'] }, // Spiritomb
+  'xy11-64': { Retaliate: ['revenge', 30, 30, 60], 'Mach Claw': ['noResistance', 60] }, // Bisharp
+  'xy11-65': { 'Oblivion Wing': ['attachTypedToBench', 30, 'darkness'], 'Darkness Blade': ['tailsNoAttackNext', 100] }, // Yveltal
+  'xy11-66': { 'Baleful Night': ['benchDamaged', 120, 30] }, // Yveltal BREAK
+  'xy11-67': { 'Wild Edge': ['mayMoreRecoil', 80, 80, 50, 20], 'Iron Tail': ['untilTails', 100, 100] }, // Steelix-EX
+  'xy11-68': { 'Canyon Axe': ['benchAll', 160, 10] }, // M Steelix-EX
+  'xy11-69': { 'Rock Head': ['guardAfter', 20, 20] }, // Shieldon
+  'xy11-71': { 'Disorderly Flip': ['perHeads', 10, 4, 10] }, // Klink
+  'xy11-72': { 'Disorderly Flip': ['perHeads', 30, 4, 30] }, // Klang
+  'xy11-73': { 'Gear Spinner': ['attackMoreNext', 70, 'gear spinner', 70] }, // Klinklang
+  'xy11-74': { 'Revenge Blast': ['perPrizeTakenMore', 30, 30, 30] }, // Cobalion
+  'xy11-76': { 'Bubble Drain': ['heal', 10, 1] }, // Marill
+  'xy11-77': { 'Play Rough': ['flipForMore', 30, 30, 30], 'Bubble Drain': ['heal', 80, 3] }, // Azumarill
+  'xy11-78': { 'Link Blast': ['sameEnergyMore', 30, 70], 'Luminous Blade': ['discardAnyAmountXY', 120, 'an'] }, // Gardevoir-EX
+  'xy11-81': { Geomancy: ['benchEachSearchAttach', 0, 2, 'fairy'], 'Rainbow Spear': ['discardAnyAmountXY', 100, 'an'] }, // Xerneas
+  'xy11-82': { 'Life Stream': ['allEnergyTimesXY', 20, 20] }, // Xerneas BREAK
+  'xy11-83': { 'Giga Claw': ['bothTailsNothing', 100] }, // Druddigon
+  'xy11-84': { Roar: ['opponentSwitches', 0] }, // Deino
+  'xy11-85': { 'Double Hit': ['perHeads', 20, 2, 20], 'Power Breath': ['discardAnyAmountXY', 80, 'an'] }, // Zweilous
+  'xy11-86': { 'Cruel Fang': ['charm', 40, 40], 'Dark Burn': ['discardTypedAnyAmountXY', 50, 'darkness', 50, 'darkness'] }, // Hydreigon
+  'xy11-89': { 'Fury Swipes': ['perHeads', 30, 3, 30] }, // Persian
+  'xy11-91': { 'Double Hit': ['perHeads', 50, 2, 50] }, // Ambipom
+  'xy11-92': { 'Reckless Charge': ['recoil', 20, 10] }, // Rufflet
+  'xy11-93': { Ambush: ['flipForMore', 20, 20, 50] }, // Braviary
+  'xy11-96': { 'Aero Blitz': ['searchCardsXY', 40, 2] }, // Talonflame
+  'xy11-97': { Acrobatics: ['perHeadsMore', 20, 2, 20, 20] }, // Hawlucha
+  'xy11-107': { 'Volcanic Heat': ['rest', 130] }, // Volcanion-EX
+  'xy11-108': { 'Wild Edge': ['mayMoreRecoil', 80, 80, 50, 20], 'Iron Tail': ['untilTails', 100, 100] }, // Steelix-EX
+  'xy11-109': { 'Canyon Axe': ['benchAll', 160, 10] }, // M Steelix-EX
+  'xy11-111': { 'Link Blast': ['sameEnergyMore', 30, 70], 'Luminous Blade': ['discardAnyAmountXY', 120, 'an'] }, // Gardevoir-EX
+  'xy11-115': { 'Volcanic Heat': ['rest', 130] }, // Volcanion-EX
+  'xy11-116': { 'Link Blast': ['sameEnergyMore', 30, 70], 'Luminous Blade': ['discardAnyAmountXY', 120, 'an'] }, // Gardevoir-EX
+  'xy12-1': { 'Poison Powder': ['condition', 60, 'poisoned'], 'Jungle Hammer': ['heal', 90, 3] }, // Venusaur-EX
+  'xy12-2': { 'Crisis Vine': ['twoConditions', 120, 'paralyzed', 'poisoned'] }, // M Venusaur-EX
+  'xy12-3': { 'String Shot': ['flipCondition', 10, 'paralyzed'] }, // Caterpie
+  'xy12-4': { Stiffen: ['guardAfter', 0, 40], 'Stun Spore': ['flipCondition', 20, 'paralyzed'] }, // Metapod
+  'xy12-5': { 'Poison Sting': ['flipCondition', 10, 'poisoned'] }, // Weedle
+  'xy12-6': { Stiffen: ['guardAfter', 0, 40], 'Poison Powder': ['flipCondition', 20, 'poisoned'] }, // Kakuna
+  'xy12-7': { 'Poison Sting': ['condition', 30, 'poisoned'] }, // Beedrill
+  'xy12-8': { Bind: ['flipCondition', 20, 'paralyzed'], 'Poison Powder': ['condition', 30, 'poisoned'] }, // Tangela
+  'xy12-9': { Ember: ['discardTyped', 30, 'fire'] }, // Charmander
+  'xy12-10': { Flamethrower: ['discardTyped', 90, 'fire'] }, // Charmeleon
+  'xy12-11': { 'Fire Spin': ['discardAnyAmountXY', 200, 3] }, // Charizard
+  'xy12-12': { 'Combustion Blast': ['notNextTurnSelf', 150, 'combustion blast'] }, // Charizard-EX
+  'xy12-13': { 'Crimson Dive': ['recoil', 300, 50] }, // M Charizard-EX
+  'xy12-14': { 'Confuse Ray': ['flipCondition', 20, 'confused'] }, // Vulpix
+  'xy12-15': { 'Fire Blast': ['discardTyped', 120, 'fire'] }, // Ninetales
+  'xy12-17': { 'Hind Kick': ['teleport', 10] }, // Growlithe
+  'xy12-18': { 'Scorching Breath': ['rest', 150] }, // Arcanine
+  'xy12-20': { Flamethrower: ['discardTyped', 60, 'fire'] }, // Magmar
+  'xy12-21': { 'Rapid Spin': ['gyroBall', 30], 'Splash Bomb': ['tailsSelfDamage', 120, 30] }, // Blastoise-EX
+  'xy12-22': { 'Hydro Bombard': ['benchN', 120, 30, 2] }, // M Blastoise-EX
+  'xy12-24': { Amnesia: ['amnesia', 30], 'Double Slap': ['perHeads', 50, 2, 50] }, // Poliwhirl
+  'xy12-25': { Whirlpool: ['discardDefenderEnergy', 80] }, // Poliwrath
+  'xy12-28': { Growl: ['charm', 0, 20] }, // Seel
+  'xy12-29': { 'Take Down': ['recoil', 90, 20] }, // Dewgong
+  'xy12-30': { 'Quick Blow': ['flipForMore', 10, 10, 10] }, // Staryu
+  'xy12-31': { 'Star Freeze': ['flipCondition', 30, 'paralyzed'] }, // Starmie
+  'xy12-33': { Flail: ['flail', 10, 10] }, // Magikarp
+  'xy12-34': { 'Bubble Beam': ['flipCondition', 50, 'paralyzed'], 'Dragon Rage': ['eitherTailsNothing', 180, 2] }, // Gyarados
+  'xy12-35': { 'Thunder Jolt': ['tailsSelfDamage', 30, 10] }, // Pikachu
+  'xy12-36': { Energize: ['attachFromDiscard', 0, 'lightning'] }, // Raichu
+  'xy12-37': { 'Thunder Wave': ['flipCondition', 0, 'paralyzed'], 'Self-Destruct': ['recoil', 50, 50] }, // Magnemite
+  'xy12-38': { 'Thunder Wave': ['flipCondition', 30, 'paralyzed'], 'Self-Destruct': ['recoil', 80, 80] }, // Magneton
+  'xy12-39': { 'Continuous Tumble': ['untilTails', 10, 10] }, // Voltorb
+  'xy12-41': { 'Thunder Shock': ['flipCondition', 10, 'paralyzed'], 'Thunder Punch': ['flipMoreOrSelf', 30, 30, 10, 10] }, // Electabuzz
+  'xy12-42': { Thunder: ['recoil', 90, 30], Thunderbolt: ['discardAll', 170] }, // Zapdos
+  'xy12-43': { 'Double Stab': ['perHeads', 10, 2, 10] }, // Nidoran♂
+  'xy12-44': { 'Fury Attack': ['perHeads', 30, 3, 30] }, // Nidorino
+  'xy12-45': { Rumble: ['noRetreat', 40] }, // Nidoking
+  'xy12-46': { 'Toxic Drill': ['toxicN', 120, 2] }, // Nidoking BREAK
+  'xy12-47': { Nightmare: ['flipCondition', 20, 'asleep'] }, // Gastly
+  'xy12-48': { Hypnosis: ['condition', 0, 'asleep'], 'Dream Eater': ['notAsleepNothing', 80] }, // Haunter
+  'xy12-49': { 'Confuse Ray': ['condition', 10, 'confused'] }, // Drowzee
+  'xy12-50': { 'Foul Gas': ['headsOrTails', 10, 'poisoned', 'confused'] }, // Koffing
+  'xy12-51': { Psychic: ['perDefenderEnergyMore', 20, 20, 20] }, // Mewtwo
+  'xy12-52': { 'Energy Absorption': ['attachFromDiscard', 0], Regeneration: ['heal', 0, 6] }, // Mewtwo-EX
+  'xy12-53': { 'Psy Bolt': ['flipCondition', 30, 'paralyzed'] }, // Mew
+  'xy12-54': { 'Sand Attack': ['smokescreen', 10] }, // Sandshrew
+  'xy12-55': { 'Dig Through': ['benchOne', 0, 30] }, // Diglett
+  'xy12-56': { Earthquake: ['ownBench', 130, 20] }, // Dugtrio
+  'xy12-57': { 'Dual Chop': ['perHeads', 20, 2, 20] }, // Machop
+  'xy12-58': { 'Karate Chop': ['karateChop', 60, 60, 10], Submission: ['recoil', 80, 20] }, // Machoke
+  'xy12-61': { Harden: ['harden', 0, 60] }, // Onix
+  'xy12-63': { Sing: ['flipCondition', 0, 'asleep'], Metronome: ['foulPlay', 0] }, // Clefairy
+  'xy12-64': { 'Feather Lance': ['benchOne', 80, 20] }, // Pidgeot-EX
+  'xy12-65': { 'Mach Cyclone': ['mayOpponentSwitch', 130] }, // M Pidgeot-EX
+  'xy12-67': { Crunch: ['discardDefenderEnergy', 10] }, // Raticate
+  'xy12-68': { 'Leek Slap': ['notNextTurnSelf', 50, 'leek slap'] }, // Farfetch'd
+  'xy12-69': { 'Fury Attack': ['perHeads', 10, 3, 10] }, // Doduo
+  'xy12-70': { Scrunch: ['flipPreventDamage', 0], 'Double-Edge': ['recoil', 80, 80] }, // Chansey
+  'xy12-72': { 'Hyper Beam': ['discardDefenderEnergy', 130] }, // Dragonite-EX
+  'xy12-100': { 'Crisis Vine': ['twoConditions', 120, 'paralyzed', 'poisoned'] }, // M Venusaur-EX
+  'xy12-101': { 'Crimson Dive': ['recoil', 300, 50] }, // M Charizard-EX
+  'xy12-102': { 'Hydro Bombard': ['benchN', 120, 30, 2] }, // M Blastoise-EX
+  'xy12-103': { 'Energy Absorption': ['attachFromDiscard', 0], Regeneration: ['heal', 0, 6] }, // Mewtwo-EX
+  'xy12-104': { 'Feather Lance': ['benchOne', 80, 20] }, // Pidgeot-EX
+  'xy12-105': { 'Mach Cyclone': ['mayOpponentSwitch', 130] }, // M Pidgeot-EX
+  'xy12-106': { 'Hyper Beam': ['discardDefenderEnergy', 130] }, // Dragonite-EX
+  'xy12-110': { 'Thunder Shock': ['flipCondition', 10, 'paralyzed'], Fly: ['fly', 30] }, // Flying Pikachu
 };

@@ -6,17 +6,19 @@
 // every action they make comes through the API's schema (gameActionSchema) unchanged. Each state is frozen before it's
 // handed on, so nothing changes one in place.
 //
-// Here, not in the engine: the real cards and generateDeck are the campaign's, the schema shared's. Gen 5 has no random
-// decks yet (no DeckRules), so its cards aren't played.
-import { GENERATIONS, generateDeck, rngFrom, type PoolCard } from '@poke-tcg/campaign';
+// Here, not in the engine: the real cards and generateDeck are the campaign's, the schema shared's. Each generation's games
+// are played under its rules (generationRules: Gen 6's the XY first-turn rule). Gen 6 has no runs yet (no GENERATIONS
+// entry), so its decks take GEN6_DECK_RULES: random decks with Mega Evolutions and Pokémon BREAK (issue #300, step 4).
+import { GEN6_DECK_RULES, GENERATIONS, generateDeck, generationRules, rngFrom, type DeckRules, type PoolCard } from '@poke-tcg/campaign';
 import { applyAction, captureCheckup, cpuFor, createGame, getPlayerView, inPlayDef, type CardInstance, type CardLibrary, type CpuDifficulty, type GameAction, type GameState, type PendingChoice } from '@poke-tcg/game-engine';
 import { gameActionSchema } from '@poke-tcg/shared';
 import { describe, expect, it } from 'vitest';
-import { GEN2_TEST_POOL, GEN3_TEST_POOL, GEN4_TEST_POOL, GEN5_TEST_POOL, TEST_POOL, catalogDef } from '../../../packages/campaign/src/test-pool.js';
+import { GEN2_TEST_POOL, GEN3_TEST_POOL, GEN4_TEST_POOL, GEN5_TEST_POOL, GEN6_TEST_POOL, TEST_POOL, catalogDef } from '../../../packages/campaign/src/test-pool.js';
 
-const POOLS: Record<number, PoolCard[]> = { 1: TEST_POOL, 2: GEN2_TEST_POOL, 3: GEN3_TEST_POOL, 4: GEN4_TEST_POOL, 5: GEN5_TEST_POOL };
+const POOLS: Record<number, PoolCard[]> = { 1: TEST_POOL, 2: GEN2_TEST_POOL, 3: GEN3_TEST_POOL, 4: GEN4_TEST_POOL, 5: GEN5_TEST_POOL, 6: GEN6_TEST_POOL };
+const DECK_RULES: Record<number, DeckRules> = { ...Object.fromEntries(Object.entries(GENERATIONS).map(([gen, g]) => [gen, g.deckRules])), 6: GEN6_DECK_RULES };
 const DIFFICULTIES: CpuDifficulty[] = ['trainer', 'gymLeader'];
-/** Seeds a generation, by difficulty: kept few, as a game is some hundreds of CPU decisions and a gym leader's take longest (the whole file runs in about 25 s). */
+/** Seeds a generation, by difficulty: kept few, as a game is some hundreds of CPU decisions and a gym leader's take longest (the whole file runs in about 45 s). */
 const SEEDS: Record<string, number[]> = { trainer: [1, 2, 3], gymLeader: [2, 3] };
 const MAX_TURNS = 150;
 
@@ -89,11 +91,11 @@ function leaks(state: GameState, playerId: string): string[] {
 
 /** A whole game; returns each kind of fault seen, with the first action it was seen after. */
 function play(generation: number, seed: number, difficulty: CpuDifficulty): Map<string, string> {
-  const rules = GENERATIONS[generation]!.deckRules;
+  const rules = DECK_RULES[generation]!;
   const deck = (n: number) => generateDeck(POOLS[generation]!, rngFrom(seed * 100 + n), { rules, difficulty: difficulty === 'trainer' ? 'trainer' : 'gymLeader' });
   const decks = [deck(1), deck(2)];
   const library: CardLibrary = Object.fromEntries(decks.flat().map((id) => [id, catalogDef(id)]));
-  let state = createGame({ id: 'p1', deck: decks[0]! }, { id: 'p2', deck: decks[1]! }, seed, library);
+  let state = createGame({ id: 'p1', deck: decks[0]! }, { id: 'p2', deck: decks[1]! }, seed, library, generationRules(generation));
   deepFreeze(state.cards);
   const uids = new Set(placed(state).map((c) => c.uid));
   const decide = cpuFor(difficulty);
@@ -157,7 +159,7 @@ const KNOWN: Record<string, string> = {};
 describe('the CPU against itself', () => {
   const allSeen = new Set<string>();
 
-  describe.each([1, 2, 3, 4])('Generation %i', (generation) => {
+  describe.each([1, 2, 3, 4, 5, 6])('Generation %i', (generation) => {
     it.each(DIFFICULTIES.flatMap((difficulty) => SEEDS[difficulty]!.map((seed) => ({ difficulty, seed }))))('$difficulty decks, seed $seed: a whole game with nothing wrong', ({ difficulty, seed }) => {
       const seen = play(generation, seed, difficulty);
       for (const fault of seen.keys()) allSeen.add(fault);

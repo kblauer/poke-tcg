@@ -11,7 +11,7 @@ import { targetsIn } from '../attacks.js';
 import { isBasicEnergy, lookupCard, namesMatch, isTrainerCard } from '../cards.js';
 import { retireStadium, energyPool, type InPlayPokemon } from '../engine.js';
 import { nextRandom } from '../rng.js';
-import { clearSpecialConditions, inPlayDef, isDelta, pokemonName, isEvolved } from '../status.js';
+import { clearSpecialConditions, inPlayDef, isDelta, pokemonName, isEvolved, stadiumInPlay, stadiumInPlayName } from '../status.js';
 import { benchedSlots, guardNext, headsUntilTails, opponentBenchChoice } from './common.js';
 import { discardAtRandom } from './ex1.js';
 import { discardOwn, energyCardOf, inPlay } from './ex2.js';
@@ -27,7 +27,7 @@ import { hasPowerOrBody } from '../powers.js';
 const deltas = (ctx: AttackContext) => inPlay(ctx.me).filter((p) => isDelta(ctx.state.cards, p)).length;
 
 /** A Stadium with Holon in its name is in play. */
-const holonStadium = (ctx: AttackContext) => !!ctx.state.stadium && lookupCard(ctx.state.cards, ctx.state.stadium.card.defId).name.includes('Holon');
+const holonStadium = (ctx: AttackContext) => !!stadiumInPlayName(ctx.state)?.includes('Holon');
 
 /** The Pokémon has a Holon Energy card attached. */
 const holonOn = (ctx: AttackContext, p: InPlayPokemon) => p.energy.some((e) => !e.provides && !e.windless && lookupCard(ctx.state.cards, e.defId).name.startsWith('Holon Energy'));
@@ -155,8 +155,9 @@ export const EX13: Record<string, Record<string, AttackEffect>> = {
   'ex13-17': {
     Poltergeist: {
       run(ctx) {
-        ctx.log(`Your opponent's hand: ${ctx.opp.hand.map((c) => lookupCard(ctx.state.cards, c.defId).name).join(', ') || 'empty'}.`);
-        ctx.hit(30 + 10 * ctx.opp.hand.filter((c) => isTrainerCard(lookupCard(ctx.state.cards, c.defId))).length);
+        const hand = ctx.handGuarded() ? [] : ctx.opp.hand;
+        if (hand === ctx.opp.hand) ctx.log(`Your opponent's hand: ${hand.map((c) => lookupCard(ctx.state.cards, c.defId).name).join(', ') || 'empty'}.`);
+        ctx.hit(30 + 10 * hand.filter((c) => isTrainerCard(lookupCard(ctx.state.cards, c.defId))).length);
       },
     },
   },
@@ -215,7 +216,7 @@ export const EX13: Record<string, Record<string, AttackEffect>> = {
   'ex13-43': {
     'Mind Play': {
       run(ctx) {
-        if (!ctx.opp.hand.length) return void ctx.hit(30);
+        if (!ctx.opp.hand.length || ctx.handGuarded()) return void ctx.hit(30);
         const [r, next] = nextRandom(ctx.state.rngState);
         ctx.state.rngState = next;
         const card = ctx.opp.hand[Math.floor(r * ctx.opp.hand.length)]!;
@@ -267,7 +268,7 @@ export const EX13: Record<string, Record<string, AttackEffect>> = {
   'ex13-50': {
     Wreck: {
       run(ctx) {
-        const stadium = ctx.state.stadium;
+        const stadium = stadiumInPlay(ctx.state);
         ctx.hit(stadium ? 60 : 30);
         if (!stadium) return;
         retireStadium(ctx.state);

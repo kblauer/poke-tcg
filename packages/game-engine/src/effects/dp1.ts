@@ -10,7 +10,7 @@ import type { AttackContext, AttackEffect, ChoiceSpec } from '../attacks.js';
 import { hasType, lookupCard, type CardLibrary, type EnergyType } from '../cards.js';
 import { retireStadium, counts, discardTheirEnergy, energyPool, isSpecialEnergy, PRIZE_COUNT, retreatCost, type CardInstance, type InPlayPokemon, type PlayerState, type Target } from '../engine.js';
 import { shuffle } from '../rng.js';
-import { clearOnLeavingActive, countersMoved, devolvable, evolvedFromName, inPlayDef, pokemonName, removeTopEvolution, sameCards, cardsOf } from '../status.js';
+import { clearOnLeavingActive, countersMoved, devolvable, evolvedFromName, inPlayDef, pokemonName, removeTopEvolution, sameCards, cardsOf, activeStadium } from '../status.js';
 import { amnesia } from './base1.js';
 import { askAfter, benchedSlots, discardOwnEnergy, energyCanMove, energyCards, headsUntilTails, inPlay, leechSeed, opponentBenchChoice, opponentSwitches, opponentTargets, same } from './common.js';
 import { copyAttack } from './ecard2.js';
@@ -19,6 +19,7 @@ import { discardOwn, energyCardOf, EX2 } from './ex2.js';
 import { EX6 } from './ex6.js';
 import { EX8 } from './ex8.js';
 import { energyCanGo } from './neo3.js';
+import { energyKept } from '../powers.js';
 import { healUpTo } from './si1.js';
 
 export { discardOwnEnergy };
@@ -94,7 +95,8 @@ export function returnOwnEnergy(ctx: AttackContext, count: number, source: strin
  */
 export function removeDefenderEnergy(ctx: AttackContext, count: number, source: string, { toBottom = false, toLostZone = false, onlySpecial = false, target = 'active' as Target, types }: { toBottom?: boolean; toLostZone?: boolean; onlySpecial?: boolean; target?: Target; types?: EnergyType[] } = {}) {
   const p = target === 'active' ? ctx.opp.active : ctx.opp.bench[target];
-  const cards = p ? energyCards(p).filter((e) => (!onlySpecial || isSpecialEnergy(ctx.state.cards, e)) && (!types || types.some((t) => energyCardOf(ctx.state.cards, e, t)))) : [];
+  // Energy Keeper: the basic Energy cards it keeps aren't discarded.
+  const cards = p ? energyCards(p).filter((e) => (!onlySpecial || isSpecialEnergy(ctx.state.cards, e)) && (!types || types.some((t) => energyCardOf(ctx.state.cards, e, t))) && (toBottom || toLostZone || !energyKept(ctx.opp, [ctx.opp, ctx.me], ctx.state.cards, p, e))) : [];
   if (count <= 0 || !p || !cards.length || !ctx.canAffect(ctx.opp, p)) return;
   if (!(toBottom || toLostZone ? energyCanMove(ctx, p) : energyCanGo(ctx, p))) return;
   if (cards.length > count && !sameCards(ctx.state.cards, cards)) return askAfter(ctx, { kind: 'removeEach', source, targets: Array<Target>(count).fill(target), ...(toBottom && { toBottom }), ...(toLostZone && { toLostZone }), ...(onlySpecial && { onlySpecial }), ...(types && { types }) });
@@ -378,7 +380,7 @@ export const DP1: Record<string, Record<string, AttackEffect>> = {
       run(ctx) {
         ctx.hit(30);
         const sides = [ctx.opp, ctx.me];
-        ctx.opp.bench.forEach((p, i) => p && retreatCost(p, ctx.state.cards, sides, ctx.state.stadium?.card) === 0 && ctx.damageBenched(ctx.opp, i, 10));
+        ctx.opp.bench.forEach((p, i) => p && retreatCost(p, ctx.state.cards, sides, activeStadium(ctx.state)?.card) === 0 && ctx.damageBenched(ctx.opp, i, 10));
       },
     },
   },

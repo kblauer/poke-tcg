@@ -10,7 +10,7 @@
 import { lookupCard } from '../cards.js';
 import { afflictBetweenTurns, activeLocked } from '../engine.js';
 import { discardsLocked, ownTargets, pokemonAt, type PowerEffect } from '../powers.js';
-import { isDelta, pokemonName } from '../status.js';
+import { isDelta, pokemonName, stadiumInPlay } from '../status.js';
 import { swapActive } from '../trainers.js';
 import { babyEvolution, EX2_POWERS, POKE_BODY } from './ex2-powers.js';
 import { EX5_POWERS } from './ex5-powers.js';
@@ -54,7 +54,7 @@ export const EX14_POWERS: Record<string, PowerEffect> = {
     use: (ctx) => ctx.pend({ kind: 'mayUse', source: 'Excavate', power: 'excavate', target: ctx.sourceTarget }),
   },
   // Tauros – Crush Chance: put onto the Bench from the hand, it may discard the Stadium in play.
-  'ex14-12': onBenchMay('crushChance', 'Crush Chance', (state) => !!state.stadium),
+  'ex14-12': onBenchMay('crushChance', 'Crush Chance', (state) => !!stadiumInPlay(state)),
   // Wigglytuff – Fluffy Fur: damaged as its player's Active Pokémon by the opponent's attack, the attacker is now Asleep.
   'ex14-13': {
     ...POKE_BODY,

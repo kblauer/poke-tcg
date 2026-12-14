@@ -2,14 +2,14 @@
 // state with fixed coin flips (so it never sees the real flips to come), plus Energy arithmetic and which
 // cards are useful. Everything here is generic over cards: no card ids, and only the rules engine's own
 // effects decide what an attack does.
-import { answerChoice, attackError, attackSituation, performAttack, resolveChoices, situationAttacks, traceDamage, type AttackChoices, type AttackSituation, type ChoiceSpec } from '../attacks.js';
-import { evolutionName, evolvesFromName, isBasicEnergy, isBasicPokemon, isLegend, namesMatch, isPokemonCard, isTrainerCard, lookupCard, type CardDef, type CardLibrary, type EnergyType, type PokemonCardDef } from '../cards.js';
-import { applyAction, cloneState, energyPool, resolveKnockouts, energyProvided, payCost, retreatAmount, type PoolEnergy, evolveError, opponentOf, retreatCost, retreatError, type CardInstance, type GameAction, type GameState, type InPlayPokemon, type PlayerId, type PlayerState, type Target } from '../engine.js';
+import { answerChoice, attackError, validOwnEnergy, attackSituation, performAttack, resolveChoices, situationAttacks, traceDamage, type AttackChoices, type AttackSituation, type ChoiceSpec } from '../attacks.js';
+import { evolutionName, evolvesFromName, hasType, isBasicEnergy, isBasicPokemon, isLegend, namesMatch, isPokemonCard, isTrainerCard, lookupCard, type CardDef, type CardLibrary, type EnergyType, type PokemonCardDef } from '../cards.js';
+import { applyAction, cloneState, energyPool, megaEndsTurn, resolveKnockouts, energyProvided, payCost, retreatAmount, type PoolEnergy, evolveError, opponentOf, retreatCost, retreatError, type CardInstance, type GameAction, type GameState, type InPlayPokemon, type PlayerId, type PlayerState, type Target } from '../engine.js';
 import { trainerEffect } from '../effects/index.js';
 import { pokemonPower } from '../powers.js';
 import { nextRandom } from '../rng.js';
-import { inPlayDef, openBenchSlot } from '../status.js';
-import { pendingChoiceView, type TrainerChoices } from '../trainers.js';
+import { inPlayDef, openBenchSlot, activeStadium, activeStadiumName, stadiumIs } from '../status.js';
+import { choiceAnswerer, pendingChoiceView, type TrainerChoices } from '../trainers.js';
 import { strongPower } from './costs.js';
 
 /** Card names compared without accents, spaces or case ('Pokémon Breeder' = 'pokemonbreeder'). */
@@ -206,15 +206,17 @@ function choiceSets(s: AttackSituation, attackIndex: number): AttackChoices[] {
     const result = resolveChoices(s, attackIndex, given);
     if ('choices' in result) return void out.push(result.choices);
     if (!result.need) return;
-    for (const value of answers(result.need)) walk(answerChoice(given, result.need, value));
+    for (const value of answers(result.need, s)) walk(answerChoice(given, result.need, value));
   };
   walk({});
   return out;
 }
 
-function answers(spec: ChoiceSpec): AttackChoices[keyof AttackChoices][] {
+function answers(spec: ChoiceSpec, s: AttackSituation): AttackChoices[keyof AttackChoices][] {
   switch (spec.kind) {
     case 'ownEnergy':
+      // An amount of Energy (Dual Blizzard): every set of cards providing it with none to spare, fewest cards first.
+      if (spec.amounts) return Array.from({ length: spec.count }, (_, i) => combinations(spec.options, i + 1)).flat().map((picked) => picked.map((e) => e.uid)).filter((uids) => validOwnEnergy(spec, uids));
       return combinations(spec.options, spec.count).map((picked) => picked.map((e) => e.uid));
     case 'defenderEnergy':
     case 'pokemonEnergy':
@@ -232,6 +234,15 @@ function answers(spec: ChoiceSpec): AttackChoices[keyof AttackChoices][] {
     }
     case 'opponentBenchMany':
       return spec.repeat ? slotMultisets(spec.options, spec.count) : slotCombinations(spec.options, Math.min(spec.count, spec.options.length));
+    // Its own Benched Pokémon (Grenade Hammer): those it minds least losing first, the most HP left (a tie goes to the first).
+    case 'ownBenchMany': {
+      const left = (slot: number) => {
+        const p = s.ownBench[slot];
+        return p ? inPlayDef(s.cards, p).hp - p.damage : 0;
+      };
+      const healthiest = [...spec.options].sort((a, b) => left(b) - left(a));
+      return slotCombinations(healthiest, Math.min(spec.count, spec.options.length));
+    }
     case 'eitherDiscard':
       return spec.options.map((c) => [c.uid]);
     case 'oppDiscard':
@@ -300,7 +311,7 @@ export function attackOptions(state: GameState, attackerId: PlayerId, { nextTurn
 function simulateAttacks(state: GameState, attackerId: PlayerId, nextTurn: boolean): AttackOption[] {
   const me = state.players[attackerId]!;
   const opp = state.players[opponentOf(state, attackerId)]!;
-  if (!me.active || !opp.active || (!nextTurn && state.turn === 1)) return [];
+  if (!me.active || !opp.active) return [];
   const base = scratch(state);
   if (nextTurn) base.turn += 1;
   const attacker = base.players[attackerId]!.active!;
@@ -544,7 +555,7 @@ const lineIndex = (lines: PokemonCardDef[], d: CardDef) => lines.findIndex((l) =
 export function unusablePokemon(state: GameState, me: PlayerState, except?: CardInstance): CardInstance[] {
   const def = (c: CardInstance) => lookupCard(state.cards, c.defId);
   const names = new Set([...inPlay(me).map(([, p]) => pokemonDef(state.cards, p).name), ...me.hand.filter((c) => c !== except).map((c) => def(c).name)].map(evolutionName));
-  const benchFull = openBenchSlot(me, state.cards, state.stadium?.card) < 0;
+  const benchFull = openBenchSlot(me, state.cards, activeStadium(state)?.card) < 0;
   return me.hand.filter((c) => {
     const d = def(c);
     if (c === except || !isPokemonCard(d)) return false;
@@ -673,12 +684,38 @@ export const benched = (t: Turn) => inPlay(t.me).filter(([target]) => target !==
 
 /** Challenge! (agreed): the CPU accepts whenever its Bench has room and its deck has a Basic Pokémon. */
 export const acceptsChallenge = (state: GameState, cpu: PlayerState) =>
-  openBenchSlot(cpu, state.cards, state.stadium?.card) >= 0 && cpu.deck.some((c) => isBasicPokemon(lookupCard(state.cards, c.defId)));
+  openBenchSlot(cpu, state.cards, activeStadium(state)?.card) >= 0 && cpu.deck.some((c) => isBasicPokemon(lookupCard(state.cards, c.defId)));
 
 /** Rock, paper or scissors for the CPU: varies with the game's random state and the log, without advancing either. */
 export const rpsHand = (state: GameState) => Math.floor(nextRandom((state.rngState + (state.log?.length ?? 0)) >>> 0)[0] * 3);
 
 /** Finishing a search: the most wanted card (see wantedCards), a Basic, an Energy that helps, or anything. Pokédex: wanted cards on top. */
+/**
+ * Hand Control, every difficulty: whether the pending choice is one the CPU answers as the attacker deciding for the opponent
+ * (Hand Control's own question, and the questions of the opponent's Supporter it made them play: `answeredBy`).
+ */
+export const isControlled = (state: GameState, cpuId: PlayerId) => {
+  const choice = state.pendingChoice;
+  return !!choice && choiceAnswerer(choice) === cpuId && (choice.kind === 'handControl' || choice.player !== cpuId);
+};
+
+/**
+ * Hand Control's answers (isControlled): it takes a Supporter from the opponent's hand when there is one (so they can't play
+ * it on their turn), then decides the card as little in its owner's favour as it may: nothing where it may take nothing
+ * ("up to" searches), no cards drawn where the count is open, the first option where one must be picked.
+ */
+export function controlledAnswer(state: GameState): GameAction {
+  const choice = state.pendingChoice!;
+  const view = pendingChoiceView(state, choice);
+  if (view.kind === 'arrangeTop') return { type: 'RESOLVE_CHOICE', order: view.cards.map((c) => c.uid) };
+  if (view.kind === 'options' || view.kind === 'challenge') return { type: 'RESOLVE_CHOICE', count: 0 };
+  if (view.kind === 'drawCount') return { type: 'RESOLVE_CHOICE', count: 0 };
+  if (view.kind === 'ownPokemon' || view.kind === 'oppPokemon') return view.options.length && !view.optional ? { type: 'RESOLVE_CHOICE', target: view.options[0] } : { type: 'RESOLVE_CHOICE' };
+  const [pick] = view.options;
+  const takes = choice.kind === 'handControl' && !choice.cardUid;
+  return { type: 'RESOLVE_CHOICE', ...(pick && (takes || !view.optional) && { cardUid: pick.uid }) };
+}
+
 export function resolveSearch(t: Turn): GameAction {
   const view = pendingChoiceView(t.state, t.state.pendingChoice!);
   if (view.kind === 'challenge') return { type: 'RESOLVE_CHOICE', count: acceptsChallenge(t.state, t.me) ? 1 : 0 };
@@ -692,13 +729,16 @@ export function resolveSearch(t: Turn): GameAction {
   if (t.state.pendingChoice!.kind === 'rps') return { type: 'RESOLVE_CHOICE', count: rpsHand(t.state) };
   if (view.kind === 'options') return { type: 'RESOLVE_CHOICE', count: optionAnswer(t, view.labels.length) };
   // Flee and Koga's Ninja Trick: it switches out when its Active Pokémon has 40 HP or less left, to the benched Pokémon with the most HP left.
+  // Cyclone Slash's switch (Ninja Trick's question, `forced`): always, to that one.
   const choice = t.state.pendingChoice!;
   // Psychic Protector, Power Cancel, Charity Tail: only when it makes sense (optionalCost).
   const cost = optionalCost(t);
   if (cost) return cost;
   if ((choice.kind === 'flee' || choice.kind === 'ninjaTrick') && view.kind === 'ownPokemon') {
     const left = (target: Target) => hpLeft(t.state.cards, at(t.me, target)!);
-    if (!view.options.length || left('active') > 40) return { type: 'RESOLVE_CHOICE' };
+    // Cyclone Slash (`forced`): one must come in, the one with the most HP left.
+    const forced = choice.kind === 'ninjaTrick' && choice.forced && view.options.length > 0;
+    if (!forced && (!view.options.length || left('active') > 40)) return { type: 'RESOLVE_CHOICE' };
     return { type: 'RESOLVE_CHOICE', target: view.options.reduce((a, b) => (left(b) > left(a) ? b : a)) };
   }
   // Lost Cyclone: it keeps the Benched Pokémon with the most Energy, then the most HP left.
@@ -762,6 +802,8 @@ export function resolveSearch(t: Turn): GameAction {
     return pick ? { type: 'RESOLVE_CHOICE', cardUid: pick.uid } : { type: 'RESOLVE_CHOICE' };
   }
   // Super Removal, Energy Drain: an Energy card of the player's Pokémon, the first. Growth: every Grass Energy card it can.
+  // θ Double lost: the last Pokémon Tool attached goes (the first one played stays).
+  if (choice.kind === 'toolOverflow' && view.kind === 'pickAttached' && view.options.length) return { type: 'RESOLVE_CHOICE', cardUid: view.options.at(-1)!.uid };
   if (choice.kind === 'removeEach' || choice.kind === 'drainEnergy') return view.kind === 'pickAttached' && view.options[0] ? { type: 'RESOLVE_CHOICE', cardUid: view.options[0].uid } : { type: 'RESOLVE_CHOICE' };
   // Time Shard ("up to 2"): it takes back as many as it can.
   if (choice.kind === 'discardAttached' && choice.optional && view.kind === 'pickAttached') return view.options[0] ? { type: 'RESOLVE_CHOICE', cardUid: view.options[0].uid } : { type: 'RESOLVE_CHOICE' };
@@ -776,7 +818,7 @@ export function resolveSearch(t: Turn): GameAction {
   // Time Capsule: as many as it can, Pokémon first (agreed; the options come in that order).
   if (choice.kind === 'timeCapsule') return view.options[0] ? { type: 'RESOLVE_CHOICE', cardUid: view.options[0].uid } : { type: 'RESOLVE_CHOICE' };
   // A search onto a full Bench finds nothing (a card picked would be refused, and the CPU would be stuck).
-  if (choice.kind === 'pickFromDeck' && choice.toBench && openBenchSlot(t.me, t.state.cards, t.state.stadium?.card) < 0) return { type: 'RESOLVE_CHOICE' };
+  if (choice.kind === 'pickFromDeck' && choice.toBench && openBenchSlot(t.me, t.state.cards, activeStadium(t.state)?.card) < 0) return { type: 'RESOLVE_CHOICE' };
   const helpsEnergy = (c: CardInstance) => t.def(c).kind === 'energy' && inPlay(t.me).some(([, p]) => closeness(t.state.cards, p, [...p.energy, c]) < closeness(t.state.cards, p));
   const pick =
     wantedCards(t.state, t.me, view.options)[0] ??
@@ -811,7 +853,15 @@ function optionAnswer(t: Turn, count: number): number {
   // Mind Games (agreed), Herbal Scent, Fire Boost and Softboiled: it always flips (the first option).
   if (choice.kind === 'mindGames' || choice.kind === 'mayFlip') return 0;
   // Retro Energy would devolve its own Pokémon: it doesn't use it. Skyridge's other "may" powers: it uses them.
+  // Twisted Incantation: only when the opponent's hand is bigger than their new one would be (a card for each Prize card left).
+  if (choice.kind === 'mayUse' && choice.power === 'twistedIncantation') return t.opp.hand.length > t.opp.prizes.length ? 0 : 1;
+  // Parallel City put into play by an effect: it faces the opponent (a Bench of 3), unless that costs it more than facing itself.
+  if (choice.kind === 'stadiumFacing') return parallelFacing(t);
+  // Gothic Fear: both Active Pokémon Confused, the opponent's first to suffer it; not when theirs is already Confused.
+  if (choice.kind === 'mayUse' && choice.power === 'gothicFear') return t.opp.active && t.opp.active.condition !== 'confused' ? 0 : 1;
   if (choice.kind === 'mayUse') return choice.power === 'retroEnergy' ? 1 : 0;
+  // Trick Shovel: the top card of the opponent's deck goes; its own stays.
+  if (choice.kind === 'trickShovel') return choice.deckOwner === t.id ? 1 : 0;
   // Engage: a new hand of 4 only when it holds fewer than 4 cards.
   if (choice.kind === 'engage') return t.me.hand.length < 4 ? 0 : 1;
   return 0;
@@ -836,7 +886,7 @@ export function borrowedTrainerMove(state: GameState, cpuId: PlayerId, decide: (
 
 /** Puts a Basic Pokémon from the hand onto the Bench, while there's room; then a Pokémon LEGEND whose two halves it holds (agreed 2026-10-25). */
 export function benchBasic(t: Turn): GameAction | null {
-  const empty = openBenchSlot(t.me, t.state.cards, t.state.stadium?.card);
+  const empty = openBenchSlot(t.me, t.state.cards, activeStadium(t.state)?.card);
   if (empty < 0) return null;
   const basic = t.me.hand.find((c) => isBasicPokemon(t.def(c)));
   if (basic) return { type: 'PLAY_BENCH', cardUid: basic.uid, slot: empty };
@@ -846,7 +896,7 @@ export function benchBasic(t: Turn): GameAction | null {
 
 /** Lost World: the win, as soon as it can be taken (agreed 2026-10-25, every difficulty). */
 export function lostWorldWin(state: GameState, cpuId: PlayerId): GameAction | null {
-  const stadium = state.stadium && lookupCard(state.cards, state.stadium.card.defId).name;
+  const stadium = activeStadiumName(state);
   const action: GameAction = { type: 'USE_STADIUM' };
   return stadium === 'Lost World' && tryAction(state, cpuId, action) ? action : null;
 }
@@ -857,13 +907,30 @@ export function pleadAnswer(state: GameState, cpuId: PlayerId): number {
   return active && hpLeft(state.cards, active) <= 20 ? 0 : 1;
 }
 
-/** Evolves whatever can evolve: the Active Pokémon first, then the Bench in order. */
+/** Evolves whatever can evolve: the Active Pokémon first, then the Bench in order. Never a Mega Evolution that ends the turn (megaEvolution). */
 export function evolve(t: Turn): GameAction | null {
   for (const [target, p] of inPlay(t.me)) {
     for (const card of t.me.hand) {
       const evolution = t.def(card);
-      if (evolution.kind !== 'pokemon' || evolution.stage === 'basic') continue;
-      if (evolveError(evolution, p, t.state.cards, t.state.turn, [t.me, t.opp], t.state.stadium?.card) === null) return { type: 'EVOLVE', cardUid: card.uid, target };
+      if (evolution.kind !== 'pokemon' || evolution.stage === 'basic' || megaEndsTurn(evolution, p)) continue;
+      if (evolveError(evolution, p, t.state.cards, t.state.turn, [t.me, t.opp], activeStadium(t.state)?.card) === null) return { type: 'EVOLVE', cardUid: card.uid, target };
+    }
+  }
+  return null;
+}
+
+/**
+ * A Mega Evolution that ends the turn (every difficulty), made in place of attacking or ending the turn (cpuFor): the Active
+ * Pokémon first, then the Bench in order. Null when there's none.
+ */
+export function megaEvolution(state: GameState, cpuId: PlayerId): GameAction | null {
+  const me = state.players[cpuId]!;
+  const sides = state.playerOrder.map((id) => state.players[id]!);
+  for (const [target, p] of inPlay(me)) {
+    for (const card of me.hand) {
+      const evolution = lookupCard(state.cards, card.defId);
+      if (!megaEndsTurn(evolution, p) || evolution.kind !== 'pokemon') continue;
+      if (evolveError(evolution, p, state.cards, state.turn, sides, activeStadium(state)?.card) === null) return { type: 'EVOLVE', cardUid: card.uid, target };
     }
   }
   return null;
@@ -935,8 +1002,8 @@ export function switchOrRetreat(t: Turn, slot: number, bench: { best: AttackOpti
   const active = t.me.active!;
   const sw = play(t, trainer(t, 'switch'), { target: slot });
   if (sw) return sw;
-  if (retreatError(active, cards, true, t.state.retreatedThisTurn ?? false, [t.me, t.opp], t.state.stadium?.card)) return null;
-  const payment = retreatPayment(cards, active, retreatCost(active, cards, [t.me, t.opp], t.state.stadium?.card));
+  if (retreatError(active, cards, true, t.state.retreatedThisTurn ?? false, [t.me, t.opp], activeStadium(t.state)?.card)) return null;
+  const payment = retreatPayment(cards, active, retreatCost(active, cards, [t.me, t.opp], activeStadium(t.state)?.card));
   if (!payment) return null;
   const left = { ...active, energy: active.energy.filter((e) => !payment.includes(e)) };
   const oldCanAttack = pokemonDef(cards, active).attacks.some((a) => missingEnergy(energyPool(left, cards), a.cost) === 0);
@@ -955,3 +1022,25 @@ export function stuckActive(t: Turn): boolean {
 
 /** The ATTACK action for an option, or null with none. */
 export const attackWith = (o: AttackOption | null): GameAction | null => (o ? { type: 'ATTACK', attackIndex: o.attackIndex, choices: o.choices } : null);
+
+/**
+ * Which way Parallel City faces, as `stadiumFacing`'s answer (0: the opponent, 1: itself): each side scored by the Benched
+ * Pokémon the faced player discards (2 each) and the 20 less for the other player's Active Grass, Fire or Water Pokémon (1).
+ */
+function parallelFacing(t: Turn): number {
+  // Reverse Valley: it faces whichever player has more Darkness and Metal Pokémon in play, the CPU itself on a tie.
+  if (stadiumIs(t.state, 'Reverse Valley')) return reverseValleyFacing(t.state.cards, t.me, t.opp);
+  // Chaos Tower: it faces the CPU itself (its Pokémon can't be Asleep or Paralyzed).
+  if (stadiumIs(t.state, 'Chaos Tower')) return 1;
+  const over = (p: PlayerState) => Math.max(0, p.bench.filter(Boolean).length - 3);
+  const weakened = (p: PlayerState) => (p.active && (['grass', 'fire', 'water'] as const).some((type) => hasType(inPlayDef(t.state.cards, p.active!), type)) ? 1 : 0);
+  const facingThem = 2 * over(t.opp) - weakened(t.me);
+  const facingMe = weakened(t.opp) - 2 * over(t.me);
+  return facingMe > facingThem ? 1 : 0;
+}
+
+/** Reverse Valley's way (0: the opponent, 1: `me`): towards the player with more Darkness and Metal Pokémon in play, `me` on a tie. */
+function reverseValleyFacing(cards: CardLibrary, me: PlayerState, opp: PlayerState): number {
+  const count = (p: PlayerState) => [p.active, ...p.bench].filter((q) => q && (hasType(inPlayDef(cards, q), 'darkness') || hasType(inPlayDef(cards, q), 'metal'))).length;
+  return count(opp) > count(me) ? 0 : 1;
+}

@@ -75,7 +75,7 @@ export const ECARD1_TRAINERS: Record<string, TrainerEffect> = {
       const options = targetsOf(s.opp).filter((t) => removable(s, theirs(s, t)!) && !trainerProof(s.opp, [s.me, s.opp], s.cards, theirs(s, t)));
       const specs: ReturnType<NonNullable<TrainerEffect['choices']>> = [{ kind: 'pokemon', field: 'oppTarget', side: 'opp', options, prompt: "Choose one of your opponent's Pokémon" }];
       if (c.oppTarget === undefined) return specs;
-      return [...specs, { kind: 'cards', field: 'oppEnergyUids', min: 1, max: 1, options: theirs(s, c.oppTarget)!.energy.filter((e) => !e.provides), prompt: 'Choose an Energy card to discard (on heads)' }];
+      return [...specs, { kind: 'cards', field: 'oppEnergyUids', min: 1, max: 1, options: theirs(s, c.oppTarget)!.energy.filter((e) => !e.provides && !energyKept(s.opp, [s.opp, s.me], s.cards, theirs(s, c.oppTarget!)!, e)), prompt: 'Choose an Energy card to discard (on heads)' }];
     },
     play(ctx) {
       if (!ctx.flip()) return ctx.log('Energy Removal 2 did nothing.');

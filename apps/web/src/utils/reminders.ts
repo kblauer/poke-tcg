@@ -1,5 +1,5 @@
 // What End turn reminds the player they could still do this turn (StatusBar asks before ending it).
-import { lookupCard, stadiumError, type PlayerView } from '@poke-tcg/game-engine';
+import { activeStadium, lookupCard, stadiumError, type PlayerView } from '@poke-tcg/game-engine';
 import type { EndTurnReminder } from '../components/StatusBar';
 
 /**
@@ -12,8 +12,9 @@ export function endTurnReminders(view: PlayerView, powers: { pokemon: string; na
   if (!view.energyAttachedThisTurn && view.self.hand.some((c) => lookupCard(view.cards, c.defId).kind === 'energy')) {
     reminders.push({ kind: 'energy', text: "Attach an Energy card: you haven't this turn, and you have one in your hand." });
   }
-  if (view.stadium && stadiumError(view.stadium.card, view.stadiumUsedTurn, view.turn, { me: view.self, cards: view.cards, oppLostZone: view.opponent.lostZone ?? [] }) === null) {
-    reminders.push({ kind: 'stadium', text: `Use ${lookupCard(view.cards, view.stadium.card.defId).name}.` });
+  const stadium = activeStadium(view);
+  if (stadium && stadiumError(stadium.card, view.stadiumUsedTurn, view.turn, { me: view.self, cards: view.cards, oppLostZone: view.opponent.lostZone ?? [] }) === null) {
+    reminders.push({ kind: 'stadium', text: `Use ${lookupCard(view.cards, stadium.card.defId).name}.` });
   }
   const usable = powers.filter((p) => p.error === null).map((p) => `${p.pokemon}'s ${p.name}`);
   if (usable.length) reminders.push({ kind: 'powers', text: `Use ${[...new Set(usable)].join(', ')}.` });

@@ -1,7 +1,7 @@
 // Small state helpers shared by the reducer and attack effects (no imports of engine values,
 // so effect modules can use them without import cycles).
 import { isLegend, lookupCard, namesMatch, type CardLibrary, type PokemonCardDef } from './cards.js';
-import type { CardInstance, GameState, InPlayPokemon, PlayerId, PlayerState } from './engine.js';
+import type { CardInstance, GameState, InPlayPokemon, PlayerId, PlayerState, Target } from './engine.js';
 import { nextRandom } from './rng.js';
 import { powerEffect, trainerEffect } from './effects/index.js';
 
@@ -159,6 +159,7 @@ export function removeTopCard(pokemon: InPlayPokemon): CardInstance {
   const top = pokemon.card;
   pokemon.card = pokemon.evolvedFrom.pop()!;
   delete pokemon.levelUpFrom;
+  delete pokemon.breakFrom;
   return top;
 }
 
@@ -207,6 +208,91 @@ export function evolvedFromName(cards: CardLibrary, pokemon: InPlayPokemon, name
 export const lakeTrio = (cards: CardLibrary, side: Pick<PlayerState, 'active' | 'bench'>, names: string[]) =>
   names.every((n) => [side.active, ...side.bench].some((p) => p && namesMatch(inPlayDef(cards, p).name, n)));
 
+/**
+ * A Pokémon BREAK's previous Evolution: the card it was put onto (null for any other Pokémon). The BREAK Evolution rule
+ * (printed): it keeps that card's attacks, Ability, Weakness, Resistance and Retreat Cost; its HP is its own.
+ */
+export function breakBase(cards: CardLibrary, pokemon: InPlayPokemon): PokemonCardDef | null {
+  const top = lookupCard(cards, pokemon.card.defId);
+  const under = pokemon.evolvedFrom.at(-1);
+  if (top.kind !== 'pokemon' || top.stage !== 'break' || !under) return null;
+  const d = lookupCard(cards, under.defId);
+  return d.kind === 'pokemon' ? d : null;
+}
+
+/** Its Ancient Trait (cards.ts' ANCIENT_TRAITS), as the card in play has it: never stopped (the user's, 2026-12-13). */
+export const traitOf = (cards: CardLibrary, pokemon: InPlayPokemon) => (pokemon.faceDown ? undefined : inPlayDef(cards, pokemon).trait);
+
+/** θ Stop (an Ancient Trait): no effect of the opponent's Pokémon's Abilities on it (withThetaStop; attacks.ts' fromAttacker). */
+export const thetaStop = (cards: CardLibrary, pokemon: InPlayPokemon) => traitOf(cards, pokemon) === 'thetaStop';
+
+/**
+ * θ Stop: an Ability of `owner`'s Pokémon does nothing to their opponent's Pokémon with θ Stop (the user's, 2026-12-13: every
+ * effect, damage counters, Special Conditions, its cards moved or removed, its place). `run` is the Ability's work (its use,
+ * its hook as a card is played or an Energy attached, or the answer to a question it asked): whatever it did to such a Pokémon
+ * is undone afterwards, the cards it took brought back. A question it leaves is marked (`abilityBy`), and answering it is
+ * undone the same way (engine.ts' RESOLVE_CHOICE).
+ */
+export function withThetaStop<T>(state: GameState, owner: PlayerId, source: string, run: () => T): T {
+  const opp = state.players[state.playerOrder.find((id) => id !== owner)!]!;
+  const snaps = (['active', ...opp.bench.map((_, i) => i)] as Target[]).flatMap((slot) => {
+    const p = slot === 'active' ? opp.active : opp.bench[slot];
+    return p && thetaStop(state.cards, p) ? [{ slot, base: baseUid(p), was: structuredClone(p) }] : [];
+  });
+  const before = state.pendingChoice;
+  const queued = state.queuedChoices?.length ?? 0;
+  const result = run();
+  if (!snaps.length) return result;
+  for (const snap of snaps) undoThetaStop(state, opp, snap, source);
+  if (state.pendingChoice && state.pendingChoice !== before) state.pendingChoice.abilityBy ??= owner;
+  for (const c of state.queuedChoices?.slice(queued) ?? []) c.abilityBy ??= owner;
+  return result;
+}
+
+/** withThetaStop: the θ Stop Pokémon put back as it was (`was`, at `slot`), with every card of it taken back from where the Ability put it. */
+function undoThetaStop(state: GameState, side: PlayerState, snap: { slot: Target; base: string; was: InPlayPokemon }, source: string) {
+  const slots = ['active', ...side.bench.map((_, i) => i)] as Target[];
+  const at = (t: Target) => (t === 'active' ? side.active : side.bench[t]) ?? null;
+  const put = (t: Target, p: InPlayPokemon | null) => (t === 'active' ? (side.active = p) : (side.bench[t] = p));
+  const nowAt = slots.find((t) => { const p = at(t); return !!p && baseUid(p) === snap.base; });
+  const now = nowAt === undefined ? null : at(nowAt);
+  if (now && nowAt === snap.slot && JSON.stringify(now) === JSON.stringify(snap.was)) return;
+  const uids = new Set(cardsOf(snap.was).map((c) => c.uid));
+  for (const player of Object.values(state.players)) {
+    player.hand = player.hand.filter((c) => !uids.has(c.uid));
+    player.deck = player.deck.filter((c) => !uids.has(c.uid));
+    player.discard = player.discard.filter((c) => !uids.has(c.uid));
+    if (player.lostZone) player.lostZone = player.lostZone.filter((c) => !uids.has(c.uid));
+    for (const p of [player.active, ...player.bench]) {
+      if (!p || p === now) continue;
+      p.energy = p.energy.filter((c) => !uids.has(c.uid));
+      if (p.attached) p.attached = p.attached.filter((a) => !uids.has(a.card.uid));
+    }
+  }
+  const occupant = at(snap.slot);
+  // Switched to another place: whatever took its place goes back there. Gone from play: whatever took its place goes to the Bench.
+  if (now && nowAt !== undefined && nowAt !== snap.slot) put(nowAt, occupant && occupant !== now ? occupant : null);
+  else if (!now && occupant) {
+    const free = openBenchSlot(side, state.cards, activeStadium(state)?.card);
+    if (free >= 0) side.bench[free] = occupant;
+  }
+  put(snap.slot, snap.was);
+  addLog(state, `θ Stop: ${source} had no effect on ${pokemonName(state, snap.was)}.`, side.id);
+}
+
+/** How many Pokémon Tools the Pokémon may have attached: 1, or 2 with θ Double (an Ancient Trait). */
+export const toolLimit = (cards: CardLibrary, pokemon: InPlayPokemon) => (traitOf(cards, pokemon) === 'thetaDouble' ? 2 : 1);
+
+/** Whether another Pokémon Tool may be attached to the Pokémon (the one-Tool rule, toolLimit). Every Tool attachment checks this. */
+export const toolRoom = (cards: CardLibrary, pokemon: InPlayPokemon) => (pokemon.attached ?? []).filter((a) => a.tool).length < toolLimit(cards, pokemon);
+
+/**
+ * Ω Barrier (an Ancient Trait): the opponent's Trainer cards but Pokémon Tools and Stadiums do nothing to it (the user's,
+ * 2026-12-13: Lysandre can't switch it either). Trainer choices skip it (trainers.ts' withoutProof); a Trainer reaching the
+ * opponent's Pokémon with no choice checks this.
+ */
+export const omegaBarrier = (cards: CardLibrary, pokemon: InPlayPokemon | null | undefined) => !!pokemon && traitOf(cards, pokemon) === 'omegaBarrier';
+
 /** A Pokémon LV.X's previous level: the card it was put onto (null for any other Pokémon). */
 export function previousLevel(cards: CardLibrary, pokemon: InPlayPokemon): PokemonCardDef | null {
   const top = lookupCard(cards, pokemon.card.defId);
@@ -233,6 +319,8 @@ export function inPlayDef(cards: CardLibrary, pokemon: InPlayPokemon): PokemonCa
   }
   // Crystal Type: the type of the basic Energy card attached from the hand, until the end of the turn.
   if (pokemon.crystalType) d = { ...d, type: pokemon.crystalType, types: undefined };
+  // Type Switch: the type chosen, until the end of its player's next turn.
+  if (pokemon.effects?.typeSwitch) d = { ...d, type: pokemon.effects.typeSwitch.type, types: undefined };
   // Type Change: the Defending Pokémon's types, until the end of the turn.
   if (pokemon.typesCopied?.length) d = { ...d, type: pokemon.typesCopied[0]!, types: pokemon.typesCopied.length > 1 ? pokemon.typesCopied : undefined };
   // Submerge: Lanturn is a Water Pokémon until the end of the turn.
@@ -249,14 +337,22 @@ export function inPlayDef(cards: CardLibrary, pokemon: InPlayPokemon): PokemonCa
   // A Pokémon LV.X shows the power it can use (pokemonPower): its own, or its previous level's when it has none or only a Poké-Body.
   const previous = !pokemon.transformed && pokemon.levelUpFrom ? previousLevel(cards, pokemon) : null;
   if (previous?.power && (!d.power || (powerEffect(own.id)?.body && powerEffect(previous.id)?.use))) d = { ...d, power: previous.power };
+  // A Pokémon BREAK: its previous Evolution's Ability, Weakness, Resistance and Retreat Cost.
+  const base = !pokemon.transformed && !shapeshiftCard(pokemon) ? breakBase(cards, pokemon) : null;
+  if (base) {
+    d = { ...d, power: d.power ?? base.power, weakness: base.weakness, resistance: base.resistance, retreatCost: base.retreatCost };
+    delete d.moreWeakness;
+    delete d.moreResistance;
+    if (base.moreWeakness) d.moreWeakness = base.moreWeakness;
+    if (base.moreResistance) d.moreResistance = base.moreResistance;
+  }
   // Strange Cave, Holon Fossil, Influence: a Stage 1 Fossil Pokémon put into play as a Basic Pokémon (while it's the top card).
   if (pokemon.asBasic && !pokemon.evolvedFrom.length) d = { ...d, stage: 'basic' };
   if (pokemon.effects?.giantGrowth) d = { ...d, hp: 80 };
   // Sunbeam: Lunatone's HP is now 80 while its player has a Solrock with it working.
   if (pokemon.hpSet) d = { ...d, hp: pokemon.hpSet };
   // Crystal Wall: Black Kyurem-EX's maximum HP is 300 (a Tool's `toolHp`).
-  const tool = pokemon.attached?.find((a) => a.tool);
-  const toolHp = tool && trainerEffect(tool.card.defId)?.toolHp?.(d);
+  const toolHp = (pokemon.attached ?? []).map((a) => (a.tool ? trainerEffect(a.card.defId)?.toolHp?.(d) : undefined)).find(Boolean);
   if (toolHp) d = { ...d, hp: toolHp };
   if (pokemon.hpPlus) d = { ...d, hp: d.hp + pokemon.hpPlus };
   // Unown E's EQUIP: attached as a Pokémon Tool, 10 more HP.
@@ -312,15 +408,56 @@ export function revealFaceDown(state: GameState, owner: PlayerId, pokemon: InPla
 export const energyProtected = (cards: CardLibrary, pokemon: InPlayPokemon) =>
   (pokemon.attached ?? []).some((a) => lookupCard(cards, a.card.defId).name === "Brock's Protection");
 
-/** Viridian City Gym: a Pokémon with Giovanni in its name that just evolved has 2 damage counters removed (or 1). */
+/**
+ * After a Pokémon evolves. θ Max (an Ancient Trait): a Pokémon that becomes this one is healed of all its damage. Viridian
+ * City Gym: a Pokémon with Giovanni in its name that just evolved has 2 damage counters removed (or 1).
+ */
 export function evolvedHook(state: GameState, owner: PlayerId, pokemon: InPlayPokemon) {
-  const stadium = state.stadium?.card;
+  if (pokemon.damage > 0 && traitOf(state.cards, pokemon) === 'thetaMax') {
+    addLog(state, `θ Max: healed ${pokemon.damage} damage from ${pokemonName(state, pokemon)}.`, owner);
+    pokemon.damage = 0;
+  }
+  const stadium = activeStadium(state)?.card;
   if (!stadium || lookupCard(state.cards, stadium.defId).name !== 'Viridian City Gym') return;
   if (!pokemonName(state, pokemon).includes('Giovanni') || pokemon.damage < 10) return;
   const healed = Math.min(20, pokemon.damage);
   pokemon.damage -= healed;
   addLog(state, `Viridian City Gym: removed ${healed / 10} damage counter${healed === 10 ? '' : 's'} from ${pokemonName(state, pokemon)}.`, owner);
 }
+
+/**
+ * Wicked Wind (Shiftry, Steam Siege): until the end of the opponent's next turn (`wickedWindUntil`, through the Pokémon
+ * Checkup after it, as Hex Maniac), each Stadium and Pokémon Tool card in play has no effect, those played meanwhile too.
+ * The Tools are muted by refreshHideout (`toolsMuted`, toolsOf); the Stadium by activeStadium.
+ */
+export const stadiumsMuted = (state: Pick<GameState, 'turn' | 'wickedWindUntil'>) => (state.wickedWindUntil ?? -1) >= state.turn;
+
+/**
+ * The Stadium in play for what it does: none while its effect is off (Wicked Wind). Every read of a Stadium's own effect goes
+ * through this, stadiumIs or activeStadiumName (rules-lint.test.ts); handling the Stadium as a card is stadiumInPlay.
+ */
+export const activeStadium = (state: Pick<GameState, 'stadium' | 'turn' | 'wickedWindUntil'>) => (state.stadium && !stadiumsMuted(state) ? state.stadium : null);
+
+/** The name of the Stadium in play whose effect works (activeStadium), or null. */
+export const activeStadiumName = (state: Pick<GameState, 'stadium' | 'turn' | 'wickedWindUntil' | 'cards'>) => {
+  const stadium = activeStadium(state);
+  return stadium ? lookupCard(state.cards, stadium.card.defId).name : null;
+};
+
+/** The Stadium in play is the one named and its effect works (activeStadium). */
+export const stadiumIs = (state: Pick<GameState, 'stadium' | 'turn' | 'wickedWindUntil' | 'cards'>, name: string) => activeStadiumName(state) === name;
+
+/**
+ * The Stadium card in play, whether its effect works or not: for handling it as a card (playing, replacing or discarding one,
+ * the same-name rule, the board) and for other cards' text asking whether a (named) Stadium card is in play.
+ */
+export const stadiumInPlay = (state: Pick<GameState, 'stadium'>) => state.stadium ?? null;
+
+/** The name of the Stadium card in play, whether its effect works or not (stadiumInPlay), or null. */
+export const stadiumInPlayName = (state: Pick<GameState, 'stadium' | 'cards'>) => {
+  const stadium = stadiumInPlay(state);
+  return stadium ? lookupCard(state.cards, stadium.card.defId).name : null;
+};
 
 /**
  * The first empty Bench slot a Pokémon can be put into, or -1 when the Bench is full: 5 Pokémon, 3 while Giant Stump or 4 while Narrow Gym
@@ -364,4 +501,92 @@ export function clearOnLeavingActive(pokemon: InPlayPokemon) {
   clearSpecialConditions(pokemon);
   const { leekSlapUsed, usedOnce } = pokemon.effects ?? {};
   pokemon.effects = { ...(leekSlapUsed && { leekSlapUsed }), ...(usedOnce && { usedOnce }) };
+}
+
+// Lasting effects of attacks (Pokémon Ranger removes them, on both players and their Pokémon; Bodyguard keeps the
+// opponent's off its player). On a Pokémon: its `effects` (PokemonEffects, all an attack's but the records below and the
+// keys something else set, `notByAttack`) and the markers attacks put on it. On a player: the fields attacks set
+// (ATTACK_PLAYER_EFFECTS), each recorded with whose attack set it (`attackEffects`, attacks.ts). Damage and Special
+// Conditions are never among them.
+
+/** PlayerState fields attacks set on either player: locks (no Items, no Supporters…, can't draw, every coin tails…) and boosts or protections (Protective Flame, Ice Pillar, Dragon Dance). */
+export const ATTACK_PLAYER_EFFECTS = [
+  'noTrainersUntil', 'noSupportersUntil', 'noStadiumsUntil', 'noItemsUntil', 'noItemCardsUntil', 'noSpecialEnergyUntil', 'noToolsStadiumsUntil', 'tailsUntil', 'trainerFlipUntil',
+  'freezeLockUntil', 'landShakeUntil', 'noDrawTurn', 'noHandEvolveTurn', 'stitchedUntil', 'powersOffUntil', 'benchProtectedUntil', 'icePillar', 'dragonDanceTurn',
+] as const satisfies readonly (keyof PlayerState)[];
+export type AttackPlayerEffect = (typeof ATTACK_PLAYER_EFFECTS)[number];
+
+/** PokemonEffects keys that are records of what happened, not effects on it (Pokémon Ranger leaves them). */
+const EFFECT_RECORDS: readonly (keyof NonNullable<InPlayPokemon['effects']>)[] = ['leekSlapUsed', 'usedOnce', 'lastAttack', 'attackedOn', 'tentaclesPaid', 'linkLightning', 'omegaBarrage', 'notByAttack'];
+
+/** Whether an effect's value still applies on `turn`: a turn number is the last turn it does (`until`, `turn`); a marker or a changed type stays. */
+const lasting = (value: unknown, turn: number): boolean => {
+  if (typeof value === 'number') return value >= turn;
+  if (value && typeof value === 'object') {
+    const v = value as { until?: number; turn?: number };
+    return lasting(v.until ?? v.turn ?? Infinity, turn);
+  }
+  return !!value;
+};
+
+/** These keys of the Pokémon's effects were set by an Ability, a Poké-Power or Poké-Body, a Trainer card or a Stadium, not an attack (Pokémon Ranger leaves them). */
+export function markNotByAttack(pokemon: InPlayPokemon, ...keys: (keyof NonNullable<InPlayPokemon['effects']>)[]) {
+  const e = (pokemon.effects ??= {});
+  e.notByAttack = [...new Set([...(e.notByAttack ?? []), ...keys])];
+}
+
+/** The lasting effects of attacks on this Pokémon now, by name (PokemonEffects keys and its markers). */
+export function attackEffectsOn(pokemon: InPlayPokemon, turn: number): string[] {
+  const e = pokemon.effects ?? {};
+  const keys = (Object.keys(e) as (keyof typeof e)[]).filter((k) => !EFFECT_RECORDS.includes(k) && !e.notByAttack?.includes(k) && lasting(e[k], turn));
+  return [
+    ...keys,
+    ...(pokemon.charCounter ? ['charCounter'] : []),
+    ...(pokemon.lightningRod ? ['lightningRod'] : []),
+    ...(pokemon.shockwave ? ['shockwave'] : []),
+    ...(pokemon.powerOffUntil !== undefined && !pokemon.gazed && pokemon.powerOffUntil >= turn ? ['powerOffUntil'] : []),
+    ...(pokemon.painted ? ['painted'] : []),
+  ];
+}
+
+/** Removes every lasting effect of attacks from this Pokémon (Pokémon Ranger): its effects but the records and `notByAttack` keys, a Char counter, a Lightning Rod or Shock-wave marker, Stun Wave's or Dark Wave's switched-off power and a Coloring counter. Damage and Special Conditions stay. */
+export function removeAttackEffects(pokemon: InPlayPokemon) {
+  const e = pokemon.effects;
+  if (e) for (const k of Object.keys(e) as (keyof typeof e)[]) if (!EFFECT_RECORDS.includes(k) && !e.notByAttack?.includes(k)) delete e[k];
+  delete pokemon.charCounter;
+  delete pokemon.lightningRod;
+  delete pokemon.shockwave;
+  if (!pokemon.gazed) delete pokemon.powerOffUntil;
+  if (pokemon.painted) {
+    delete pokemon.shiftedType;
+    delete pokemon.painted;
+  }
+}
+
+/** The lasting effects of attacks on this player now (by field), every attack's or only those of `by`'s attacks. Reads only the record, so a view will do. */
+export function playerAttackEffects(player: Pick<PlayerState, 'attackEffects'>, turn: number, by?: PlayerId): AttackPlayerEffect[] {
+  return (Object.entries(player.attackEffects ?? {}) as [AttackPlayerEffect, { by: PlayerId; value: unknown }][]).filter(([, r]) => (by === undefined || r.by === by) && lasting(r.value, turn)).map(([f]) => f);
+}
+
+/**
+ * Removes the lasting effects of attacks on this player, every attack's (Pokémon Ranger) or only `by`'s attacks'
+ * (Bodyguard): each field an attack set and nothing has changed since. Returns the fields removed.
+ */
+export function removePlayerAttackEffects(player: PlayerState, turn: number, by?: PlayerId): AttackPlayerEffect[] {
+  const record = player.attackEffects;
+  if (!record) return [];
+  const removed: AttackPlayerEffect[] = [];
+  for (const [field, r] of Object.entries(record) as [AttackPlayerEffect, { by: PlayerId; value: unknown }][]) {
+    if (by !== undefined && r.by !== by) continue;
+    delete record[field];
+    if (JSON.stringify(player[field]) !== JSON.stringify(r.value)) continue;
+    if (lasting(r.value, turn)) removed.push(field);
+    delete player[field];
+    if (field === 'dragonDanceTurn') {
+      delete player.dragonDanceMore;
+      delete player.dragonDanceSource;
+    }
+  }
+  if (!Object.keys(record).length) delete player.attackEffects;
+  return removed;
 }

@@ -1,5 +1,5 @@
 import { hasType, isBasicPokemon, isBenchable, isPokemonCard, isTrainerCard, lookupCard, type PokemonCardDef } from '../cards.js';
-import { baseUid, openBenchSlot } from '../status.js';
+import { attackEffectsOn, baseUid, openBenchSlot, playerAttackEffects, activeStadium, activeStadiumName } from '../status.js';
 import {
   attackOptions,
   attackScore,
@@ -41,6 +41,8 @@ import {
   damages,
   withAttackMemo,
   type Turn,
+  controlledAnswer,
+  isControlled,
 } from './shared.js';
 import { energyPool, hasBenched, isEnergyCardOf, retreatCost, type CardInstance, type GameAction, type GameState, type InPlayPokemon, type PlayerId, type Target } from '../engine.js';
 import { powerError, usedPower, type PowerChoices } from '../powers.js';
@@ -52,6 +54,8 @@ import { attackBoost, bestMove, plainEnergy, powerChoiceSets, powerSituation, sp
  * turn it goes through these steps in order, taking the first move any of them wants, until it attacks or
  * nothing is left and it ends its turn:
  *
+ * 0. Pokémon Ranger, when the effects of attacks hold back the CPU (the player's attacks' locks on it, effects that hinder
+ *    its Pokémon) more than the player.
  * 1. Draw and search: Bill; Computer Search, Pokémon Trader, Master Ball, Brock's Training Method and Erika's Maids for
  *    the next stage of a line in play; Good Manners for a Basic; Erika and Misty's Wrath with a small hand; Blaine's
  *    Last Resort; Secret Mission to swap cards it can't use; Misty's Tears and Fervor for Energy its Pokémon need;
@@ -96,6 +100,7 @@ function decide(state: GameState, cpuId: PlayerId): GameAction | null {
     case 'playing': {
       // A choice can be the CPU's during the other player's turn (Computer Error, Chain Reaction).
       if (state.pendingChoice) {
+        if (isControlled(state, cpuId)) return controlledAnswer(state);
         if (state.pendingChoice.player !== cpuId) return null;
         // After the player's Whirlwind, Ram…: the Pokémon it would promote after a Knock Out comes in.
         // (With no Benched Pokémon, as after Strike and Run found none, there's nothing to switch to: `promotion` would throw.)
@@ -136,6 +141,8 @@ const PLAYS = new Set([
   'erika', 'mistyswrath', 'masterball', 'brockstrainingmethod', 'erikasmaids', 'goodmanners', 'blaineslastresort', 'secretmission',
   'mistystears', 'fervor', 'rocketssecretexperiment', 'giovanni', 'maxrevive', 'blaine', 'brock', 'erikaskindness', 'giovannislastresort',
   'therocketstrap', 'brocksprotection', 'koga', 'misty', 'kogasninjatrick', 'ticklingmachine', ...Object.keys(OWNER_STADIUMS),
+  // Steam Siege.
+  'pokemonranger',
 ]);
 
 /** Powers with rules of their own (Energy step, Damage Swap in Heal), by nameKey: the generic judgement leaves them. */
@@ -153,7 +160,7 @@ function usePower(t: Turn, source: Target, choices: PowerChoices): GameAction | 
   return tryAction(t.state, t.id, action) ? action : null;
 }
 
-const STEPS: ((t: Turn) => GameAction | null)[] = [drawAndSearch, develop, others, attachEnergy, professorOak, heal, disrupt, retreat, boost, tickle, attack];
+const STEPS: ((t: Turn) => GameAction | null)[] = [ranger, drawAndSearch, develop, others, attachEnergy, professorOak, heal, disrupt, retreat, boost, tickle, attack];
 
 // ---- 1. Draw and search ----
 
@@ -193,7 +200,7 @@ function gymSearch(t: Turn, unseen: CardInstance[]): GameAction | null {
     if (traded) return traded;
   }
   const basicInHand = t.me.hand.some((c) => isBasicPokemon(t.def(c)));
-  if (!basicInHand && openBenchSlot(t.me, t.state.cards, t.state.stadium?.card) >= 0) {
+  if (!basicInHand && openBenchSlot(t.me, t.state.cards, activeStadium(t.state)?.card) >= 0) {
     const manners = play(t, trainer(t, 'goodmanners'));
     if (manners) return manners;
   }
@@ -294,7 +301,7 @@ function develop(t: Turn): GameAction | null {
 
   // A Clefairy Doll only as a stand-in, so a Knock Out of the active can't leave nothing in play.
   const doll = t.me.hand.find((c) => isBenchable(t.def(c)) && isTrainerCard(t.def(c)));
-  const empty = openBenchSlot(t.me, t.state.cards, t.state.stadium?.card);
+  const empty = openBenchSlot(t.me, t.state.cards, activeStadium(t.state)?.card);
   if (empty >= 0 && doll && !hasBenched(t.me)) return { type: 'PLAY_BENCH', cardUid: doll.uid, slot: empty };
   return null;
 }
@@ -327,6 +334,28 @@ function attachEnergy(t: Turn): GameAction | null {
 // ---- After Develop: every other card ----
 
 /** Any Trainer, Pokémon Power or Stadium without a rule of its own that leaves a better position (evaluate.ts). */
+/**
+ * Lasting effects of attacks that hold a Pokémon back (Pokémon Ranger's rule): it can't attack, retreat or use its powers,
+ * its attacks do less or cost more, it takes more damage, or a marker waits on it. Protections and boosts aren't among them.
+ */
+const HINDERING = new Set([
+  'noAttack', 'cantAttack', 'amnesia', 'noRetreat', 'stuck', 'frozen', 'heldBy', 'encore', 'sandAttack', 'smokescreen', 'charm', 'pounce', 'graffiti', 'headwind', 'fizzle',
+  'noEnergy', 'inkSpurt', 'octazooka', 'exposed', 'takeMore', 'screech', 'crunch', 'jetShoot', 'pivot', 'silverWind', 'allergicShock', 'noAbilities', 'sealed', 'noPokePowers',
+  'noEvolve', 'heavier', 'pressure', 'delayed', 'weakness', 'typeSwitch', 'lockedOnBy', 'triggeredPoison', 'booHoo', 'nightEyes', 'midnightEyes', 'hibernation',
+  'endlessDarkness', 'fermentPoison', 'magicalStep', 'charCounter', 'lightningRod', 'shockwave', 'powerOffUntil', 'painted',
+]);
+
+/** Pokémon Ranger: played when the effects of attacks hold the CPU back more than the player (its Active Pokémon's count twice). */
+function ranger(t: Turn): GameAction | null {
+  const card = trainer(t, 'pokemonranger');
+  if (!card) return null;
+  const turn = t.state.turn;
+  const held = (side: Turn['me'], by: PlayerId) =>
+    2 * playerAttackEffects(side, turn, by).length +
+    inPlay(side).reduce((n, [target, p]) => n + (target === 'active' ? 2 : 1) * attackEffectsOn(p, turn).filter((k) => HINDERING.has(k)).length, 0);
+  return held(t.me, t.opp.id) > held(t.opp, t.id) ? play(t, card) : null;
+}
+
 function others(t: Turn): GameAction | null {
   return bestMove(t, OTHERS);
 }
@@ -416,7 +445,7 @@ function heal(t: Turn): GameAction | null {
   }
 
   // Celadon City Gym: an Energy card for curing the Active Pokémon with Erika in its name, if it can spare one.
-  if (active?.condition && t.state.stadium && nameKey(t.def(t.state.stadium.card).name) === 'celadoncitygym' && spareEnergy(cards, active, 1)) {
+  if (active?.condition && nameKey(activeStadiumName(t.state) ?? '') === 'celadoncitygym' && spareEnergy(cards, active, 1)) {
     const action: GameAction = { type: 'USE_STADIUM' };
     if (tryAction(t.state, t.id, action)) return action;
   }

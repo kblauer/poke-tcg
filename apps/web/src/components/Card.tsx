@@ -39,6 +39,7 @@ import { HoloCard, type HoloMotion } from './HoloCard';
 import { CatalogContext, InspectContext, useInspectOnRightClick } from './InspectContext';
 import { PreviewContext } from './PreviewContext';
 import { CardImage } from './CardImage';
+import { Sideways } from './Sideways';
 
 /**
  * A card attached to a Pokémon in play: a disc the size of its Energy's (`size` px), or for a Pokémon Tool a tile (`tile`: its
@@ -77,6 +78,32 @@ function AttachedIcon({ def, holder, size, tile }: { def: CardDef; holder: CardD
   );
 }
 
+/**
+ * A Pokémon BREAK on the card it evolved from (Card's `under`), as the printed cards are played: that card whole, and the
+ * BREAK card, the slot's own size, turned the right way up (Sideways) and laid across its top, sticking out at both sides
+ * (the user's, 2026-12-13); on the Bench (`fit`, a small card) only as wide as the card, so Benched cards never overlap (the user's).
+ * Card doesn't clip it.
+ */
+function BreakStack({ def, under, highRes, fit }: { def: CardDef; under: CardDef; highRes?: boolean; fit?: boolean }) {
+  const quality = highRes ? 'high' : 'low';
+  const image = (d: CardDef) =>
+    d.imageUrl ? (
+      <CardImage src={`${d.imageUrl}/${quality}.webp`} alt={d.name} loading="lazy" draggable={false} className="aspect-[63/88] w-full rounded-lg object-cover" />
+    ) : (
+      <div className={`${typeColor(d)} aspect-[63/88] w-full rounded-lg p-2 text-xs font-semibold`}>{d.name}</div>
+    );
+  return (
+    <>
+      {image(under)}
+      {/* Laid as the printed cards are (the user's photo, 2026-12-14): its bottom edge 57.5% down the card under it, just
+          below that card's art, centred across it (Sideways is `relative` itself, so this wrapper places it). */}
+      <div className={`absolute bottom-[42.5%] left-1/2 ${fit ? 'w-full' : 'w-[139.68%]'} -translate-x-1/2 drop-shadow-[0_4px_6px_rgba(0,0,0,0.7)]`}>
+        <Sideways className="w-full">{image(def)}</Sideways>
+      </div>
+    </>
+  );
+}
+
 /** The attached Trainers shown only by their badge (statusBadges), with no icon (the user's, 2026-10-26). */
 const BADGED = new Set(['PlusPower', 'Defender', "Sabrina's ESP", 'Charity', "Brock's Protection", "Koga's Ninja Trick"]);
 
@@ -96,6 +123,8 @@ const iconed = (cards: CardLibrary, a: NonNullable<InPlayPokemon['attached']>[nu
  * Card art from TCGdex (aspect ratio 63:88), with damage, attached energy and attached cards overlaid when in play. Right-clicking it
  * (or a long press, on a touch screen) opens it in the CardInspector. `shine`: a holo card gets its holo effect, still (the Active Pokémon);
  * `holoRef` moves its tilt and shine (the slot's animations). `mine`: the player's own card, shown with the flair they chose for it (its holo pattern or border).
+ * `under`: `def` is a Pokémon BREAK in play and this is the card it evolved from: that card is shown whole, the BREAK card laid
+ * across its top half sideways, as the printed cards are played (the user's, 2026-12-13).
  */
 export function Card({
   def,
@@ -106,8 +135,10 @@ export function Card({
   shine,
   holoRef,
   mine = false,
+  under,
 }: {
   def: CardDef;
+  under?: CardDef | null;
   inPlay?: InPlayPokemon;
   cards?: CardLibrary;
   small?: boolean;
@@ -146,19 +177,21 @@ export function Card({
       {...hold}
       data-in-play={inPlay ? '' : undefined}
       data-mine={mine ? '' : undefined}
-      className={`${size} relative aspect-[63/88] shrink-0 overflow-hidden rounded-lg shadow`}
+      className={`${size} relative aspect-[63/88] shrink-0 rounded-lg ${under ? '' : 'overflow-hidden shadow'}`}
       onMouseEnter={(e) => setPreview({ def, x: e.clientX, y: e.clientY, from: e.currentTarget, mine })}
       onMouseLeave={() => setPreview(null)}
       {...inspect}
     >
-      {holo && def.imageUrl ? (
+      {under ? (
+        <BreakStack def={def} under={under} highRes={highRes} fit={small} />
+      ) : holo && def.imageUrl ? (
         <HoloCard still motionRef={holoRef} img={`${def.imageUrl}/high.webp`} name={def.name} attrs={holoAttributes(holo, pattern)} />
       ) : def.imageUrl ? (
         <CardImage src={`${def.imageUrl}/${highRes ? 'high' : 'low'}.webp`} alt={def.name} loading="lazy" draggable={false} className="h-full w-full object-cover" />
       ) : (
         <div className={`${typeColor(def)} h-full w-full p-2 text-xs font-semibold`}>{def.name}</div>
       )}
-      {border && def.imageUrl && <FlairBorder border={border} cardId={def.id} />}
+      {border && def.imageUrl && !under && <FlairBorder border={border} cardId={def.id} />}
       {inPlay && def.kind === 'pokemon' && inPlay.damage > 0 && (
         <span className="absolute right-1 top-1 rounded-full bg-red-600 px-1.5 text-xs font-bold text-white shadow">
           {def.hp - inPlay.damage}/{def.hp}

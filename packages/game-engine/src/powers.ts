@@ -1,10 +1,10 @@
 // Pokémon Powers: legality, the questions a power asks, and the context power effects run with.
 // Card-specific behaviour lives in effects/ (POWERS), next to the attack effects.
 import type { AttackContext, AttackSituation } from './attacks.js';
-import { isBasicInPlay, hasType, holonEnergy, isBasicEnergy, lookupCard, namesMatch, type CardLibrary, type EnergyType, type PokemonCardDef } from './cards.js';
+import { isBasicInPlay, isBasicPokemon, hasType, holonEnergy, isBasicEnergy, lookupCard, namesMatch, type CardLibrary, type EnergyType, type PokemonCardDef } from './cards.js';
 import { powerEffect, trainerEffect } from './effects/index.js';
-import { counts, energyPool, type CardInstance, type GameState, type InPlayPokemon, type PlayerId, type PlayerState, type Target } from './engine.js';
-import { addLog, clearSpecialConditions, effectId, evolvedFromName, flipCoin, hasSpecialCondition, isDelta, lakeTrio, levelledUp, pokemonName, inPlayDef, sameCards, specialConditionLabel, isEvolved } from './status.js';
+import { afflictBetweenTurns, counts, energyPool, toolNamed, type CardInstance, type GameState, type InPlayPokemon, type PlayerId, type PlayerState, type Target } from './engine.js';
+import { addLog, clearSpecialConditions, thetaStop, withThetaStop, effectId, evolvedFromName, flipCoin, hasSpecialCondition, isDelta, lakeTrio, levelledUp, logTool, pokemonName, inPlayDef, sameCards, specialConditionLabel, isEvolved, activeStadium, activeStadiumName, stadiumIs, stadiumInPlay } from './status.js';
 import { evolvesFromEevee, isPokemonSP, pendingChoiceView, trainersLocked, type PendingChoice, type PendingChoiceInput } from './trainers.js';
 
 /** Answers to a power's questions. Each question names the field it fills. */
@@ -59,16 +59,18 @@ export type PeekTarget = 'deck' | 'oppDeck' | 'oppHand' | 'prize' | 'oppPrize';
 
 /** What a power can see before it's used. View-safe: the UI builds it from a PlayerView. */
 export interface PowerSituation {
-  me: Pick<PlayerState, 'active' | 'bench' | 'hand' | 'discard' | 'powersOffUntil' | 'quickenTurn' | 'activeEnergyTurn' | 'goodNeighborTurn' | 'healDanceTurn' | 'weatherTurn' | 'quickSearchTurn' | 'formChangeTurn' | 'happyDanceTurn' | 'powerTurns' | 'supporterTurn' | 'supporterUid' | 'knockedOutTurn'>;
-  opp: Pick<PlayerState, 'active' | 'bench' | 'powersOffUntil' | 'discard'>;
+  me: Pick<PlayerState, 'active' | 'bench' | 'hand' | 'discard' | 'powersOffUntil' | 'quickenTurn' | 'activeEnergyTurn' | 'goodNeighborTurn' | 'healDanceTurn' | 'weatherTurn' | 'quickSearchTurn' | 'formChangeTurn' | 'happyDanceTurn' | 'powerTurns' | 'supporterTurn' | 'supporterUid' | 'knockedOutTurn' | 'hexManiacTurn' | 'stitchedUntil'>;
+  opp: Pick<PlayerState, 'active' | 'bench' | 'powersOffUntil' | 'discard' | 'hexManiacTurn' | 'stitchedUntil'>;
   /** Sizes of the hidden piles (Peek). */
   counts: { deck: number; prizes: number; oppDeck: number; oppHand: number; oppPrizes: number; /** Of `prizes`, how many are face up (Prize Shift). */ faceUpPrizes?: number };
   /** The Pokémon whose power it is. */
   source: Target;
   cards: CardLibrary;
   turn: number;
-  /** The Stadium card in play (Mt. Moon). Missing = none. */
+  /** The Stadium card in play whose effect works (Mt. Moon; activeStadium: none while Wicked Wind works). Missing = none. */
   stadium?: CardInstance | null;
+  /** The Stadium card in play, whether its effect works or not (stadiumInPlay), for handling it as a card. Missing = none. */
+  stadiumCard?: CardInstance | null;
 }
 
 /** Card-specific power behaviour. */
@@ -248,6 +250,12 @@ export interface PowerEffect {
   primalShell?: boolean;
   /** Magic Room (an Ability): as its player's Active Pokémon, the opponent can't play Item cards (trainerError). */
   magicRoom?: boolean;
+  /** Irritating Pollen (an Ability): anywhere in play, neither player can play Item cards (trainerError). */
+  irritatingPollen?: boolean;
+  /** Flare Effect, Aqua Effect, Electric Effect (Abilities): each of its player's Stage 1 Pokémon in play is this type too (refreshHideout). */
+  stageOneType?: EnergyType;
+  /** Double Type (an Ability): it's these types while it's in play (refreshHideout). */
+  alwaysTypes?: EnergyType[];
   /** Psychic Mirage (an Ability): each basic Psychic Energy card on its player's Psychic Pokémon provides 2 Psychic Energy, one however many (refreshWildGrowth). */
   psychicMirage?: boolean;
   /** Leaf Tailor (an Ability): its player's Pokémon with any Energy attached have no Weakness (attacks.ts). */
@@ -310,6 +318,8 @@ export interface PowerEffect {
   darkGenes?: boolean;
   /** Sticky: every other Pokémon (but those with its name), both players', retreats for 1 more. */
   sticky?: boolean;
+  /** Sludge Festival: 1 more Retreat Cost for each Pokémon in play, either player's, without this in its name (retreatBodies). */
+  sludgeFestival?: string;
   /** Jumbo Fin: with Mantyke under it, its player's Water Pokémon retreat for 2 less. */
   jumboFin?: boolean;
   /** Airy Wall: no damage from an attacker with 2 or fewer Energy cards attached; with Mime Jr. under it, none of that attack's effects either. */
@@ -436,7 +446,7 @@ export interface PowerEffect {
   /** Primal Stare: as its owner's Active Pokémon, the opponent can't play Evolution cards from the hand onto their Active Pokémon (primalBlock). */
   primalStare?: boolean;
   /** Safeguard ('ex'), Wonder Guard ('evolvedOrEx'): attacks by the opponent's Pokémon-ex (and Evolved Pokémon) don't affect it (attacks.ts). Safeguard (Black & White series, 'pokemonEX'): nor Pokémon-EX. */
-  guardFrom?: 'ex' | 'evolvedOrEx' | 'dark' | 'pokemonEX' | /** Bright Down: Pokémon with Abilities. */ 'ability';
+  guardFrom?: 'ex' | 'evolvedOrEx' | 'dark' | 'pokemonEX' | /** Bright Down: Pokémon with Abilities. */ 'ability' | /** Renegade Pulse: Mega Evolution Pokémon. */ 'mega';
   /** Submerge: while it's on the Bench, the opponent's attacks do no damage to it (attacks.ts). */
   benchImmune?: boolean;
   /** Energy Guard: with a basic Energy card attached, the opponent's attack damage to it is this much less, after Weakness and Resistance. */
@@ -451,6 +461,8 @@ export interface PowerEffect {
   primalLock?: boolean;
   /** Power Saver: it can't attack while 3 or fewer Pokémon in play (both players') have this in their names (attackError). */
   powerSaver?: string;
+  /** Power Saver (Double Crisis's): the most such Pokémon in play while it can't attack (4); missing, 3. */
+  powerSaverMax?: number;
   /** Mark of Antiquity: as its player's Active Pokémon, the Pokémon with these names (either player's) can't attack (attackError). */
   markOfAntiquity?: string[];
   /** Primal Pull: as its player's Active Pokémon, each player's Evolved Pokémon pay 1 more Colorless Energy for their attacks (attackError). */
@@ -599,7 +611,7 @@ export interface PowerEffect {
    * Battle Aura (its player's δ Pokémon), Extra Feather (their Stage 2 Pokémon-ex): 10 more to the Defending Pokémon, each one adding up.
    * Ancient Scream, Fight Song (Black & White series): `amount` more for its player's Pokémon (of `type`), each one adding up too.
    */
-  allyMore?: 'delta' | 'stage2ex' | { amount: number; type?: EnergyType };
+  allyMore?: 'delta' | 'stage2ex' | { amount: number; type?: EnergyType; /** Dignified Fighter: only its player's Basic Pokémon's attacks. */ basicOnly?: boolean; /** Regi Power: not this Pokémon's attacks. */ except?: string; /** King's Palace: only its player's Pokémon of this name. */ only?: string };
   /** Extra Smoke: attack damage to its player's Stage 2 Pokémon-ex is 10 less, before Weakness and Resistance, each one adding up. */
   extraSmoke?: boolean;
   /** Solid Shell (Cloyster δ): attacks by the opponent's Pokémon do nothing to its player's Benched δ Pokémon. */
@@ -734,6 +746,8 @@ export interface PowerEffect {
   unevolvedGuard?: number;
   /** Green Aroma: its player's Grass Pokémon have no Special Conditions and can't get any (greenAroma). */
   greenAroma?: boolean;
+  /** Sweet Veil (an Ability): its player's Pokémon with Energy of this type attached have no Special Conditions and can't get any (greenAroma). */
+  sweetVeil?: EnergyType;
   /** Compound Eyes: its attacks do 30 more to the opponent's Active Pokémon with a Poké-Body (attacks.ts). */
   compoundEyes?: boolean;
   /** Erasing Sound: its player's Pokémon have no Weakness (attacks.ts). */
@@ -800,12 +814,29 @@ export interface PowerEffect {
   attackBlocked?: (s: AttackSituation) => string | null;
   /** Scorching Scales: the opponent's Burned Pokémon take 4 damage counters between turns instead of 2 (betweenTurns; 4 however many). */
   scorchingScales?: boolean;
-  /** Solar Revelation: the opponent's attacks do nothing but damage to its player's Pokémon with any Energy attached (attacks.ts). */
-  solarRevelation?: boolean;
+  /**
+   * Solar Revelation: the opponent's attacks do nothing but damage to its player's Pokémon with any Energy attached (attacks.ts).
+   * A type (Mystic Heart: Metal): only to those with Energy of that type attached.
+   */
+  solarRevelation?: boolean | EnergyType;
   /** Dark Cloak: its player's Pokémon with Energy of this type attached have no Retreat Cost (retreatBodies). */
   freeRetreatWith?: EnergyType;
   /** Garbotoxin: while it has a Pokémon Tool attached, no other Pokémon in play (either player's) has Abilities (garbotoxinStops). */
   garbotoxin?: boolean;
+  /** Bide Barricade: as its player's Active Pokémon, no Pokémon but Psychic Pokémon has Abilities, in play, hands or discard piles (garbotoxinStops, cardPowerError). */
+  bideBarricade?: boolean;
+  /** Mighty Shield: no damage to it from attacks by the opponent's Pokémon with a Special Energy card attached (attacks.ts' barriers). */
+  mightyShield?: boolean;
+  /** High Density Armor: with no damage counters on it, the opponent's attacks do this much less to it, after Weakness and Resistance (barriers). */
+  fullHpGuard?: number;
+  /** Slip Trip: neither player can attach Pokémon Tool cards from the hand to their Pokémon (trainerLockError; not Team Flare Hyper Gear). */
+  slipTrip?: boolean;
+  /** Barrier Shrine: neither player can play Stadium cards from the hand (trainerLockError). */
+  barrierShrine?: boolean;
+  /** Rock Wall: the opponent's attacks do this much less damage to each of its player's Pokémon, after Weakness and Resistance (barriers). */
+  rockWall?: number;
+  /** Sap Sipper: its attacks do this much more damage to the opponent's Pokémon of this type, before Weakness and Resistance (attacks.ts). */
+  typeBonus?: { type: EnergyType; more: number };
   /** Allergy Panic: every Weakness, both players', is ×4 (attacks.ts). */
   allergyPanic?: boolean;
   /** Time Recall: its player's Evolved Pokémon can use the attacks of the cards they evolved from (recallsAttacks). */
@@ -818,19 +849,99 @@ export interface PowerEffect {
   dualBrains?: boolean;
   /** Plasma Steel: no damage to its player's Metal Pokémon from the opponent's Pokémon-EX's attacks (attacks.ts). */
   plasmaSteel?: boolean;
+  /** Miraculous Scales: no damage to it from the opponent's Pokémon-EX's attacks (attacks.ts, with Plasma Steel). */
+  miraculousScales?: boolean;
+  /** Tool Concealment: every Pokémon Tool card in play, both players', has no effect (refreshHideout's `toolsMuted`, toolOf). */
+  toolConcealment?: boolean;
+  /** Fright Night: as its player's Active Pokémon, every Pokémon Tool card in play has no effect (refreshHideout's `toolsMuted`, as Tool Concealment). */
+  frightNight?: boolean;
+  /** My Way: while any Stadium card is in play, it has no Retreat Cost (retreatCost). */
+  myWay?: boolean;
+  /** Calming Aroma: its player's Pokémon's attacks cost 1 Fairy Energy less, each one adding up (attackError). */
+  calmingAroma?: boolean;
+  /** Wind Charm: as its player's Active Pokémon, the opponent's attacks do nothing but damage to any of its player's Pokémon (attacks.ts). */
+  windCharm?: boolean;
+  /** Zap Zone: its player's Lightning Pokémon's attack damage to the opponent's Active Pokémon isn't changed by effects on it (attacks.ts, as Shred). */
+  zapZone?: boolean;
+  /** Nervous Seed: as its player's Active Pokémon, the opponent's Basic Pokémon's attacks cost 1 Colorless more (attackError, as Downer Material). */
+  nervousSeed?: boolean;
+  /** Despotic Fang: its own attacks' damage to the opponent's Active Pokémon isn't changed by effects on it (attacks.ts, as Zap Zone). */
+  despoticFang?: boolean;
+  /** Frozen Charm: its player's Pokémon with Energy of this type attached can't be Paralyzed (greenAroma; its `refresh` removes Paralysis). */
+  frozenCharm?: EnergyType;
+  /** Devour Light: every Pokémon BREAK in play has no Abilities, its previous Evolution's too (garbotoxinStops). */
+  devourLight?: boolean;
+  /** Leap Through Time: Knocked Out, its owner flips; heads, it and its cards are shuffled into the deck and no Prize card is taken (engine.ts' knockOut). */
+  leapThroughTime?: boolean;
+  /** Hand Block: while its player has a Stadium card in play, the opponent can't attach Special Energy cards from their hand (engine.ts). */
+  handBlock?: boolean;
+  /** Metal Fortress: nothing from the opponent's attacks, damage included, to its player's Benched Pokémon (attacks.ts' immune). */
+  metalFortress?: boolean;
+  /** Energy Keeper: basic Energy cards on its player's Basic Pokémon can't be discarded by the opponent's attacks, Abilities or Trainer cards (energyKept). */
+  energyKeeper?: boolean;
+  /** Memories of Dawn: it can use the attacks of its player's Basic Pokémon in play (usableAttacks). */
+  memoriesOfDawn?: boolean;
+  /** Kinesis: its player playing a card of this name from the hand to evolve it, before it evolves, `beforeEvolving` runs (engine.ts' EVOLVE). */
+  evolvesInto?: string;
+  beforeEvolving?: (state: GameState, owner: PlayerState, pokemon: InPlayPokemon) => void;
+  /** Dragon Road: while any Stadium card is in play, its player's Dragon Pokémon retreat for this much less (retreatCost). */
+  dragonRoad?: number;
+  /** Clear Humming: its player's Pokémon of this type have no Weakness (attacks.ts, as Green Shield). */
+  noWeaknessType?: EnergyType;
   /** Bright Veil: as its player's Active Pokémon, the opponent's Item cards do nothing to their Pokémon (itemVeiled). */
   brightVeil?: boolean;
+  /** Adaptive Evolution (an Ability): it can evolve during its player's first turn or the turn it's played (evolveError). */
+  adaptiveEvolution?: boolean;
+  /** Intimidating Mane (an Ability): no damage to it from the opponent's Basic Pokémon's attacks (attacks.ts). */
+  basicDamageProof?: boolean;
+  /** Poison Barrier (an Ability): the opponent's Poisoned Active Pokémon can't retreat (poisonBarred). */
+  poisonBarrier?: boolean;
+  /** Stir and Snooze (an Ability): while it's Asleep, 2 coins between turns, and it wakes up only on 2 heads (betweenTurns). */
+  stirAndSnooze?: boolean;
+  /** King's Song (an Ability): its player's Pokémon with these names ignore the Colorless Energy in their attacks' costs (attackError). */
+  kingsSong?: string[];
+  /** Ice Shield (an Ability): attack damage from the opponent to its player's Pokémon of `type` with Energy of that type attached is `amount` less, each one adding up (attacks.ts). */
+  allyGuardWith?: { type: EnergyType; amount: number };
+  /** Shining Spirit (an Ability): its attacks' damage isn't affected by Weakness or Resistance (attacks.ts). */
+  shiningSpirit?: boolean;
+  /** Secret Key (an Ability): its player's Pokémon of `type` have Resistance `amount` (only those with a Resistance; attacks.ts). */
+  resistanceTo?: { type: EnergyType; amount: number };
+  /** Sonic Vision (an Ability): with exactly 4 cards in its player's hand, its attacks cost no Energy (attackError). */
+  sonicVision?: boolean;
+  /** Poison Enzyme (Steam Siege's, an Ability): no damage to it from the opponent's Poisoned Pokémon's attacks, their effects still happen (attacks.ts). */
+  poisonedDamageProof?: boolean;
+  /** Restored Barrier (an Ability): its player's Restored Pokémon have no Weakness (attacks.ts). */
+  restoredBarrier?: boolean;
+  /** Heavy Bumper (an Ability): the opponent's attack damage to it is 10 less for each Colorless in their Active Pokémon's Retreat Cost, after Weakness and Resistance (attacks.ts). */
+  heavyBumper?: boolean;
+  /** Gale Wings (an Ability): in the opening hand, it may be put face down as the Active Pokémon (SET_ACTIVE, `startsActive`). */
+  galeWings?: boolean;
+  /**
+   * Bodyguard (an Ability): in play, every effect of the opponent's attacks on its player and their hand is prevented, and any
+   * already there removed (`bodyguarded`): the player locks they set (attacks.ts' `finish`, removePlayerAttackEffects) and
+   * anything that looks at, discards or moves cards from the hand, the hand shuffled into the deck too (`handGuarded`,
+   * effects/common.ts; attacks.ts' `pend` and `opponentChooses`).
+   */
+  bodyguard?: boolean;
   /**
    * Aftermath, Final Wish, Spiteful Spirit: Knocked Out by damage from the opponent's attack with it working, as it's Knocked
-   * Out (resolveKnockouts; it's still in its place). `taker`: the opponent. May queue a choice (`state.queuedChoices`).
+   * Out (resolveKnockouts; it's still in its place). `taker`: the opponent. May queue a choice (`state.queuedChoices`). True when it
+   * put damage counters on a Pokémon (Destiny Burst), so the Knock Outs are checked again.
    */
-  onKnockedOutByAttack?: (state: GameState, owner: PlayerState, pokemon: InPlayPokemon, taker: PlayerState) => void;
+  onKnockedOutByAttack?: (state: GameState, owner: PlayerState, pokemon: InPlayPokemon, taker: PlayerState) => boolean | void;
 }
 
 /** Bright Veil: `side`'s working Active Pokémon keeps the opponent's Item cards' effects off their Pokémon (why), or null. `sides`: both players'. */
 export function itemVeiled(side: Pick<PlayerState, 'active'>, sides: Sides, cards: CardLibrary): string | null {
   const p = side.active;
   return p && pokemonPower(p)?.brightVeil && powerActive(p, cards, sides) ? `${powerOf(p, cards)!.name}: Item cards don't affect your opponent's Pokémon` : null;
+}
+
+/** Bodyguard: a working one among `player`'s Pokémon in play keeps the effects of the opponent's attacks off the player and their hand (its name), or null. */
+export function bodyguarded(state: GameState, player: PlayerState): string | null {
+  const sides = state.playerOrder.map((id) => state.players[id]!);
+  const p = [player.active, ...player.bench].find((q) => !!q && !!pokemonPower(q)?.bodyguard && powerActive(q, state.cards, sides));
+  return p ? powerOf(p, state.cards)!.name : null;
 }
 
 /** Wise Aura, Overpowering Fang and Intimidating Ring: an Active Pokémon's aura stopping `pokemon`'s power, or null. */
@@ -871,7 +982,7 @@ export function auraStops(pokemon: InPlayPokemon, cards: CardLibrary, sides: Sid
  */
 export const conditionFree = (pokemon: InPlayPokemon, cards: CardLibrary, effect: PowerEffect | undefined) =>
   holonWith(pokemon, cards, 'GL', 'grass') ||
-  !!pokemon.greenEssence || !!effect?.noConditions || (!!effect?.noConditionsWith && energyPool(pokemon, cards).some((e) => counts(e, effect.noConditionsWith!)));
+  !!pokemon.greenEssence || !!pokemon.steelShelter || !!effect?.noConditions || toolNamed(cards, pokemon, 'Sparkling Robe') || (!!effect?.noConditionsWith && energyPool(pokemon, cards).some((e) => counts(e, effect.noConditionsWith!)));
 
 /**
  * Holon Energy FF, GL, WP: `pokemon` (not a Pokémon-ex) has that Holon Energy card attached (its effect working) and a basic
@@ -895,7 +1006,7 @@ export const bindingAura = (sides: Sides, cards: CardLibrary) =>
 
 /** Insomnia, Self-control, Carefree, Magma Armor: a working power keeps this one Special Condition off the Pokémon. */
 export const conditionBarred = (effect: PowerEffect | undefined, affliction: string, pokemon?: InPlayPokemon) =>
-  (affliction === 'asleep' && !!effect?.noSleep) || !!effect?.immuneTo?.includes(affliction as 'asleep' | 'confused' | 'paralyzed') || (!!pokemon?.sidneyGuard && affliction !== 'poisoned' && affliction !== 'burned' && affliction !== 'toxic');
+  (affliction === 'asleep' && !!effect?.noSleep) || (affliction === 'confused' && !!pokemon?.heavyBoots) || !!effect?.immuneTo?.includes(affliction as 'asleep' | 'confused' | 'paralyzed') || (!!pokemon?.sidneyGuard && affliction !== 'poisoned' && affliction !== 'burned' && affliction !== 'toxic') || !!pokemon?.chaosTower?.includes((affliction === 'toxic' ? 'poisoned' : affliction) as 'poisoned');
 
 export interface PowerContext {
   state: GameState;
@@ -913,7 +1024,7 @@ export interface PowerContext {
 
 /** What an Ability used from the hand or the discard pile can see (cardPowerError). View-safe: the UI builds it from a PlayerView. */
 export interface CardPowerSituation {
-  me: Pick<PlayerState, 'active' | 'bench' | 'hand' | 'discard' | 'powerTurns' | 'benchLimit'>;
+  me: Pick<PlayerState, 'active' | 'bench' | 'hand' | 'discard' | 'powerTurns' | 'benchLimit' | 'stitchedUntil'>;
   opp: Pick<PlayerState, 'active' | 'bench'>;
   /** The card whose Ability it is, in the player's hand or discard pile. */
   card: CardInstance;
@@ -969,13 +1080,19 @@ function mergePowers(own: PowerEffect | undefined, previous: PowerEffect | undef
 
 const mergedPowers = new Map<string, PowerEffect | undefined>();
 
+/** The card under a Pokémon LV.X (`levelUpFrom`) or a Pokémon BREAK (`breakFrom`) whose power it has too, while it's still under it. */
+function underPower(pokemon: InPlayPokemon): string | null {
+  const under = pokemon.levelUpFrom ?? pokemon.breakFrom;
+  return !pokemon.transformed && under && pokemon.evolvedFrom.at(-1)?.defId === under ? under : null;
+}
+
 /**
  * The power effect of a Pokémon in play (a Transformed Ditto's copy's): for a Pokémon LV.X, its own and its previous level's
  * together (mergePowers; `levelUpFrom`, still the card under it).
  */
 export function pokemonPower(pokemon: InPlayPokemon): PowerEffect | undefined {
   const id = effectId(pokemon);
-  const previous = !pokemon.transformed && pokemon.levelUpFrom && pokemon.evolvedFrom.at(-1)?.defId === pokemon.levelUpFrom ? pokemon.levelUpFrom : null;
+  const previous = underPower(pokemon);
   if (!previous) return powerEffect(id);
   const key = `${id}+${previous}`;
   if (!mergedPowers.has(key)) mergedPowers.set(key, mergePowers(powerEffect(id), powerEffect(previous)));
@@ -993,14 +1110,14 @@ export function powerOf(pokemon: InPlayPokemon, cards: CardLibrary) {
  * Shadow Command; the user's, 2026-11-28); otherwise its own (powerOf).
  */
 export function usedPower(pokemon: InPlayPokemon, cards: CardLibrary) {
-  const previous = !pokemon.transformed && pokemon.levelUpFrom && pokemon.evolvedFrom.at(-1)?.defId === pokemon.levelUpFrom ? pokemon.levelUpFrom : null;
+  const previous = underPower(pokemon);
   const under = previous ? lookupCard(cards, previous) : null;
   const use = previous ? powerEffect(previous)?.use : undefined;
   if (under?.kind === 'pokemon' && under.power && use && pokemonPower(pokemon)?.use === use) return under.power;
   return powerOf(pokemon, cards);
 }
 
-export type Sides = Pick<PlayerState, 'active' | 'bench' | 'powersOffUntil' | 'bodiesOffTurn' | 'lostZone'>[];
+export type Sides = Pick<PlayerState, 'active' | 'bench' | 'powersOffUntil' | 'bodiesOffTurn' | 'lostZone' | 'hexManiacTurn' | 'stitchedUntil'>[];
 
 /** Goop Gas Attack: no Pokémon Powers work (it's set on both players). */
 const goopGas = (sides: Sides) => sides.some((s) => s.powersOffUntil !== undefined);
@@ -1019,9 +1136,35 @@ export const toxicGas = (sides: Sides) =>
     return !hasSpecialCondition(p);
   });
 
-/** Garbotoxin: a Garbodor with a Pokémon Tool attached is in play (either player's), so `pokemon`'s Ability doesn't work (Garbotoxin itself excepted). */
-export const garbotoxinStops = (pokemon: InPlayPokemon, sides: Sides) =>
-  !pokemonPower(pokemon)?.garbotoxin && allInPlay(sides).some((p) => !!pokemonPower(p)?.garbotoxin && (p.attached ?? []).some((a) => a.tool));
+/**
+ * Garbotoxin: a Garbodor with a Pokémon Tool attached is in play (either player's), so `pokemon`'s Ability doesn't work (Garbotoxin
+ * itself excepted). Gastro Acid: it has no Abilities for a while (`noAbilities`). Silent Lab: a Basic Pokémon has none (refreshHideout).
+ */
+export const garbotoxinStops = (pokemon: InPlayPokemon, sides: Sides, cards: CardLibrary) =>
+  pokemon.effects?.noAbilities !== undefined || !!pokemon.silentLab || hexManiac(sides) || stitched(pokemon, sides) || garbotoxinWorks(pokemon, thetaSides(pokemon, sides, cards)) || (!hasType(inPlayDef(cards, pokemon), 'psychic') && bideBarricaded(thetaSides(pokemon, sides, cards))) || devoured(pokemon, thetaSides(pokemon, sides, cards), cards);
+
+/** Devour Light: a Pokémon BREAK, with a Pokémon in play whose Devour Light works (never a Pokémon BREAK itself, so it never waits on itself). */
+const devoured = (pokemon: InPlayPokemon, sides: Sides, cards: CardLibrary) =>
+  inPlayDef(cards, pokemon).stage === 'break' && allInPlay(sides).some((p) => p !== pokemon && !!pokemonPower(p)?.devourLight && powerActive(p, cards, sides));
+
+/** θ Stop: the opponent's Abilities (Garbotoxin, Bide Barricade) don't reach a Pokémon with it: only its own side's are read. */
+const thetaSides = (pokemon: InPlayPokemon, sides: Sides, cards: CardLibrary): Sides =>
+  thetaStop(cards, pokemon) ? sides.filter((s) => s.active === pokemon || s.bench.includes(pokemon)) : sides;
+
+/** Shadow Stitching: used on the Pokémon's player, through the end of their next turn: their Pokémon have no Abilities. */
+const stitched = (pokemon: InPlayPokemon, sides: Sides) => sides.some((s) => s.stitchedUntil !== undefined && (s.active === pokemon || s.bench.includes(pokemon)));
+
+/** Hex Maniac: a player played it, through the end of the opponent's next turn: no Pokémon anywhere has Abilities. */
+export const hexManiac = (sides: readonly Pick<PlayerState, 'hexManiacTurn'>[]) => sides.some((s) => s.hexManiacTurn !== undefined);
+
+/** Garbotoxin: another Pokémon in play has it, with a Pokémon Tool attached. */
+const garbotoxinWorks = (pokemon: InPlayPokemon, sides: Sides) => !pokemonPower(pokemon)?.garbotoxin && allInPlay(sides).some((p) => !!pokemonPower(p)?.garbotoxin && (p.attached ?? []).some((a) => a.tool));
+
+/**
+ * Bide Barricade: an Active Pokémon has it, its own Ability working (Gastro Acid and Garbotoxin can stop it; it's a Psychic
+ * Pokémon, so it doesn't stop itself): then only Psychic Pokémon have Abilities, in play, hands and discard piles.
+ */
+export const bideBarricaded = (sides: Sides) => sides.some((s) => !!s.active && !!pokemonPower(s.active)?.bideBarricade && s.active.effects?.noAbilities === undefined && !garbotoxinWorks(s.active, sides));
 
 /**
  * Whether the Pokémon's power is working: it has one, has no Special Condition (Poisoned and Burned included; only
@@ -1032,7 +1175,7 @@ export function powerActive(pokemon: InPlayPokemon, cards: CardLibrary, sides: S
   // Stare: switched off until it expires between turns (betweenTurns removes it). Goop Gas Attack: all of them.
   const effect = pokemonPower(pokemon);
   // An Ability: none of the older powers' stoppers (nor a Special Condition) switch it off (agreed); only Garbotoxin does.
-  if (effect?.ability) return !garbotoxinStops(pokemon, sides);
+  if (effect?.ability) return !garbotoxinStops(pokemon, sides, cards);
   if (pokemon.powerOffUntil !== undefined || goopGas(sides)) return false;
   if (!effect?.ignoresConditions && (effect?.stopsOnlyWhileAsleep ? pokemon.condition === 'asleep' : hasSpecialCondition(pokemon))) return false;
   // Ferment Poison: no Poké-Bodies while it stays Poisoned.
@@ -1159,7 +1302,8 @@ export function playedFromHand(state: GameState, owner: PlayerState, pokemon: In
   // Dark Gaze: a Benched Pokémon's Poké-Power doesn't work as it's played either.
   if (effect?.onPlayFromHand && powerActive(pokemon, state.cards, sides) && !darkGazed(pokemon, state.cards, sides)) {
     addLog(state, `${powerOf(pokemon, state.cards)!.name}!`, owner.id);
-    effect.onPlayFromHand(state, owner, pokemon);
+    if (effect.ability) withThetaStop(state, owner.id, powerOf(pokemon, state.cards)!.name, () => effect.onPlayFromHand!(state, owner, pokemon));
+    else effect.onPlayFromHand(state, owner, pokemon);
   }
 }
 
@@ -1187,10 +1331,17 @@ export const discardsLocked = (sides: Sides, cards: CardLibrary) => anyWorking(s
 
 /**
  * Unown K's Keep: `owner`'s Pokémon with Unown in its name, while one of their Unown K works, can't have Energy cards
- * discarded by the opponent's attacks, Pokémon Powers or Trainer cards. `sides`: both players'.
+ * discarded by the opponent's attacks, Pokémon Powers or Trainer cards. `sides`: both players'. Energy Keeper (an Ability):
+ * while one of `owner`'s works, the basic Energy cards on their Basic Pokémon can't be either; with `energy`, whether that card
+ * is kept, without it whether every Energy card on the Pokémon is (some is, the others aren't: the card's own check does it).
  */
-export const energyKept = (owner: Pick<PlayerState, 'active' | 'bench' | 'powersOffUntil'>, sides: Sides, cards: CardLibrary, pokemon: InPlayPokemon) =>
-  inPlayDef(cards, pokemon).name.includes('Unown') && allInPlay([owner]).some((p) => pokemonPower(p)?.keep && powerActive(p, cards, sides));
+export const energyKept = (owner: Pick<PlayerState, 'active' | 'bench' | 'powersOffUntil'>, sides: Sides, cards: CardLibrary, pokemon: InPlayPokemon, energy?: CardInstance) => {
+  if (inPlayDef(cards, pokemon).name.includes('Unown') && allInPlay([owner]).some((p) => pokemonPower(p)?.keep && powerActive(p, cards, sides))) return true;
+  if (!isBasicInPlay(inPlayDef(cards, pokemon)) || !allInPlay([owner]).some((p) => pokemonPower(p)?.energyKeeper && powerActive(p, cards, sides))) return false;
+  const kept = (e: CardInstance) => !e.provides && isBasicEnergy(lookupCard(cards, e.defId));
+  const all = pokemon.energy.filter((e) => !e.provides);
+  return energy ? kept(energy) : all.length > 0 && all.every(kept);
+};
 
 /**
  * Legendary Body (agreed: every Trainer card, either player's, but Stadiums): `side`'s Active Pokémon with it working (or
@@ -1215,7 +1366,8 @@ export function attachBlocked(cards: CardLibrary, sides: Sides, pokemon: InPlayP
   if (glare && ((d.kind === 'energy' && d.basic === false) || !!holonEnergy(d)) && !['Darkness Energy', 'Metal Energy'].includes(d.name)) return `Cursed Glare: Special Energy cards can't be attached to your Active Pokémon`;
   // Cursed Glare (Plasma Blast's Froslass): the opponent's Active one keeps every Special Energy card off all its owner's Pokémon.
   const holding = sides.find((s) => s.active === pokemon || s.bench.includes(pokemon));
-  const glareAll = holding && sides.some((s) => s !== holding && s.active && pokemonPower(s.active)?.cursedGlareAll && powerActive(s.active, cards, sides));
+  // θ Stop: Cursed Glare (an Ability) doesn't keep Special Energy off it.
+  const glareAll = holding && !thetaStop(cards, pokemon) && sides.some((s) => s !== holding && s.active && pokemonPower(s.active)?.cursedGlareAll && powerActive(s.active, cards, sides));
   if (glareAll && d.kind === 'energy' && d.basic === false) return "Cursed Glare: Special Energy cards can't be attached to your Pokémon";
   // Binding Aura (the other player's Hypno): nothing from the hand onto an Asleep Pokémon.
   const holder = sides.find((s) => s.active === pokemon || s.bench.includes(pokemon));
@@ -1271,12 +1423,16 @@ export function retreatBodies(pokemon: InPlayPokemon, cards: CardLibrary, sides:
   const quick = (pokemon.attached ?? []).some((a) => a.equip && lookupCard(cards, a.card.defId).name === 'Unown Q') ? 1 : 0;
   // Sticky: 1 more for each working Ariados in play, either player's, for any Pokémon but one with its name.
   const sticky = sides.reduce((n, side) => n + (side ? [side.active, ...side.bench].filter((p) => !!p && !!pokemonPower(p)?.sticky && !namesMatch(d.name, inPlayDef(cards, p).name) && powerActive(p, cards, sides)).length : 0), 0);
+  // Sludge Festival: 1 more for each working Team Aqua's Muk in play, either player's, for any Pokémon without Team Aqua in its name.
+  // θ Stop: only its own player's Sludge Festival (an Ability) adds to its Retreat Cost.
+  const sludge = sides.reduce((n, side) => n + (side && (side === owner || !thetaStop(cards, pokemon)) ? [side.active, ...side.bench].filter((p) => !!p && !!pokemonPower(p)?.sludgeFestival && !d.name.includes(pokemonPower(p)!.sludgeFestival!) && powerActive(p, cards, sides)).length : 0), 0);
   // Jumbo Fin: 2 less for its player's Water Pokémon while a working Mantine has Mantyke under it.
   const jumbo = hasType(d, 'water') && [owner.active, ...owner.bench].some((p) => !!p && !!pokemonPower(p)?.jumboFin && powerActive(p, cards, sides) && evolvedFromName(cards, p, 'Mantyke')) ? 2 : 0;
   // Wobbuffet's Stages of Evolution: each of the opponent's makes their Active Pokémon cost 1 more.
   const opponent = sides[1];
-  const tax = owner.active === pokemon && opponent ? [opponent.active, ...opponent.bench].reduce((n, p) => n + (p && powerActive(p, cards, sides) ? (pokemonPower(p)?.retreatTax ?? 0) : 0), 0) : 0;
-  return own + tax - less - quick + sticky - jumbo + (owner.active === pokemon && anyWorking(sides, cards, (e) => e.glueySlime) ? 1 : 0);
+  // θ Stop: an Ability's retreat tax doesn't reach it.
+  const tax = owner.active === pokemon && opponent ? [opponent.active, ...opponent.bench].reduce((n, p) => n + (p && powerActive(p, cards, sides) && !(pokemonPower(p)?.ability && thetaStop(cards, pokemon)) ? (pokemonPower(p)?.retreatTax ?? 0) : 0), 0) : 0;
+  return own + tax - less - quick + sticky + sludge - jumbo + (owner.active === pokemon && anyWorking(sides, cards, (e) => e.glueySlime) ? 1 : 0);
 }
 
 /** A basic Energy card of a type (Darkness Drive). */
@@ -1291,6 +1447,16 @@ export function spiraledBy(sides: Sides, cards: CardLibrary): string | null {
   const opposing = opponent?.active;
   if (owner?.active?.condition !== 'confused' || !opposing || !pokemonPower(opposing)?.spiral || !powerActive(opposing, cards, sides)) return null;
   return powerOf(opposing, cards)!.name;
+}
+
+/** The opponent's (`sides[1]`'s) working Poison Barrier keeping `sides[0]`'s Poisoned Active Pokémon from retreating: its name, or null. */
+export function poisonBarred(sides: Sides, cards: CardLibrary): string | null {
+  const [owner, opponent] = sides;
+  if (!owner?.active?.poison || !opponent) return null;
+  // θ Stop: Poison Barrier (an Ability) doesn't keep it from retreating.
+  if (thetaStop(cards, owner.active)) return null;
+  const barrier = [opponent.active, ...opponent.bench].find((p) => p && pokemonPower(p)?.poisonBarrier && powerActive(p, cards, sides));
+  return barrier ? powerOf(barrier, cards)!.name : null;
 }
 
 /** Enervating Pollen is working: a Pokémon with it anywhere in play. */
@@ -1352,8 +1518,11 @@ export function darkGazed(pokemon: InPlayPokemon, cards: CardLibrary, sides: Sid
 }
 
 /** Why no Evolution cards can be played (Prehistoric Power), or null. `fromHand`: played from the hand (Ancient Power stops only those). */
-export function evolutionBlocked(sides: Sides, cards: CardLibrary, fromHand = false): string | null {
-  const blocker = allInPlay(sides).find((p) => (pokemonPower(p)?.blocksEvolution || (fromHand && pokemonPower(p)?.noHandEvolution)) && powerActive(p, cards, sides));
+export function evolutionBlocked(sides: Sides, cards: CardLibrary, fromHand = false, target?: InPlayPokemon): string | null {
+  // θ Stop: the other player's Ability (Ancient Power) doesn't keep `target` from evolving.
+  const owner = target && sides.find((s) => s.active === target || s.bench.includes(target));
+  const reaches = (p: InPlayPokemon) => !target || !thetaStop(cards, target) || !pokemonPower(p)?.ability || [owner?.active, ...(owner?.bench ?? [])].includes(p);
+  const blocker = allInPlay(sides).find((p) => (pokemonPower(p)?.blocksEvolution || (fromHand && pokemonPower(p)?.noHandEvolution)) && powerActive(p, cards, sides) && reaches(p));
   return blocker ? `${powerOf(blocker, cards)!.name}: no Evolution cards can be played` : null;
 }
 
@@ -1396,7 +1565,18 @@ export function refreshTransforms(state: GameState) {
 export function energyFromHand(state: GameState, owner: PlayerState, target: Target, energy: CardInstance) {
   const pokemon = pokemonAt(owner, target);
   const sides = state.playerOrder.map((id) => state.players[id]!);
-  if (pokemon && powerActive(pokemon, state.cards, sides)) pokemonPower(pokemon)?.onEnergyFromHand?.(state, owner, pokemon, target, energy);
+  const onEnergy = pokemon && powerActive(pokemon, state.cards, sides) ? pokemonPower(pokemon) : undefined;
+  if (onEnergy?.onEnergyFromHand) {
+    const run = () => onEnergy.onEnergyFromHand!(state, owner, pokemon!, target, energy);
+    if (onEnergy.ability) withThetaStop(state, owner.id, inPlayDef(state.cards, pokemon!).power?.name ?? 'An Ability', run);
+    else run();
+  }
+  // Healing Scarf: 20 healed from its Pokémon.
+  if (pokemon?.damage && toolNamed(state.cards, pokemon, 'Healing Scarf')) {
+    const healed = Math.min(20, pokemon.damage);
+    pokemon.damage -= healed;
+    logTool(state, `Healing Scarf: ${pokemonName(state, pokemon)} healed ${healed} damage.`, owner.id, { uid: pokemon.card.uid, name: 'Healing Scarf', heal: healed });
+  }
   // Energy Refresh: its player's working Active Leafeon takes 2 damage counters off the Pokémon the Energy card went to.
   if (pokemon?.damage && owner.active && pokemonPower(owner.active)?.energyRefresh && powerActive(owner.active, state.cards, sides)) {
     const healed = Math.min(20, pokemon.damage);
@@ -1404,7 +1584,7 @@ export function energyFromHand(state: GameState, owner: PlayerState, target: Tar
     addLog(state, `Energy Refresh removed ${healed / 10} damage counter${healed === 10 ? '' : 's'} from ${pokemonName(state, pokemon)}.`, owner.id);
   }
   // Pokémon Park: the first time each turn a player attaches an Energy card from the hand to a Benched Pokémon, 1 damage counter off it.
-  if (pokemon && target !== 'active' && state.stadium && lookupCard(state.cards, state.stadium.card.defId).name === 'Pokémon Park' && owner.parkTurn !== state.turn) {
+  if (pokemon && target !== 'active' && stadiumIs(state, 'Pokémon Park') && owner.parkTurn !== state.turn) {
     owner.parkTurn = state.turn;
     if (pokemon.damage >= 10) {
       pokemon.damage -= 10;
@@ -1412,14 +1592,20 @@ export function energyFromHand(state: GameState, owner: PlayerState, target: Tar
     }
   }
   // Island Cave: an Energy card attached from the hand to a Water, Fighting or Metal Pokémon removes its Special Conditions.
-  const stadium = state.stadium && lookupCard(state.cards, state.stadium.card.defId).name;
+  const stadium = activeStadiumName(state);
   const caved = pokemon && ['water', 'fighting', 'metal'].some((t) => hasType(inPlayDef(state.cards, pokemon), t as EnergyType));
   if (pokemon && stadium === 'Island Cave' && caved && hasSpecialCondition(pokemon)) {
     clearSpecialConditions(pokemon);
     addLog(state, `Island Cave: ${inPlayDef(state.cards, pokemon).name} is no longer affected by Special Conditions.`, owner.id);
   }
   // A Stadium reacting to it (Frozen City).
-  if (pokemon && state.stadium) trainerEffect(state.stadium.card.defId)?.onEnergyFromHand?.(state, owner, pokemon);
+  const reacting = activeStadium(state);
+  if (pokemon && reacting) trainerEffect(reacting.card.defId)?.onEnergyFromHand?.(state, owner, pokemon);
+  // Boo-Hoo: an Energy card attached from the hand to it on the turn it names makes it Asleep.
+  if (pokemon && pokemon.effects?.booHoo === state.turn && pokemon.condition !== 'asleep') {
+    addLog(state, `Boo-Hoo: ${pokemonName(state, pokemon)} had an Energy card attached.`, owner.id);
+    afflictBetweenTurns(state, owner.id, pokemon, 'asleep');
+  }
   // Conductivity: 10 damage to it, from the opponent's working Dark Ampharos.
   if (pokemon) conductivity(state, sides.find((s) => s !== owner)!, sides, pokemon);
   if (pokemon) conductivityEx(state, sides.find((s) => s !== owner)!, sides, pokemon);
@@ -1459,7 +1645,7 @@ export function powerError(s: PowerSituation): string | null {
   const power = usedPower(source, s.cards);
   if (!power || !effect?.use) return `${def.name} has no power to use`;
   // An Ability: used whatever its Pokémon's Special Conditions, and none of the older powers' stoppers apply (agreed).
-  if (effect.ability && garbotoxinStops(source, [s.me, s.opp])) return `Garbotoxin: ${def.name} has no Abilities`;
+  if (effect.ability && garbotoxinStops(source, [s.me, s.opp], s.cards)) return `${source.effects?.noAbilities !== undefined ? 'Gastro Acid' : source.silentLab ? 'Silent Lab' : hexManiac([s.me, s.opp]) ? 'Hex Maniac' : stitched(source, [s.me, s.opp]) ? 'Shadow Stitching' : garbotoxinWorks(source, [s.me, s.opp]) ? 'Garbotoxin' : 'Bide Barricade'}: ${def.name} has no Abilities`;
   if (effect.ability) return effect.blocked?.(s) ??(effect.oncePerTurn && source.powerUsedTurn === s.turn ? `${def.name} has already used ${power.name} this turn` : null);
   // Powers that are used all stop working while their Pokémon has a Special Condition (Poisoned and Burned too, agreed),
   // unless they say otherwise (Unown B and Y).
@@ -1564,9 +1750,20 @@ export const situationCounts = (me: Pick<PlayerState, 'deck' | 'prizes' | 'faceU
 export const powerCanceller = (state: GameState, player: PlayerState, other: PlayerState) =>
   [player.active, ...player.bench].find((p) => !!p && !!pokemonPower(p)?.powerCancel && p.powerUsedTurn !== state.turn && powerActive(p, state.cards, [player, other])) ?? null;
 
-/** Green Aroma: `owner`'s working Venusaur keeps their Grass Pokémon `pokemon` free of Special Conditions. */
-export const greenAroma = (owner: Pick<PlayerState, 'active' | 'bench'>, pokemon: InPlayPokemon, cards: CardLibrary, sides: Sides) =>
-  hasType(inPlayDef(cards, pokemon), 'grass') && [owner.active, ...owner.bench].some((p) => !!p && !!pokemonPower(p)?.greenAroma && powerActive(p, cards, sides));
+/**
+ * Green Aroma: `owner`'s working Venusaur keeps their Grass Pokémon `pokemon` free of Special Conditions. Sweet Veil: their working
+ * Slurpuff, their Pokémon with Energy of its type attached. Frozen Charm: the same, from Paralysis only, so only when
+ * `affliction` (the Special Condition being given) is Paralyzed. The power's name, or null.
+ */
+export const greenAroma = (owner: Pick<PlayerState, 'active' | 'bench'>, pokemon: InPlayPokemon, cards: CardLibrary, sides: Sides, affliction?: string): string | null => {
+  const keeper = [owner.active, ...owner.bench].find((p) => {
+    const effect = p && pokemonPower(p);
+    if (!p || !effect || !(effect.greenAroma || effect.sweetVeil || (effect.frozenCharm && affliction === 'paralyzed'))) return false;
+    const kept = effect.greenAroma ? hasType(inPlayDef(cards, pokemon), 'grass') : energyPool(pokemon, cards).some((e) => counts(e, (effect.sweetVeil ?? effect.frozenCharm)!));
+    return kept && powerActive(p, cards, sides);
+  });
+  return keeper ? (powerOf(keeper, cards)?.name ?? 'Green Aroma') : null;
+};
 
 /**
  * Sticky Hold: `side`'s Pokémon now on the Bench in `slot`, switched or retreated there, may move its Energy cards to the new
@@ -1625,7 +1822,7 @@ export function askPowerCancel(state: GameState, me: PlayerState, opp: PlayerSta
 }
 
 export function usePower(state: GameState, me: PlayerState, opp: PlayerState, sourceTarget: Target, given: PowerChoices): string | null {
-  const situation: PowerSituation = { me, opp, counts: situationCounts(me, opp), source: sourceTarget, cards: state.cards, turn: state.turn, stadium: state.stadium?.card ?? null };
+  const situation: PowerSituation = { me, opp, counts: situationCounts(me, opp), source: sourceTarget, cards: state.cards, turn: state.turn, stadium: activeStadium(state)?.card ?? null, stadiumCard: stadiumInPlay(state)?.card ?? null };
   const error = powerError(situation);
   if (error) return error;
   const resolved = resolvePowerChoices(situation, given);
@@ -1640,7 +1837,7 @@ export function usePower(state: GameState, me: PlayerState, opp: PlayerState, so
   // Dark Eyes (the opponent's Shiftry ex): after a Poké-Power is used, 2 damage counters on the Pokémon that used it.
   const darkEyes = isPokePower(effect) && [opp.active, ...opp.bench].some((p) => p && pokemonPower(p)?.darkEyes && powerActive(p, state.cards, [opp, me]));
   const uid = source.card.uid;
-  effect.use!({
+  const use = () => effect.use!({
     state,
     me,
     opp,
@@ -1653,6 +1850,8 @@ export function usePower(state: GameState, me: PlayerState, opp: PlayerState, so
       askChoice(state, { ...choice, player: me.id } as PendingChoice, !effect.ability);
     },
   });
+  if (effect.ability) withThetaStop(state, me.id, powerName, use);
+  else use();
   // Darkness Drive: the opponent's working Tyranitar takes a basic Darkness Energy card from their discard pile.
   if (isPokePower(effect)) {
     for (const p of [opp.active, ...opp.bench]) {
@@ -1689,6 +1888,11 @@ export function cardPowerError(s: CardPowerSituation): string | null {
   if (!zone.some((c) => c.uid === s.card.uid)) return `${def.name} must be in your ${effect.fromZone === 'hand' ? 'hand' : 'discard pile'}`;
   const sides: Sides = [s.me, s.opp];
   if (allInPlay(sides).some((p) => !!pokemonPower(p)?.garbotoxin && (p.attached ?? []).some((a) => a.tool))) return `Garbotoxin: ${def.name} has no Abilities`;
+  if (hexManiac(sides)) return `Hex Maniac: ${def.name} has no Abilities`;
+  if (s.me.stitchedUntil !== undefined) return `Shadow Stitching: ${def.name} has no Abilities`;
+  if (!hasType(def, 'psychic') && bideBarricaded(sides)) return `Bide Barricade: ${def.name} has no Abilities`;
+  // Silent Lab: a Basic Pokémon card (as printed) has no Abilities in a hand or discard pile either.
+  if (s.stadium && lookupCard(s.cards, s.stadium.defId).name === 'Silent Lab' && isBasicPokemon(def)) return `Silent Lab: ${def.name} has no Abilities`;
   if (effect.fromZone === 'discard' && discardsLocked(sides, s.cards)) return `Allergic Pollen: ${def.power.name} can't be used`;
   if ((s.me.powerTurns?.[cardPowerKey(def.power.name, s.card)] ?? -1) >= s.turn) return `${def.name} has already used ${def.power.name} this turn`;
   return effect.blockedFrom?.(s) ?? null;
@@ -1698,13 +1902,13 @@ export function cardPowerError(s: CardPowerSituation): string | null {
 export function useCardPower(state: GameState, me: PlayerState, opp: PlayerState, cardUid: string): string | null {
   const card = [...me.hand, ...me.discard].find((c) => c.uid === cardUid);
   if (!card) return 'Choose a card in your hand or discard pile';
-  const error = cardPowerError({ me, opp, card, cards: state.cards, turn: state.turn, stadium: state.stadium?.card ?? null });
+  const error = cardPowerError({ me, opp, card, cards: state.cards, turn: state.turn, stadium: activeStadium(state)?.card ?? null });
   if (error) return error;
   const def = lookupCard(state.cards, card.defId) as PokemonCardDef;
   const effect = powerEffect(card.defId)!;
   (me.powerTurns ??= {})[cardPowerKey(def.power!.name, card)] = state.turn;
   addLog(state, `${effect.fromZone === 'hand' ? 'Revealed' : 'From the discard pile,'} ${def.name}: used ${def.power!.name}.`, me.id);
-  effect.useFrom!({
+  const use = () => effect.useFrom!({
     state,
     me,
     opp,
@@ -1715,5 +1919,7 @@ export function useCardPower(state: GameState, me: PlayerState, opp: PlayerState
       askChoice(state, { ...choice, player: me.id } as PendingChoice, !effect.ability);
     },
   });
+  if (effect.ability) withThetaStop(state, me.id, def.power!.name, use);
+  else use();
   return null;
 }

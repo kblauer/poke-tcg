@@ -1,11 +1,23 @@
-import type { CardLibrary } from './cards.js';
+import type { Attack, CardLibrary } from './cards.js';
 import { DEFAULT_CPU_DIFFICULTY, type CpuDifficulty } from './cpu/index.js';
 import { recallsAttacks } from './attacks.js';
 import { attackDamageRanges, type DamageRange } from './cpu/shared.js';
-import { opponentOf, type BattleRule, type CardInstance, type GameState, type InPlayPokemon, type Phase, type PlayerId } from './engine.js';
-import { FACE_DOWN, type LogEntry } from './status.js';
+import { opponentOf, type BattleRule, type CardInstance, type GameState, type InPlayPokemon, type Phase, type PlayerId, type PlayerState } from './engine.js';
+import { FACE_DOWN, type LogEntry, stadiumInPlay, stadiumsMuted } from './status.js';
 import { seesOpponentHand } from './powers.js';
-import { pendingChoiceView, type PendingChoiceView } from './trainers.js';
+import { choiceAnswerer, pendingChoiceView, type PendingChoice, type PendingChoiceView } from './trainers.js';
+
+/**
+ * The pending choice as its answerer sees it. A question about the other player's cards (Hand Control: `answeredBy`) is built
+ * from its player's side, so the answerer's "own" Pokémon are that player's opponent's: the board sides swap.
+ */
+function answererView(state: GameState, choice: PendingChoice): PendingChoiceView {
+  const view = pendingChoiceView(state, choice);
+  if (choiceAnswerer(choice) === choice.player) return view;
+  if (view.kind === 'ownPokemon') return { kind: 'oppPokemon', prompt: view.prompt, options: view.options, ...(view.optional && { optional: true }), ...(view.moveMany && { moveMany: true }), ...(view.back !== undefined && { back: view.back }) };
+  if (view.kind === 'oppPokemon') return { kind: 'ownPokemon', purpose: 'switchIn', prompt: view.prompt, options: view.options, ...(view.optional && { optional: true }), ...(view.moveMany && { moveMany: true }), ...(view.back !== undefined && { back: view.back }) };
+  return view;
+}
 
 /**
  * Each state's attackDamageRanges (a WeakMap: it goes with the state), for the same state viewed more than once (the
@@ -36,7 +48,9 @@ export interface PlayerView {
   /** Rules from outside the cards (a run's events). */
   rules: BattleRule[];
   /** The Stadium card in play, shared by both players, and who played it. */
-  stadium: { card: CardInstance; owner: PlayerId } | null;
+  stadium: { card: CardInstance; owner: PlayerId; facing?: PlayerId } | null;
+  /** Wicked Wind: the last turn each Stadium and Pokémon Tool card in play has no effect (activeStadium reads it). */
+  wickedWindUntil?: number;
   /** Last turn the current player used the Stadium (Lucky Stadium). */
   stadiumUsedTurn?: number;
   /**
@@ -66,6 +80,12 @@ export interface PlayerView {
     powersOffUntil?: number;
     /** Ancient Wind: every Poké-Body is ignored this turn. */
     bodiesOffTurn?: number;
+    /** Hex Maniac, played by this player: the last turn no Pokémon has Abilities. */
+    hexManiacTurn?: number;
+    /** Shadow Stitching, used on this player: the last turn their Pokémon have no Abilities. */
+    stitchedUntil?: number;
+    /** The lasting effects of attacks on this player, by field: whose attack set each and to what (Pokémon Ranger). */
+    attackEffects?: PlayerState['attackEffects'];
     /** Last turn they can't attach Energy cards from the hand to their Active Pokémon (Freeze Lock). */
     freezeLockUntil?: number;
     /** The turn they last used Good Neighbor (once a turn, whichever Wigglytuff). */
@@ -88,6 +108,8 @@ export interface PlayerView {
     supporterUid?: string;
     /** Last turn they can't play Supporter cards (Addictive Pollen). */
     noSupportersUntil?: number;
+    /** Last turn they can't play Stadium cards (Frigid Breath). */
+    noStadiumsUntil?: number;
     noItemsUntil?: number;
     /** The turn they last attached an Energy card from their hand to their Active Pokémon (Harvest Bounty). */
     activeEnergyTurn?: number;
@@ -97,6 +119,8 @@ export interface PlayerView {
     peek?: { card: CardInstance; label: string };
     /** Recall was played this turn: the Active Pokémon can use the attacks of the cards it evolved from (usableAttacks). */
     recall?: boolean;
+    /** The attack their Pokémon last used (Barrier). */
+    attackedWith?: { attack: Attack; source: string; turn: number };
   };
   opponent: {
     id: PlayerId;
@@ -116,6 +140,14 @@ export interface PlayerView {
     powersOffUntil?: number;
     /** Ancient Wind: every Poké-Body is ignored this turn. */
     bodiesOffTurn?: number;
+    /** Hex Maniac, played by this player: the last turn no Pokémon has Abilities. */
+    hexManiacTurn?: number;
+    /** Shadow Stitching, used on this player: the last turn their Pokémon have no Abilities. */
+    stitchedUntil?: number;
+    /** The lasting effects of attacks on this player, by field: whose attack set each and to what (Pokémon Ranger). */
+    attackEffects?: PlayerState['attackEffects'];
+    /** The attack their Pokémon last used (Watch and Learn). */
+    attackedWith?: { attack: Attack; source: string; turn: number };
     /** Hidden while the players are still placing their Pokémon (setup). */
     active: InPlayPokemon | null;
     /** Fixed slots; null = empty. Hidden (all empty) during setup, like the active. */
@@ -145,7 +177,7 @@ export function getPlayerView(state: GameState, playerId: PlayerId): PlayerView 
   const hide = (p: InPlayPokemon | null): InPlayPokemon | null => (p?.faceDown ? { ...p, card: { uid: p.card.uid, defId: FACE_DOWN.id } } : p);
   const oppActive = state.phase === 'setup' ? null : hide(opp.active);
   const oppBench = state.phase === 'setup' ? opp.bench.map(() => null) : opp.bench.map(hide);
-  const pending = state.pendingChoice?.player === playerId ? pendingChoiceView(state, state.pendingChoice) : null;
+  const pending = state.pendingChoice && choiceAnswerer(state.pendingChoice) === playerId ? answererView(state, state.pendingChoice) : null;
   const oppHand = seesOpponentHand(me, [me, opp], state.cards) ? opp.hand : undefined;
   const peek = state.peek?.player === playerId ? { card: state.peek.card, label: state.peek.label } : undefined;
   /** A player's Prize cards turned face up (Card-Flip Game). */
@@ -165,8 +197,16 @@ export function getPlayerView(state: GameState, playerId: PlayerId): PlayerView 
     ...(state.prizesFaceUp ? [...me.prizes, ...opp.prizes] : []),
     ...(oppHand ?? []),
     ...(peek ? [peek.card] : []),
-    ...(state.stadium ? [state.stadium.card] : []),
+    ...(stadiumInPlay(state) ? [stadiumInPlay(state)!.card] : []),
   ];
+  // A log entry's animation names its Pokémon by uid (a Berry, Poison's damage): kept only while the player can see that card,
+  // so a Pokémon gone back to its owner's hand or deck since (Super Scoop Up) isn't named there.
+  const seen = new Set(visible.map((c) => c.uid));
+  const log = (state.log ?? []).map((e) => {
+    if ((!e.tool || seen.has(e.tool.uid)) && (!e.conditionDamage || seen.has(e.conditionDamage.uid))) return e;
+    const { tool, conditionDamage, ...rest } = e;
+    return { ...rest, ...(tool && seen.has(tool.uid) && { tool }), ...(conditionDamage && seen.has(conditionDamage.uid) && { conditionDamage }) };
+  });
   const cards: CardLibrary = {};
   for (const c of visible) cards[c.defId] = c.defId === FACE_DOWN.id ? FACE_DOWN : state.cards[c.defId]!;
 
@@ -182,10 +222,11 @@ export function getPlayerView(state: GameState, playerId: PlayerId): PlayerView 
     winner: state.winner,
     cpuDifficulty: state.cpuDifficulty ?? DEFAULT_CPU_DIFFICULTY,
     rules: state.rules ?? [],
-    stadium: state.stadium ?? null,
+    stadium: stadiumInPlay(state),
+    ...(stadiumsMuted(state) && { wickedWindUntil: state.wickedWindUntil }),
     ...(state.stadiumUsedTurn !== undefined && { stadiumUsedTurn: state.stadiumUsedTurn }),
     ...(state.phase === 'playing' && state.currentPlayer === playerId && me.active && oppActive && { attackDamage: attackDamage(state, playerId) }),
-    log: state.log ?? [],
+    log,
     cards,
     self: {
       hand: me.hand,
@@ -198,6 +239,9 @@ export function getPlayerView(state: GameState, playerId: PlayerId): PlayerView 
       bench: me.bench,
       ...(me.powersOffUntil !== undefined && { powersOffUntil: me.powersOffUntil }),
       ...(me.bodiesOffTurn !== undefined && { bodiesOffTurn: me.bodiesOffTurn }),
+      ...(me.hexManiacTurn !== undefined && { hexManiacTurn: me.hexManiacTurn }),
+      ...(me.stitchedUntil !== undefined && { stitchedUntil: me.stitchedUntil }),
+      ...(me.attackEffects && { attackEffects: me.attackEffects }),
       ...(me.freezeLockUntil !== undefined && { freezeLockUntil: me.freezeLockUntil }),
       ...(me.goodNeighborTurn !== undefined && { goodNeighborTurn: me.goodNeighborTurn }),
       ...(me.healDanceTurn !== undefined && { healDanceTurn: me.healDanceTurn }),
@@ -212,12 +256,14 @@ export function getPlayerView(state: GameState, playerId: PlayerId): PlayerView 
       ...(me.supporterTurn !== undefined && { supporterTurn: me.supporterTurn }),
       ...(me.supporterUid !== undefined && { supporterUid: me.supporterUid }),
       ...(me.noSupportersUntil !== undefined && { noSupportersUntil: me.noSupportersUntil }),
+      ...(me.noStadiumsUntil !== undefined && { noStadiumsUntil: me.noStadiumsUntil }),
       ...(me.noItemsUntil !== undefined && { noItemsUntil: me.noItemsUntil }),
       ...(me.activeEnergyTurn !== undefined && { activeEnergyTurn: me.activeEnergyTurn }),
       ...(me.lostZone?.length && { lostZone: me.lostZone }),
       ...(me.ready && { ready: true }),
       ...(peek && { peek }),
       ...(recallsAttacks(state, me) && { recall: true }),
+      ...(me.attackedWith && { attackedWith: me.attackedWith }),
     },
     opponent: {
       id: opp.id,
@@ -231,6 +277,10 @@ export function getPlayerView(state: GameState, playerId: PlayerId): PlayerView 
       ...(opp.lostZone?.length && { lostZone: opp.lostZone }),
       ...(opp.powersOffUntil !== undefined && { powersOffUntil: opp.powersOffUntil }),
       ...(opp.bodiesOffTurn !== undefined && { bodiesOffTurn: opp.bodiesOffTurn }),
+      ...(opp.hexManiacTurn !== undefined && { hexManiacTurn: opp.hexManiacTurn }),
+      ...(opp.stitchedUntil !== undefined && { stitchedUntil: opp.stitchedUntil }),
+      ...(opp.attackEffects && { attackEffects: opp.attackEffects }),
+      ...(opp.attackedWith && { attackedWith: opp.attackedWith }),
       active: oppActive,
       bench: oppBench,
       ...(opp.ready && { ready: true }),

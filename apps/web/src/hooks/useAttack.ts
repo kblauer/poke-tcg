@@ -1,7 +1,8 @@
 import {
-  answerChoice,
+  activeStadium, answerChoice,
   attackError,
   nextAttackChoice,
+  validOwnEnergy,
   type AttackChoices,
   type AttackSituation,
   type ChoiceSpec,
@@ -32,11 +33,14 @@ export function useAttack({ view, send, busy, confirm = (go) => go() }: { view: 
           lostZones: [...(self.lostZone ?? []), ...(opponent.lostZone ?? [])],
           cards: view.cards,
           turn: view.turn,
-          stadium: view.stadium?.card ?? null,
+          stadium: activeStadium(view)?.card ?? null,
+          stadiumCard: view.stadium?.card ?? null,
           recall: !!self.recall,
           powersOff: self.powersOffUntil !== undefined || opponent.powersOffUntil !== undefined,
           opponentPrizes: opponent.prizeCount,
           ownPrizes: self.prizeCount,
+          ...(opponent.attackedWith && { opponentLastAttack: opponent.attackedWith }),
+          ...(self.attackedWith && { ownLastAttack: self.attackedWith }),
         }
       : null;
 
@@ -66,7 +70,8 @@ export function useAttack({ view, send, busy, confirm = (go) => go() }: { view: 
     setEnergyPicked([]);
   }, [questionKey]);
   /** How many Energy cards the question takes, at least and at most. */
-  const energyRange = spec?.kind === 'ownEnergy' ? { min: spec.count, max: spec.count } : spec?.kind === 'ownEnergyUpTo' ? { min: 0, max: spec.max ?? spec.options.length } : spec?.kind === 'ownEnergyAny' ? { min: 0, max: spec.options.length } : null;
+  // An amount of Energy (Dual Blizzard, `amounts`): 1 card up to `count`, the answer checked as a whole (energyOk).
+  const energyRange = spec?.kind === 'ownEnergy' ? (spec.amounts ? { min: 1, max: spec.count } : { min: spec.count, max: spec.count }) : spec?.kind === 'ownEnergyUpTo' ? { min: 0, max: spec.max ?? spec.options.length } : spec?.kind === 'ownEnergyAny' ? { min: 0, max: spec.options.length } : null;
 
   return {
     /** Index of the attack whose questions are being asked. */
@@ -83,16 +88,19 @@ export function useAttack({ view, send, busy, confirm = (go) => go() }: { view: 
     benchPicked,
     energyPicked,
     energyRange,
+    /** Whether the Energy picked so far answer a question asking for an amount of Energy (`amounts`); null for any other. */
+    energyOk: spec?.kind === 'ownEnergy' && spec.amounts ? validOwnEnergy(spec, energyPicked) : null,
     /** Picks or unpicks an Energy card, keeping at most as many as the question takes (the latest ones). */
     toggleEnergy: (uid: string) => {
       const max = energyRange?.max ?? 1;
       setEnergyPicked((p) => (p.includes(uid) ? p.filter((u) => u !== uid) : [...p, uid].slice(-max)));
     },
     /** How many of the opponent's Pokémon the question wants: all of them if there are fewer, unless one may be picked again (Rock Blast). */
-    benchCount: spec?.kind === 'opponentBenchMany' ? (spec.repeat ? spec.count : Math.min(spec.count, spec.options.length)) : 0,
+    // The player's own Benched Pokémon too (Grenade Hammer: ownBenchMany).
+    benchCount: spec?.kind === 'opponentBenchMany' ? (spec.repeat ? spec.count : Math.min(spec.count, spec.options.length)) : spec?.kind === 'ownBenchMany' ? Math.min(spec.count, spec.options.length) : 0,
     /** Picks or unpicks one of the opponent's benched Pokémon, keeping at most as many as the question asks for (`repeat`: every click is another pick). */
     toggleBench: (slot: number) => {
-      const count = spec?.kind === 'opponentBenchMany' ? spec.count : 1;
+      const count = spec?.kind === 'opponentBenchMany' || spec?.kind === 'ownBenchMany' ? spec.count : 1;
       const repeat = spec?.kind === 'opponentBenchMany' && spec.repeat;
       setBenchPicked((p) => (p.includes(slot) && !repeat ? p.filter((s) => s !== slot) : [...p, slot].slice(-count)));
     },

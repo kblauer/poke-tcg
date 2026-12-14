@@ -12,6 +12,8 @@ const TYPE_COLORS: Record<EnergyType, string> = {
   colorless: 'bg-slate-300',
   // The Black & White series' Dragon type: the cards' dark gold (a game colour, not the theme's yellow).
   dragon: 'bg-[#b58f1d]',
+  // The XY series' Fairy type: the cards' pink (a game colour).
+  fairy: 'bg-[#e0559a]',
 };
 
 /** Background class for an energy type. */

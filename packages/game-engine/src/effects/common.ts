@@ -3,7 +3,7 @@ import { targetsIn, type AttackContext, type AttackEffect, type AttackSituation,
 import type { PendingChoice, PendingChoiceInput } from '../trainers.js';
 import type { PowerEffect, PowerSituation } from '../powers.js';
 import { isBasicEnergy, lookupCard, type CardLibrary, type EnergyType } from '../cards.js';
-import { counts, energyPool, isEnergyCardOf, type Affliction, type CardInstance, type InPlayPokemon, type PlayerState, type PoolEnergy, type Target } from '../engine.js';
+import { counts, energyPool, energyProvided, isEnergyCardOf, type Affliction, type CardInstance, type InPlayPokemon, type PlayerState, type PoolEnergy, type Target } from '../engine.js';
 import { energyProtected, evolvedFromHand, openBenchSlot, pokemonName, sameCards } from '../status.js';
 
 /** Every Pokémon in play on a side. */
@@ -43,8 +43,20 @@ export function askAfter(ctx: AttackContext, choice: PendingChoiceInput) {
  * its player once the attack is over when the cards that fit differ (the same-card rule, agreed), otherwise the first ones.
  * Returns how many go.
  */
-export function discardOwnEnergy(ctx: AttackContext, count: number, source: string, types?: EnergyType[]) {
+export function discardOwnEnergy(ctx: AttackContext, count: number, source: string, types?: EnergyType[], amount = false) {
   const fit = energyCards(ctx.attacker).filter((e) => !types || types.some((t) => energyCardOf(ctx.state.cards, e, t)));
+  // `amount` (Gen 6's "discard 2 Energy", the user's): `count` is Energy provided, Double Colorless Energy 2.
+  if (amount) {
+    const worth = (e: CardInstance) => energyProvided(e, ctx.state.cards).amount;
+    const total = fit.reduce((n, e) => n + worth(e), 0);
+    if (!total) return 0;
+    if (total <= count || sameCards(ctx.state.cards, fit)) {
+      const gone: CardInstance[] = [];
+      for (let i = 0, need = count; i < fit.length && need > 0; i++) (gone.push(fit[i]!), (need -= worth(fit[i]!)));
+      discardOwn(ctx, gone);
+    } else askAfter(ctx, { kind: 'discardAttached', source, target: 'active', count, amount: true, ...(types && { types }) });
+    return Math.min(count, total);
+  }
   const n = Math.min(count, fit.length);
   if (!n) return 0;
   if (fit.length <= count || sameCards(ctx.state.cards, fit)) discardOwn(ctx, fit.slice(0, count));

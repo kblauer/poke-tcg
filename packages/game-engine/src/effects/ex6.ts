@@ -387,8 +387,9 @@ export const EX6: Record<string, Record<string, AttackEffect>> = {
   'ex6-108': {
     Poltergeist: {
       run(ctx) {
-        ctx.log(`Hand: ${ctx.opp.hand.map((c) => lookupCard(ctx.state.cards, c.defId).name).join(', ') || 'empty'}.`, ctx.opp.id);
-        ctx.hit(40 + 10 * ctx.opp.hand.filter((c) => lookupCard(ctx.state.cards, c.defId).kind === 'trainer').length);
+        const hand = ctx.handGuarded() ? [] : ctx.opp.hand;
+        if (hand === ctx.opp.hand) ctx.log(`Hand: ${hand.map((c) => lookupCard(ctx.state.cards, c.defId).name).join(', ') || 'empty'}.`, ctx.opp.id);
+        ctx.hit(40 + 10 * hand.filter((c) => lookupCard(ctx.state.cards, c.defId).kind === 'trainer').length);
       },
     },
   },

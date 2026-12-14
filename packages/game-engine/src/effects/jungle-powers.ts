@@ -48,6 +48,7 @@ const HOLO: Record<string, PowerEffect> = {
     choices: (s) => [{ kind: 'type', field: 'type', options: shiftTypes(s), prompt: "Choose Venomoth's new type" }],
     use(ctx) {
       ctx.source.shiftedType = ctx.choices.type!;
+      delete ctx.source.painted;
       ctx.log(`${pokemonName(ctx.state, ctx.source)} is now ${ctx.choices.type![0]!.toUpperCase()}${ctx.choices.type!.slice(1)} type.`);
     },
   },

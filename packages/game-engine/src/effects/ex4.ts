@@ -11,7 +11,7 @@ import { targetsIn } from '../attacks.js';
 import { isBasicEnergy, lookupCard } from '../cards.js';
 import { retireStadium, energyProvided, isEnergyCardOf, type CardInstance, type Target } from '../engine.js';
 import { pokemonAt } from '../powers.js';
-import { clearSpecialConditions, devolvable, openBenchSlot, pokemonName } from '../status.js';
+import { clearSpecialConditions, devolvable, openBenchSlot, pokemonName, stadiumInPlay } from '../status.js';
 import { benchedSlots, energyCanMove, opponentSwitches } from './common.js';
 import { discardDefenderTrainers } from './ecard2.js';
 import { typedCards } from './ecard1.js';
@@ -52,10 +52,10 @@ const isTeam = (ctx: AttackContext, team: string) => ctx.defenderDef.name.includ
 
 /** Knock Over: the player may discard the Stadium in play (to its owner's discard pile). */
 export const knockOver = (damage: number): AttackEffect => ({
-  choices: (s): ChoiceSpec[] => (s.stadium ? [{ kind: 'boost', options: [true, false], prompt: 'Discard the Stadium card in play?' }] : []),
+  choices: (s): ChoiceSpec[] => (s.stadiumCard ? [{ kind: 'boost', options: [true, false], prompt: 'Discard the Stadium card in play?' }] : []),
   run(ctx) {
     ctx.hit(damage);
-    const stadium = ctx.state.stadium;
+    const stadium = stadiumInPlay(ctx.state);
     if (!ctx.choices.boost || !stadium) return;
     retireStadium(ctx.state);
   },

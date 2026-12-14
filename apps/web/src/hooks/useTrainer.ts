@@ -1,8 +1,9 @@
 import {
-  faceDownPrizes,
+  activeStadium, faceDownPrizes,
   lookupCard,
   nextTrainerChoice,
   trainerError,
+  xyFirstTurn,
   type CardInstance,
   type GameAction,
   type PlayerView,
@@ -31,9 +32,11 @@ export function useTrainer({ view, send, busy }: { view: PlayerView; send: (a: G
     deckCount: view.self.deckCount,
     cards: view.cards,
     turn: view.turn,
-    stadium: view.stadium?.card ?? null,
+    stadium: activeStadium(view)?.card ?? null,
+    stadiumCard: view.stadium?.card ?? null,
     oppFaceDownPrizes: faceDownPrizes(view.opponent.prizeCount, view.opponent.faceUpPrizes),
     prizes: { me: view.self.prizeCount, opp: view.opponent.prizeCount },
+    xyFirstTurn: xyFirstTurn(view.rules),
   });
 
   const cancel = () => setPlaying(null);

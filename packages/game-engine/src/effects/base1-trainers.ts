@@ -4,7 +4,7 @@
 import { isBasicEnergy, isBasicPokemon, isBenchable, isPokemonCard, isTrainerCard, type CardLibrary, type PokemonCardDef } from '../cards.js';
 import { activeLock, discardTheirEnergy, newInPlay, type CardInstance, type GameState, type InPlayPokemon, type PlayerState, type Target } from '../engine.js';
 import { energyKept, evolutionBlocked, offerChainReaction, playedFromHand, pokemonAt, trainerProof } from '../powers.js';
-import { clearOnLeavingActive, clearSpecialConditions, devolvable, energyProtected, evolvedHook, hasSpecialCondition, inPlayDef, openBenchSlot, cardsOf, cleanCard } from '../status.js';
+import { clearOnLeavingActive, clearSpecialConditions, devolvable, energyProtected, evolvedHook, hasSpecialCondition, inPlayDef, openBenchSlot, cardsOf, cleanCard, activeStadium } from '../status.js';
 import { def, otherHandCards, own, swapActive, targetsOf, theirs, type TrainerChoiceSpec, type TrainerEffect, type TrainerSituation } from '../trainers.js';
 
 const pokemonDef = (s: { cards: TrainerSituation['cards'] }, p: InPlayPokemon): PokemonCardDef => inPlayDef(s.cards, p);
@@ -36,7 +36,7 @@ function removeFromPlay(side: PlayerState, t: Target, keep?: CardInstance) {
 }
 
 /** A Pokémon LV.X's card is the top one: it's discarded with the Evolution card it's on (agreed). */
-const STAGE_ORDER = { basic: 0, stage1: 1, stage2: 2, levelUp: 3 } as const;
+const STAGE_ORDER = { basic: 0, stage1: 1, stage2: 2, levelUp: 3, mega: 3, break: 4 } as const;
 /** Whether the Pokémon has an Evolution card (a Stage 1 or 2) for Devolution Spray to discard. */
 const hasEvolution = (s: TrainerSituation, p: InPlayPokemon) => devolvable(s.cards, p);
 
@@ -285,7 +285,7 @@ export const BASE1_TRAINERS: Record<string, TrainerEffect> = {
     play(ctx) {
       const card = ctx.opp.discard.find((c) => c.uid === ctx.choices.discardUids![0])!;
       ctx.opp.discard = ctx.opp.discard.filter((c) => c !== card);
-      ctx.opp.bench[emptySlot(ctx.opp, { cards: ctx.state.cards, stadium: ctx.state.stadium?.card })] = newInPlay(card, ctx.turn);
+      ctx.opp.bench[emptySlot(ctx.opp, { cards: ctx.state.cards, stadium: activeStadium(ctx.state)?.card })] = newInPlay(card, ctx.turn);
       ctx.log(`${def(ctx.state, card).name} was put onto the Bench.`, ctx.opp.id);
     },
   },
@@ -320,7 +320,7 @@ export const BASE1_TRAINERS: Record<string, TrainerEffect> = {
       const p = newInPlay(card, ctx.turn);
       // Half its HP, rounded down to the nearest 10.
       p.damage = Math.floor(pokemonDef(ctx.state, p).hp / 20) * 10;
-      ctx.me.bench[emptySlot(ctx.me, { cards: ctx.state.cards, stadium: ctx.state.stadium?.card })] = p;
+      ctx.me.bench[emptySlot(ctx.me, { cards: ctx.state.cards, stadium: activeStadium(ctx.state)?.card })] = p;
       ctx.log(`Revived ${pokemonDef(ctx.state, p).name} onto the Bench.`);
     },
   },

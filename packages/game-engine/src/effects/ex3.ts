@@ -13,7 +13,7 @@ import type { AttackContext, AttackEffect, ChoiceSpec } from '../attacks.js';
 import { targetsIn } from '../attacks.js';
 import { isBasicEnergy, lookupCard, type EnergyType } from '../cards.js';
 import { energyProvided, isEnergyCardOf, retreatCost, type CardInstance } from '../engine.js';
-import { benchRoom, inPlayDef, openBenchSlot, pokemonName } from '../status.js';
+import { benchRoom, inPlayDef, openBenchSlot, pokemonName, activeStadium } from '../status.js';
 import { benchedSlots, headsUntilTails, opponentBenchChoice, same } from './common.js';
 import { attachFromDiscard } from './neo3.js';
 import { typedCards } from './ecard1.js';
@@ -150,7 +150,7 @@ export const EX3: Record<string, Record<string, AttackEffect>> = {
       },
     },
     'Breaking Impact': chosenDamage("Choose one of your opponent's Pokémon to do 10 damage to for each Energy in its Retreat Cost", (ctx, t) =>
-      10 * retreatCost(pokemonAtOpp(ctx, t)!, ctx.state.cards, [ctx.opp, ctx.me], ctx.state.stadium?.card),
+      10 * retreatCost(pokemonAtOpp(ctx, t)!, ctx.state.cards, [ctx.opp, ctx.me], activeStadium(ctx.state)?.card),
     ),
   },
   // Ninjask – Quick Touch: it may switch with a Benched Pokémon, then move any of its Grass Energy cards to the new Active Pokémon.
@@ -352,7 +352,7 @@ export const EX3: Record<string, Record<string, AttackEffect>> = {
     'Call for Family': {
       blocked: (s) => (openBenchSlot({ bench: s.ownBench, benchLimit: s.ownBenchLimit }, s.cards, s.stadium) < 0 ? 'Your Bench is full' : null),
       run(ctx) {
-        const room = benchRoom(ctx.me, ctx.state.cards, ctx.state.stadium?.card);
+        const room = benchRoom(ctx.me, ctx.state.cards, activeStadium(ctx.state)?.card);
         if (ctx.me.deck.length && room) ctx.pend({ kind: 'pickFromDeck', source: 'Call for Family', filter: 'basicNamed', name: 'Magikarp', toBench: true, optional: true, count: room });
       },
     },
@@ -383,7 +383,7 @@ export const EX3: Record<string, Record<string, AttackEffect>> = {
     'Call for Friends': {
       blocked: (s) => (openBenchSlot({ bench: s.ownBench, benchLimit: s.ownBenchLimit }, s.cards, s.stadium) < 0 ? 'Your Bench is full' : null),
       run(ctx) {
-        const room = benchRoom(ctx.me, ctx.state.cards, ctx.state.stadium?.card);
+        const room = benchRoom(ctx.me, ctx.state.cards, activeStadium(ctx.state)?.card);
         if (ctx.me.deck.length && room) ctx.pend({ kind: 'pickFromDeck', source: 'Call for Friends', filter: 'basicType', type: 'grass', toBench: true, optional: true, count: room });
       },
     },
@@ -469,7 +469,7 @@ export const EX3: Record<string, Record<string, AttackEffect>> = {
     },
   },
   // Muk ex – Slimy Water: 10 more for each Energy in the Defending Pokémon's Retreat Cost.
-  'ex3-96': { 'Slimy Water': { run: (ctx) => void ctx.hit(40 + 10 * retreatCost(ctx.defender, ctx.state.cards, [ctx.opp, ctx.me], ctx.state.stadium?.card)) } },
+  'ex3-96': { 'Slimy Water': { run: (ctx) => void ctx.hit(40 + 10 * retreatCost(ctx.defender, ctx.state.cards, [ctx.opp, ctx.me], activeStadium(ctx.state)?.card)) } },
   // Rayquaza ex – Spiral Growth: a basic Energy card from the discard pile for each heads until tails; Dragon Burst: all
   // Fire or all Lightning Energy discarded, 40 for each.
   'ex3-97': {

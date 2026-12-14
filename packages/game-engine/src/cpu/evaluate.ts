@@ -10,6 +10,7 @@ import { cardPowerError, powerError, usedPower, resolvePowerChoices, situationCo
 import { shuffle } from '../rng.js';
 import { trainerEffect } from '../effects/index.js';
 import { resolveTrainerChoices, trainerSituation, type TrainerChoices, type TrainerChoiceSpec } from '../trainers.js';
+import { activeStadium, breakBase, previousLevel, shapeshiftCard, stadiumInPlay } from '../status.js';
 import {
   attackOptions,
   attackScore,
@@ -43,18 +44,27 @@ const MIN_GAIN = 1.5;
 
 // ---- Scoring a position ----
 
+/**
+ * The printed attacks a Pokémon in play has: its card's, and a Pokémon LV.X's previous level's or a Pokémon BREAK's previous
+ * Evolution's too (as usableAttacks has them), so moving Energy off a BREAK isn't scored as costing it nothing.
+ */
+function printedAttacks(cards: CardLibrary, p: InPlayPokemon) {
+  const own = pokemonDef(cards, p).attacks;
+  const previous = !p.transformed && !shapeshiftCard(p) ? (previousLevel(cards, p) ?? breakBase(cards, p)) : null;
+  return previous ? [...own, ...previous.attacks] : own;
+}
+
 /** What one Pokémon in play is worth to its player: being there, its HP left, its stage, Energy and attacks. */
 function pokemonValue(cards: CardLibrary, p: InPlayPokemon, active: boolean): number {
-  const d = pokemonDef(cards, p);
   const pool = energyPool(p, cards);
   // How ready its best attack is: payable ones by their damage, the others by how close they are.
-  const ready = Math.max(0, ...d.attacks.map((a) => {
+  const ready = Math.max(0, ...printedAttacks(cards, p).map((a) => {
     const missing = missingEnergy(pool, a.cost);
     return missing === 0 ? 25 + a.damage / 2 : Math.max(0, 12 - 6 * missing);
   }));
   let value = 30 + hpLeft(cards, p) / 2 + 15 * p.evolvedFrom.length + 5 * p.energy.length + ready * (active ? 1.5 : 1);
-  // Pokémon Tools keep working (Berries, Focus Band…).
-  value += 8 * (p.attached ?? []).filter((a) => a.tool).length;
+  // Pokémon Tools keep working (Berries, Focus Band…); the opponent's Team Flare Hyper Gear (Head Ringer, Jamming Net) holds it back.
+  value += (p.attached ?? []).reduce((n, a) => n + (!a.tool ? 0 : trainerEffect(a.card.defId)?.hyperGear ? -12 : 8), 0);
   if (active) {
     if (p.condition === 'asleep' || p.condition === 'paralyzed') value -= 25;
     if (p.condition === 'confused') value -= 15;
@@ -112,7 +122,7 @@ function positionScore(state: GameState, id: PlayerId): number {
 function reach(cards: CardLibrary, attacker: InPlayPokemon, defender: InPlayPokemon): number {
   const pool = energyPool(attacker, cards);
   const type = pokemonDef(cards, attacker).type;
-  return Math.max(0, ...pokemonDef(cards, attacker).attacks.filter((a) => missingEnergy(pool, a.cost) === 0).map((a) => applyWeaknessResistance(a.damage, type, pokemonDef(cards, defender), defender.effects)));
+  return Math.max(0, ...printedAttacks(cards, attacker).filter((a) => missingEnergy(pool, a.cost) === 0).map((a) => applyWeaknessResistance(a.damage, type, pokemonDef(cards, defender), defender.effects)));
 }
 
 // ---- Trying a move ----
@@ -214,7 +224,7 @@ function stadiumValue(t: Turn, after: GameState): number {
   const threatGain = threat(t.state, t.id).expected - threat(after, t.id).expected;
   const use: GameAction = { type: 'USE_STADIUM' };
   const useGain = after.currentPlayer === t.id && tryAction(after, t.id, use) ? Math.max(0, judge(turnOf(after, t.id), use, () => 0) ?? 0) : 0;
-  const replaced = t.state.stadium && t.state.stadium.owner !== t.id ? 3 : 0;
+  const replaced = stadiumInPlay(t.state) && stadiumInPlay(t.state)!.owner !== t.id ? 3 : 0;
   return Math.max(-50, Math.min(50, attackGain / 2 + threatGain / 2)) + useGain + replaced;
 }
 
@@ -241,7 +251,7 @@ function trainerChoiceSets(t: Turn, card: CardInstance, cap = 8): TrainerChoices
   return out;
 }
 
-export const powerSituation = (t: Turn, source: Target): PowerSituation => ({ me: t.me, opp: t.opp, counts: situationCounts(t.me, t.opp), source, cards: t.state.cards, turn: t.state.turn, stadium: t.state.stadium?.card ?? null });
+export const powerSituation = (t: Turn, source: Target): PowerSituation => ({ me: t.me, opp: t.opp, counts: situationCounts(t.me, t.opp), source, cards: t.state.cards, turn: t.state.turn, stadium: activeStadium(t.state)?.card ?? null, stadiumCard: stadiumInPlay(t.state)?.card ?? null });
 
 /** Every complete set of answers to a power's questions (at most `cap`). */
 export function powerChoiceSets(t: Turn, source: Target, cap = 24): PowerChoices[] {
@@ -295,12 +305,13 @@ function candidates(t: Turn, allowed: Allowed): GameAction[] {
     for (const card of [...t.me.hand, ...t.me.discard]) {
       const d = t.def(card);
       if (seen.has(d.id) || d.kind !== 'pokemon' || !d.power || !allowed.powers(nameKey(d.power.name))) continue;
-      if (cardPowerError({ me: t.me, opp: t.opp, card, cards: t.state.cards, turn: t.state.turn, stadium: t.state.stadium?.card ?? null })) continue;
+      if (cardPowerError({ me: t.me, opp: t.opp, card, cards: t.state.cards, turn: t.state.turn, stadium: activeStadium(t.state)?.card ?? null })) continue;
       seen.add(d.id);
       moves.push({ type: 'USE_CARD_POWER', cardUid: card.uid });
     }
   }
-  const stadium = t.state.stadium && t.def(t.state.stadium.card);
+  const working = activeStadium(t.state);
+  const stadium = working && t.def(working.card);
   if (stadium && allowed.stadium?.(nameKey(stadium.name)) && tryAction(t.state, t.id, { type: 'USE_STADIUM' })) moves.push({ type: 'USE_STADIUM' });
   return moves;
 }

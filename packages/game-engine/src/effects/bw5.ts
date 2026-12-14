@@ -10,7 +10,7 @@ import type { AttackContext, AttackEffect, ChoiceSpec } from '../attacks.js';
 import { lookupCard, namesMatch, type EnergyType } from '../cards.js';
 import { activeLocked, retreatCost, type CardInstance, type PlayerState } from '../engine.js';
 import { shuffle } from '../rng.js';
-import { pokemonName, sameCards, cardsOf } from '../status.js';
+import { pokemonName, sameCards, cardsOf, activeStadium, stadiumInPlay } from '../status.js';
 import { trainerEffect } from './index.js';
 import { opponentBenchChoice } from './common.js';
 import { discardOwn, energyCardOf } from './ex2.js';
@@ -40,7 +40,7 @@ export function randomHandToDeck(state: AttackContext['state'], player: PlayerSt
 }
 
 /** "Shuffle this Pokémon and all cards attached to it into your deck", once the attack is over. */
-function shuffleSelf(ctx: AttackContext) {
+export function shuffleSelf(ctx: AttackContext) {
   const p = ctx.attacker;
   if (ctx.me.active !== p) return;
   const locked = activeLocked(ctx.state, ctx.me.id);
@@ -132,7 +132,7 @@ export const BW5: Record<string, Record<string, AttackEffect>> = {
   // Jolteon – Electrigun: may discard a Lightning Energy for 40 more.
   'bw5-37': { Electrigun: discardForMore(20, 40, 'lightning', 'Lightning') },
   // Galvantula – Electrisilk: 40 more if the Defending Pokémon has no Retreat Cost.
-  'bw5-43': { Electrisilk: { run: (ctx) => void ctx.hit(retreatCost(ctx.defender, ctx.state.cards, [ctx.opp, ctx.me], ctx.state.stadium?.card) <= 0 ? 70 : 30) } },
+  'bw5-43': { Electrisilk: { run: (ctx) => void ctx.hit(retreatCost(ctx.defender, ctx.state.cards, [ctx.opp, ctx.me], activeStadium(ctx.state)?.card) <= 0 ? 70 : 30) } },
   // Tynamo – Charge Beam: heads, an Energy card from the discard pile onto it.
   'bw5-44': { 'Charge Beam': chargeBeam(10) },
   // Eelektross – Slurp Shakedown: one of the opponent's Benched Pokémon (the player's pick) switched in, then 60 to it.
@@ -152,7 +152,7 @@ export const BW5: Record<string, Record<string, AttackEffect>> = {
     Astonish: {
       run(ctx) {
         ctx.hit(10);
-        if (ctx.flip()) randomHandToDeck(ctx.state, ctx.opp, 1, (text) => ctx.log(text, ctx.opp.id));
+        if (ctx.flip() && !ctx.handGuarded()) randomHandToDeck(ctx.state, ctx.opp, 1, (text) => ctx.log(text, ctx.opp.id));
       },
     },
   },
@@ -212,5 +212,5 @@ export const BW5: Record<string, Record<string, AttackEffect>> = {
     },
   },
   // Tornadus-EX – Blow Through: 30 more while any Stadium card is in play.
-  'bw5-90': { 'Blow Through': { run: (ctx) => void ctx.hit(ctx.state.stadium ? 60 : 30) } },
+  'bw5-90': { 'Blow Through': { run: (ctx) => void ctx.hit(stadiumInPlay(ctx.state) ? 60 : 30) } },
 };

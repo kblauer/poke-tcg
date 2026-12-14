@@ -10,7 +10,7 @@
 import { lookupCard } from '../cards.js';
 import { retireStadium } from '../engine.js';
 import { type EnergyEffect, type TrainerEffect, type TrainerSituation } from '../trainers.js';
-import { pokemonName } from '../status.js';
+import { pokemonName, stadiumInPlay } from '../status.js';
 import { ECARD2_TRAINERS } from './ecard2-trainers.js';
 import { ECARD3_TRAINERS } from './ecard3-trainers.js';
 import { EX1_TRAINERS } from './ex1-trainers.js';
@@ -22,7 +22,7 @@ import { limitedTool } from './ex10-trainers.js';
 /** Windstorm's cards: every Pokémon Tool attached to a Pokémon in play, and the Stadium. */
 const windstormCards = (s: TrainerSituation) => [
   ...[s.me.active, ...s.me.bench, s.opp.active, ...s.opp.bench].flatMap((p) => (p?.attached ?? []).filter((a) => a.tool).map((a) => a.card)),
-  ...(s.stadium ? [s.stadium] : []),
+  ...(s.stadiumCard ? [s.stadiumCard] : []),
 ];
 
 export const EX14_TRAINERS: Record<string, TrainerEffect> = {
@@ -72,7 +72,7 @@ export const EX14_TRAINERS: Record<string, TrainerEffect> = {
     choices: (s) => [{ kind: 'cards', field: 'discardUids', min: 1, max: Math.min(2, windstormCards(s).length), options: windstormCards(s), prompt: 'Choose up to 2 Pokémon Tools and Stadium cards in play to discard' }],
     play(ctx) {
       for (const uid of ctx.choices.discardUids ?? []) {
-        if (ctx.state.stadium?.card.uid === uid) {
+        if (stadiumInPlay(ctx.state)?.card.uid === uid) {
           retireStadium(ctx.state);
           continue;
         }

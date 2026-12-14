@@ -5,6 +5,7 @@ import type { AttackContext, AttackEffect, AttackSituation, ChoiceSpec } from '.
 import { isTrainerCard, lookupCard, type EnergyType } from '../cards.js';
 import { isEnergyCardOf } from '../engine.js';
 import { pokemonTower } from '../trainers.js';
+import { activeStadium } from '../status.js';
 import {
   benchedSlots,
   benchSearch,
@@ -38,7 +39,7 @@ export const smokescreen = (damage: number): AttackEffect => ({
 });
 
 /** Pokémon Tower is in play, so cards from a discard pile can't go into the hand. */
-const towerKeeps = (ctx: AttackContext) => pokemonTower({ stadium: ctx.state.stadium?.card, cards: ctx.state.cards });
+const towerKeeps = (ctx: AttackContext) => pokemonTower({ stadium: activeStadium(ctx.state)?.card, cards: ctx.state.cards });
 
 /** Energy cards in the attacking player's discard pile. */
 const discardEnergy = (s: AttackSituation) => s.ownDiscard.filter((c) => lookupCard(s.cards, c.defId).kind === 'energy');

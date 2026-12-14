@@ -6,7 +6,8 @@
  * photos from shops and listings instead), Gen 4's (DP, Platinum, HGSS, Call of Legends) product photos from PriceCharting and
  * TCGplayer (the larger of the two; most about 450px tall), Gen 5's (the Black & White series) product photos from
  * TCGplayer (Emerging Powers' Tornadus, Boundaries Crossed's White Kyurem and Plasma Storm's Lugia from PriceCharting),
- * all trimmed of their margins and resized. Each set had several artworks; the
+ * Gen 6's (the XY series, Generations' booster packs included, all of each set's artworks) scans from the Bulbagarden Archives, the older ones
+ * only about 340–420px tall, all trimmed of their margins and resized. Each set had several artworks; the
  * Packs tab shows a random one of each per visit. Gen 2's sets have only the artworks those sources had (one or two
  * each). Gen 4's have one each (Undaunted three); Gen 5's one or two. The Black Star Promos and Southern Islands were never sold in booster packs, so theirs are drawn (BoosterPack).
  */
@@ -69,6 +70,19 @@ export const PACK_ART: Record<string, string[]> = {
   bw9: ['deoxys'],
   bw10: ['dialga'],
   bw11: ['zekrom'],
+  xy1: ['mega-blastoise', 'mega-venusaur', 'xerneas', 'yveltal'],
+  xy2: ['mega-charizard-x', 'mega-charizard-y', 'mega-kangaskhan', 'pyroar'],
+  xy3: ['hawlucha', 'heracross', 'lucario', 'tyrantrum'],
+  xy4: ['aegislash', 'diancie', 'gengar', 'manectric'],
+  xy5: ['aggron', 'gardevoir', 'primal-groudon', 'primal-kyogre'],
+  xy6: ['deoxys', 'mega-gallade', 'mega-latios', 'mega-rayquaza'],
+  xy7: ['groudon', 'hoopa', 'rayquaza', 'tyranitar'],
+  xy8: ['mega-houndoom', 'mega-mewtwo-x', 'mega-mewtwo-y', 'zoroark'],
+  xy9: ['greninja', 'mega-gyarados', 'luxray', 'scizor'],
+  g1: ['blastoise', 'charizard', 'pikachu'],
+  xy10: ['alakazam', 'delphox', 'lugia', 'zygarde'],
+  xy11: ['gardevoir', 'volcanion', 'xerneas', 'yveltal'],
+  xy12: ['blastoise', 'charizard', 'raichu', 'venusaur'],
 };
 
 /** A random wrapper for each set that has them, as image paths: picked once per visit to the Packs tab. */

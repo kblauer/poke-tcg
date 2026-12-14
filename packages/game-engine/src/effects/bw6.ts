@@ -21,7 +21,7 @@ import { notNextTurn } from './neo3.js';
 import { healUpTo } from './si1.js';
 
 /** "Put N damage counters on 1 of your opponent's Pokémon" (Sneaky Placement, Plentiful Placement). */
-const placement = (n: number): AttackEffect => ({
+export const placement = (n: number): AttackEffect => ({
   choices: (s) => opponentTargets(s, `Choose one of your opponent's Pokémon to put ${n} damage counter${n === 1 ? '' : 's'} on`),
   run(ctx) {
     const p = pokemonAt(ctx.opp, ctx.choices.oppTarget ?? 'active');
@@ -123,6 +123,7 @@ export const BW6: Record<string, Record<string, AttackEffect>> = {
     'Reverse Spin': {
       run(ctx) {
         const { opp } = ctx;
+        if (ctx.handGuarded()) return;
         [opp.deck, ctx.state.rngState] = shuffle([...opp.deck, ...opp.hand], ctx.state.rngState);
         opp.hand = [];
         const drawn = opp.deck.splice(0, 4);

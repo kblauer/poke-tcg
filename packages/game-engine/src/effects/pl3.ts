@@ -10,7 +10,7 @@ import type { AttackContext, AttackEffect, ChoiceSpec } from '../attacks.js';
 import { hasType, isPokemonCard, isTrainerCard, lookupCard, namesMatch, type EnergyType } from '../cards.js';
 import { energyPool, isSpecialEnergy, retireStadium, type InPlayPokemon, type Target } from '../engine.js';
 import { shuffle } from '../rng.js';
-import { inPlayDef, pokemonName, isEvolved, cardsOf } from '../status.js';
+import { inPlayDef, pokemonName, isEvolved, cardsOf, stadiumInPlay } from '../status.js';
 import { isPokemonSP } from '../trainers.js';
 import { benchedSlots, damageChosen, energyCards, inPlay, opponentBenchChoice, opponentTargets, same } from './common.js';
 import { discardOwnEnergy, removeDefenderEnergy } from './dp1.js';
@@ -105,7 +105,7 @@ export const PL3: Record<string, Record<string, AttackEffect>> = {
     'Geo Impact': {
       run(ctx) {
         ctx.hit(60);
-        if (ctx.state.stadium?.owner !== ctx.me.id) return;
+        if (stadiumInPlay(ctx.state)?.owner !== ctx.me.id) return;
         const types = inPlayDef(ctx.state.cards, ctx.defender);
         for (const slot of benchedSlots(ctx.opp.bench)) {
           const d = inPlayDef(ctx.state.cards, ctx.opp.bench[slot]!);
@@ -504,7 +504,7 @@ export const PL3: Record<string, Record<string, AttackEffect>> = {
       choices: (s) => opponentTargets(s, "Choose one of your opponent's Pokémon to do the damage to"),
       run(ctx) {
         const tools = inPlay(ctx.opp).filter((p) => (p.attached ?? []).some((a) => a.tool)).length;
-        const stadium = ctx.state.stadium?.owner === ctx.opp.id ? 1 : 0;
+        const stadium = stadiumInPlay(ctx.state)?.owner === ctx.opp.id ? 1 : 0;
         damageChosen(ctx, ctx.choices.oppTarget ?? 'active', 30 * (tools + stadium));
       },
     },
@@ -578,9 +578,9 @@ export const PL3: Record<string, Record<string, AttackEffect>> = {
   // Staraptor FB LV.X – Defog: may discard the Stadium in play first, for base 70.
   'pl3-147': {
     Defog: {
-      choices: (s) => (s.stadium ? [may('Defog: discard the Stadium card in play for a base damage of 70?')] : []),
+      choices: (s) => (s.stadiumCard ? [may('Defog: discard the Stadium card in play for a base damage of 70?')] : []),
       run(ctx) {
-        const stadium = ctx.choices.boost ? ctx.state.stadium : null;
+        const stadium = ctx.choices.boost ? stadiumInPlay(ctx.state) : null;
         if (stadium) {
           ctx.log(`${lookupCard(ctx.state.cards, stadium.card.defId).name} was discarded.`, stadium.owner);
           retireStadium(ctx.state);

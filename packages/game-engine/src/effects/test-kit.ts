@@ -2,7 +2,7 @@
 import type { CardLibrary, EnergyType, PokemonCardDef } from '../cards.js';
 import { applyAction, cpuFor, CPU_DIFFICULTIES, createGame, runCpu, type AttackChoices, type GameAction, type GameState, type InPlayPokemon } from '../index.js';
 import { nextRandom } from '../rng.js';
-import { pendingChoiceView, resolveTrainerChoices, trainerSituation, type TrainerChoices } from '../trainers.js';
+import { choiceAnswerer, pendingChoiceView, resolveTrainerChoices, trainerSituation, type TrainerChoices } from '../trainers.js';
 
 // Base Set cards (the fields the engine uses), keyed by their real ids so the effects apply.
 /** Base Set Trainer card numbers and names (keyed in BY_NAME by lowercase letters only, e.g. 'pokemonbreeder'). */
@@ -678,10 +678,10 @@ export function cpuGaps(state: GameState): string[] {
       return action;
     };
     try {
-      const after = runCpu(state, asked.player, decide).state;
-      if (after.pendingChoice?.player === asked.player) gaps.push(`${difficulty}: left ${after.pendingChoice.source} (${after.pendingChoice.kind}) unanswered`);
+      const after = runCpu(state, choiceAnswerer(asked), decide).state;
+      if (after.pendingChoice && choiceAnswerer(after.pendingChoice) === choiceAnswerer(asked)) gaps.push(`${difficulty}: left ${after.pendingChoice.source} (${after.pendingChoice.kind}) unanswered`);
     } catch (e) {
-      const refused = last && applyAction(last[0], asked.player, last[1]);
+      const refused = last && applyAction(last[0], choiceAnswerer(asked), last[1]);
       gaps.push(`${difficulty}: ${(e as Error).message}${refused && !refused.ok ? ` ${JSON.stringify(last![1])}: "${refused.error}"` : ''}`);
     }
   }
@@ -717,7 +717,8 @@ export function settles(state: GameState, steps = 12, { cpus = true }: { cpus?: 
     if (!pending) return void done.push(s);
     if (depth >= steps) throw new Error(`${start.source}: still asking (${pending.source}: ${pending.kind}) after ${steps} answers`);
     const answers = choiceAnswers(s);
-    const results = answers.map((a) => applyAction(s, pending.player, a));
+    // Asked of whoever answers it (Hand Control: the attacker, for the opponent's cards).
+    const results = answers.map((a) => applyAction(s, choiceAnswerer(pending), a));
     const accepted = results.filter((r) => r.ok);
     if (!accepted.length) {
       const refused = results.map((r, i) => `${JSON.stringify(answers[i])}: "${r.ok ? '' : r.error}"`);

@@ -15,7 +15,7 @@ import { lookupCard } from '../cards.js';
 import { afflictionBlocked, type CardInstance, type InPlayPokemon, type PlayerState, type Target } from '../engine.js';
 import { energyFromHand, energyKept, ownTargets, pokemonAt, powerActive, type PowerChoiceSpec, type PowerContext, type PowerEffect, type PowerSituation } from '../powers.js';
 import { shuffle } from '../rng.js';
-import { clearSpecialConditions, countersMoved, effectId, energyProtected, hasSpecialCondition, inPlayDef, pokemonName, cardsOf } from '../status.js';
+import { clearSpecialConditions, countersMoved, markNotByAttack, effectId, energyProtected, hasSpecialCondition, inPlayDef, pokemonName, cardsOf } from '../status.js';
 import { swapActive } from '../trainers.js';
 import { withNonHolo } from './ecard1-prints.js';
 import { energyEffect, powerEffect } from './index.js';
@@ -125,6 +125,7 @@ const HOLO: Record<string, PowerEffect> = {
     use(ctx) {
       const active = ctx.me.active!;
       (active.effects ??= {}).tailwind = ctx.state.turn;
+      markNotByAttack(active, 'tailwind');
       ctx.log(`${pokemonName(ctx.state, active)}'s retreat cost is 0 this turn.`);
     },
   },

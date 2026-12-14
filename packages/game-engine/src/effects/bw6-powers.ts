@@ -16,7 +16,7 @@
 import { isBasicInPlay, isBasicEnergy, lookupCard, type EnergyType } from '../cards.js';
 import { activeLock, newInPlay, type CardInstance, type GameState, type InPlayPokemon, type PlayerState, type Target } from '../engine.js';
 import { ownTargets, pokemonAt, type PowerChoiceSpec, type PowerEffect, type PowerSituation } from '../powers.js';
-import { evolvedFromHand, inPlayDef, openBenchSlot, pokemonName, cardsOf } from '../status.js';
+import { evolvedFromHand, inPlayDef, openBenchSlot, pokemonName, cardsOf, activeStadium } from '../status.js';
 import { ABILITY, targetOf } from './common.js';
 import { energyCardOf } from './ex2.js';
 
@@ -67,7 +67,7 @@ export const BW6_POWERS: Record<string, PowerEffect> = {
     blockedFrom: (s) => (openBenchSlot(s.me, s.cards, s.stadium) < 0 ? 'Your Bench is full' : null),
     useFrom(ctx) {
       if (!ctx.flip()) return ctx.log('Rebirth: tails.');
-      const slot = openBenchSlot(ctx.me, ctx.state.cards, ctx.state.stadium?.card);
+      const slot = openBenchSlot(ctx.me, ctx.state.cards, activeStadium(ctx.state)?.card);
       ctx.me.discard = ctx.me.discard.filter((c) => c !== ctx.card);
       ctx.me.bench[slot] = newInPlay(ctx.card, ctx.state.turn);
       ctx.log('Rebirth: put Ho-Oh-EX onto the Bench.');
@@ -94,7 +94,7 @@ export const BW6_POWERS: Record<string, PowerEffect> = {
 
   // Ninjask – Cast-off Shell: evolving from the hand, may put a Shedinja from the deck onto the Bench.
   'bw6-11': onEvolve((state, owner) => {
-    if (!owner.deck.length || openBenchSlot(owner, state.cards, state.stadium?.card) < 0) return;
+    if (!owner.deck.length || openBenchSlot(owner, state.cards, activeStadium(state)?.card) < 0) return;
     state.pendingChoice = { player: owner.id, source: 'Cast-off Shell', kind: 'pickFromDeck', filter: 'named', name: 'Shedinja', toBench: true, optional: true };
   }),
 

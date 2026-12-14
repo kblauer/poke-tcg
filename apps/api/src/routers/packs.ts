@@ -1,4 +1,4 @@
-import { bpPackPrice, CRAFT_COST, GENERATIONS, openPack, PACK_GENERATIONS, PACK_PRICE, PACK_SETS, rngFrom, STARDUST_PER_CARD, type PackSet } from '@poke-tcg/campaign';
+import { bpPackPrice, CRAFT_COST, GENERATIONS, openPack, PACK_GENERATIONS, PACK_PRICE, PACK_SETS, rngFrom, RUN_TYPE_INFO, STARDUST_PER_CARD, upcomingUnlockOf, type PackSet } from '@poke-tcg/campaign';
 import { prisma, type Card } from '@poke-tcg/db';
 import { craftCardInput, craftDeckInput, debugOpenPackInput, openPackInput } from '@poke-tcg/shared';
 import { TRPCError } from '@trpc/server';
@@ -61,8 +61,10 @@ async function packEnergy(setId: string): Promise<{ energy: Card[]; holoEnergy: 
   const basic = rows.filter((r) => packBasicEnergy(r) && (!generation || generation.packs.includes(r.setId)));
   const time = (r: (typeof rows)[number]) => r.set.releaseDate?.getTime() ?? 0;
   const own = basic.filter((r) => r.setId === setId);
-  const earlier = basic.filter((r) => time(r) <= (target.releaseDate?.getTime() ?? 0));
-  const latest = Math.max(...earlier.map(time));
+  const before = basic.filter((r) => time(r) <= (target.releaseDate?.getTime() ?? 0));
+  // A set from before its generation's first basic Energy (the Kalos Starter Set and the XY promos, before XY) gets that first one.
+  const earlier = before.length ? before : basic;
+  const latest = before.length ? Math.max(...earlier.map(time)) : Math.min(...earlier.map(time));
   const energy = own.length ? own : earlier.filter((r) => time(r) === latest && r.setId === earlier.find((e) => time(e) === latest)!.setId);
   const ids = new Set(energy.map((r) => r.id));
   const holoEnergy = rows.filter((r) => holoEnergyStyle(r) && ids.has(r.id.replace(/-holo-[a-z-]+$/, '')));
@@ -143,6 +145,12 @@ async function openPacks(userId: string, input: { setId: string; count: number; 
 export const craftCost = (card: Pick<Card, 'id' | 'setId' | 'rarity' | 'kind' | 'data'>): number | null =>
   PACK_SETS.includes(card.setId) && !isBasicEnergyCard(card) ? CRAFT_COST[cardRarity(card)] : null;
 
+/** The name of the run whose win unlocks an upcoming generation's set's packs (the Unova Champion run Gen 6's), or null. */
+const upcomingName = (setId: string) => {
+  const by = upcomingUnlockOf(setId);
+  return by ? RUN_TYPE_INFO[by].name : null;
+};
+
 export const packsRouter = router({
   /**
    * The sets with packs (name, logo, release date, size, how many of the cards a pack can hold the user has unlocked:
@@ -180,8 +188,8 @@ export const packsRouter = router({
           packCards: cards.length,
           locked: !packs.has(s.id),
           next: next.get(s.id) ?? null,
-          /** A generation whose runs are still to come (Gen 3's EX sets): locked until they exist (open with the debug switch to unlock everything, as every pack is). */
-          upcoming: !all && !Object.values(GENERATIONS).some((g) => g.packs.includes(s.id)),
+          /** A generation whose runs are still to come (Gen 6's): the run whose win unlocks its packs (upcomingUnlockOf), by name; null otherwise or with the debug switch to unlock everything. */
+          upcoming: all ? null : upcomingName(s.id),
         };
       }),
     };

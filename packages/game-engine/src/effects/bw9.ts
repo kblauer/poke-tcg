@@ -8,7 +8,7 @@
 // takes Pokémon of different types (each of its type once, as Eevee's evolutions are).
 import type { AttackContext, AttackEffect, AttackSituation, ChoiceSpec } from '../attacks.js';
 import { hasType, isPokemonCard, lookupCard, namesMatch, type CardLibrary } from '../cards.js';
-import { discardTool, energyPool, toolOf, type CardInstance, type InPlayPokemon, type Target } from '../engine.js';
+import { discardTool, energyPool, heldTool, type CardInstance, type InPlayPokemon, type Target } from '../engine.js';
 import { shuffle } from '../rng.js';
 import { hasSpecialCondition, inPlayDef, isPlasmaPokemon, pokemonName } from '../status.js';
 import { benchedSlots, energyCards, inPlay, opponentBenchChoice, opponentTargets, same } from './common.js';
@@ -250,9 +250,9 @@ export const BW9: Record<string, Record<string, AttackEffect>> = {
     'Obsidian Fang': {
       run(ctx) {
         const defender = ctx.opp.active;
-        if (defender && toolOf(ctx.state.cards, defender) && reachesDefender(ctx)) {
-          while (toolOf(ctx.state.cards, defender)) {
-            ctx.log(`Discarded ${toolOf(ctx.state.cards, defender)!.name} from ${pokemonName(ctx.state, defender)}.`, ctx.opp.id);
+        if (defender && heldTool(ctx.state.cards, defender) && reachesDefender(ctx)) {
+          while (heldTool(ctx.state.cards, defender)) {
+            ctx.log(`Discarded ${heldTool(ctx.state.cards, defender)!.name} from ${pokemonName(ctx.state, defender)}.`, ctx.opp.id);
             discardTool(ctx.state, ctx.opp, defender);
           }
         }

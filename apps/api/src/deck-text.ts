@@ -25,6 +25,23 @@ const SET_CODES: Record<string, string[]> = {
   ecard1: ['EX', 'EXP'],
   ecard2: ['AQ'],
   ecard3: ['SK'],
+  // The XY series (the online game's codes). Generations is GEN only: "G1" stays Gym Heroes', as decklist sites write it.
+  xy0: ['KSS'],
+  xyp: ['XYP', 'PR-XY'],
+  xy1: ['XY'],
+  xy2: ['FLF'],
+  xy3: ['FFI'],
+  xy4: ['PHF'],
+  xy5: ['PRC'],
+  dc1: ['DCR'],
+  xy6: ['ROS'],
+  xy7: ['AOR'],
+  xy8: ['BKT'],
+  xy9: ['BKP'],
+  g1: ['GEN'],
+  xy10: ['FCO'],
+  xy11: ['STS'],
+  xy12: ['EVO'],
 };
 
 /**
@@ -34,6 +51,8 @@ const SET_CODES: Record<string, string[]> = {
 const SET_IDS = new Map([
   ...PACK_SETS.map((id) => [id.toUpperCase(), id] as const),
   ...Object.entries(SET_CODES).flatMap(([id, codes]) => [id, ...codes].map((code) => [code.toUpperCase(), id] as const)),
+  // Gym Heroes' "G1" over Generations' TCGdex id (g1): Generations is GEN.
+  ['G1', 'gym1'],
 ]);
 
 /** One card line: copies, name, and the set and number when given. */

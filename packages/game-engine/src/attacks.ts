@@ -13,7 +13,8 @@ import {
   isSpecialEnergy,
   energyPool,
   energyProvided,
-  toolOf,
+  toolNamed,
+  toolsOf,
   type Affliction,
   type CardInstance,
   opponentOf,
@@ -24,10 +25,11 @@ import {
   type PokemonEffects,
   type Target,
   retireStadium,
+  retreatCost,
 } from './engine.js';
-import { askChoice, hasPowerOrBody, greenAroma, stickyHold, conditionBarred, conditionFree, hasReact, holonWith, reactCount, energyKept, enervatingPollen, powerActive, prehistoricMemory, scaredBy, type Sides, pokemonPower } from './powers.js';
+import { askChoice, bodyguarded, hasPowerOrBody, greenAroma, stickyHold, conditionBarred, conditionFree, hasReact, holonWith, reactCount, energyKept, enervatingPollen, powerActive, prehistoricMemory, scaredBy, type Sides, pokemonPower } from './powers.js';
 import { shuffle } from './rng.js';
-import { addLog, baseUid, clearOnLeavingActive, hasSpecialCondition, effectId, evolvedFromName, isDelta, isPlasmaPokemon, energyProtected, flipCoin, inPlayDef, lakeTrio, pokemonName, previousLevel, revealFaceDown, sameCards, shapeshiftCard, isEvolved, cardsOf } from './status.js';
+import { addLog, baseUid, breakBase, traitOf, thetaStop, withThetaStop, clearOnLeavingActive, hasSpecialCondition, effectId, evolvedFromName, isDelta, isPlasmaPokemon, energyProtected, flipCoin, inPlayDef, lakeTrio, pokemonName, previousLevel, revealFaceDown, sameCards, shapeshiftCard, isEvolved, cardsOf, ATTACK_PLAYER_EFFECTS, activeStadium, activeStadiumName, stadiumIs, stadiumInPlay, stadiumInPlayName } from './status.js';
 import { isPokemonSP, swapActive, type PendingChoice, type PendingChoiceInput } from './trainers.js';
 
 /** Answers to an attack's questions. Each field belongs to one kind of ChoiceSpec. */
@@ -52,6 +54,8 @@ export interface AttackChoices {
   discardUids?: string[];
   /** Several of the opponent's benched Pokémon (Gigashock). */
   benchSlots?: number[];
+  /** Several of the player's own benched Pokémon (Grenade Hammer). */
+  ownBenchSlots?: number[];
   /** Whose deck the attack uses (Prophecy). */
   deck?: 'own' | 'opponent';
   /** One of your benched Pokémon (Teleport). */
@@ -86,7 +90,11 @@ export interface AttackChoices {
 
 /** A question an attack asks before it's used. `prompt` is shown to the player. */
 export type ChoiceSpec = { prompt: string } & (
-  | { kind: 'ownEnergy'; count: number; options: CardInstance[] }
+  /**
+   * `amounts` (Dual Blizzard: "Discard 2 Water Energy", the user's): `count` is an amount of Energy, each option providing its
+   * `amounts` entry (Double Aqua Energy 2), so any cards providing at least `count` with none to spare (validOwnEnergy).
+   */
+  | { kind: 'ownEnergy'; count: number; options: CardInstance[]; amounts?: number[] }
   /** `optional`: the player may also not choose ("you may switch": Spiral Aura), answered with -1, which is then among the options. */
   | { kind: 'opponentBench'; options: number[]; optional?: boolean }
   | { kind: 'defenderEnergy'; options: CardInstance[] }
@@ -107,6 +115,8 @@ export type ChoiceSpec = { prompt: string } & (
   | { kind: 'ownDiscard'; min: number; max: number; options: CardInstance[] }
   /** `count` of them, or all if there are fewer. `repeat`: exactly `count` picks, the same one any number of times (Rock Blast). */
   | { kind: 'opponentBenchMany'; count: number; options: number[]; repeat?: boolean }
+  /** `count` of the player's own Benched Pokémon, or all if there are no more (Grenade Hammer), clicked on the board. */
+  | { kind: 'ownBenchMany'; count: number; options: number[] }
   | { kind: 'deck'; options: ('own' | 'opponent')[] }
   /** Any of the opponent's Pokémon in play, clicked on the board. */
   | { kind: 'opponentPokemon'; options: Target[] }
@@ -148,8 +158,10 @@ export interface AttackSituation {
   opponentBenchLimit?: number;
   cards: CardLibrary;
   turn: number;
-  /** The Stadium card in play (Vermilion City Gym, Narrow Gym). Missing = none. */
+  /** The Stadium card in play whose effect works (Vermilion City Gym, Narrow Gym; activeStadium: none while Wicked Wind works). Missing = none. */
   stadium?: CardInstance | null;
+  /** The Stadium card in play, whether its effect works or not (stadiumInPlay), for handling it as a card. Missing = none. */
+  stadiumCard?: CardInstance | null;
   /** Recall was played this turn: the attacks of the cards it evolved from can be used too. */
   recall?: boolean;
   /** The opponent's discard pile (Pranks, Invigorate). Missing = not needed. */
@@ -160,6 +172,10 @@ export interface AttackSituation {
   opponentPrizes?: number;
   /** How many Prize cards the attacking player has left (Rage Aura). Missing = not known. */
   ownPrizes?: number;
+  /** The attack the opponent's Pokémon last used, by name and card, and when (Watch and Learn). */
+  opponentLastAttack?: { attack: Attack; source: string; turn: number };
+  /** The attack the attacking player's Pokémon last used, by name and card, and when (Barrier). */
+  ownLastAttack?: { attack: Attack; source: string; turn: number };
 }
 
 /** An attack the Pokémon can use, and the card it's printed on (its effect's card id). */
@@ -192,8 +208,8 @@ export function usableAttacks(
   // Shapeshift: the attached Evolution card's attacks, with that card's effects.
   const source = shapeshiftCard(attacker)?.defId ?? effectId(attacker);
   const own = def(cards, attacker).attacks.map((attack) => ({ attack, source }));
-  // A Pokémon LV.X: its previous level's attacks too, with that card's effects.
-  const previous = !attacker.transformed && !shapeshiftCard(attacker) ? previousLevel(cards, attacker) : null;
+  // A Pokémon LV.X: its previous level's attacks too, with that card's effects; a Pokémon BREAK its previous Evolution's.
+  const previous = !attacker.transformed && !shapeshiftCard(attacker) ? (previousLevel(cards, attacker) ?? breakBase(cards, attacker)) : null;
   const levels = previous ? previous.attacks.map((attack) => ({ attack, source: previous.id, from: previous.name })) : [];
   const lower =
     recall && !attacker.transformed
@@ -229,9 +245,10 @@ export function usableAttacks(
   const fellows = working?.fellowship;
   // LINK (Unown L): every attack of every other Unown in play, either player's.
   const unown = working?.link ? [...bench, defender, ...oppBench].filter((p) => p && def(cards, p).name.startsWith('Unown')) : [];
+  // Memories of Dawn: every attack of the player's Basic Pokémon in play (its others are on the Bench).
   // Evolution Memories: every attack of the player's other Pokémon in play that evolve from Eevee.
   const eevees = working?.evolutionMemories ? bench.filter((p) => p && namesMatch(def(cards, p).evolvesFrom ?? '', 'Eevee')) : [];
-  const others = [...(fellows ? bench.filter((p) => p && fellows.some((n) => namesMatch(def(cards, p).name, n))) : []), ...(working?.versatile ? [...bench, defender, ...oppBench] : []), ...unown, ...eevees];
+  const others = [...(fellows ? bench.filter((p) => p && fellows.some((n) => namesMatch(def(cards, p).name, n))) : []), ...(working?.versatile ? [...bench, defender, ...oppBench] : []), ...unown, ...eevees, ...(working?.memoriesOfDawn ? bench.filter((p) => p && isBasicInPlay(def(cards, p))) : [])];
   const shared = [...new Set(others)].flatMap((p) => {
     if (!p || p.faceDown) return [];
     const d = def(cards, p);
@@ -239,7 +256,7 @@ export function usableAttacks(
   });
   // Memory Berry, and Meteor Falls (an Evolved Pokémon that isn't a Pokémon-ex): the attacks of the cards it evolved from, as with Recall.
   const falls = !!stadium && lookupCard(cards, stadium.defId).name === 'Meteor Falls' && !def(cards, attacker).ex;
-  const memory = !recall && !attacker.transformed && (falls || (attacker.attached ?? []).some((a) => a.tool && lookupCard(cards, a.card.defId).name === 'Memory Berry'));
+  const memory = !recall && !attacker.transformed && (falls || toolNamed(cards, attacker, 'Memory Berry'));
   const remembered = memory
     ? attacker.evolvedFrom.flatMap((c) => {
         const d = lookupCard(cards, c.defId);
@@ -295,8 +312,10 @@ export function attackAsks(s: AttackSituation, attackIndex: number): AttackEffec
 }
 
 /** Whether `me`'s Active Pokémon can use the attacks of the cards it evolved from now: Recall this turn, or Prehistoric Memory. */
-export const recallsAttacks = (state: Pick<GameState, 'players' | 'playerOrder' | 'cards' | 'turn'>, me: PlayerState) =>
+export const recallsAttacks = (state: Pick<GameState, 'players' | 'playerOrder' | 'cards' | 'turn' | 'stadium' | 'wickedWindUntil'>, me: PlayerState) =>
   me.recallTurn === state.turn ||
+  // Shrine of Memories (the Stadium in play): each player's Evolved Pokémon.
+  stadiumIs(state, 'Shrine of Memories') ||
   prehistoricMemory(state.playerOrder.map((id) => state.players[id]!), state.cards) ||
   // Time Recall: the player's own working Celebi-EX, for their Evolved Pokémon.
   [me.active, ...me.bench].some((p) => !!p && !!pokemonPower(p)?.timeRecall && powerActive(p, state.cards, state.playerOrder.map((id) => state.players[id]!)));
@@ -323,13 +342,19 @@ export interface AttackEffect {
   /** The cost it has now, when something changes it (Delta Aura); null for the printed one. */
   costNow?: (s: AttackSituation) => EnergyType[] | null;
   /** Energy the attacker discards in order to use the attack. */
-  discard?: { count: number | 'all'; type?: EnergyType };
+  discard?: { count: number | 'all'; type?: EnergyType; /** `count` is the amount of `type` Energy provided, not cards (Dual Blizzard). */ amount?: true };
   /** It can be used while the attacker is Asleep (Toss and Turn). */
   whileAsleep?: boolean;
+  /** "If you go first, you can use this attack on your first turn" (Fast Raid, Close Encounter): turn 1 doesn't stop it. */
+  firstTurn?: true;
   /** Why the attack can't be used now (beyond its energy cost). */
   blocked?: (s: AttackSituation) => string | null;
-  /** A question for the opponent before the attack (beforeAttack): Charity Tail's discard, Trick Play's guess. Its answer is `answer`. */
-  askOpponent?: 'discardTwo' | 'guessCoin' | 'plead';
+  /**
+   * A question for the opponent before the attack (beforeAttack): Charity Tail's discard, Trick Play's guess. Its answer is
+   * `answer`. 'switchFirst' (Cyclone Slash): the opponent switches their Active Pokémon with a Benched one of their pick
+   * before the damage (Koga's Ninja Trick's question, `forced`).
+   */
+  askOpponent?: 'discardTwo' | 'guessCoin' | 'plead' | 'switchFirst';
   /** Questions besides the discard. May depend on earlier answers (Metronome). */
   choices?: (s: AttackSituation, c: AttackChoices) => ChoiceSpec[];
   run: (ctx: AttackContext) => void;
@@ -354,9 +379,10 @@ export interface AttackContext {
   oppFlip: () => boolean;
   /**
    * Damages the Defending Pokémon (weakness and resistance unless turned off; `resistance: false` keeps Weakness, as
-   * Hook Shot does). `swift`: nothing on the Defending Pokémon changes the damage (Swift). Returns the damage done.
+   * Hook Shot does). `swift`: nothing on the Defending Pokémon changes the damage (Swift). `noWeakness`: Resistance but not
+   * Weakness (Psychic Infinity). Returns the damage done.
    */
-  hit: (amount: number, opts?: { weakness?: boolean; resistance?: boolean; swift?: boolean; keepWeakness?: boolean; keepResistance?: boolean }) => number;
+  hit: (amount: number, opts?: { weakness?: boolean; resistance?: boolean; swift?: boolean; keepWeakness?: boolean; keepResistance?: boolean; noWeakness?: boolean }) => number;
   /** Damages the attacker (no weakness or resistance). */
   selfDamage: (amount: number) => void;
   /** Damages every benched Pokémon of `player` (no weakness or resistance). */
@@ -395,6 +421,12 @@ export interface AttackContext {
   switchOwn: (slot: number) => void;
   /** Returns the Defending Pokémon and every card attached to it to the opponent's hand (Hurricane). */
   returnDefender: () => void;
+  /**
+   * Bodyguard: true (logged once) when the attack can't reach the opponent's hand. Every attack effect that looks at,
+   * discards or moves cards from the opponent's hand, or shuffles it into their deck, checks it first; `pend` and
+   * `opponentChooses` do for their questions about it.
+   */
+  handGuarded: () => boolean;
   /** Asks the attacking player to finish a search (see PendingChoice); the turn ends after it. */
   pend: (choice: PendingChoiceInput) => void;
   /** Asks the opponent to choose once the attack is over (Whirlwind: which Pokémon comes in); the turn ends after it. */
@@ -443,10 +475,10 @@ const metalGuard = (cards: CardLibrary, p: InPlayPokemon) => {
 const metalDrawback = (cards: CardLibrary, p: InPlayPokemon, when?: 'before' | 'after') => (hasType(inPlayDef(cards, p), 'metal') ? 0 : 10 * wotcMetal(cards, p, when));
 
 /** Sprout Tower is the Stadium in play. */
-const sproutTower = (state: Pick<GameState, 'stadium' | 'cards'>) => !!state.stadium && lookupCard(state.cards, state.stadium.card.defId).name === 'Sprout Tower';
+const sproutTower = (state: Pick<GameState, 'stadium' | 'cards' | 'turn' | 'wickedWindUntil'>) => stadiumIs(state, 'Sprout Tower');
 
 /** How many of the named Trainer card are attached to the Pokémon (PlusPower, Defender). */
-const attachedCount = (cards: CardLibrary, p: InPlayPokemon, name: string) => (p.attached ?? []).filter((a) => lookupCard(cards, a.card.defId).name === name).length;
+const attachedCount = (cards: CardLibrary, p: InPlayPokemon, name: string) => (p.attached ?? []).filter((a) => !(a.tool && p.toolsMuted) && lookupCard(cards, a.card.defId).name === name).length;
 
 /** How much less attack damage `player`'s Pokémon of `type` take from battle rules (a run's items). */
 const ruleGuard = (state: GameState, player: PlayerId, types: readonly EnergyType[]) =>
@@ -495,6 +527,8 @@ export function attackError(s: AttackSituation, attackIndex: number): string | n
   const usable = attackAt(s, attackIndex);
   if (!usable) return 'Invalid attack';
   const attack = usable.attack;
+  // The first player can't attack on turn 1, but with an attack printed to (Fast Raid).
+  if (s.turn === 1 && !attackEffect(usable.source, attack.name)?.firstTurn) return 'The first player cannot attack on turn 1';
   const condition = s.attacker.condition;
   // Toss and Turn: "This attack can be used even if … is Asleep."
   const whileAsleep = condition === 'asleep' && attackEffect(usable.source, attack.name)?.whileAsleep;
@@ -520,10 +554,11 @@ export function attackError(s: AttackSituation, attackIndex: number): string | n
   }
   const sides = [{ active: s.attacker, bench: s.ownBench, ...(s.powersOff && { powersOffUntil: s.turn }) }, { active: s.defender, bench: s.opponentBench }];
   const working = (p: InPlayPokemon) => powerActive(p, s.cards, sides) ? pokemonPower(p) : undefined;
-  // Power Saver: not while 3 or fewer Pokémon in play (both players') have its team in their names.
+  // Power Saver: not while 3 (Double Crisis's: 4) or fewer Pokémon in play (both players') have its team in their names.
   const saver = working(s.attacker)?.powerSaver;
-  if (saver && sides.flatMap((side) => [side.active, ...side.bench]).filter((p) => p && def(s.cards, p).name.includes(saver)).length <= 3) {
-    return `Power Saver: ${attackerDef.name} can't attack while 3 or fewer Pokémon in play have ${saver} in their names`;
+  const saverMax = working(s.attacker)?.powerSaverMax ?? 3;
+  if (saver && sides.flatMap((side) => [side.active, ...side.bench]).filter((p) => p && def(s.cards, p).name.includes(saver)).length <= saverMax) {
+    return `Power Saver: ${attackerDef.name} can't attack while ${saverMax} or fewer Pokémon in play have ${saver} in their names`;
   }
   // Intimidating Ring (the Defending Pokémon's), and Shining Horn (a Skarmory that's its player's only Pokémon in play):
   // Basic Pokémon can't attack.
@@ -559,31 +594,40 @@ export function attackError(s: AttackSituation, attackIndex: number): string | n
   const liquid = !!attackerDef.ex && sides.some((side) => [side.active, ...side.bench].some((p) => p && working(p)?.extraLiquid));
   // Downer Material (the opponent's, with their Uxie and Mesprit in play): a Basic Pokémon's attacks cost 1 Colorless more (only 1).
   const downer = isBasicInPlay(attackerDef) && [s.defender, ...s.opponentBench].some((p) => p && working(p)?.downerMaterial && lakeTrio(s.cards, sides[1]!, ['Uxie', 'Mesprit']));
+  // Nervous Seed (the opponent's Active Pokémon's Ability; θ Stop keeps it off): the same, 1 Colorless more for a Basic Pokémon.
+  const nervous = isBasicInPlay(attackerDef) && !!working(s.defender)?.nervousSeed && !thetaStop(s.cards, s.attacker);
   // Mother Pheromone: 1 Colorless less for each of the player's working Nidoqueen, for the Nidoran line.
   // Regi Form: 1 Colorless less with Regirock, Regice and Registeel in play.
   const regi = working(s.attacker)?.regiForm && ['Regirock', 'Regice', 'Registeel'].every((n) => [s.attacker, ...s.ownBench].some((p) => p && namesMatch(def(s.cards, p).name, n))) ? 1 : 0;
   // Team Galactic's Invention G-101 Energy Gain: 1 Colorless less for a Pokémon SP.
-  const gain = isPokemonSP(attackerDef.name) && toolOf(s.cards, s.attacker)?.name === "Team Galactic's Invention G-101 Energy Gain" ? 1 : 0;
+  const gain = isPokemonSP(attackerDef.name) && toolNamed(s.cards, s.attacker, "Team Galactic's Invention G-101 Energy Gain") ? 1 : 0;
   // Drifting Balloon: its own Ability's Colorless Energy less.
   const balloon = working(s.attacker)?.costLess?.(s) ?? 0;
-  const pheromone = (NIDO_LINE.some((n) => namesMatch(attackerDef.name, n)) ? [s.attacker, ...s.ownBench].filter((p) => p && working(p)?.motherPheromone).length : 0) + regi + gain + balloon;
-  // Graffiti: 1 Colorless more for a while. Headwind: 2 more.
+  // Dimension Valley: 1 Colorless less for a Psychic Pokémon, either player's.
+  const valley = s.stadium && lookupCard(s.cards, s.stadium.defId).name === 'Dimension Valley' && hasType(attackerDef, 'psychic') ? 1 : 0;
+  const pheromone = (NIDO_LINE.some((n) => namesMatch(attackerDef.name, n)) ? [s.attacker, ...s.ownBench].filter((p) => p && working(p)?.motherPheromone).length : 0) + regi + gain + balloon + valley;
+  // Graffiti: 1 Colorless more for a while. Headwind: 2 more. Head Ringer (a Pokémon Tool's `costMore`): its Colorless more.
   const graffiti = active(s.attacker.effects?.graffiti, s.turn);
   const headwind = active(s.attacker.effects?.headwind, s.turn);
-  const more = [...(pulled ? ['colorless' as const] : []), ...(liquid ? ['colorless' as const] : []), ...(downer ? ['colorless' as const] : []), ...(graffiti ? ['colorless' as const] : []), ...(headwind ? ['colorless' as const, 'colorless' as const] : [])];
+  const ringed = toolsOf(s.cards, s.attacker).reduce((n, t) => n + (trainerEffect(t.tool.card.defId)?.costMore ?? 0), 0);
+  const more = [...(pulled ? ['colorless' as const] : []), ...(liquid ? ['colorless' as const] : []), ...(downer ? ['colorless' as const] : []), ...(nervous ? ['colorless' as const] : []), ...(graffiti ? ['colorless' as const] : []), ...(headwind ? ['colorless' as const, 'colorless' as const] : []), ...Array.from({ length: ringed }, () => 'colorless' as const)];
   // Battle Rush: no Colorless Energy at all while the opponent has a Pokémon of 120 HP or more in play.
-  const rush = working(s.attacker)?.battleRush && [s.defender, ...s.opponentBench].some((p) => p && def(s.cards, p).hp >= 120);
+  // King's Song (its player's, anywhere in play): none either, for the Pokémon it names.
+  const sung = [s.attacker, ...s.ownBench].some((p) => p && working(p)?.kingsSong?.some((n) => namesMatch(attackerDef.name, n)));
+  const rush = sung || (working(s.attacker)?.battleRush && [s.defender, ...s.opponentBench].some((p) => p && def(s.cards, p).hp >= 120));
+  // Calming Aroma: 1 Fairy Energy less for each of the player's working Florges.
+  const aroma = [s.attacker, ...s.ownBench].filter((p) => p && working(p)?.calmingAroma).length;
   const fewer = (c: typeof cost) => {
     let left = pheromone;
-    return c.filter((t) => !(t === 'colorless' && (rush || left-- > 0)));
+    let fairy = aroma;
+    return c.filter((t) => !(t === 'colorless' && (rush || left-- > 0)) && !(t === 'fairy' && fairy-- > 0));
   };
   // Cold Feet: with a Special Condition, no Energy at all. Insight: none either, with as many cards in the hand as the opponent.
-  // Victory Piece (a Tool's `freeAttacks`): none either, for Victini-EX.
-  const tool = toolOf(s.cards, s.attacker);
-  const cold = (working(s.attacker)?.coldFeet && hasSpecialCondition(s.attacker)) || (working(s.attacker)?.insight && s.ownHand !== undefined && s.ownHand.length === s.opponentHandCount) || (!!tool && !!trainerEffect(tool.tool.card.defId)?.freeAttacks?.(def(s.cards, s.attacker)));
+  // Victory Piece (a Tool's `freeAttacks`): none either, for Victini-EX. Sonic Vision: none, with exactly 4 cards in the hand.
+  const cold = (working(s.attacker)?.coldFeet && hasSpecialCondition(s.attacker)) || (working(s.attacker)?.sonicVision && s.ownHand?.length === 4) ||(working(s.attacker)?.insight && s.ownHand !== undefined && s.ownHand.length === s.opponentHandCount) || toolsOf(s.cards, s.attacker).some((t) => !!trainerEffect(t.tool.card.defId)?.freeAttacks?.(def(s.cards, s.attacker)));
   if (!cold && !canPayCost(s.attacker, { ...attack, cost: fewer([...cost, ...more]) }, s.cards)) return more.length ? `Not enough energy (${[pulled && 'Primal Pull', liquid && 'Extra Liquid'].filter(Boolean).join(', ')}: ${more.length} more Colorless Energy)` : 'Not enough energy';
   const discard = effect?.discard;
-  if (discard && discard.count !== 'all' && discardOptions(s, discard.type).length < discard.count) {
+  if (discard && discard.count !== 'all' && (discard.amount ? discardAmounts(s, discard.type).reduce((n, a) => n + a, 0) : discardOptions(s, discard.type).length) < discard.count) {
     return `${attack.name} needs ${discard.count} ${discard.type ? `${typeName(discard.type)} ` : ''}Energy to discard`;
   }
   return effect?.blocked?.(s) ?? null;
@@ -592,6 +636,41 @@ export function attackError(s: AttackSituation, attackIndex: number): string | n
 /** Energy that can be discarded for the attack. A Transformed Ditto's Energy counts as any type. */
 export const discardOptions = (s: AttackSituation, type?: EnergyType) =>
   s.attacker.energy.filter((e) => !type || s.attacker.transformed || counts(energyProvided(e, s.cards).type, type));
+
+/** The amount of Energy each of discardOptions provides (Double Aqua Energy 2), for a discard counting Energy (`amount`). */
+const discardAmounts = (s: AttackSituation, type?: EnergyType) => discardOptions(s, type).map((e) => energyProvided(e, s.cards).amount);
+
+/**
+ * An answer to an `ownEnergy` question: `count` cards of its options; with `amounts`, cards providing at least `count` Energy
+ * with none to spare (dropping any of them would leave less).
+ */
+export function validOwnEnergy(spec: Extract<ChoiceSpec, { kind: 'ownEnergy' }>, uids: readonly string[]): boolean {
+  if (new Set(uids).size !== uids.length || !uids.every((u) => spec.options.some((e) => e.uid === u))) return false;
+  if (!spec.amounts) return uids.length === spec.count;
+  const amountOf = (u: string) => spec.amounts![spec.options.findIndex((e) => e.uid === u)]!;
+  const total = uids.reduce((n, u) => n + amountOf(u), 0);
+  return uids.length > 0 && total >= spec.count && uids.every((u) => total - amountOf(u) < spec.count);
+}
+
+/** The first `ownEnergy` answer: the options in order, `count` of them (or, with `amounts`, until they provide `count`). */
+function firstOwnEnergy(spec: Extract<ChoiceSpec, { kind: 'ownEnergy' }>): string[] {
+  if (!spec.amounts) return spec.options.slice(0, spec.count).map((e) => e.uid);
+  const picked: number[] = [];
+  let total = 0;
+  for (const [i, amount] of spec.amounts.entries()) {
+    if (total >= spec.count) break;
+    picked.push(i);
+    total += amount;
+  }
+  // A later card covering more than an earlier one can leave that one to spare: drop those, first to last.
+  for (const i of [...picked]) {
+    if (total - spec.amounts[i]! >= spec.count) {
+      picked.splice(picked.indexOf(i), 1);
+      total -= spec.amounts[i]!;
+    }
+  }
+  return picked.map((i) => spec.options[i]!.uid);
+}
 
 /** All questions the attack asks, given the answers so far. */
 function choiceSpecs(s: AttackSituation, attackIndex: number, c: AttackChoices): ChoiceSpec[] {
@@ -605,7 +684,8 @@ function choiceSpecs(s: AttackSituation, attackIndex: number, c: AttackChoices):
       kind: 'ownEnergy',
       count: discard.count,
       options: discardOptions(s, discard.type),
-      prompt: `Choose ${discard.count} ${type}Energy to discard`,
+      ...(discard.amount && { amounts: discardAmounts(s, discard.type) }),
+      prompt: discard.amount ? `Choose Energy providing ${discard.count} ${type}Energy to discard` : `Choose ${discard.count} ${type}Energy to discard`,
     });
   }
   if (effect?.choices) specs.push(...effect.choices(s, c));
@@ -635,6 +715,7 @@ const FIELD = {
   ownEnergyAny: 'energyUids',
   ownDiscard: 'discardUids',
   opponentBenchMany: 'benchSlots',
+  ownBenchMany: 'ownBenchSlots',
   deck: 'deck',
   opponentPokemon: 'oppTarget',
   opponentPokemonTo: 'oppTo',
@@ -658,6 +739,7 @@ const FIELD = {
 function autoAnswer(spec: ChoiceSpec, cards: CardLibrary): AttackChoices[keyof AttackChoices] | undefined {
   switch (spec.kind) {
     case 'ownEnergy':
+      if (spec.amounts) return sameCards(cards, spec.options) || validOwnEnergy(spec, spec.options.map((e) => e.uid)) ? firstOwnEnergy(spec) : undefined;
       return spec.options.length <= spec.count || sameCards(cards, spec.options) ? spec.options.slice(0, spec.count).map((e) => e.uid) : undefined;
     case 'defenderEnergy':
     case 'pokemonEnergy':
@@ -686,6 +768,8 @@ function autoAnswer(spec: ChoiceSpec, cards: CardLibrary): AttackChoices[keyof A
     case 'opponentBenchMany':
       if (spec.repeat) return spec.options.length === 1 ? Array.from({ length: spec.count }, () => spec.options[0]!) : undefined;
       return spec.options.length <= spec.count ? spec.options : undefined;
+    case 'ownBenchMany':
+      return spec.options.length <= spec.count ? spec.options : undefined;
     default:
       return spec.options.length === 1 ? spec.options[0] : undefined;
   }
@@ -695,7 +779,7 @@ function autoAnswer(spec: ChoiceSpec, cards: CardLibrary): AttackChoices[keyof A
 function firstAnswer(spec: ChoiceSpec): AttackChoices[keyof AttackChoices] {
   switch (spec.kind) {
     case 'ownEnergy':
-      return spec.options.slice(0, spec.count).map((e) => e.uid);
+      return firstOwnEnergy(spec);
     case 'ownEnergyUpTo':
     case 'ownEnergyAny':
       return [];
@@ -709,6 +793,8 @@ function firstAnswer(spec: ChoiceSpec): AttackChoices[keyof AttackChoices] {
       return spec.options[0]?.uid;
     case 'opponentBenchMany':
       return spec.repeat ? Array.from({ length: spec.count }, () => spec.options[0]!) : spec.options.slice(0, spec.count);
+    case 'ownBenchMany':
+      return spec.options.slice(0, spec.count);
     default:
       return spec.options[0];
   }
@@ -722,7 +808,7 @@ function validAnswer(spec: ChoiceSpec, value: unknown): boolean {
   switch (spec.kind) {
     case 'ownEnergy': {
       const uids = value as string[];
-      return Array.isArray(uids) && uids.length === spec.count && new Set(uids).size === uids.length && uids.every((u) => spec.options.some((e) => e.uid === u));
+      return Array.isArray(uids) && validOwnEnergy(spec, uids);
     }
     case 'defenderEnergy':
     case 'pokemonEnergy':
@@ -737,6 +823,10 @@ function validAnswer(spec: ChoiceSpec, value: unknown): boolean {
       return pickedIds(value, spec.options.map((c) => c.uid), spec.min, spec.max);
     case 'opponentBenchMany': {
       if (spec.repeat) return Array.isArray(value) && value.length === spec.count && value.every((v) => spec.options.includes(v));
+      const n = Math.min(spec.count, spec.options.length);
+      return pickedIds(value, spec.options, n, n);
+    }
+    case 'ownBenchMany': {
       const n = Math.min(spec.count, spec.options.length);
       return pickedIds(value, spec.options, n, n);
     }
@@ -801,11 +891,13 @@ export function applyWeaknessResistance(
     weaknessIgnore,
     doubleWeakness = false,
     weaknessTimes,
-  }: { resistance?: boolean; weakness?: boolean; resistanceLess?: number; resistanceCap?: number; weaknessIgnore?: EnergyType; /** Lake Boundary: every Weakness is ×2. */ doubleWeakness?: boolean; /** Allergy Panic: every Weakness is ×4 (before Lake Boundary's ×2). */ weaknessTimes?: number } = {},
+    resistanceAmount,
+  }: { resistance?: boolean; weakness?: boolean; resistanceLess?: number; resistanceCap?: number; weaknessIgnore?: EnergyType; /** Lake Boundary: every Weakness is ×2. */ doubleWeakness?: boolean; /** Allergy Panic: every Weakness is ×4 (before Lake Boundary's ×2). */ weaknessTimes?: number; /** Secret Key: its Resistance is this much, whatever is printed. */ resistanceAmount?: number } = {},
 ): number {
   if (amount <= 0) return 0;
   const weakness = defender.weakness && { ...defender.weakness, type: effects?.weakness ?? defender.weakness.type };
-  const resistance = effects?.resistance ? { type: effects.resistance, amount: defender.resistance?.amount ?? 30 } : defender.resistance;
+  const printed = effects?.resistance ? { type: effects.resistance, amount: defender.resistance?.amount ?? 30 } : defender.resistance;
+  const resistance = printed && resistanceAmount !== undefined ? { ...printed, amount: resistanceAmount } : printed;
   let damage = amount;
   const types: readonly EnergyType[] = typeof attackerType === 'string' ? [attackerType] : attackerType;
   // A second printed Weakness or Resistance (Team Magma's Aggron: Grass and Water) counts too, but each applies once
@@ -905,8 +997,7 @@ export function performAttack(
     return null;
   }
   // Holon Circle: an Active Pokémon's attack does nothing at all; then the Stadium is discarded.
-  const circle = state.stadium;
-  if (circle && lookupCard(state.cards, circle.card.defId).name === 'Holon Circle') {
+  if (stadiumIs(state, 'Holon Circle')) {
     addLog(state, `Holon Circle: ${attack.name} did nothing.`, me.id);
     retireStadium(state);
     return null;
@@ -933,12 +1024,13 @@ export function performAttack(
   ctx.useAttack(attack, attackSource);
   if (vermilion === false && me.active === attacker) ctx.selfDamage(10);
   // Memory Berry and Crystal Shard: discarded at the end of a turn their Pokémon attacks.
-  const memory = toolOf(state.cards, attacker);
-  if (memory?.name === 'Memory Berry' || memory?.name === 'Crystal Shard') memory.tool.until = state.turn;
+  for (const memory of toolsOf(state.cards, attacker)) if (memory.name === 'Memory Berry' || memory.name === 'Crystal Shard') memory.tool.until = state.turn;
   for (const fn of later) fn();
   ctx.finish();
   // Earthdrill needs to know Lie Low was used the turn before.
   if (me.active === attacker) (attacker.effects ??= {}).lastAttack = { name: attack.name, turn: state.turn };
+  // Watch and Learn needs the attack the player's Pokémon used, wherever that Pokémon is now.
+  me.attackedWith = { attack, source: attackSource, turn: state.turn };
   return null;
 }
 
@@ -956,12 +1048,15 @@ export const attackSituation = (state: GameState, me: PlayerState, opp: PlayerSt
   ...(opp.benchLimit !== undefined && { opponentBenchLimit: opp.benchLimit }),
   cards: state.cards,
   turn: state.turn,
-  stadium: state.stadium?.card ?? null,
+  stadium: activeStadium(state)?.card ?? null,
+  stadiumCard: stadiumInPlay(state)?.card ?? null,
   recall: recallsAttacks(state, me),
   opponentDiscard: opp.discard,
   powersOff: me.powersOffUntil !== undefined || opp.powersOffUntil !== undefined,
   opponentPrizes: opp.prizes.length,
   ownPrizes: me.prizes.length,
+  ...(opp.attackedWith && { opponentLastAttack: opp.attackedWith }),
+  ...(me.attackedWith && { ownLastAttack: me.attackedWith }),
 });
 
 /** Whether the attack can be used with these answers: the complete choices, or why not. */
@@ -1015,8 +1110,10 @@ export function performCopiedAttack(state: GameState, attack: Attack, source: st
   const discard = effect?.discard;
   if (discard) {
     const options = discardOptions(s, discard.type);
-    if (discard.count !== 'all' && options.length < discard.count) return addLog(state, `${attack.name} did nothing: not enough Energy to discard.`, me.id);
-    const gone = discard.count === 'all' ? [...me.active.energy] : options.slice(0, discard.count);
+    const amounts = discard.amount ? discardAmounts(s, discard.type) : options.map(() => 1);
+    if (discard.count !== 'all' && amounts.reduce((n, a) => n + a, 0) < discard.count) return addLog(state, `${attack.name} did nothing: not enough Energy to discard.`, me.id);
+    const first = discard.count === 'all' ? [] : firstOwnEnergy({ kind: 'ownEnergy', count: discard.count, options, amounts, prompt: '' });
+    const gone = discard.count === 'all' ? [...me.active.energy] : options.filter((e) => first.includes(e.uid));
     me.active.energy = me.active.energy.filter((e) => !gone.includes(e));
     me.discard.push(...gone);
     addLog(state, `${pokemonName(state, me.active)} discarded ${gone.length} Energy.`, me.id);
@@ -1042,6 +1139,12 @@ export function benchShielded(owner: PlayerState, cards: CardLibrary, sides: Pla
  * `source` names the attack on its coin flips ("Pikachu's Thundershock"). `vermilion`: Vermilion City Gym's flip (heads
  * true). `flee`: the bench slot the Defending Pokémon's Flee switches it with, if the attack damages it.
  */
+/** Bodyguard: the attacking player's questions that look at the opponent's hand (Supernatural only when it's their hand). */
+const OPP_HAND_KINDS: readonly PendingChoice['kind'][] = ['oppHandTrainer', 'lookOppHand', 'oppHandBasics', 'oppHandToActive', 'handControl', 'skillHack', 'secretMission'];
+const readsOppHand = (c: PendingChoice) => OPP_HAND_KINDS.includes(c.kind) || (c.kind === 'supernatural' && !c.fromDiscard && !c.own && !c.ownDiscard && !c.ownHand && !c.fromPrizes);
+/** Bodyguard: the defending player's questions about their own hand (Pull Away, Act Cute, Mental Trash…). */
+const OWN_HAND_KINDS: readonly PendingChoice['kind'][] = ['discardFromHand', 'handToDeck', 'shuffleFromHand', 'handToPrize'];
+
 function createContext(
   state: GameState,
   me: PlayerState,
@@ -1058,8 +1161,62 @@ function createContext(
   const sides = [me, opp];
   /** The power of a Pokémon reacting to the attack, while it works (not Asleep etc., no Toxic Gas). */
   const passive = (p: InPlayPokemon) => (powerActive(p, state.cards, sides) ? pokemonPower(p) : undefined);
+  /** Parallel City: the attacking player isn't the one it faces, and the attacker is a Grass, Fire or Water Pokémon (20 less). */
+  /** Reverse Valley faces this player: their Darkness Pokémon do 10 more to the opponent's Active Pokémon, their Metal Pokémon take 10 less from the opponent's attacks. */
+  const reverseValley = (player: PlayerState) => stadiumIs(state, 'Reverse Valley') && activeStadium(state)?.facing === player.id;
+  const parallelCity = (d: PokemonCardDef) => stadiumIs(state, 'Parallel City') && !!activeStadium(state)?.facing && activeStadium(state)?.facing !== me.id && (['grass', 'fire', 'water'] as const).some((t) => hasType(d, t));
   /** Frenzy: the attacker does 30 more damage while it's Confused (before Weakness and Resistance), to itself too. */
   const frenzy = () => (attacker.condition === 'confused' && passive(attacker)?.frenzy ? 30 : 0);
+  /** A damaged Pokémon of the defending player's reacting (Rough Skin…): an Ability's does nothing to the attacking player's Pokémon with θ Stop. */
+  const damagedReacts = (p: InPlayPokemon) => {
+    const effect = passive(p);
+    if (!effect?.onAttackDamage) return;
+    if (effect.ability) withThetaStop(state, opp.id, def(state.cards, p).power?.name ?? 'An Ability', () => effect.onAttackDamage!(ctx, p));
+    else effect.onAttackDamage(ctx, p);
+  };
+  /**
+   * An Ability of the attacking player's (the attacker's or any of their Pokémon's) as it bears on what the attack does to
+   * `target`: none to one of the opponent's Pokémon with θ Stop (an Ancient Trait: no effect of the opponent's Pokémon's
+   * Abilities on it, the user's, 2026-12-13). Older Pokémon Powers and Poké-Bodies, and the defending player's own, still work.
+   */
+  const reaching = (q: InPlayPokemon, target: InPlayPokemon) => {
+    const effect = passive(q);
+    const theirs = [opp.active, ...opp.bench].includes(target) && (q === attacker || [me.active, ...me.bench].includes(q));
+    return effect?.ability && theirs && thetaStop(state.cards, target) ? undefined : effect;
+  };
+  const fromAttacker = (target: InPlayPokemon) => reaching(attacker, target);
+  /** The players' fields an attack may set (ATTACK_PLAYER_EFFECTS) as the attack began: `finish` records what it set, or puts back what Bodyguard prevents. */
+  const playerFieldsBefore = [me, opp].map((p) => ATTACK_PLAYER_EFFECTS.map((f) => p[f]));
+  /**
+   * As the attack ends: each player field it set is recorded as its effect (`attackEffects`: Pokémon Ranger and Bodyguard
+   * remove them), unless it's on the opponent and their Bodyguard works, which puts it back as it was.
+   */
+  const settlePlayerEffects = () => {
+    const guard = bodyguarded(state, opp);
+    let prevented = false;
+    [me, opp].forEach((p, i) =>
+      ATTACK_PLAYER_EFFECTS.forEach((f, j) => {
+        const was = playerFieldsBefore[i]![j];
+        if (p[f] === was) return;
+        if (p === opp && guard) {
+          if (was === undefined) delete p[f];
+          else (p as unknown as Record<string, unknown>)[f] = was;
+          prevented = true;
+        } else if (p[f] !== undefined) (p.attackEffects ??= {})[f] = { by: me.id, value: p[f] };
+      }),
+    );
+    if (prevented) log(`${guard}: the attack's effects on your opponent are prevented.`, opp.id);
+  };
+  /** Bodyguard: whether the opponent's hand is out of the attack's reach (logged once). */
+  let handGuardLogged = false;
+  const handGuard = () => {
+    const guard = bodyguarded(state, opp);
+    if (guard && !handGuardLogged) log(`${guard}: the attack's effects on your opponent's hand are prevented.`, opp.id);
+    if (guard) handGuardLogged = true;
+    return !!guard;
+  };
+  /** The power of the attacker for what it does to itself (its own protections), whatever it attacks. */
+  const selfPassive = passive;
   /** While `hit` works out the damage to the Defending Pokémon: each change to it is noted (traceDamage). */
   let hitting = false;
   /** `after`, noting the change from `before` as `label`'s while hitting the Defending Pokémon. */
@@ -1076,12 +1233,14 @@ function createContext(
     const partnered = !partner || [opp.active, ...opp.bench].some((q) => q && namesMatch(def(state.cards, q).name, partner));
     const from = partnered ? passive(p)?.guardFrom : undefined;
     // Fast Protection: nor by the opponent's Basic Pokémon. Advanced Armor, Psychic Shield: nor, this turn, by the opponent's
-    // Evolved Pokémon or Pokémon-ex.
-    if (theirs && ((passive(p)?.basicProof && isBasicInPlay(attackerDef)) || (active(p.effects?.evolvedProof, turn) && evolved) || (active(p.effects?.exProof, turn) && attackerDef.ex))) return true;
+    // Evolved Pokémon or Pokémon-ex; Resistance Desert: by their Pokémon-EX.
+    // Moon Barrier: nor, this turn, by Dragon Pokémon.
+    if (theirs && active(p.effects?.dragonProof, turn) && hasType(attackerDef, 'dragon')) return true;
+    if (theirs && ((passive(p)?.basicProof && isBasicInPlay(attackerDef)) || (active(p.effects?.evolvedProof, turn) && evolved) || (active(p.effects?.exProof, turn) && attackerDef.ex) || (active(p.effects?.pokemonEXShield, turn) && !!attackerDef.pokemonEX))) return true;
     // Holy Shield ('dark'): nor by Pokémon with Dark in their names.
     if (from === 'dark') return theirs && /\bDark\b/.test(attackerDef.name);
     // Mysterious Shard: nothing from the opponent's Pokémon-ex's attacks.
-    if (theirs && attackerDef.ex && toolOf(state.cards, p)?.name === 'Mysterious Shard') return true;
+    if (theirs && attackerDef.ex && toolNamed(state.cards, p, 'Mysterious Shard')) return true;
     // Solid Shell (Cloyster δ): nothing from the opponent's attacks to its player's Benched δ Pokémon.
     if (theirs && opp.bench.includes(p) && isDelta(state.cards, p) && [opp.active, ...opp.bench].some((q) => q && passive(q)?.deltaBenchShield)) return true;
     // Reactive Shield: the player's Tentacruel, while one with a React Energy card attached has it working, from Pokémon-ex.
@@ -1090,8 +1249,11 @@ function createContext(
     if (from === 'pokemonEX') return theirs && !!attackerDef.pokemonEX;
     // Bright Down ('ability'): nor by Pokémon with Abilities. Silver Mirror (not on a Pokémon-EX): nor by Team Plasma Pokémon.
     if (from === 'ability') return theirs && !!pokemonPower(attacker)?.ability;
-    if (theirs && !def(state.cards, p).pokemonEX && toolOf(state.cards, p)?.name === 'Silver Mirror' && isPlasmaPokemon(state.cards, attacker)) return true;
-    return (evolved && !!passive(p)?.neutralShield) || (!!from && theirs && (!!attackerDef.ex || (from === 'evolvedOrEx' && evolved)));
+    // Renegade Pulse ('mega'): nor by Mega Evolution Pokémon (Primal Reversion too).
+    if (from === 'mega') return theirs && attackerDef.stage === 'mega';
+    if (theirs && !def(state.cards, p).pokemonEX && toolNamed(state.cards, p, 'Silver Mirror') && isPlasmaPokemon(state.cards, attacker)) return true;
+    // Neutral Shield: the opponent's Evolved Pokémon only ("excluding your own"; the XY print's "your opponent's Evolution Pokémon").
+    return (evolved && theirs && !!passive(p)?.neutralShield) || (!!from && theirs && (!!attackerDef.ex || (from === 'evolvedOrEx' && evolved)));
   };
   /** Flee: the Defending Pokémon that took damage and switches out once the attack is over; nothing else the attack does affects it. */
   let fled: InPlayPokemon | null = null;
@@ -1107,6 +1269,8 @@ function createContext(
     neutral(p) ||
     quickened(p, owner) ||
     (owner.active !== p && !!benchShielded(owner, state.cards, sides, turn)) ||
+    // Metal Fortress: the player's working Bronzong keeps the opponent's attacks off their Benched Pokémon.
+    (owner === opp && owner.active !== p && [owner.active, ...owner.bench].some((q) => q && passive(q)?.metalFortress)) ||
     // UNSEEN: the player's Unown U on the Bench keeps the opponent's attacks off their Benched Unown.
     (owner === opp && owner.active !== p && def(state.cards, p).name.startsWith('Unown') && owner.bench.some((q) => q && passive(q)?.unseen));
   /** Vermilion City Gym's 10 more damage, done once. */
@@ -1125,7 +1289,7 @@ function createContext(
    * returns its basic Energy cards. With more than 2, its owner picks up to 2 once the attack is over (agreed).
    */
   const shard = (p: InPlayPokemon, owner: PlayerState) => {
-    if (owner !== opp || p.timeShard || p.damage < def(state.cards, p).hp || toolOf(state.cards, p)?.name !== 'Time Shard') return;
+    if (owner !== opp || p.timeShard || p.damage < def(state.cards, p).hp || !toolNamed(state.cards, p, 'Time Shard')) return;
     const basic = p.energy.filter((e) => !e.provides && isBasicEnergy(lookupCard(state.cards, e.defId)));
     if (basic.length <= 2) {
       p.timeShard = true;
@@ -1138,10 +1302,12 @@ function createContext(
   /** Kabuto Armor: attack damage to it is halved, rounded down to the nearest 10, after everything else. */
   const armor = (p: InPlayPokemon, damage: number, owner: PlayerState) => {
     // Steel Slash: no damage to it from a Pokémon-EX's attack for a while. Plasma Steel (its player's): none to their Metal Pokémon from the opponent's Pokémon-EX.
-    const steel = damage > 0 && !!attackerDef.pokemonEX && (active(p.effects?.pokemonEXProof, turn) || (owner === opp && hasType(def(state.cards, p), 'metal') && [owner.active, ...owner.bench].some((q) => q && passive(q)?.plasmaSteel)));
+    // Miraculous Scales: none to it from the opponent's Pokémon-EX.
+    const scales = owner === opp && !!passive(p)?.miraculousScales;
+    const steel = damage > 0 && !!attackerDef.pokemonEX && (active(p.effects?.pokemonEXProof, turn) || scales || (owner === opp && hasType(def(state.cards, p), 'metal') && [owner.active, ...owner.bench].some((q) => q && passive(q)?.plasmaSteel)));
     if (steel) {
       log(`The damage to ${pokemonName(state, p)} from a Pokémon-EX was prevented.`, owner.id);
-      return noted(active(p.effects?.pokemonEXProof, turn) ? 'Prevented by an earlier attack' : 'Plasma Steel', damage, 0);
+      return noted(active(p.effects?.pokemonEXProof, turn) ? 'Prevented by an earlier attack' : scales ? 'Miraculous Scales' : 'Plasma Steel', damage, 0);
     }
     if (damage <= 0 || !passive(p)?.halvesDamage) return damage;
     log(`Kabuto Armor halved the damage to ${pokemonName(state, p)}.`, owner.id);
@@ -1178,6 +1344,18 @@ function createContext(
         (active(opp.active.effects?.nightSpin, turn) && energyPool(attacker, state.cards).length <= 2) ||
         // Moonlight Fang: nothing from a Pokémon with a Poké-Power or Poké-Body for a while.
         (active(opp.active.effects?.moonlightFang, turn) && hasPowerOrBody(state.cards, attacker))));
+  /**
+   * Solar Revelation (any Energy attached) and Mystic Heart (Metal Energy attached), of the Defending player's: the name of the
+   * one keeping the attack's effects but damage off `p`, one of their Pokémon, or null.
+   */
+  const revelation = (p: InPlayPokemon) => {
+    for (const q of [opp.active, ...opp.bench]) {
+      const kind = q ? passive(q)?.solarRevelation : undefined;
+      if (!kind || !(kind === true ? p.energy.length > 0 : energyPool(p, state.cards).some((e) => counts(e, kind)))) continue;
+      return def(state.cards, q!).power?.name ?? 'Solar Revelation';
+    }
+    return null;
+  };
   /** Airy Wall works against this attack: the attacker has 2 or fewer Energy cards attached. */
   const airy = (p: InPlayPokemon) => !!passive(p)?.airyWall && attacker.energy.filter((e) => !e.provides).length <= 2;
   /** Shielded, or Crystal Body or Light Wave: the attack does nothing to the Defending Pokémon but damage. Logs why. */
@@ -1191,8 +1369,13 @@ function createContext(
     // Unown G's GUARD: attached as a Pokémon Tool, nothing but damage.
     const guarded = !!opp.active?.attached?.some((a) => a.equip && lookupCard(state.cards, a.card.defId).name === 'Unown G');
     // Solar Revelation: nothing but damage to any of its player's Pokémon with Energy attached (the Defending one here, the Bench in ctx.canAffect).
-    const revealed = !!opp.active?.energy.length && [opp.active, ...opp.bench].some((q) => q && passive(q)?.solarRevelation);
-    const crystal = !!opp.active && (!!passive(opp.active)?.crystalBody || veiled || guarded || revealed || active(opp.active.effects?.effectProof, turn));
+    // Wind Charm: nothing but damage to any of them, while its Pokémon is the Active one.
+    const revealed = (!!opp.active && !!revelation(opp.active)) || (!!opp.active && !!passive(opp.active)?.windCharm);
+    // Wonder Energy: nothing but damage to the Fairy Pokémon it's on (onlyType discards it from any other).
+    const wonder = !!opp.active && energyCount(state.cards, opp.active, 'Wonder Energy') > 0;
+    // Bent Spoon: nothing but damage to the Pokémon it's attached to.
+    const spoon = !!opp.active && toolNamed(state.cards, opp.active, 'Bent Spoon');
+    const crystal = !!opp.active && (!!passive(opp.active)?.crystalBody || veiled || guarded || revealed || wonder || spoon || active(opp.active.effects?.effectProof, turn));
     if (!shielded() && !crystal) return false;
     log(crystal && !shielded() ? `The attack's effects other than damage don't affect ${ctx.defenderDef.name}.` : `${ctx.defenderDef.name} is protected from the attack's effects.`, opp.id);
     return true;
@@ -1225,10 +1408,21 @@ function createContext(
       damage = noted(def(state.cards, owner.active!).power?.name ?? 'WALL', damage, Math.max(0, damage - wall));
       log(`${def(state.cards, owner.active!).power?.name ?? 'WALL'} reduced the damage to ${pokemonName(state, p)} by ${wall}.`, owner.id);
     }
+    // Rock Wall: each of its player's working ones, 10 less from the opponent's attacks to each of their Pokémon (adding up).
+    const rockWall = owner === opp ? [owner.active, ...owner.bench].reduce((n, q) => n + (q ? (passive(q)?.rockWall ?? 0) : 0), 0) : 0;
+    if (damage > 0 && rockWall) {
+      damage = noted('Rock Wall', damage, Math.max(0, damage - rockWall));
+      log(`Rock Wall reduced the damage to ${pokemonName(state, p)} by ${rockWall}.`, owner.id);
+    }
     // Protect Wing: 20 less from the opponent's Stage 2 Pokémon.
     if (damage > 0 && owner === opp && owner.active && passive(owner.active)?.protectWing && attackerDef.stage === 'stage2') {
       damage = noted('Protect Wing', damage, Math.max(0, damage - 20));
       log(`Protect Wing reduced the damage to ${pokemonName(state, p)} by 20.`, owner.id);
+    }
+    // Diamond Force: while its Pokémon stays the Active one, no damage to its player's Pokémon from the opponent's Pokémon-EX.
+    if (damage > 0 && owner === opp && attackerDef.pokemonEX && owner.active && active(owner.active.effects?.diamondForce, turn)) {
+      log(`Diamond Force prevented the damage to ${pokemonName(state, p)}.`, owner.id);
+      return noted('Diamond Force', damage, 0);
     }
     // Cotton Spore: on its owner's heads, no damage from the opponent's attack. Smooth Coat, an Ability, the same from any
     // attack, its own player's too (the user's, 2026-10-26: it doesn't say whose).
@@ -1236,6 +1430,11 @@ function createContext(
     if (damage > 0 && body?.cottonSpore && (owner === opp || body.ability) && flipCoin(state, spore, owner.id)) {
       log(`${spore} prevented the damage to ${pokemonName(state, p)}.`, owner.id);
       return noted(spore, damage, 0);
+    }
+    // Afterimage Strike: through the opponent's next turn, their attack's damage to it is prevented on its owner's heads.
+    if (damage > 0 && owner === opp && active(p.effects?.afterimage, turn) && flipCoin(state, 'Afterimage Strike', owner.id)) {
+      log(`Afterimage Strike prevented the damage to ${pokemonName(state, p)}.`, owner.id);
+      return noted('Afterimage Strike', damage, 0);
     }
     if (damage > 0 && owner === opp && body) {
       // Steel Coating: 10 less for each Metal Energy attached, 20 at most.
@@ -1259,6 +1458,16 @@ function createContext(
         log(`Pot Shell prevented the damage to ${pokemonName(state, p)}.`, owner.id);
         return noted('Pot Shell', damage, 0);
       }
+      // Mighty Shield (an Ability): the same, damage only (its effects still happen).
+      if (body.mightyShield && attacker.energy.some((e) => isSpecialEnergy(state.cards, e))) {
+        log(`Mighty Shield prevented the damage to ${pokemonName(state, p)}.`, owner.id);
+        return noted('Mighty Shield', damage, 0);
+      }
+      // High Density Armor: with no damage on it, its `fullHpGuard` less after Weakness and Resistance.
+      if (body.fullHpGuard && !p.damage && damage > 0) {
+        damage = noted(def(state.cards, p).power?.name ?? 'Less damage', damage, Math.max(0, damage - body.fullHpGuard));
+        log(`${def(state.cards, p).power?.name ?? 'An Ability'} reduced the damage to ${pokemonName(state, p)} by ${body.fullHpGuard}.`, owner.id);
+      }
       // Trash Cloak (with a Pokémon Tool attached), Camouflage (a basic Energy card of the attacker's type attached), Cotton Balloon
       // (with Grass Energy attached, against an Evolved Pokémon): less after Weakness and Resistance.
       const trash = body.trashCloak && (p.attached ?? []).some((a) => a.tool) ? 20 : 0;
@@ -1281,6 +1490,27 @@ function createContext(
     if (damage > 0 && owner !== me && active(p.effects?.timeCircle, turn) && (attackerDef.stage === 'stage1' || attackerDef.stage === 'stage2')) {
       damage = noted('Time Circle', damage, 0);
       log(`Time Circle prevented the damage to ${pokemonName(state, p)}.`, owner.id);
+    }
+    // Crystal Ray: no damage from the opponent's Evolved Pokémon for a while.
+    if (damage > 0 && owner !== me && active(p.effects?.evolvedDamageProof, turn) && isEvolved(state.cards, attacker)) {
+      damage = noted('Crystal Ray', damage, 0);
+      log(`The damage to ${pokemonName(state, p)} from an Evolution Pokémon was prevented.`, owner.id);
+    }
+    // Poison Enzyme (Steam Siege's): no damage from the opponent's Poisoned Pokémon (the attack's effects still happen).
+    if (damage > 0 && owner === opp && !!attacker.poison && passive(p)?.poisonedDamageProof) {
+      damage = noted('Poison Enzyme', damage, 0);
+      log(`Poison Enzyme prevented the damage to ${pokemonName(state, p)}.`, owner.id);
+    }
+    // Wonder Lock: Klefki attached as a Pokémon Tool, no damage from the opponent's Mega Evolution Pokémon.
+    if (damage > 0 && owner === opp && attackerDef.stage === 'mega' && toolNamed(state.cards, p, 'Klefki')) {
+      damage = noted('Wonder Lock', damage, 0);
+      log(`Wonder Lock prevented the damage to ${pokemonName(state, p)}.`, owner.id);
+    }
+    // Heavy Bumper: 10 less from the opponent's attack for each Colorless in their Active Pokémon's Retreat Cost.
+    const bumped = damage > 0 && owner === opp && passive(p)?.heavyBumper && me.active ? 10 * retreatCost(me.active, state.cards, [me, opp], activeStadium(state)?.card) : 0;
+    if (bumped) {
+      damage = noted('Heavy Bumper', damage, Math.max(0, damage - bumped));
+      log(`Heavy Bumper reduced the damage to ${pokemonName(state, p)} by ${bumped}.`, owner.id);
     }
     // Lonely Bone: 20 less from the opponent's attacks for each Marowak in its player's discard pile.
     const bones = owner !== me && passive(p)?.lonelyBone ? owner.discard.filter((c) => namesMatch(lookupCard(state.cards, c.defId).name, 'Marowak')).length : 0;
@@ -1324,6 +1554,16 @@ function createContext(
       damage = noted(def(state.cards, p).power!.name, damage, Math.max(0, damage - guarded));
       log(`${def(state.cards, p).power!.name} reduced the damage to ${pokemonName(state, p)} by ${guarded}.`, owner.id);
     }
+    // Intimidating Mane: no damage from the opponent's Basic Pokémon's attacks.
+    if (damage > 0 && owner === opp && passive(p)?.basicDamageProof && isBasicInPlay(attackerDef)) {
+      damage = noted(def(state.cards, p).power!.name, damage, 0);
+      log(`${def(state.cards, p).power!.name} prevented the damage to ${pokemonName(state, p)}.`, owner.id);
+    }
+    // Flash Ray: no damage from Basic Pokémon's attacks for a while (either player's).
+    if (damage > 0 && active(p.effects?.basicDamageProof, turn) && isBasicInPlay(attackerDef)) {
+      damage = noted('Prevented by an earlier attack', damage, 0);
+      log(`The damage to ${pokemonName(state, p)} from a Basic Pokémon was prevented.`, owner.id);
+    }
     // Thick Shell: a set amount less from an Evolved Pokémon's attack.
     const shell = passive(p)?.evolvedGuard;
     if (damage > 0 && shell && isEvolved(state.cards, attacker)) {
@@ -1335,6 +1575,13 @@ function createContext(
     if (damage > 0 && energyGuard && owner === opp && p.energy.some((e) => !e.provides && isBasicEnergy(lookupCard(state.cards, e.defId)))) {
       damage = Math.max(0, damage - energyGuard);
       log(`Energy Guard reduced the damage to ${pokemonName(state, p)} by ${energyGuard}.`, owner.id);
+    }
+    // Ice Shield: a set amount less from the opponent's attack for its player's Pokémon of its type with Energy of that type attached, each one adding up.
+    const shields = owner === opp ? [owner.active, ...owner.bench].flatMap((q) => (q && passive(q)?.allyGuardWith ? [passive(q)!.allyGuardWith!] : [])) : [];
+    const iced = shields.reduce((n, g) => n + (hasType(def(state.cards, p), g.type) && energyPool(p, state.cards).some((e) => counts(e, g.type)) ? g.amount : 0), 0);
+    if (damage > 0 && iced) {
+      damage = noted('Ice Shield', damage, Math.max(0, damage - iced));
+      log(`Ice Shield reduced the damage to ${pokemonName(state, p)} by ${iced}.`, owner.id);
     }
     // Glowing Screen: a set amount less from an attacker of its types, while its owner has its partner in play.
     const screen = passive(p)?.partnerGuard;
@@ -1355,13 +1602,20 @@ function createContext(
       damage = Math.max(0, damage - core.amount);
       log(`${def(state.cards, p).power!.name} reduced the damage to ${pokemonName(state, p)} by ${core.amount}.`, owner.id);
     }
-    // Buffer Piece: 20 less from the opponent's attack.
-    if (damage > 0 && owner === opp && toolOf(state.cards, p)?.name === 'Buffer Piece') {
-      damage = Math.max(0, damage - 20);
-      log(`Buffer Piece reduced the damage to ${pokemonName(state, p)} by 20.`, owner.id);
+    // Buffer Piece, Hard Charm: 20 less from the opponent's attack.
+    for (const buffer of toolsOf(state.cards, p).map((t) => t.name)) {
+      if (damage > 0 && owner === opp && (buffer === 'Buffer Piece' || buffer === 'Hard Charm')) {
+        damage = Math.max(0, damage - 20);
+        log(`${buffer} reduced the damage to ${pokemonName(state, p)} by 20.`, owner.id);
+      }
+    }
+    // Assault Vest: 40 less from the opponent's Pokémon with any Special Energy attached.
+    if (damage > 0 && owner === opp && toolNamed(state.cards, p, 'Assault Vest') && attacker.energy.some((e) => isSpecialEnergy(state.cards, e))) {
+      damage = noted('Assault Vest', damage, Math.max(0, damage - 40));
+      log(`Assault Vest reduced the damage to ${pokemonName(state, p)} by 40.`, owner.id);
     }
     // Eviolite: 20 less to a Basic Pokémon from any attack.
-    if (damage > 0 && toolOf(state.cards, p)?.name === 'Eviolite' && isBasicInPlay(def(state.cards, p))) {
+    if (damage > 0 && toolNamed(state.cards, p, 'Eviolite') && isBasicInPlay(def(state.cards, p))) {
       damage = noted('Eviolite', damage, Math.max(0, damage - 20));
       log(`Eviolite reduced the damage to ${pokemonName(state, p)} by 20.`, owner.id);
     }
@@ -1370,6 +1624,11 @@ function createContext(
     if (damage > 0 && exLess && owner === opp && attackerDef.ex) {
       damage = Math.max(0, damage - exLess);
       log(`${def(state.cards, p).power!.name} reduced the damage to ${pokemonName(state, p)} by ${exLess}.`, owner.id);
+    }
+    // Δ Wild (an Ancient Trait): 20 less from the opponent's Grass, Fire, Water and Lightning Pokémon, after Weakness and Resistance.
+    if (damage > 0 && owner === opp && traitOf(state.cards, p) === 'deltaWild' && (['grass', 'fire', 'water', 'lightning'] as const).some((t) => hasType(attackerDef, t))) {
+      damage = Math.max(0, damage - 20);
+      log(`Δ Wild reduced the damage to ${pokemonName(state, p)} by 20.`, owner.id);
     }
     // Thick Fat: a set amount less from Pokémon of its types. Holon Energy GL with a basic Lightning Energy card: 10 less from
     // the opponent's Pokémon-ex (agreed: after Weakness and Resistance, to its own Pokémon only). Reversal Aura: 20 less from
@@ -1393,13 +1652,14 @@ function createContext(
     // Delta Protection: 40 less from the opponent's δ Pokémon. Hard Rock (only one): 20 less for its player's Groudon ex. Armor:
     // 30 less while the opponent has 5 or more cards in the hand. Glalie's Synergy Effect: 30 less with Glacia's Stadium in play.
     // Drake's Stadium: 10 less for a Colorless Active Pokémon, from the opponent's attack.
-    const stadiumName = state.stadium && lookupCard(state.cards, state.stadium.card.defId).name;
+    const stadiumName = activeStadiumName(state);
     const theirs = owner === opp;
     const delta = theirs && isDelta(state.cards, attacker) ? (passive(p)?.deltaGuard ?? 0) : 0;
     const rock = def(state.cards, p).name === 'Groudon ex' && [owner.active, ...owner.bench].some((q) => q && passive(q)?.hardRock && energyPool(q, state.cards).length <= 1) ? 20 : 0;
     const armor = theirs && passive(p)?.handArmor && me.hand.length >= 5 ? 30 : 0;
     const synergy = passive(p)?.synergy;
-    const synergized = theirs && synergy && synergy.stadium === stadiumName ? (synergy.less ?? 0) + (synergy.exProof && attackerDef.ex ? ALL_DAMAGE : 0) : 0;
+    // (A Synergy Effect asks whether the Stadium card is in play, whatever its effect: Wicked Wind.)
+    const synergized = theirs && synergy && synergy.stadium === stadiumInPlayName(state) ? (synergy.less ?? 0) + (synergy.exProof && attackerDef.ex ? ALL_DAMAGE : 0) : 0;
     const drake = stadiumName === "Drake's Stadium" && owner.active === p && hasType(def(state.cards, p), 'colorless') && theirs ? 10 : 0;
     const less = (fat && fat.types.some((t) => hasType(attackerDef, t)) ? fat.amount : 0) + (owner === opp && attackerDef.ex && holonWith(p, state.cards, 'GL', 'lightning') ? 10 : 0) + reversed + shelled + reactive + delta + rock + armor + synergized + drake;
     if (damage > 0 && less) {
@@ -1463,11 +1723,22 @@ function createContext(
   /** Fortitude: an opponent's attack that would Knock it Out leaves it with 10 HP on heads (its owner flips). */
   const fortitude = (p: InPlayPokemon, owner: PlayerState, damage: number) => {
     const hp = def(state.cards, p).hp;
+    // Allergic Shock: damaged by an attack during the turn it names, it's Knocked Out (nothing that saves it from damage helps).
+    if (damage > 0 && p.effects?.allergicShock === turn) {
+      log(`Allergic Shock: ${pokemonName(state, p)} is Knocked Out.`, owner.id);
+      return noted('Allergic Shock', damage, Math.max(damage, hp - p.damage));
+    }
     // Focus Band: on heads, not Knocked Out by the opponent's attack; 10 HP left, and Focus Band is discarded.
-    if (owner === opp && p.damage + damage >= hp && toolOf(state.cards, p)?.name === 'Focus Band' && flipCoin(state, 'Focus Band', owner.id)) {
+    if (owner === opp && p.damage + damage >= hp && toolNamed(state.cards, p, 'Focus Band') && flipCoin(state, 'Focus Band', owner.id)) {
       log(`Focus Band: ${pokemonName(state, p)} isn't Knocked Out; it has 10 HP left.`, owner.id);
-      discardTool(state, owner, p);
+      discardTool(state, owner, p, 'Focus Band');
       return noted('Focus Band', damage, Math.max(0, hp - 10 - p.damage));
+    }
+    // Focus Sash: on a Fighting Pokémon with full HP, not Knocked Out by the opponent's attack's damage; 10 HP left, and Focus Sash is discarded.
+    if (owner === opp && p.damage === 0 && damage >= hp && toolNamed(state.cards, p, 'Focus Sash') && hasType(def(state.cards, p), 'fighting')) {
+      log(`Focus Sash: ${pokemonName(state, p)} isn't Knocked Out; it has 10 HP left.`, owner.id);
+      discardTool(state, owner, p, 'Focus Sash');
+      return noted('Focus Sash', damage, hp - 10);
     }
     // Sturdy: with full HP, not Knocked Out by an attack's damage; 10 HP left instead.
     if (p.damage === 0 && damage >= hp && passive(p)?.sturdy) {
@@ -1535,6 +1806,11 @@ function createContext(
       log(`Ice Pillar prevented the damage to ${pokemonName(state, p)}.`, owner.id);
       return false;
     }
+    // Mountain Ring (Stadium): no attack damage to any Benched Pokémon, either player's.
+    if (owner.bench.includes(p) && stadiumIs(state, 'Mountain Ring')) {
+      log(`Mountain Ring prevented the damage to ${pokemonName(state, p)}.`, owner.id);
+      return false;
+    }
     if ((owner.benchDamageProtectedUntil ?? 0) < turn) return true;
     log(`Transparent Walls prevented the damage to ${pokemonName(state, p)}.`, owner.id);
     return false;
@@ -1544,7 +1820,7 @@ function createContext(
    * it (of the EXP.ALL Pokémon's type, if any is) to their other Pokémon with EXP.ALL attached, and EXP.ALL is discarded.
    */
   const expAll = (owner: PlayerState, knocked: InPlayPokemon) => {
-    const holder = [...owner.bench].find((p) => p && toolOf(state.cards, p)?.name === 'EXP.ALL');
+    const holder = [...owner.bench].find((p) => p && toolNamed(state.cards, p, 'EXP.ALL'));
     const basic = knocked.energy.filter((e) => {
       const d = lookupCard(state.cards, e.defId);
       return !e.provides && d.kind === 'energy' && d.basic !== false;
@@ -1554,7 +1830,7 @@ function createContext(
     const energy = basic.find((e) => types.some((type) => isEnergyCardOf(e, state.cards, type))) ?? basic[0]!;
     knocked.energy = knocked.energy.filter((e) => e !== energy);
     holder.energy.push(energy);
-    discardTool(state, owner, holder);
+    discardTool(state, owner, holder, 'EXP.ALL');
     log(`EXP.ALL: moved ${lookupCard(state.cards, energy.defId).name} from ${pokemonName(state, knocked)} to ${pokemonName(state, holder)}.`, owner.id);
   };
   /** Charm: the attacker's damage is `amount` less this turn, before Weakness and Resistance. */
@@ -1580,25 +1856,43 @@ function createContext(
     log(`${def(state.cards, guard).power!.name}: the damage to ${pokemonName(state, p)} was reduced by 30.`, owner.id);
     return noted(def(state.cards, guard).power!.name, damage, Math.max(0, damage - 30));
   };
+  /** Wide Lens on the attacker: its damage to the opponent's Benched Pokémon takes their Weakness and Resistance. */
+  const wideLens = (owner: PlayerState, p: InPlayPokemon, amount: number) =>
+    owner === opp && amount > 0 && toolNamed(state.cards, attacker, 'Wide Lens') ? applyWeaknessResistance(amount, typesOf(attackerDef), def(state.cards, p), p.effects) : amount;
   /** Damage to a benched Pokémon or the attacker itself: Defender, then Kabuto Armor. */
   const benchedDamage = (p: InPlayPokemon, amount: number, owner: PlayerState) => {
+    // The attacking player's Abilities, as they reach this Pokémon (θ Stop).
+    const passive = (q: InPlayPokemon) => reaching(q, p);
     // Hard Protection: no damage from its own player's attacks, its own recoil included (agreed). Accelerative Dive: the same, for a while.
     if (owner === me && (passive(p)?.hardProtection || active(p.effects?.selfProof, turn))) return 0;
+    // Protection Cube: no damage to its Pokémon from the attacks it uses.
+    if (p === attacker && toolNamed(state.cards, p, 'Protection Cube')) return 0;
     // Feebas's Submerge: on the Bench, no damage from any attack.
     if (owner.active !== p && passive(p)?.benchImmuneAll) return 0;
     // Bench Shield: no attack damage to its Benched Pokémon.
-    if (owner.active !== p && toolOf(state.cards, p)?.name === 'Bench Shield') return 0;
+    if (owner.active !== p && toolNamed(state.cards, p, 'Bench Shield')) return 0;
     // Electric Barrier: its player's Benched Pokémon but Manectric take no attack damage.
     if (owner.active !== p && !namesMatch(def(state.cards, p).name, 'Manectric') && [owner.active, ...owner.bench].some((q) => q && passive(q)?.electricBarrier)) return 0;
     // Defense Sign: no attack damage to its player's Benched Grass Pokémon.
     if (owner.active !== p && hasType(def(state.cards, p), 'grass') && [owner.active, ...owner.bench].some((q) => q && passive(q)?.defenseSign)) return 0;
     amount = charmed(amount);
     // Hitmonlee's Stages of Evolution: more to any of the opponent's Pokémon.
-    if (owner === opp && amount > 0) amount += passive(attacker)?.attackMore ?? 0;
+    if (owner === opp && amount > 0) amount += fromAttacker(p)?.attackMore ?? 0;
+    // Sap Sipper: more to any of the opponent's Pokémon of its type.
+    const sap = fromAttacker(p)?.typeBonus;
+    if (owner === opp && amount > 0 && sap && hasType(def(state.cards, p), sap.type)) amount += sap.more;
+    // Jamming Net: less to any of the opponent's Pokémon.
+    const net = toolsOf(state.cards, attacker).reduce((n, t) => n + (trainerEffect(t.tool.card.defId)?.damageLess ?? 0), 0);
+    if (owner === opp && amount > 0 && net) amount = Math.max(0, amount - net);
     if (owner === opp) amount = intimidated(amount, owner);
     if (amount > 0 && sproutTower(state) && hasType(attackerDef, 'colorless')) amount = Math.max(0, amount - 30);
+    if (amount > 0 && parallelCity(attackerDef)) amount = Math.max(0, amount - 20);
     // Metal Energy: the WOTC-era cards' drawback on a non-Metal attacker (to any Pokémon, itself included), then the guard.
     amount = Math.max(0, amount - metalDrawback(state.cards, attacker) - metalGuard(state.cards, p));
+    // Shield Energy: 10 less from the opponent's attacks for each on it.
+    if (owner === opp) amount = Math.max(0, amount - 10 * energyCount(state.cards, p, 'Shield Energy'));
+    // Reverse Valley, facing its player: 10 less to a Metal Pokémon from the opponent's attacks.
+    if (owner === opp && reverseValley(owner) && hasType(def(state.cards, p), 'metal')) amount = Math.max(0, amount - 10);
     let damage = unownGuarded(p, barriers(p, armor(p, afterDefender(state.cards, p, amount), owner), owner), owner);
     if (owner === opp && damage > 0 && doubleRainbow()) damage = Math.max(0, damage - 10);
     return (damage >= 30 && passive(p)?.invisibleWall) || magicNumber(p, damage, owner) ? 0 : damage;
@@ -1611,9 +1905,9 @@ function createContext(
     return true;
   };
   /** Power Gene: 10 more for each of the attacking player's working Nidoking whose names include the attacker's. */
-  const powerGene = () =>
+  const powerGene = (target: InPlayPokemon) =>
     [me.active, ...me.bench].reduce((n, q) => {
-      const gene = q ? passive(q)?.powerGene : undefined;
+      const gene = q ? reaching(q, target)?.powerGene : undefined;
       return n + (gene && gene.names.some((name) => namesMatch(attackerDef.name, name)) ? gene.amount : 0);
     }, 0);
   /** R Energy: 10 more to the Active Pokémon for each attached to the attacker (its effect not stopped by Miraculous Wind). */
@@ -1643,10 +1937,10 @@ function createContext(
     if (owner !== opp || owner.active !== p || p.damage < def(state.cards, p).hp || p.expAllAsked) return;
     // Exp. Share (Black & White): each of their other Pokémon with it attached may take one of the basic Energy cards; the Tool stays.
     const basic = p.energy.some((e) => !e.provides && isBasicEnergy(lookupCard(state.cards, e.defId)));
-    const shares = basic ? owner.bench.filter((q): q is InPlayPokemon => !!q && toolOf(state.cards, q)?.name === 'Exp. Share') : [];
+    const shares = basic ? owner.bench.filter((q): q is InPlayPokemon => !!q && toolNamed(state.cards, q, 'Exp. Share')) : [];
     for (const q of shares) (state.queuedChoices ??= []).push({ player: owner.id, source: 'Exp. Share', kind: 'energyGrounding', target: 'active', to: q.card.uid });
     if (shares.length) p.expAllAsked = true;
-    const holders = owner.bench.filter((q): q is InPlayPokemon => !!q && toolOf(state.cards, q)?.name === 'EXP. ALL');
+    const holders = owner.bench.filter((q): q is InPlayPokemon => !!q && toolNamed(state.cards, q, 'EXP. ALL'));
     if (!holders.length || !p.energy.some((e) => !e.provides && isBasicEnergy(lookupCard(state.cards, e.defId)))) return;
     p.expAllAsked = true;
     (state.queuedChoices ??= []).push({ player: owner.id, source: 'EXP. ALL', kind: 'energyGrounding', target: 'active', to: holders[0]!.card.uid, expAll: holders.map((q) => q.card.uid) });
@@ -1659,7 +1953,7 @@ function createContext(
   const knockedOutEffects = (p: InPlayPokemon, owner: PlayerState) => {
     if (owner !== opp || p.damage < def(state.cards, p).hp || p.koHandled) return;
     p.koHandled = true;
-    if (owner.active === p && toolOf(state.cards, p)?.name === 'Curse Powder') {
+    if (owner.active === p && toolNamed(state.cards, p, 'Curse Powder')) {
       attacker.damage += 30;
       log(`Curse Powder: put 3 damage counters on ${attackerDef.name}.`, owner.id);
     }
@@ -1688,9 +1982,9 @@ function createContext(
    * Weakness and Resistance, from an attacker that's Darkness or has Dark in its name.
    */
   // Dark Shadow: each basic Darkness Energy card on its player's Darkness Pokémon does the Special card's 10 more too.
-  const darkMore = () =>
+  const darkMore = (target: InPlayPokemon) =>
     (hasType(attackerDef, 'darkness') || attackerDef.name.includes('Dark') ? 10 * energyCount(state.cards, attacker, 'Darkness Energy') : 0) +
-    (hasType(attackerDef, 'darkness') && [me.active, ...me.bench].some((q) => q && passive(q)?.darkShadow) ? 10 * attacker.energy.filter((e) => !e.provides && !e.windless && isEnergyCardOf(e, state.cards, 'darkness')).length : 0);
+    (hasType(attackerDef, 'darkness') && [me.active, ...me.bench].some((q) => q && reaching(q, target)?.darkShadow) ? 10 * attacker.energy.filter((e) => !e.provides && !e.windless && isEnergyCardOf(e, state.cards, 'darkness')).length : 0);
   /** Whether the attack can affect this Pokémon; logs why not. Transparency flips the first time it's asked. */
   const canAffect = (player: PlayerState, p: InPlayPokemon) => {
     if (!immune(p, player) && !transparent(p, player)) return true;
@@ -1702,8 +1996,24 @@ function createContext(
    * with Energy attached, the Bench too. For the effects' own checks (ctx.canAffect): canAffect also guards damage, which this doesn't stop.
    */
   const revealedTo = (player: PlayerState, p: InPlayPokemon) => {
-    if (player !== opp || !p.energy.length || ![player.active, ...player.bench].some((q) => q && passive(q)?.solarRevelation)) return false;
-    log(`Solar Revelation: the attack's effects don't affect ${pokemonName(state, p)}.`, player.id);
+    // Wonder Energy: the same for the Fairy Pokémon it's on.
+    if (player === opp && energyCount(state.cards, p, 'Wonder Energy') > 0) {
+      log(`Wonder Energy: the attack's effects don't affect ${pokemonName(state, p)}.`, player.id);
+      return true;
+    }
+    // Bent Spoon: the Pokémon it's attached to.
+    if (player === opp && toolNamed(state.cards, p, 'Bent Spoon')) {
+      log(`Bent Spoon: the attack's effects don't affect ${pokemonName(state, p)}.`, player.id);
+      return true;
+    }
+    // Wind Charm: every one of them, while its Pokémon is the Active one.
+    if (player === opp && !!player.active && !!passive(player.active)?.windCharm) {
+      log(`Wind Charm: the attack's effects don't affect ${pokemonName(state, p)}.`, player.id);
+      return true;
+    }
+    const revealing = player === opp ? revelation(p) : null;
+    if (!revealing) return false;
+    log(`${revealing}: the attack's effects don't affect ${pokemonName(state, p)}.`, player.id);
     return true;
   };
   /** Marks a Pokémon the attack's damage left with no HP (knockedByAttack, for Revenge). */
@@ -1717,10 +2027,19 @@ function createContext(
   };
 
   /** ctx.hit's damage to the Defending Pokémon, each change to it noted while tracing (traceDamage). */
-  const hitDefender = (amount: number, { weakness = true, resistance = true, swift = false, keepWeakness = false, keepResistance = false }: { weakness?: boolean; resistance?: boolean; swift?: boolean; keepWeakness?: boolean; keepResistance?: boolean } = {}): number => {
+  const hitDefender = (amount: number, { weakness = true, resistance = true, swift = false, keepWeakness = false, keepResistance = false, noWeakness = false }: { weakness?: boolean; resistance?: boolean; swift?: boolean; keepWeakness?: boolean; keepResistance?: boolean; noWeakness?: boolean } = {}): number => {
     const defender = opp.active!;
+    // The attacking player's Abilities, as they reach the Defending Pokémon (θ Stop).
+    const passive = (q: InPlayPokemon) => reaching(q, defender);
     const defenderDef = def(state.cards, defender);
     if (amount <= 0) return 0;
+    // Zap Zone: a Lightning Pokémon's damage isn't changed by effects on the Defending Pokémon (as Shred: Weakness and Resistance stay).
+    // Despotic Fang: the same for its own attacks.
+    if (!swift && ((hasType(attackerDef, 'lightning') && [me.active, ...me.bench].some((q) => q && passive(q)?.zapZone)) || passive(attacker)?.despoticFang)) {
+      swift = true;
+      keepWeakness = true;
+      keepResistance = true;
+    }
     damageSteps?.push({ label: '', change: amount });
     // A run's battle rules (Fire Pokémon do double damage…) change the base damage, before everything else,
     // and then its items' bonuses (X Attack, Charcoal…) are added.
@@ -1742,8 +2061,13 @@ function createContext(
       }
     }
     // Pewter City Gym: no Resistance for attacks by Pokémon with Brock in their names.
-    const stadium = state.stadium && lookupCard(state.cards, state.stadium.card.defId).name;
+    const stadium = activeStadiumName(state);
     if (stadium === 'Pewter City Gym' && attackerDef.name.includes('Brock')) resistance = false;
+    // Magnetic Storm: no Pokémon in play has Resistance.
+    if (stadium === 'Magnetic Storm') resistance = false;
+    // Shining Spirit: the attacker's damage isn't affected by Weakness or Resistance.
+    const shining = !!fromAttacker(defender)?.shiningSpirit;
+    if (shining) resistance = false;
     // Magnifier: no Resistance for its Pokémon's attack. Withering Dust, from anywhere in play: none for any Active Pokémon.
     if (attachedCount(state.cards, attacker, 'Magnifier')) resistance = false;
     if (sides.some((side) => [side.active, ...side.bench].some((p) => p && passive(p)?.witheringDust))) resistance = false;
@@ -1772,7 +2096,7 @@ function createContext(
     const shrouded = [opp.active, ...opp.bench].some((q) => q && passive(q)?.noWeaknessWhen?.(opp, state.cards));
     const ancientProtected = [opp.active, ...opp.bench].some((q) => q && passive(q)?.ancientProtection?.some((n) => namesMatch(defenderDef.name, n))) || shrouded;
     const hydroBarred = hasType(defenderDef, 'water') && [opp.active, ...opp.bench].some((q) => q && passive(q)?.hydroBarrier && q.energy.some((e) => !e.provides && !e.windless && lookupCard(state.cards, e.defId).name.startsWith('Holon Energy')));
-    const weaknessOff = defender.effects?.noWeaknessTurn === turn || (stadium === 'Cinnabar City Gym' && hasType(attackerDef, 'water') && defenderDef.name.includes('Blaine')) || attachedCount(state.cards, defender, 'Weakness Guard') > 0 || tomb || veiled || conditioned || !!passive(defender)?.noWeakness || ([opp.active, ...opp.bench].some((q) => q && passive(q)?.moonlightVeil) && evolvedFromName(state.cards, defender, 'Eevee')) || ['Protective Orb', 'Bubble Coat'].includes(toolOf(state.cards, defender)?.name ?? '') || (hasType(defenderDef, 'psychic') && [opp.active, ...opp.bench].some((q) => q && passive(q)?.psychicAura)) || holonWith(defender, state.cards, 'FF', 'fire') || ancientProtected || hydroBarred || active(defender.effects?.weaknessOffUntil, turn) || (stadium === "Glacia's Stadium" && hasType(defenderDef, 'water') && !defenderDef.ex) || (stadium === 'Holon Legacy' && isDelta(state.cards, defender)) || (stadium === 'Sunyshore City Gym' && hasType(defenderDef, 'lightning')) || [opp.active, ...opp.bench].some((q) => q && passive(q)?.erasingSound) || (!!passive(defender)?.starBarrier && defender.energy.length > 0) || (defender.energy.length > 0 && [opp.active, ...opp.bench].some((q) => q && passive(q)?.leafTailor)) || (hasType(defenderDef, 'grass') && [opp.active, ...opp.bench].some((q) => q && passive(q)?.greenShield)) || (stadium === 'Plasma Frigate' && defender.energy.some((e) => !e.provides && lookupCard(state.cards, e.defId).name === 'Plasma Energy'));
+    const weaknessOff = shining || defender.effects?.noWeaknessTurn === turn || (stadium === 'Cinnabar City Gym' && hasType(attackerDef, 'water') && defenderDef.name.includes('Blaine')) || attachedCount(state.cards, defender, 'Weakness Guard') > 0 || tomb || veiled || conditioned || !!passive(defender)?.noWeakness || ([opp.active, ...opp.bench].some((q) => q && passive(q)?.moonlightVeil) && evolvedFromName(state.cards, defender, 'Eevee')) || ['Protective Orb', 'Bubble Coat', 'Weakness Policy'].some((n) => toolNamed(state.cards, defender, n)) || (hasType(defenderDef, 'psychic') && [opp.active, ...opp.bench].some((q) => q && passive(q)?.psychicAura)) || holonWith(defender, state.cards, 'FF', 'fire') || ancientProtected || hydroBarred || active(defender.effects?.weaknessOffUntil, turn) || (stadium === "Glacia's Stadium" && hasType(defenderDef, 'water') && !defenderDef.ex) || (stadium === 'Holon Legacy' && isDelta(state.cards, defender)) || (stadium === 'Sunyshore City Gym' && hasType(defenderDef, 'lightning')) || (stadium === 'Shadow Circle' && energyPool(defender, state.cards).some((e) => counts(e, 'darkness'))) || [opp.active, ...opp.bench].some((q) => q && passive(q)?.erasingSound) || (!!passive(defender)?.starBarrier && defender.energy.length > 0) || (defender.energy.length > 0 && [opp.active, ...opp.bench].some((q) => q && passive(q)?.leafTailor)) || (hasType(defenderDef, 'grass') && [opp.active, ...opp.bench].some((q) => q && passive(q)?.greenShield)) || [opp.active, ...opp.bench].some((q) => { const type = q && passive(q)?.noWeaknessType; return !!type && hasType(defenderDef, type); }) || (stadium === 'Plasma Frigate' && defender.energy.some((e) => !e.provides && lookupCard(state.cards, e.defId).name === 'Plasma Energy')) || energyCount(state.cards, defender, 'Flash Energy') > 0 || (!!defenderDef.restored && [opp.active, ...opp.bench].some((q) => q && passive(q)?.restoredBarrier));
     // Charm: the attacker's damage is less, before Weakness and Resistance.
     const before = amount;
     amount = noted('Charm', amount, charmed(amount));
@@ -1791,18 +2115,24 @@ function createContext(
       amount = noted('Snivel', amount, Math.max(0, amount - snivel.amount));
       log(`The damage to ${defenderDef.name} was reduced by ${snivel.amount}.`, opp.id);
     }
+    // Shield Energy: 10 less for each on the (Metal) Defending Pokémon, before Weakness and Resistance (onlyType discards it from any other).
+    const shield = 10 * energyCount(state.cards, defender, 'Shield Energy');
+    if (shield && amount > 0) {
+      amount = noted('Shield Energy', amount, Math.max(0, amount - shield));
+      log(`Shield Energy reduced the damage to ${defenderDef.name} by ${shield}.`, opp.id);
+    }
     // As the damage is done: the attack may have discarded its Darkness Energy first (Dark Fire).
     // Hunch, Blaze: more with little HP left. Vigorous Aura (either Active Pokémon's): more for each Active Pokémon's attack.
     // Pivot Throw: more to the Pokémon that used it, this turn.
-    const low = passive(attacker)?.lowHpBoost;
+    const low = fromAttacker(defender)?.lowHpBoost;
     const aura = [me.active, opp.active].reduce((n, a) => n + (a ? (passive(a)?.vigorousAura ?? 0) : 0), 0);
     const pivot = active(defender.effects?.pivot, turn) ? 10 : 0;
     // Hitmonlee's Stages of Evolution; Solid Rage and Reversal Aura while the attacking player has more Prize cards left.
     const behind = me.prizes.length > opp.prizes.length;
-    const rage = behind && toolOf(state.cards, attacker)?.name === 'Solid Rage' ? 20 : 0;
-    const reversal = behind ? (passive(attacker)?.reversalAura ?? 0) : 0;
+    const rage = behind && toolNamed(state.cards, attacker, 'Solid Rage') ? 20 : 0;
+    const reversal = behind ? (fromAttacker(defender)?.reversalAura ?? 0) : 0;
     // Paranoid, Ancient Fang: more while their condition holds. Delta Reactor (each one, agreed): 10 more for a δ Pokémon while a Holon Stadium is in play.
-    const more = passive(attacker)?.defendingMore;
+    const more = fromAttacker(defender)?.defendingMore;
     const conditional = more && more.when(attacker, me, state.cards) ? more.more : 0;
     const reactor = stadium?.includes('Holon') && isDelta(state.cards, attacker) ? 10 * [me.active, ...me.bench].filter((q) => q && passive(q)?.deltaReactor).length : 0;
     // Crystal Laser: more on the turn after.
@@ -1811,21 +2141,21 @@ function createContext(
     const allies = [me.active, ...me.bench].reduce((n, q) => {
       const kind = q ? passive(q)?.allyMore : undefined;
       // Ancient Scream, Fight Song: `amount` more for each, to the player's Pokémon (of its type).
-      if (typeof kind === 'object') return n + (!kind.type || hasType(attackerDef, kind.type) ? kind.amount : 0);
+      if (typeof kind === 'object') return n + ((!kind.type || hasType(attackerDef, kind.type)) && (!kind.basicOnly || isBasicInPlay(attackerDef)) && (!kind.except || !namesMatch(attackerDef.name, kind.except)) && (!kind.only || namesMatch(attackerDef.name, kind.only)) ? kind.amount : 0);
       const fits = kind === 'delta' ? isDelta(state.cards, attacker) : kind === 'stage2ex' ? !!attackerDef.ex && attackerDef.stage === 'stage2' : false;
       return n + (fits ? 10 : 0);
     }, 0);
     // Dragon DNA: 30 more with an attack of its Basic Pokémon's.
-    const dna = passive(attacker)?.dragonDna && !!attackSource && attackSource === attacker.evolvedFrom[0]?.defId ? 30 : 0;
+    const dna = fromAttacker(defender)?.dragonDna && !!attackSource && attackSource === attacker.evolvedFrom[0]?.defId ? 30 : 0;
     // Rainbow Scale: 40 more to a Defending Pokémon weak to a type of Energy attached to it, without a Special Energy card attached.
     const weakTo = defenderDef.weakness ? [defenderDef.weakness.type, ...(defenderDef.moreWeakness ?? [])] : [];
     const scale =
-      passive(attacker)?.rainbowScale && !attacker.energy.some((e) => isSpecialEnergy(state.cards, e)) && weakTo.some((t) => energyPool(attacker, state.cards).some((e) => counts(e, t))) ? 40 : 0;
+      fromAttacker(defender)?.rainbowScale && !attacker.energy.some((e) => isSpecialEnergy(state.cards, e)) && weakTo.some((t) => energyPool(attacker, state.cards).some((e) => counts(e, t))) ? 40 : 0;
     // Fury Blaze: 50 more while the opponent has 3 or fewer Prize cards left. Anger Point: 40 more with damage counters on it.
-    const fury = (passive(attacker)?.furyBlaze && opp.prizes.length <= 3 ? 50 : 0) + (passive(attacker)?.angerPoint && attacker.damage ? 40 : 0);
+    const fury = (fromAttacker(defender)?.furyBlaze && opp.prizes.length <= 3 ? 50 : 0) + (fromAttacker(defender)?.angerPoint && attacker.damage ? 40 : 0);
     // Rivalry: 50 more while the opponent has a Pokémon LV.X in play. Revenge Fang: 40 more with fewer Benched Pokémon than the opponent.
-    const rivalry = passive(attacker)?.rivalry && [opp.active, ...opp.bench].some((q) => q && def(state.cards, q).stage === 'levelUp') ? 50 : 0;
-    const revenge = passive(attacker)?.revengeFang && me.bench.filter(Boolean).length < opp.bench.filter(Boolean).length ? 40 : 0;
+    const rivalry = fromAttacker(defender)?.rivalry && [opp.active, ...opp.bench].some((q) => q && def(state.cards, q).stage === 'levelUp') ? 50 : 0;
+    const revenge = fromAttacker(defender)?.revengeFang && me.bench.filter(Boolean).length < opp.bench.filter(Boolean).length ? 40 : 0;
     // Enthusiasm: 60 more for Poliwag, Poliwhirl and Poliwrath while the player has all three in play, with a working Politoed.
     const poli = ['Poliwag', 'Poliwhirl', 'Poliwrath'];
     const team = [me.active, ...me.bench];
@@ -1833,17 +2163,17 @@ function createContext(
     // Buck's Training: 10 more while it's the player's Supporter in play.
     // Sunny Day: 10 more for Grass and Fire Pokémon. Green Dignity: 10 more for each Grass Pokémon on the Bench while behind on Prize cards. No Guard: 60 more.
     const sunny = (hasType(attackerDef, 'grass') || hasType(attackerDef, 'fire')) && team.some((q) => q && passive(q)?.sunnyDay) ? 10 : 0;
-    const dignity = passive(attacker)?.greenDignity && me.prizes.length > opp.prizes.length ? 10 * me.bench.filter((q) => q && hasType(def(state.cards, q), 'grass')).length : 0;
-    const noGuard = (passive(attacker)?.noGuard ? 60 : 0) + (passive(attacker)?.revengeSeed && me.grassKnockedOutTurn === turn - 1 ? 60 : 0) + (attacker.effects?.cheerfulVoice === turn ? 60 : 0) + (passive(attacker)?.overgrow && inPlayDef(state.cards, attacker).hp - attacker.damage <= 60 ? 30 : 0) + (passive(attacker)?.compoundEyes && !!opp.active && !!def(state.cards, opp.active).power && !!pokemonPower(opp.active)?.body ? 30 : 0) + (passive(attacker)?.fireFormation ? 10 * me.bench.filter((q) => q && hasType(def(state.cards, q), 'fire')).length : 0) + (passive(attacker)?.competitiveness && me.supporterTurn !== turn ? 30 : 0) + (toolOf(state.cards, attacker)?.name === 'Expert Belt' ? 20 : 0) + (toolOf(state.cards, attacker)?.name === 'Dark Claw' && hasType(attackerDef, 'darkness') ? 20 : 0) + (passive(attacker)?.berserk && attacker.damage > 0 ? 60 : 0) + (me.blackBeltTurn === turn ? 40 : 0);
+    const dignity = fromAttacker(defender)?.greenDignity && me.prizes.length > opp.prizes.length ? 10 * me.bench.filter((q) => q && hasType(def(state.cards, q), 'grass')).length : 0;
+    const noGuard = (fromAttacker(defender)?.noGuard ? 60 : 0) + (fromAttacker(defender)?.revengeSeed && me.grassKnockedOutTurn === turn - 1 ? 60 : 0) + (attacker.effects?.cheerfulVoice === turn ? 60 : 0) + (fromAttacker(defender)?.overgrow && inPlayDef(state.cards, attacker).hp - attacker.damage <= 60 ? 30 : 0) + (fromAttacker(defender)?.compoundEyes && !!opp.active && !!def(state.cards, opp.active).power && !!pokemonPower(opp.active)?.body ? 30 : 0) + (fromAttacker(defender)?.fireFormation ? 10 * me.bench.filter((q) => q && hasType(def(state.cards, q), 'fire')).length : 0) + (fromAttacker(defender)?.competitiveness && me.supporterTurn !== turn ? 30 : 0) + (toolNamed(state.cards, attacker, 'Expert Belt') ? 20 : 0) + (toolNamed(state.cards, attacker, 'Dark Claw') && hasType(attackerDef, 'darkness') ? 20 : 0) + (fromAttacker(defender)?.berserk && attacker.damage > 0 ? 60 : 0) + (me.blackBeltTurn === turn ? 40 : 0) + (me.schemeTurn === turn ? 20 : 0) + (attacker.effects?.danceBoost ? 100 : 0) + (me.steamUp?.turn === turn && isBasicInPlay(attackerDef) && hasType(attackerDef, 'fire') ? 30 * me.steamUp.count : 0);
     const buck = me.supporterTurn === turn && me.supporterUid && me.discard.concat(me.hand).some((c) => c.uid === me.supporterUid && lookupCard(state.cards, c.defId).name === "Buck's Training") ? 10 : 0;
     // Echoed Voice, Leaf Wallop: more for the attack named, the turn after.
     const echo = attacker.effects?.attackMore?.turn === turn && attacker.effects.attackMore.attack === attackName ? attacker.effects.attackMore.amount : 0;
-    const boost = (low && attackerDef.hp - attacker.damage <= low.hpLeft ? low.more : 0) + echo + aura + pivot + (passive(attacker)?.attackMore ?? 0) + rage + reversal + conditional + reactor + laser + allies + dna + scale + fury + rivalry + revenge + enthused + buck + sunny + dignity + noGuard;
+    const boost = (low && attackerDef.hp - attacker.damage <= low.hpLeft ? low.more : 0) + echo + aura + pivot + (fromAttacker(defender)?.attackMore ?? 0) + rage + reversal + conditional + reactor + laser + allies + dna + scale + fury + rivalry + revenge + enthused + buck + sunny + dignity + noGuard;
     if (amount > 0 && boost) {
       amount = noted(attackerDef.power?.name ?? 'More damage', amount, amount + boost);
       log(`${boost} more damage.`);
     }
-    const dark = darkMore();
+    const dark = darkMore(defender);
     if (amount > 0 && dark) {
       amount = noted('Darkness Energy', amount, amount + dark);
       log(`Darkness Energy: ${dark} more damage.`);
@@ -1864,25 +2194,54 @@ function createContext(
     // Pokémon that isn't a Pokémon-EX, to a Pokémon-EX): more to the Active Pokémon, before Weakness and Resistance.
     const connect = [me.active, ...me.bench].reduce((n, q) => n + (q ? (passive(q)?.activeMore?.(attacker, state.cards) ?? 0) : 0), 0);
     const iris = me.moreToActive?.turn === turn ? me.moreToActive.amount : 0;
-    const bangle = !attackerDef.pokemonEX && defenderDef.pokemonEX && toolOf(state.cards, attacker)?.name === 'Silver Bangle' ? 30 : 0;
-    for (const [label, more] of [['Power Connect', connect], [me.moreToActive?.source ?? 'Iris', iris], ['Silver Bangle', bangle]] as const) {
+    const bangle = !attackerDef.pokemonEX && defenderDef.pokemonEX && toolNamed(state.cards, attacker, 'Silver Bangle') ? 30 : 0;
+    // Strong Energy: 20 more for each on a Fighting Pokémon. Fighting Stadium: 20 more from a Fighting Pokémon to a Pokémon-EX.
+    const strong = hasType(attackerDef, 'fighting') ? 20 * energyCount(state.cards, attacker, 'Strong Energy') : 0;
+    const arena = stadium === 'Fighting Stadium' && hasType(attackerDef, 'fighting') && defenderDef.pokemonEX ? 20 : 0;
+    for (const [label, more] of [['Power Connect', connect], [me.moreToActive?.source ?? 'Iris', iris], ['Silver Bangle', bangle], ['Strong Energy', strong], ['Fighting Stadium', arena]] as const) {
       if (amount <= 0 || !more) continue;
       amount = noted(label, amount, amount + more);
       log(`${label}: ${more} more damage.`);
     }
     // A Pokémon Tool's more damage (Crystal Edge), before Weakness and Resistance.
-    const tool = toolOf(state.cards, attacker);
-    const toolMore = tool ? (trainerEffect(tool.tool.card.defId)?.toolMore?.(attackerDef, defenderDef) ?? 0) : 0;
-    if (amount > 0 && toolMore) {
-      amount = noted(tool!.name, amount, amount + toolMore);
-      log(`${tool!.name}: ${toolMore} more damage.`);
+    for (const tool of toolsOf(state.cards, attacker)) {
+      const toolMore = trainerEffect(tool.tool.card.defId)?.toolMore?.(attackerDef, defenderDef) ?? 0;
+      if (amount > 0 && toolMore) {
+        amount = noted(tool.name, amount, amount + toolMore);
+        log(`${tool.name}: ${toolMore} more damage.`);
+      }
+    }
+    // Sap Sipper: more to the opponent's Pokémon of its type, before Weakness and Resistance.
+    const sap = fromAttacker(defender)?.typeBonus;
+    if (amount > 0 && sap && hasType(defenderDef, sap.type)) {
+      const label = attackerDef.power?.name ?? 'Sap Sipper';
+      amount = noted(label, amount, amount + sap.more);
+      log(`${label}: ${sap.more} more damage.`);
+    }
+    // Parallel City: 20 less from the Grass, Fire and Water Pokémon of the player it doesn't face, before Weakness and Resistance.
+    if (amount > 0 && parallelCity(attackerDef)) {
+      amount = noted('Parallel City', amount, Math.max(0, amount - 20));
+      log('Parallel City: 20 less damage.');
+    }
+    // Reverse Valley, facing the attacking player: 10 more from a Darkness Pokémon, before Weakness and Resistance.
+    if (amount > 0 && reverseValley(me) && hasType(attackerDef, 'darkness')) {
+      amount = noted('Reverse Valley', amount, amount + 10);
+      log('Reverse Valley: 10 more damage.');
+    }
+    // Jamming Net (a Pokémon Tool's `damageLess`): less to the opponent's Pokémon, before Weakness and Resistance.
+    for (const tool of toolsOf(state.cards, attacker)) {
+      const jammed = trainerEffect(tool.tool.card.defId)?.damageLess ?? 0;
+      if (amount > 0 && jammed) {
+        amount = noted(tool.name, amount, Math.max(0, amount - jammed));
+        log(`${tool.name}: ${jammed} less damage.`);
+      }
     }
     const r = rEnergy();
     if (amount > 0 && r) {
       amount = noted('R Energy', amount, amount + r);
       log(`R Energy: ${r} more damage.`);
     }
-    const gene = powerGene();
+    const gene = powerGene(defender);
     if (amount > 0 && gene) {
       amount = noted('Power Gene', amount, amount + gene);
       log(`Power Gene: ${gene} more damage.`);
@@ -1900,7 +2259,7 @@ function createContext(
       log(`${me.dragonDanceSource ?? 'Dragon Dance'}: ${more} more damage.`);
     }
     // Overzealous: more while the opponent has a Pokémon-ex in play.
-    const zeal = passive(attacker)?.overzealous;
+    const zeal = fromAttacker(defender)?.overzealous;
     if (amount > 0 && zeal && [opp.active, ...opp.bench].some((q) => q && def(state.cards, q).ex)) {
       amount = noted(attackerDef.power!.name, amount, amount + zeal);
       log(`${attackerDef.power!.name}: ${zeal} more damage.`);
@@ -1913,16 +2272,19 @@ function createContext(
     if (stadium === 'Magnetic Storm' && (hasType(attackerDef, 'psychic') || hasType(attackerDef, 'fighting'))) resistance = false;
     // EX Deoxys's Strength Charm: 10 more before Weakness and Resistance (Expedition's adds it after); discarded at the end
     // of the turn its Pokémon attacks.
-    const charm = toolOf(state.cards, attacker);
-    const charmEarly = charm?.name === 'Strength Charm' && /before applying Weakness/.test((lookupCard(state.cards, charm.tool.card.defId) as { text?: string }).text ?? '');
+    const charm = toolsOf(state.cards, attacker).find((t) => t.name === 'Strength Charm');
+    const charmEarly = !!charm && /before applying Weakness/.test((lookupCard(state.cards, charm.tool.card.defId) as { text?: string }).text ?? '');
     if (charmEarly) charm!.tool.until = turn;
     if (amount > 0 && charmEarly) {
       amount = noted('Strength Charm', amount, amount + 10);
       log('Strength Charm: 10 more damage.');
     }
     amount = noted(opp.active ? (def(state.cards, opp.active).power?.name ?? 'Less damage') : 'Less damage', amount, intimidated(amount, opp));
+    // Secret Key (the Defending player's): their Pokémon of its type have that much Resistance.
+    const keys = [opp.active, ...opp.bench].flatMap((q) => (q && passive(q)?.resistanceTo ? [passive(q)!.resistanceTo!] : []));
+    const secretKey = keys.find((k) => hasType(defenderDef, k.type))?.amount;
     // Enervating Pollen: Resistance takes off at most 10.
-    const rules = { resistance, weakness: !weaknessOff, resistanceLess: stadium === 'Resistance Gym' ? 20 : 0, resistanceCap: enervatingPollen(sides, state.cards) ? 10 : undefined, weaknessIgnore: opp.bench.some((q) => q && passive(q)?.darkHole) ? ('darkness' as const) : undefined, doubleWeakness: stadium === 'Lake Boundary' || sides.some((side) => [side.active, ...side.bench].some((q) => q && passive(q)?.boundaryAura)), weaknessTimes: sides.some((side) => [side.active, ...side.bench].some((q) => q && passive(q)?.allergyPanic)) ? 4 : undefined };
+    const rules = { resistance, weakness: !weaknessOff && !noWeakness, resistanceLess: stadium === 'Resistance Gym' ? 20 : 0, resistanceCap: enervatingPollen(sides, state.cards) ? 10 : undefined, weaknessIgnore: opp.bench.some((q) => q && passive(q)?.darkHole) ? ('darkness' as const) : undefined, doubleWeakness: stadium === 'Lake Boundary' || sides.some((side) => [side.active, ...side.bench].some((q) => q && passive(q)?.boundaryAura)), weaknessTimes: sides.some((side) => [side.active, ...side.bench].some((q) => q && passive(q)?.allergyPanic)) ? 4 : undefined, resistanceAmount: secretKey };
     // Brick Smash (`keepWeakness`): nothing on the Defending Pokémon but its Weakness changes the damage.
     let damage = amount;
     if (weakness && (!swift || keepWeakness)) {
@@ -1946,7 +2308,7 @@ function createContext(
       log('Strength Charm: 10 more damage.');
     }
     // Frog Song: 40 more, if the attack damages it after Weakness and Resistance, while more than 3 Poliwag line Pokémon are in play.
-    if (damage > 0 && passive(attacker)?.frogSong && frogs() > 3) {
+    if (damage > 0 && fromAttacker(defender)?.frogSong && frogs() > 3) {
       damage = noted('Frog Song', damage, damage + 40);
       log('Frog Song: 40 more damage.');
     }
@@ -2009,6 +2371,11 @@ function createContext(
       if (damage > 0 && sproutTower(state) && hasType(attackerDef, 'colorless')) {
         damage = noted('Sprout Tower', damage, Math.max(0, damage - 30));
         log(`Sprout Tower reduced the damage to ${defenderDef.name} by 30.`, opp.id);
+      }
+      // Reverse Valley, facing the defending player: 10 less to a Metal Pokémon, after Weakness and Resistance.
+      if (damage > 0 && reverseValley(opp) && hasType(defenderDef, 'metal')) {
+        damage = noted('Reverse Valley', damage, Math.max(0, damage - 10));
+        log(`Reverse Valley reduced the damage to ${defenderDef.name} by 10.`, opp.id);
       }
       // Metal Energy (the EX rules for every set's, agreed: 10 less for each on a Metal Defending Pokémon; the WOTC-era
       // cards' on any, the user's), after Weakness and Resistance.
@@ -2120,16 +2487,29 @@ function createContext(
     expAllEx(defender, opp);
     knockedOutEffects(defender, opp);
     if (effects) delete effects.shadowImages;
-    passive(defender)?.onAttackDamage?.(ctx, defender);
+    damagedReacts(defender);
     // Territoriality: the defending player's working Nidoking puts 2 damage counters on the attacker (2 however many).
     if (damage > 0 && me.active === attacker && [opp.active, ...opp.bench].some((q) => q && passive(q)?.territoriality)) {
       attacker.damage += 20;
       log(`Territoriality put 2 damage counters on ${pokemonName(state, attacker)}.`, opp.id);
     }
     // Rocky Helmet: on the defending player's Active Pokémon it damages, 2 damage counters on the attacker.
-    if (damage > 0 && me.active === attacker && opp.active === defender && toolOf(state.cards, defender)?.name === 'Rocky Helmet') {
+    if (damage > 0 && me.active === attacker && opp.active === defender && toolNamed(state.cards, defender, 'Rocky Helmet')) {
       attacker.damage += 20;
       log(`Rocky Helmet put 2 damage counters on ${pokemonName(state, attacker)}.`, opp.id);
+    }
+    // Dangerous Energy: on the defending player's Active (Darkness) Pokémon an attack by a Pokémon-EX damages, 2 damage counters
+    // on the attacker for each (onlyType keeps it on Darkness Pokémon).
+    const dangerous = energyCount(state.cards, defender, 'Dangerous Energy');
+    if (damage > 0 && dangerous && opp.active === defender && attackerDef.pokemonEX && me.active === attacker) {
+      attacker.damage += 20 * dangerous;
+      log(`Dangerous Energy put ${2 * dangerous} damage counters on ${pokemonName(state, attacker)}.`, opp.id);
+    }
+    // Lucky Helmet: on the defending player's Active Pokémon an attack damages, they draw 2 cards.
+    if (damage > 0 && opp.active === defender && toolNamed(state.cards, defender, 'Lucky Helmet')) {
+      const drawn = opp.deck.splice(0, 2);
+      opp.hand.push(...drawn);
+      log(`Lucky Helmet: drew ${drawn.length} card${drawn.length === 1 ? '' : 's'}.`, opp.id);
     }
     // Flee (asked before the attack): it switches out once the attack is over, and nothing else the attack does affects it.
     if (flee !== undefined && !fled && opp.bench[flee] && passive(defender)?.flee && defender.damage < defenderDef.hp) {
@@ -2166,17 +2546,24 @@ function createContext(
       log(`Counter: ${defenderDef.name} did ${damage} damage to ${attackerDef.name}.`, opp.id);
     }
     // Counterattack Claws, on the Active Pokémon: heads puts 2 damage counters on the attacker, even if this Knocks it Out; then it's discarded.
-    if (opp.active === defender && toolOf(state.cards, defender)?.name === 'Counterattack Claws') {
+    if (opp.active === defender && toolNamed(state.cards, defender, 'Counterattack Claws')) {
       if (flipCoin(state, 'Counterattack Claws', opp.id)) {
         attacker.damage += 20;
         log(`Counterattack Claws put 2 damage counters on ${attackerDef.name}.`, opp.id);
       }
-      discardTool(state, opp, defender);
+      discardTool(state, opp, defender, 'Counterattack Claws');
     }
     // Rock Guard, on the Active Pokémon: 6 damage counters on the attacker, even if this Knocks it Out.
-    if (opp.active === defender && toolOf(state.cards, defender)?.name === 'Rock Guard') {
+    // Bursting Balloon: the same, from the opponent's attack.
+    for (const guard of ['Rock Guard', 'Bursting Balloon']) {
+      if (opp.active !== defender || !toolNamed(state.cards, defender, guard) || (guard === 'Bursting Balloon' && me.active !== attacker)) continue;
       attacker.damage += 60;
-      log(`Rock Guard put 6 damage counters on ${attackerDef.name}.`, opp.id);
+      log(`${guard} put 6 damage counters on ${attackerDef.name}.`, opp.id);
+    }
+    // Reflective Shield: 5 damage counters on the attacker, even if this Knocks it Out.
+    if (active(effects?.reflectiveShield, turn)) {
+      attacker.damage += 50;
+      log(`Reflective Shield put 5 damage counters on ${attackerDef.name}.`, opp.id);
     }
     // EXP.ALL: when the Active Pokémon is Knocked Out, a basic Energy card goes from it to the Pokémon with EXP.ALL, which is discarded.
     if (opp.active === defender && defender.damage >= defenderDef.hp) expAll(opp, defender);
@@ -2186,7 +2573,7 @@ function createContext(
       const shielded = (p: InPlayPokemon) => isEvolved(state.cards, defender) && !!passive(p)?.neutralShield;
       log(`Secrete Poison: ${attackerDef.name} is now Poisoned, and 10 damage to each benched Pokémon.`);
       if (shielded(attacker)) log(`Neutral Shield: Secrete Poison doesn't affect ${attackerDef.name}.`);
-      else if (!conditionFree(attacker, state.cards, passive(attacker))) attacker.poison = Math.max(attacker.poison ?? 0, 10);
+      else if (!conditionFree(attacker, state.cards, selfPassive(attacker))) attacker.poison = Math.max(attacker.poison ?? 0, 10);
       for (const p of me.bench) if (p && !shielded(p)) p.damage += 10;
     }
     if (defender.damage >= defenderDef.hp && active(effects?.destinyBond, turn)) {
@@ -2203,6 +2590,7 @@ function createContext(
     attacker,
     attackerDef,
     finish() {
+      settlePlayerEffects();
       const benched = flee === undefined ? null : opp.bench[flee];
       if (!fled || opp.active !== fled || !benched) return;
       clearOnLeavingActive(fled);
@@ -2243,14 +2631,14 @@ function createContext(
       log(`${amount} damage to each benched Pokémon.`, player.id);
       for (const p of player.bench) {
         if (!p || !benchCanTake(player, p) || !canAffect(player, p)) continue;
-        const damage = fortitude(p, player, benchedDamage(p, amount, player));
-        if (damage < amount) log(`${pokemonName(state, p)} took ${damage} damage.`, player.id);
+        const damage = fortitude(p, player, benchedDamage(p, wideLens(player, p, amount), player));
+        if (damage !== amount) log(`${pokemonName(state, p)} took ${damage} damage.`, player.id);
         if (damage === 0) continue;
         p.damage += damage;
         ko(p);
         shard(p, player);
         grounding(p, player);
-        if (player === opp) passive(p)?.onAttackDamage?.(ctx, p);
+        if (player === opp) damagedReacts(p);
         benchGuard(player, p);
       }
     },
@@ -2258,7 +2646,7 @@ function createContext(
       const defender = opp.active!;
       const name = pokemonName(state, defender);
       if (untouchable()) return;
-      if (conditionProof(def(state.cards, defender)) || conditionFree(defender, state.cards, passive(defender)) || conditionBarred(passive(defender), affliction, defender) || (defender.effects?.flashTouch && affliction !== 'burned') || active(defender.effects?.conditionProof, turn) || greenAroma(opp, defender, state.cards, sides)) return log(`${name} can't be affected by Special Conditions.`, opp.id);
+      if (conditionProof(def(state.cards, defender)) || conditionFree(defender, state.cards, passive(defender)) || conditionBarred(passive(defender), affliction, defender) || (defender.effects?.flashTouch && affliction !== 'burned') || active(defender.effects?.conditionProof, turn) || greenAroma(opp, defender, state.cards, sides, affliction)) return log(`${name} can't be affected by Special Conditions.`, opp.id);
       if ((affliction === 'poisoned' || affliction === 'toxic') && passive(defender)?.noPoison) return log(`${name} can't be Poisoned.`, opp.id);
       if (affliction !== 'burned' && active(defender.effects?.pollenShield, turn)) return log(`Pollen Shield: ${name} can't be ${affliction === 'toxic' || affliction === 'poisoned' ? 'Poisoned' : conditionLabel(affliction)}.`, opp.id);
       const guard = state.rules?.find((r) => r.kind === 'conditionGuard' && r.player === opp.id && r.conditions.includes(affliction === 'toxic' ? 'poisoned' : affliction));
@@ -2286,7 +2674,7 @@ function createContext(
     damageBenched(player, slot, amount, { weakness = false } = {}) {
       const benched = player.bench[slot];
       if (!benched || amount <= 0 || !benchCanTake(player, benched) || !canAffect(player, benched)) return;
-      const weakened = weakness ? applyWeaknessResistance(amount, typesOf(attackerDef), def(state.cards, benched), benched.effects) : amount;
+      const weakened = weakness ? applyWeaknessResistance(amount, typesOf(attackerDef), def(state.cards, benched), benched.effects) : wideLens(player, benched, amount);
       const damage = fortitude(benched, player, benchedDamage(benched, weakened, player));
       if (damage === 0) return log(`The damage to ${pokemonName(state, benched)} was prevented.`, player.id);
       benched.damage += damage;
@@ -2294,7 +2682,7 @@ function createContext(
       log(`${pokemonName(state, benched)} took ${damage} damage.`, player.id);
       shard(benched, player);
       grounding(benched, player);
-      if (player === opp) passive(benched)?.onAttackDamage?.(ctx, benched);
+      if (player === opp) damagedReacts(benched);
       benchGuard(player, benched);
     },
     heal(amount) {
@@ -2316,6 +2704,7 @@ function createContext(
       if (energyKept(opp, sides, state.cards, defender)) return log(`[Keep]: ${ctx.defenderDef.name}'s Energy cards can't be discarded.`, opp.id);
       const energy = defender.energy.find((e) => e.uid === uid);
       if (!energy) return;
+      if (energyKept(opp, sides, state.cards, defender, energy)) return log(`Energy Keeper: ${ctx.defenderDef.name}'s basic Energy can't be discarded.`, opp.id);
       defender.energy = defender.energy.filter((e) => e !== energy);
       log(`Discarded ${lookupCard(state.cards, energy.defId).name} from ${ctx.defenderDef.name}.`, opp.id);
       discardTheirEnergy(state, opp, [energy]);
@@ -2363,11 +2752,14 @@ function createContext(
     attackName,
     attackSource,
     pend(choice) {
+      if (readsOppHand(choice as PendingChoice) && handGuard()) return;
       askChoice(state, { ...choice, player: me.id } as PendingChoice);
     },
     opponentChooses(choice) {
+      if (OWN_HAND_KINDS.includes(choice.kind) && handGuard()) return;
       askChoice(state, { ...choice, player: opp.id } as PendingChoice);
     },
+    handGuarded: () => handGuard(),
     log,
   };
   return ctx;

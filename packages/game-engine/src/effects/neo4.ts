@@ -16,7 +16,7 @@ import { pokemonOn, targetsIn, type AttackContext, type AttackEffect, type Attac
 import { isBasicInPlay, hasType, isBasicPokemon, isPokemonCard, isTrainerCard, lookupCard } from '../cards.js';
 import { retireStadium, energyPool, isEnergyCardOf, isSpecialEnergy, newInPlay, type CardInstance, type PlayerState, type Target } from '../engine.js';
 import { shuffle } from '../rng.js';
-import { clearOnLeavingActive, devolvable, inPlayDef, openBenchSlot, pokemonName, removeTopEvolution, cardsOf as allCardsOf, cleanCard } from '../status.js';
+import { clearOnLeavingActive, devolvable, inPlayDef, openBenchSlot, pokemonName, removeTopEvolution, cardsOf as allCardsOf, cleanCard, activeStadium } from '../status.js';
 import { pokemonTower } from '../trainers.js';
 import { benchTarget, discardToUse, energyCards, flipToInflict, flipToProtect, headsUntilTails, inflicts, opponentBenchChoice, opponentSwitches, perHeads, recoil } from './common.js';
 import { smokescreen } from './fossil.js';
@@ -372,7 +372,7 @@ export const NEO4: Record<string, Record<string, AttackEffect>> = {
     Searchlight: {
       run(ctx) {
         if (!ctx.flip()) return ctx.log('Searchlight did nothing.');
-        if (pokemonTower({ stadium: ctx.state.stadium?.card, cards: ctx.state.cards })) return ctx.log('Pokémon Tower: cards in discard piles stay there.');
+        if (pokemonTower({ stadium: activeStadium(ctx.state)?.card, cards: ctx.state.cards })) return ctx.log('Pokémon Tower: cards in discard piles stay there.');
         const choice = { source: 'Searchlight', kind: 'discardToHand', count: 1, filter: 'any' } as const;
         if (ctx.me.discard.length) ctx.pend({ ...choice, then: ctx.opp.id });
         else if (ctx.opp.discard.length) ctx.opponentChooses(choice);
@@ -412,7 +412,7 @@ export const NEO4: Record<string, Record<string, AttackEffect>> = {
   // Light Piloswine
   'neo4-26': {
     'Knock Over': {
-      choices: (s): ChoiceSpec[] => (s.stadium ? [{ kind: 'boost', options: [true, false], prompt: 'Discard the Stadium card in play?' }] : []),
+      choices: (s): ChoiceSpec[] => (s.stadiumCard ? [{ kind: 'boost', options: [true, false], prompt: 'Discard the Stadium card in play?' }] : []),
       run(ctx) {
         ctx.hit(30);
         if (ctx.choices.boost) retireStadium(ctx.state);
@@ -489,7 +489,7 @@ export const NEO4: Record<string, Record<string, AttackEffect>> = {
       },
       run(ctx) {
         const card = ctx.opp.discard.find((c) => c.uid === ctx.choices.oppDiscardUid);
-        const slot = openBenchSlot(ctx.opp, ctx.state.cards, ctx.state.stadium?.card);
+        const slot = openBenchSlot(ctx.opp, ctx.state.cards, activeStadium(ctx.state)?.card);
         if (!card || slot < 0) return ctx.log('Call Back did nothing.');
         ctx.opp.discard = ctx.opp.discard.filter((c) => c !== card);
         ctx.opp.bench[slot] = { card, evolvedFrom: [], damage: 10, energy: [], playedTurn: ctx.turn };
@@ -671,7 +671,7 @@ export const NEO4: Record<string, Record<string, AttackEffect>> = {
       run(ctx) {
         ctx.hit(50);
         const card = ctx.me.discard.find((c) => c.uid === ctx.choices.discardUids?.[0]);
-        const slot = openBenchSlot(ctx.me, ctx.state.cards, ctx.state.stadium?.card);
+        const slot = openBenchSlot(ctx.me, ctx.state.cards, activeStadium(ctx.state)?.card);
         if (!card || slot < 0) return;
         ctx.me.discard = ctx.me.discard.filter((c) => c !== card);
         ctx.me.bench[slot] = newInPlay(card, ctx.turn);
@@ -722,7 +722,7 @@ export const NEO4: Record<string, Record<string, AttackEffect>> = {
   'neo4-53': {
     'Mysterious Wing': {
       run(ctx) {
-        if (pokemonTower({ stadium: ctx.state.stadium?.card, cards: ctx.state.cards })) return ctx.log('Pokémon Tower: cards in discard piles stay there.');
+        if (pokemonTower({ stadium: activeStadium(ctx.state)?.card, cards: ctx.state.cards })) return ctx.log('Pokémon Tower: cards in discard piles stay there.');
         const has = (p: PlayerState) => p.discard.some((c) => isPokemonCard(lookupCard(ctx.state.cards, c.defId)));
         const choice = { source: 'Mysterious Wing', kind: 'discardToHand', count: 1 } as const;
         if (has(ctx.opp)) ctx.opponentChooses({ ...choice, then: ctx.me.id });

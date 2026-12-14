@@ -9,13 +9,19 @@ export type EnergyType =
   | 'metal'
   | 'colorless'
   /** Generation 5's Dragon Pokémon (Black & White series): a type with no basic Energy of its own. */
-  | 'dragon';
+  | 'dragon'
+  /** Generation 6's Fairy Pokémon (XY series) and basic Fairy Energy (the user's, 2026-12-13: a type of its own, as Dragon). */
+  | 'fairy';
 
 /**
  * A Pokémon card's stage. 'levelUp': a Pokémon LV.X (the Diamond & Pearl era), put onto the Active Pokémon of its name
  * (evolvesOnto); in play it has its previous level's stage (inPlayDef) and can use its attacks (usableAttacks).
  */
-export type Stage = 'basic' | 'stage1' | 'stage2' | 'levelUp';
+/**
+ * A Pokémon's stage. Generation 6's Mega Evolutions (`mega`, TCGdex's "MEGA") and Pokémon BREAK (`break`) are kinds of
+ * their own: their rules come with Gen 6's shared rules (issue #300, step 2); until then they can't be played.
+ */
+export type Stage = 'basic' | 'stage1' | 'stage2' | 'levelUp' | 'mega' | 'break';
 
 export interface Attack {
   name: string;
@@ -90,7 +96,27 @@ export interface PokemonCardDef {
   moreWeakness?: EnergyType[];
   /** The types of a second printed Resistance (or more), the same amount as `resistance`: applied once (agreed). */
   moreResistance?: EnergyType[];
+  /** Its Ancient Trait (the XY series' Ancient Origins on: a kind of its own, never an Ability; ANCIENT_TRAITS). */
+  trait?: AncientTrait;
 }
+
+/**
+ * The Ancient Traits (Primal Clash, Roaring Skies, Ancient Origins…), by their printed names. A kind of their own, not
+ * Abilities (the user's, 2026-12-13): no Ability stopper and no Special Condition stops one, only effects naming Ancient Traits.
+ */
+export const ANCIENT_TRAITS = {
+  'Ω Barrier': 'omegaBarrier',
+  'Ω Barrage': 'omegaBarrage',
+  'α Growth': 'alphaGrowth',
+  'α Recovery': 'alphaRecovery',
+  'Δ Plus': 'deltaPlus',
+  'Δ Evolution': 'deltaEvolution',
+  'Δ Wild': 'deltaWild',
+  'θ Stop': 'thetaStop',
+  'θ Double': 'thetaDouble',
+  'θ Max': 'thetaMax',
+} as const;
+export type AncientTrait = (typeof ANCIENT_TRAITS)[keyof typeof ANCIENT_TRAITS];
 
 /** Whether the Pokémon is of `type`: its type, or one of its types (Energy Variation). */
 export const hasType = (def: Pick<PokemonCardDef, 'type' | 'types'>, type: EnergyType) => def.type === type || !!def.types?.includes(type);

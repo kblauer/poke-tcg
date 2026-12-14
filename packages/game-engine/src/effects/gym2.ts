@@ -11,7 +11,7 @@ import { hasType, isBasicPokemon, isTrainerCard, lookupCard } from '../cards.js'
 import { retireStadium, activeLocked, discardTheirEnergy, isEnergyCardOf, newInPlay, type CardInstance, type InPlayPokemon, type PlayerState, type Target } from '../engine.js';
 import { energyKept, evolutionBlocked } from '../powers.js';
 import { shuffle } from '../rng.js';
-import { benchRoom, energyProtected, inPlayDef, openBenchSlot, pokemonName, cardsOf as allCardsOf, cleanCard } from '../status.js';
+import { benchRoom, energyProtected, inPlayDef, openBenchSlot, pokemonName, cardsOf as allCardsOf, cleanCard, activeStadium } from '../status.js';
 import { amnesia, metronome } from './base1.js';
 import {
   benchedSlots,
@@ -596,6 +596,7 @@ export const GYM2: Record<string, Record<string, AttackEffect>> = {
   'gym2-51': {
     Surprise: {
       run(ctx) {
+        if (ctx.handGuarded()) return;
         if (!ctx.opp.hand.length) return ctx.log("The opponent's hand is empty.");
         let order: CardInstance[];
         [order, ctx.state.rngState] = shuffle(ctx.opp.hand, ctx.state.rngState);
@@ -644,7 +645,7 @@ export const GYM2: Record<string, Record<string, AttackEffect>> = {
       run(ctx) {
         const uid = ctx.choices.discardUids?.[0];
         const owner = [ctx.me, ctx.opp].find((p) => p.discard.some((c) => c.uid === uid));
-        const slot = owner ? openBenchSlot(owner, ctx.state.cards, ctx.state.stadium?.card) : -1;
+        const slot = owner ? openBenchSlot(owner, ctx.state.cards, activeStadium(ctx.state)?.card) : -1;
         if (!owner || slot < 0) return;
         const card = owner.discard.find((c) => c.uid === uid)!;
         owner.discard = owner.discard.filter((c) => c !== card);
@@ -894,7 +895,7 @@ export const GYM2: Record<string, Record<string, AttackEffect>> = {
         let wanted = ctx.choices.amount ?? 0;
         if (wanted) {
           for (const card of ctx.me.deck.filter((c) => isBasicPokemon(lookupCard(ctx.state.cards, c.defId)) && lookupCard(ctx.state.cards, c.defId).name === ZUBAT)) {
-            const slot = openBenchSlot(ctx.me, ctx.state.cards, ctx.state.stadium?.card);
+            const slot = openBenchSlot(ctx.me, ctx.state.cards, activeStadium(ctx.state)?.card);
             if (!wanted || slot < 0) break;
             ctx.me.deck = ctx.me.deck.filter((c) => c !== card);
             ctx.me.bench[slot] = newInPlay(card, ctx.turn);

@@ -3,7 +3,7 @@
 import { lookupCard, typeName, type EnergyType } from '../cards.js';
 import { isEnergyCardOf, type CardInstance, type InPlayPokemon, type Target } from '../engine.js';
 import { energyFromHand, ownTargets, pokemonAt, type PowerChoiceSpec, type PowerEffect, type PowerSituation } from '../powers.js';
-import { clearOnLeavingActive, countersMoved, hasSpecialCondition, inPlayDef, pokemonName, cleanCard } from '../status.js';
+import { clearOnLeavingActive, countersMoved, markNotByAttack, hasSpecialCondition, inPlayDef, pokemonName, cleanCard } from '../status.js';
 
 const def = (s: PowerSituation, p: InPlayPokemon) => inPlayDef(s.cards, p);
 const at = (s: PowerSituation, t: Target) => pokemonAt(s.me, t)!;
@@ -85,6 +85,7 @@ export const BASE1_POWERS: Record<string, PowerEffect> = {
     blocked: (s) => (at(s, s.source).effects?.energyBurn !== undefined ? "Charizard's Energy is already Fire this turn" : null),
     use(ctx) {
       (ctx.source.effects ??= {}).energyBurn = ctx.state.turn;
+      markNotByAttack(ctx.source, 'energyBurn');
       ctx.log('All Energy attached to Charizard is Fire Energy this turn.');
     },
   },

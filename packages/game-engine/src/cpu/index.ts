@@ -1,9 +1,9 @@
 // CPU opponents: one file per difficulty, with what they share in shared.ts.
-import { captureCheckup, linkLightningWindow, type Checkup, type GameAction, type GameState, type PlayerId } from '../engine.js';
+import { captureCheckup, linkLightningWindow, omegaBarrageWindow, type Checkup, type GameAction, type GameState, type PlayerId } from '../engine.js';
 import { gymLeaderCpu } from './gym-leader.js';
 import { passiveCpu } from './passive.js';
 import { trainerCpu } from './trainer.js';
-import { tryAction } from './shared.js';
+import { attackOptions, bestAttack, megaEvolution, tryAction } from './shared.js';
 
 export { gymLeaderCpu, passiveCpu, trainerCpu };
 export { TRAINER_CPU_ENERGY, TRAINER_CPU_PLAYS, TRAINER_CPU_RULES } from './trainer.js';
@@ -22,10 +22,21 @@ export const CPU_DIFFICULTY_LABELS: Record<CpuDifficulty, string> = { passive: '
 const CPUS: Record<CpuDifficulty, CpuDecide> = { passive: passiveCpu, trainer: trainerCpu, gymLeader: gymLeaderCpu };
 
 /**
- * The CPU that plays at this difficulty. In Link Lightning's window (only attacking or ending the turn left) it ends its turn.
+ * The CPU that plays at this difficulty. In Link Lightning's window (only attacking or ending the turn left) it ends its turn;
+ * in Ω Barrage's it attacks again with its best attack, if it has one (every difficulty), and otherwise ends its turn.
  */
-export const cpuFor = (difficulty: CpuDifficulty = DEFAULT_CPU_DIFFICULTY): CpuDecide => (state, cpuId) =>
-  state.currentPlayer === cpuId && !state.pendingChoice && linkLightningWindow(state, cpuId) ? { type: 'END_TURN' } : CPUS[difficulty](state, cpuId);
+export const cpuFor = (difficulty: CpuDifficulty = DEFAULT_CPU_DIFFICULTY): CpuDecide => (state, cpuId) => {
+  if (state.currentPlayer !== cpuId || state.pendingChoice || state.pendingPromotion) return CPUS[difficulty](state, cpuId);
+  if (linkLightningWindow(state, cpuId)) return { type: 'END_TURN' };
+  if (omegaBarrageWindow(state, cpuId)) {
+    const best = bestAttack(attackOptions(state, cpuId));
+    return best ? { type: 'ATTACK', attackIndex: best.attackIndex, choices: best.choices } : { type: 'END_TURN' };
+  }
+  // A Mega Evolution ends the turn: whenever one can be made, it's made in place of attacking or ending the turn, after the
+  // turn's other moves (every difficulty, the user's).
+  const decided = CPUS[difficulty](state, cpuId);
+  return decided?.type === 'END_TURN' || decided?.type === 'ATTACK' ? (megaEvolution(state, cpuId) ?? decided) : decided;
+};
 
 /**
  * Applies CPU actions until it's no longer the CPU's move, playing at the game's difficulty unless

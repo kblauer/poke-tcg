@@ -11,7 +11,7 @@ import { isBasicPokemon, isPokemonCard, lookupCard, type PokemonCardDef } from '
 import { newInPlay, type CardInstance, type PlayerState } from '../engine.js';
 import { trainerProof } from '../powers.js';
 import { shuffle } from '../rng.js';
-import { addLog, clearOnLeavingActive, openBenchSlot, pokemonName, cardsOf } from '../status.js';
+import { addLog, clearOnLeavingActive, openBenchSlot, pokemonName, cardsOf, activeStadium } from '../status.js';
 import { cureConditions, otherHandCards, targetsOf, type TrainerContext, type TrainerEffect, type TrainerSituation } from '../trainers.js';
 
 const names = (ctx: TrainerContext, cards: CardInstance[]) => cards.map((c) => lookupCard(ctx.state.cards, c.defId).name).join(', ');
@@ -58,7 +58,7 @@ const LT_SURGE: TrainerEffect = {
     const [card] = ctx.fromHand(ctx.me, ctx.choices.handUids!);
     const old = ctx.me.active!;
     clearOnLeavingActive(old);
-    ctx.me.bench[openBenchSlot(ctx.me, ctx.state.cards, ctx.state.stadium?.card)] = old;
+    ctx.me.bench[openBenchSlot(ctx.me, ctx.state.cards, activeStadium(ctx.state)?.card)] = old;
     ctx.me.active = newInPlay(card!, ctx.turn);
     ctx.log(`${pokemonName(ctx.state, ctx.me.active)} is the new Active Pokémon; ${pokemonName(ctx.state, old)} went to the Bench.`);
   },

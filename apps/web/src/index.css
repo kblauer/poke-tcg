@@ -352,9 +352,14 @@ html[data-font="emerald"] {
   left: calc(50% + var(--card-lg, 7rem) / 2 + 0.75rem);
 }
 
-/* The Stadium card (components/StadiumCard.tsx) hangs off its left edge the same way. */
+/*
+ * The Stadium card (components/StadiumCard.tsx) hangs off its left edge the same way, clear of a Pokémon BREAK laid across
+ * the Active Pokémon (Card.tsx's BreakStack: 139.68% of the card's width, its bottom 57.5% down the card), and level with
+ * that card's bottom (the user's, 2026-12-14).
+ */
 .stadium-column {
-  right: calc(50% + var(--card-lg, 7rem) / 2 + 0.75rem);
+  right: calc(50% + var(--card-lg, 7rem) * (1.3968 / 2 + 0.3) + 0.75rem);
+  bottom: calc(var(--card-lg, 7rem) * 88 / 63 * 0.425);
 }
 
 /* A message (components/Toasts.tsx) slides in from the right as it appears. */

@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { cardImplemented } from '@poke-tcg/game-engine';
 import { describe, expect, it } from 'vitest';
 import { isGalaxyFoil, isHolo } from './card-fixes.js';
+import { GEN6_SETS } from './pool.js';
 import { catalogDef } from './test-pool.js';
 
 const rows: { id: string; name: string; category: string }[] = JSON.parse(readFileSync(new URL('../../db/prisma/data/tcgdex-wotc.json', import.meta.url), 'utf8')).cards;
@@ -23,16 +24,18 @@ describe.each(DONE)('%s', (set) => {
 // e-Card and EX sets were checked, so an attack renamed in the snapshot could drop a Base Set card from the pool with
 // no test failing). A set added to the snapshot is checked from the day it's fetched: until its effects are done, its
 // cards go in NOT_DONE.
-const OTHER_SETS = [...new Set(rows.map((r) => r.id.split('-')[0]!))].filter((set) => !DONE.includes(set) && !/^ecard/.test(set));
+/** Whole sets whose card effects are still to come: Gen 6's (issue #300, step 3). Each comes out as its effects are done. */
+const NOT_DONE_SETS: string[] = GEN6_SETS.filter((set) => !['xy0', 'xy1', 'xy2', 'xy3', 'xy4', 'xy5', 'dc1', 'xy6', 'xy7', 'xy8', 'xy9', 'g1', 'xy10', 'xy11', 'xy12', 'xyp'].includes(set));
+
+const OTHER_SETS = [...new Set(rows.map((r) => r.id.split('-')[0]!))].filter((set) => !DONE.includes(set) && !/^ecard/.test(set) && !NOT_DONE_SETS.includes(set));
 
 /** Cards knowingly not implemented, each with why; one that is implemented must come out. */
 const NOT_DONE: Record<string, string> = {
-  'bw10-41': "Sigilyph's Toolbox (several Pokémon Tools on one Pokémon): to do last, from the user's notes",
-};
+  'bw10-41': "Sigilyph's Toolbox (several Pokémon Tools on one Pokémon): to do last, from the user's notes",};
 
 describe('every other set', () => {
-  it('is all of Gen 1, Gen 2, Gen 4 and Gen 5', () => {
-    expect(OTHER_SETS).toEqual(expect.arrayContaining(['base1', 'base2', 'base3', 'base4', 'base5', 'basep', 'gym1', 'gym2', 'lc', 'neo1', 'neo2', 'neo3', 'neo4', 'si1', 'dp1', 'pl1', 'hgss1', 'col1', 'bw1', 'bw11', 'dv1']));
+  it('is all of Gen 1, Gen 2, Gen 4, Gen 5 and Gen 6', () => {
+    expect(OTHER_SETS).toEqual(expect.arrayContaining(['base1', 'base2', 'base3', 'base4', 'base5', 'basep', 'gym1', 'gym2', 'lc', 'neo1', 'neo2', 'neo3', 'neo4', 'si1', 'dp1', 'pl1', 'hgss1', 'col1', 'bw1', 'bw11', 'dv1', 'xy0', 'xy1', 'xy12', 'dc1', 'g1', 'xyp']));
   });
 
   it.each(OTHER_SETS)('%s has every card implemented', (set) => {
@@ -43,6 +46,10 @@ describe('every other set', () => {
 
   it('the cards listed as not done still are not', () => {
     expect(Object.keys(NOT_DONE).filter((id) => cardImplemented(catalogDef(id)))).toEqual([]);
+  });
+
+  it('the sets listed as not done are in the snapshot and still have a card not done', () => {
+    expect(NOT_DONE_SETS.filter((set) => !rows.some((r) => r.id.startsWith(`${set}-`) && !cardImplemented(catalogDef(r.id))))).toEqual([]);
   });
 });
 

@@ -11,7 +11,7 @@ import { hasType, isBasicEnergy, isBenchable, lookupCard } from '../cards.js';
 import { discardTheirEnergy, isSpecialEnergy, type CardInstance, type Target } from '../engine.js';
 import { energyKept, evolutionBlocked, offerChainReaction, playedFromHand, pokemonAt, primalBlock } from '../powers.js';
 import { shuffle } from '../rng.js';
-import { energyProtected, inPlayDef, openBenchSlot, pokemonName } from '../status.js';
+import { energyProtected, inPlayDef, openBenchSlot, pokemonName, activeStadium } from '../status.js';
 import { def, evolveWith, otherHandCards, own, targetsOf, theirs, type TrainerEffect, type TrainerSituation } from '../trainers.js';
 import { randomHandToDeck } from './bw5.js';
 import { fossilItem } from './bw3-trainers.js';
@@ -138,7 +138,7 @@ export const BW5_TRAINERS: Record<string, TrainerEffect> = {
     useStadium({ state, me, flip }) {
       if (!flip()) return;
       const names = [...new Set(restoredIn(state.cards, me.hand).map((c) => lookupCard(state.cards, c.defId).name))];
-      if (names.length && openBenchSlot(me, state.cards, state.stadium?.card) >= 0) state.pendingChoice = { player: me.id, source: 'Twist Mountain', kind: 'handToBench', names, restored: true };
+      if (names.length && openBenchSlot(me, state.cards, activeStadium(state)?.card) >= 0) state.pendingChoice = { player: me.id, source: 'Twist Mountain', kind: 'handToBench', names, restored: true };
     },
   },
   // Ultra Ball: 2 other cards from the hand discarded, then a Pokémon from the deck into the hand, shown.

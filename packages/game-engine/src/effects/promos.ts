@@ -434,6 +434,7 @@ export const PROMOS: Record<string, Record<string, AttackEffect>> = {
         // A Coloring counter: the Pokémon is that type until it leaves play (a new counter replaces the old one).
         ctx.affectDefender(() => {
           ctx.defender.shiftedType = type;
+          ctx.defender.painted = true;
           ctx.log(`${ctx.defenderDef.name} has a Coloring counter: it's ${typeName(type)} type now.`, ctx.opp.id);
         });
       },

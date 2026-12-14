@@ -5,12 +5,16 @@ import { cardTitle, type CatalogCard } from '../utils/cardList';
 import { holoAttributes } from '../utils/holo';
 import { HoloCard } from './HoloCard';
 import { CardImage } from './CardImage';
+import { isBreakCard, Sideways } from './Sideways';
 
 /**
  * The card's box: as wide as the space allows (32rem at most), or as tall, its padding (7% of its width each side) included:
  * the card's height is 86% of the width × 88/63, so the box is 1.3413 widths tall.
  */
 const FIT: CSSProperties = { ['--w' as string]: 'min(100cqw, 32rem, 100cqh / 1.3413)', width: 'var(--w)', padding: 'calc(var(--w) * 0.07)' };
+
+/** A Pokémon BREAK's box, landscape (Sideways): as FIT turned a quarter, `--w` the card's width (its height on screen). */
+const SIDEWAYS_FIT: CSSProperties = { ['--w' as string]: 'min(100cqw * 0.94 * 63 / 88, 100cqh * 0.94, 32rem)', width: 'calc(var(--w) * 88 / 63)' };
 
 /**
  * A card at full size, with its set underneath (the deck builder's hold and right-click views), filling the height its
@@ -22,20 +26,30 @@ const FIT: CSSProperties = { ['--w' as string]: 'min(100cqw, 32rem, 100cqh / 1.3
 export function CardViewer({ card, locked = false, pattern, border }: { card: CatalogCard; locked?: boolean; pattern?: HoloPattern | null; border?: string | null }) {
   const chosen = usePattern(card.id);
   const chosenBorder = useFlair(card.id, 'border');
+  // A Pokémon BREAK upright and landscape, still (its tilt would follow the pointer sideways); the user's, 2026-12-13.
+  const sideways = isBreakCard(card);
+  const face =
+    card.imageUrl && locked ? (
+      <CardImage src={`${card.imageUrl}/high.webp`} alt={card.name} className="aspect-[63/88] w-full rounded-[4.5%] object-cover brightness-[.35]" />
+    ) : card.imageUrl ? (
+      <HoloCard key={card.id} still={sideways} img={`${card.imageUrl}/high.webp`} name={card.name} attrs={holoAttributes(card, pattern === undefined ? chosen : pattern)} border={border === undefined ? chosenBorder : border} />
+    ) : (
+      <div className="aspect-[63/88] rounded-2xl bg-slate-800 p-4 text-lg font-semibold">{card.name}</div>
+    );
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-3">
       {/* Sized to the space left (FIT). Tilts and shines toward the pointer; the padding leaves room for the near edge,
           which grows by up to ~6% in perspective, so it doesn't cover the text. */}
       <div className="flex min-h-0 w-full flex-1 items-center justify-center [container-type:size]">
-        <div data-keep-open style={FIT}>
-          {card.imageUrl && locked ? (
-            <CardImage src={`${card.imageUrl}/high.webp`} alt={card.name} className="aspect-[63/88] w-full rounded-[4.5%] object-cover brightness-[.35]" />
-          ) : card.imageUrl ? (
-            <HoloCard key={card.id} img={`${card.imageUrl}/high.webp`} name={card.name} attrs={holoAttributes(card, pattern === undefined ? chosen : pattern)} border={border === undefined ? chosenBorder : border} />
-          ) : (
-            <div className="aspect-[63/88] rounded-2xl bg-slate-800 p-4 text-lg font-semibold">{card.name}</div>
-          )}
-        </div>
+        {sideways ? (
+          <div data-keep-open style={SIDEWAYS_FIT}>
+            <Sideways className="w-full">{face}</Sideways>
+          </div>
+        ) : (
+          <div data-keep-open style={FIT}>
+            {face}
+          </div>
+        )}
       </div>
       <div className="shrink-0 text-center">
         <h2 className="text-lg font-semibold">

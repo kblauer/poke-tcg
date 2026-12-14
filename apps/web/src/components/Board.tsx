@@ -1,5 +1,5 @@
 import { DndContext, DragOverlay } from '@dnd-kit/core';
-import { cardPowerError, hasBenched, inPlayDef, lookupCard, powerEffect, shapeshiftCard, usableAttacks, usableEnergy, usableTool, type CardInstance, type CardLibrary, type GameAction, type InPlayPokemon, type MoveHighlight, type PlayerView, type Target } from '@poke-tcg/game-engine';
+import { activeStadium, cardPowerError, hasBenched, inPlayDef, lookupCard, powerEffect, shapeshiftCard, usableAttacks, usableEnergy, usableTool, type CardInstance, type CardLibrary, type GameAction, type InPlayPokemon, type MoveHighlight, type PlayerView, type Target } from '@poke-tcg/game-engine';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useAttack } from '../hooks/useAttack';
 import { useCardPlay } from '../hooks/useCardPlay';
@@ -190,7 +190,7 @@ export function Board({
   const zoneAbility = (card: CardInstance, zone: 'hand' | 'discard') => {
     const d = lookupCard(view.cards, card.defId);
     if (d.kind !== 'pokemon' || !d.power || powerEffect(card.defId)?.fromZone !== zone) return null;
-    const error = !myTurn ? "It's not your turn" : self.pendingChoice ? 'Finish what you are doing first' : cardPowerError({ me: self, opp: view.opponent, card, cards: view.cards, turn: view.turn, stadium: view.stadium?.card ?? null });
+    const error = !myTurn ? "It's not your turn" : self.pendingChoice ? 'Finish what you are doing first' : cardPowerError({ me: self, opp: view.opponent, card, cards: view.cards, turn: view.turn, stadium: activeStadium(view)?.card ?? null });
     return { name: d.power.name, error };
   };
   const discardAbilities: ZoneAbilities = { of: (c) => zoneAbility(c, 'discard'), use: (c) => send({ type: 'USE_CARD_POWER', cardUid: c.uid }) };
@@ -351,6 +351,20 @@ export function Board({
             pick: (t) => attack.toggleBench(t === 'active' ? -1 : t),
             picked: attack.benchPicked.map((s): Target => (s === -1 ? 'active' : s)),
           }
+      : attack.spec?.kind === 'ownBenchMany'
+        ? // Several of the player's own Benched Pokémon (Grenade Hammer): the attack's panel is hidden while your Pokémon are clicked
+          // (panelShown), so the last one needed answers it.
+          {
+            side: 'own',
+            options: attack.spec.options,
+            pick: (t) => {
+              if (typeof t !== 'number') return;
+              const next = attack.benchPicked.includes(t) ? attack.benchPicked.filter((s) => s !== t) : [...attack.benchPicked, t];
+              if (next.length === attack.benchCount) attack.answer(next);
+              else attack.toggleBench(t);
+            },
+            picked: attack.benchPicked,
+          }
       : power.spec?.kind === 'ownPokemon' || power.spec?.kind === 'oppPokemon'
         ? { side: power.spec.kind === 'ownPokemon' ? 'own' : 'opp', options: power.spec.options, pick: power.answer }
         : trainer.spec?.kind === 'pokemon' && trainer.card && !trainer.error(trainer.card)
@@ -365,11 +379,13 @@ export function Board({
     phase !== 'setup' &&
     view.turn > 1 &&
     !!self.active &&
-    usableAttacks(self.active, view.cards, { recall: !!self.recall, bench: self.bench, defender: view.opponent.active, oppBench: view.opponent.bench, stadium: view.stadium?.card ?? null }).some((_, i) => attack.error(i) === null);
+    usableAttacks(self.active, view.cards, { recall: !!self.recall, bench: self.bench, defender: view.opponent.active, oppBench: view.opponent.bench, stadium: activeStadium(view)?.card ?? null }).some((_, i) => attack.error(i) === null);
 
   const playerSlot = (id: SlotId, pokemon: InPlayPokemon | null) => {
     const switchIn = retreat.targets.has(id);
     const choosable = pokemonPick?.side === 'own' && pokemonPick.options.includes(toTarget(id));
+    // One of several picked so far (Grenade Hammer), shown as the CPU's picked Pokémon are (OpponentArea).
+    const chosen = choosable && (pokemonPick?.picked?.includes(toTarget(id)) ?? false);
     const trainerTarget = pokemon !== null && (ownDrop?.includes(toTarget(id)) ?? false);
     const isTarget = highlighted.has(id) || switchIn || choosable || trainerTarget;
     const canPromote = promoting && id !== 'active' && pokemon !== null;
@@ -397,8 +413,8 @@ export function Board({
         cards={view.cards}
         large={id === 'active'}
         droppable={(highlighted.has(id) || switchIn || trainerTarget) && !busy}
-        highlight={isTarget ? 'target' : canPromote ? 'promote' : powerSelected ? 'power' : null}
-        label={choosable ? 'Choose' : switchIn ? 'Switch' : trainerTarget ? 'Play' : isTarget ? heldLabel : canPromote ? 'Promote' : null}
+        highlight={chosen ? 'power' : isTarget ? 'target' : canPromote ? 'promote' : powerSelected ? 'power' : null}
+        label={chosen ? 'Chosen' : choosable ? 'Choose' : switchIn ? 'Switch' : trainerTarget ? 'Play' : isTarget ? heldLabel : canPromote ? 'Promote' : null}
         // While a card is held (a Trainer only when it's for one of these), retreating or a Pokémon is being chosen, fade the ones that can't be picked so the targets stand out.
         dimmed={((heldCard !== undefined && (!draggingTrainer || ownDrop !== null)) || retreat.ready || pokemonPick !== null) && pokemon !== null && !isTarget}
         loading={busySlot === id}
@@ -474,7 +490,7 @@ export function Board({
           // Call Energy: a Special Energy card's ability, used from the Active Pokémon.
           ...usableEnergy(self.active).map((e) => ({ label: `Use ${lookupCard(view.cards, e.defId).name}`, run: () => send({ type: 'USE_ENERGY', cardUid: e.uid }) })),
           // Energy Link: a Pokémon Tool's ability.
-          ...(usableTool(view.cards, self.active) ? [{ label: `Use ${lookupCard(view.cards, self.active.attached!.find((a) => a.tool)!.card.defId).name}`, run: () => send({ type: 'USE_TOOL', target: 'active' }) }] : []),
+          ...(usableTool(view.cards, self.active) ? [{ label: `Use ${usableTool(view.cards, self.active)}`, run: () => send({ type: 'USE_TOOL', target: 'active' }) }] : []),
           ...(doll?.kind === 'pokemon' && doll.trainerText
             ? [
                 {
@@ -575,7 +591,7 @@ export function Board({
         recall={!!self.recall}
         bench={self.bench}
         oppBench={view.opponent.bench}
-        stadium={view.stadium?.card ?? null}
+        stadium={activeStadium(view)?.card ?? null}
         pending={pending}
         attack={{
           ...attack,

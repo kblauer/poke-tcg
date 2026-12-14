@@ -9,10 +9,10 @@
 import type { AttackContext, AttackEffect, AttackSituation, ChoiceSpec } from '../attacks.js';
 import { targetsIn } from '../attacks.js';
 import { isBasicInPlay, lookupCard, type Attack, type CardLibrary, type EnergyType } from '../cards.js';
-import { canPayCost, energyPool, toolOf, type CardInstance } from '../engine.js';
+import { canPayCost, energyPool, heldTool, type CardInstance } from '../engine.js';
 import { powerActive } from '../powers.js';
 import { shuffle } from '../rng.js';
-import { inPlayDef, pokemonName } from '../status.js';
+import { inPlayDef, pokemonName, stadiumInPlay } from '../status.js';
 import { attackEffect } from './index.js';
 import { opponentBenchChoice } from './common.js';
 import { discardOwn, energyCardOf, inPlay } from './ex2.js';
@@ -83,7 +83,7 @@ export const EX14: Record<string, Record<string, AttackEffect>> = {
     'Stadium Play': {
       run(ctx) {
         ctx.hit(10);
-        const owner = ctx.state.stadium?.owner;
+        const owner = stadiumInPlay(ctx.state)?.owner;
         if (owner === ctx.me.id) healEach(ctx, 10);
         else if (owner === ctx.opp.id) ctx.benchDamage(ctx.opp, 10);
       },
@@ -94,7 +94,7 @@ export const EX14: Record<string, Record<string, AttackEffect>> = {
     'Strong Current': {
       run(ctx) {
         ctx.hit(50);
-        if (!toolOf(ctx.state.cards, ctx.attacker)) return;
+        if (!heldTool(ctx.state.cards, ctx.attacker)) return;
         ctx.opp.bench.forEach((p, i) => p && inPlayDef(ctx.state.cards, p).ex && ctx.damageBenched(ctx.opp, i, 20));
       },
     },

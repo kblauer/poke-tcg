@@ -10,7 +10,7 @@
 // needs every map at hand (RUN_TYPES, runType), and the site loads only the region it shows (loadRunMaps), so the run
 // picker and the other pages that name a run type never load a tile map (apps/web/scripts/check-dist.mjs checks it).
 // Nothing here may import a region's maps but loadRunMaps' dynamic imports.
-import type { EnergyType } from '@poke-tcg/game-engine';
+import type { BattleRule, EnergyType } from '@poke-tcg/game-engine';
 import {
   BOSSES,
   boss,
@@ -33,7 +33,7 @@ import {
   type BossSlot,
 } from './bosses.js';
 import { GEN1_DECK_RULES, GEN2_DECK_RULES, GEN3_DECK_RULES, GEN4_DECK_RULES, GEN5_DECK_RULES, type DeckRules } from './decks.js';
-import { BASIC_ENERGY, GEN2_BASIC_ENERGY, GEN2_DONE_SETS, GEN2_SETS, GEN3_BASIC_ENERGY, GEN3_DONE_SETS, GEN3_SETS, GEN4_BASIC_ENERGY, GEN4_DONE_SETS, GEN4_SETS, GEN5_BASIC_ENERGY, GEN5_DONE_SETS, GEN5_SETS, POOL_SETS } from './pool.js';
+import { BASIC_ENERGY, GEN2_BASIC_ENERGY, GEN2_DONE_SETS, GEN2_SETS, GEN3_BASIC_ENERGY, GEN3_DONE_SETS, GEN3_SETS, GEN4_BASIC_ENERGY, GEN4_DONE_SETS, GEN4_SETS, GEN5_BASIC_ENERGY, GEN5_DONE_SETS, GEN5_SETS, GEN6_BASIC_ENERGY, GEN6_SETS, POOL_SETS } from './pool.js';
 import type { Route } from './routes.js';
 
 /** `Id` narrows the bosses to a region's (KantoBossId…), so a run of bosses back to back can't miss one's room (bossMaps). */
@@ -354,8 +354,23 @@ export const GENERATIONS: Record<number, Generation> = {
   5: { region: 'Unova', gyms: UNOVA_GYMS, gymChallenge: 'unovaGyms', packs: GEN5_SETS, poolSets: GEN5_SETS, implementedSets: GEN5_DONE_SETS, deckRules: GEN5_DECK_RULES },
 };
 
-/** Every generation's booster packs, by generation (GENERATIONS'), for the Packs tab. */
-export const PACK_GENERATIONS: Record<number, { region: string; packs: string[] }> = Object.fromEntries(Object.entries(GENERATIONS).map(([id, g]) => [id, { region: g.region, packs: g.packs }]));
+/**
+ * Generations whose packs come before their runs (Gen 6's, issue #300): every one of them unlocked by beating the run
+ * `unlockedBy` (the user's, 2026-12-14: Gen 6's by the Unova Champion run), until the generation's own runs exist.
+ */
+const UPCOMING_PACKS: Record<number, { region: string; packs: string[]; unlockedBy: RunTypeId }> = { 6: { region: 'Kalos', packs: GEN6_SETS, unlockedBy: 'unovaChampion' } };
+
+/** The upcoming generations' packs that beating a run of `type` unlocks (UPCOMING_PACKS' `unlockedBy`). */
+export const upcomingPacksOf = (type: string): string[] => Object.values(UPCOMING_PACKS).flatMap((g) => (g.unlockedBy === type ? g.packs : []));
+
+/** The run whose win unlocks an upcoming generation's set's packs (UPCOMING_PACKS), or null for a set whose generation has runs. */
+export const upcomingUnlockOf = (setId: string): RunTypeId | null => Object.values(UPCOMING_PACKS).find((g) => g.packs.includes(setId))?.unlockedBy ?? null;
+
+/** Every generation's booster packs, by generation (GENERATIONS', and UPCOMING_PACKS'), for the Packs tab. */
+export const PACK_GENERATIONS: Record<number, { region: string; packs: string[] }> = {
+  ...Object.fromEntries(Object.entries(GENERATIONS).map(([id, g]) => [id, { region: g.region, packs: g.packs }])),
+  ...UPCOMING_PACKS,
+};
 
 /** Battle Points a pack costs in the Battle Tower's BP Shop per generation of its set (the user's, 2026-11-17). */
 export const BP_PER_GENERATION = 1;
@@ -365,6 +380,12 @@ export function bpPackPrice(setId: string): number {
   const gen = Object.entries(PACK_GENERATIONS).find(([, g]) => g.packs.includes(setId))?.[0];
   return BP_PER_GENERATION * (gen ? Number(gen) : 1);
 }
+
+/**
+ * The battle rules a generation's games play by besides the cards' (the user's, 2026-12-13): Gen 6's the XY era's first
+ * turn (the first player may play a Supporter; BattleRule `xyFirstTurn`). Runs and Battle Tower floors only, never Training.
+ */
+export const generationRules = (gen: number): BattleRule[] => (gen >= 6 ? [{ kind: 'xyFirstTurn', label: 'XY rules: the player going first may play a Supporter card on their first turn' }] : []);
 
 /** The generation a run type belongs to. */
 export const runGeneration = (typeId: string): Generation => generation(runTypeInfo(typeId).generation);
@@ -410,7 +431,7 @@ export function runTypeLock(type: RunTypeInfo, account: { badges: ReadonlySet<st
 
 /** The type of a basic Energy card of any generation's printings (pool.ts), or undefined. */
 const basicEnergyType = (id: string): EnergyType | undefined =>
-  [BASIC_ENERGY, GEN2_BASIC_ENERGY, GEN3_BASIC_ENERGY, GEN4_BASIC_ENERGY, GEN5_BASIC_ENERGY].map((set) => Object.entries(set).find(([, e]) => e === id)).find(Boolean)?.[0] as EnergyType | undefined;
+  [BASIC_ENERGY, GEN2_BASIC_ENERGY, GEN3_BASIC_ENERGY, GEN4_BASIC_ENERGY, GEN5_BASIC_ENERGY, GEN6_BASIC_ENERGY].map((set) => Object.entries(set).find(([, e]) => e === id)).find(Boolean)?.[0] as EnergyType | undefined;
 
 /** The types a boss's deck is built around: the ones it names (`types`), or its basic Energy's, the most first. */
 export function bossTypes(b: Boss): EnergyType[] {
