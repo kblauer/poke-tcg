@@ -4,7 +4,7 @@
 // Energy Bomb moves the Energy as EX Team Rocket Returns' Dark Electrode's does (distributeEnergy); Bleh discards as Psykiss
 // picks (discardOppEnergy); Homing Pidove looks as Mine does, at the player's own deck (lookOppDeck's `own`); Diminutive Desire
 // is Forest Guardian's pick (pickFromTop's `shuffleRest`); Look for Keys is Random Receiver's search for an Item card.
-// From the text, to confirm with the user: Fast Raid and Close Encounter can be used on turn 1 by the player going first (the
+// From the text, agreed with the user (2026-12-13): Fast Raid and Close Encounter can be used on turn 1 by the player going first (the
 // attack's `firstTurn`), in every game; Shake It Off counts the opponent's Colorless Pokémon in play, Active and Benched;
 // Cursed Rain's counters go on each of the opponent's Pokémon, then the switch must be made when there's a Benched Pokémon;
 // Grand Loop draws 3 first, then may switch (the Benched Pokémon picked before the attack); Energy Bomb moves every Energy card

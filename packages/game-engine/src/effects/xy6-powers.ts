@@ -4,7 +4,7 @@
 // `benchImmuneAll`), Exoskeleton (`damageReduction`), Dragon Road (retreatCost), Clear Humming (attacks.ts, as Green Shield).
 // Cursed Eyes is EX Power Keepers' Absol ex's; Set Up, Serene Grace and Max Wind ask a `mayUse` question (setUpSix,
 // sereneGraceEight as Great Encounters' Togekiss's with 8 cards, maxWind, then removeDamage's `all`).
-// From the text, to confirm with the user: Wing Buzz discards any card from the hand, only as the Active Pokémon, once a turn
+// From the text, agreed with the user (2026-12-13): Wing Buzz discards any card from the hand, only as the Active Pokémon, once a turn
 // (whichever Ninjask, each its own); Miraculous Scales prevents only damage (not other effects), from the opponent's
 // Pokémon-EX (Mega Evolution Pokémon too), not from Pokémon-ex; Tool Concealment works whichever player's Banette it is and
 // stops every Pokémon Tool's effect (Spirit Links, Team Flare Hyper Gear too), but a Tool is still attached (one Tool each,

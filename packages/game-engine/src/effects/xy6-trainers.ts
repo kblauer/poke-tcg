@@ -5,7 +5,7 @@
 // megaEndsTurn); Healing Scarf (energyFromHand) and Wide Lens (attacks.ts' bench damage) are Pokémon Tools; the rest are Items.
 // Double Dragon Energy provides every type 2 at a time (card-fixes.ts, as Double Rainbow Energy), goes only on a Dragon Pokémon
 // and is discarded from any other (`onlyType`, as Herbal Energy).
-// From the text, to confirm with the user: Healing Scarf heals whenever an Energy card from the hand is attached to its Pokémon,
+// From the text, agreed with the user (2026-12-13): Healing Scarf heals whenever an Energy card from the hand is attached to its Pokémon,
 // the turn's attachment or an effect's (as Water Veil); Mega Turbo's basic Energy card goes onto any of the player's Mega
 // Evolution Pokémon (Primal Reversion too), Active or Benched, and Mega Turbo can't be played without both; Sky Field's discards
 // down to 5 are each player's pick, its owner first; Steven finds a Supporter card, then a basic Energy card, each shown and
