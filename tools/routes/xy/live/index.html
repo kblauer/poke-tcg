@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kalos live map</title>
+<!-- A live 3D map prototype (issue #305), written next to xy_live.py's map.json/map.bin/tex/ by xy_live.py: X's map
+     pieces drawn by three.js, each material's PICA200 texture combiner turned into a fragment shader (as xy_render.py
+     runs it in software), and the player walked tile by tile on X's own walk grid. -->
+<style>
+  html, body { margin: 0; height: 100%; background: #162c1c; overflow: hidden; font: 13px system-ui, sans-serif; }
+  #hud { position: fixed; left: 10px; top: 10px; padding: 8px 10px; background: rgba(0, 0, 0, .6); color: #eee; border-radius: 6px; line-height: 1.5; }
+  #hud b { color: #fd6; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+<div id="hud">Loading…</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const hud = document.getElementById('hud');
+const params = new URLSearchParams(location.search);
+const DEBUG = params.get('debug'); // tex, alpha or vcol: one input of the combiner shown instead of its result
+const map = await (await fetch('map.json')).json();
+const bin = await (await fetch('map.bin')).arrayBuffer();
+const T = map.tile;
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.LinearSRGBColorSpace; // the combiner's colours as they are, as the software renderer writes them
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x162c1c);
+const camera = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 5, 20000);
+
+// ---- Textures: one per name and wrap (the material's own wrap modes: 0/1 clamp, 2 repeat, 3 mirror). ----
+const loader = new THREE.TextureLoader();
+const images = {};
+const textures = {};
+const WRAP = { 0: THREE.ClampToEdgeWrapping, 1: THREE.ClampToEdgeWrapping, 2: THREE.RepeatWrapping, 3: THREE.MirroredRepeatWrapping };
+function texture(name, wrap) {
+  const key = `${name}|${wrap}`;
+  if (!textures[key]) {
+    images[name] ??= loader.load(`tex/${name}.png`);
+    const t = images[name].clone();
+    t.source = images[name].source;
+    t.flipY = true; // row 0 is the top, v = 1 (the PICA's textures are bottom-up)
+    t.wrapS = WRAP[wrap?.[0]] ?? THREE.RepeatWrapping;
+    t.wrapT = WRAP[wrap?.[1]] ?? THREE.RepeatWrapping;
+    t.anisotropy = 4;
+    if (params.has('nearest')) { t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; }
+    t.needsUpdate = true;
+    textures[key] = t;
+  }
+  return textures[key];
+}
+const WHITE = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+WHITE.needsUpdate = true;
+
+// ---- The texture combiner as GLSL (xy_render.combine). ----
+const f = (v) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
+const rgba = (v) => `vec4(${f((v & 255) / 255)}, ${f(((v >>> 8) & 255) / 255)}, ${f(((v >>> 16) & 255) / 255)}, ${f(((v >>> 24) & 255) / 255)})`;
+function rgbOperand(s, op) {
+  return { 0: `${s}.rgb`, 1: `(1.0 - ${s}.rgb)`, 2: `vec3(${s}.a)`, 3: `vec3(1.0 - ${s}.a)`, 4: `vec3(${s}.r)`, 5: `vec3(1.0 - ${s}.r)`,
+    8: `vec3(${s}.g)`, 9: `vec3(1.0 - ${s}.g)`, 12: `vec3(${s}.b)`, 13: `vec3(1.0 - ${s}.b)` }[op] ?? `${s}.rgb`;
+}
+function alphaOperand(s, op) {
+  return { 0: `${s}.a`, 1: `(1.0 - ${s}.a)`, 2: `${s}.r`, 3: `(1.0 - ${s}.r)`, 4: `${s}.g`, 5: `(1.0 - ${s}.g)`, 6: `${s}.b`, 7: `(1.0 - ${s}.b)` }[op];
+}
+function operate(op, a, b, c, rgb) {
+  switch (op) {
+    case 0: return a;
+    case 1: return `${a} * ${b}`;
+    case 2: return `${a} + ${b}`;
+    case 3: return `${a} + ${b} - 0.5`;
+    case 4: return `${a} * ${c} + ${b} * (1.0 - ${c})`;
+    case 5: return `${a} - ${b}`;
+    case 6: case 7: return rgb ? `vec3(4.0 * dot(${a} - 0.5, ${b} - 0.5))` : `4.0 * (${a} - 0.5) * (${b} - 0.5)`;
+    case 8: return `${a} * ${b} + ${c}`;
+    case 9: return `(${a} + ${b}) * ${c}`;
+    default: return a;
+  }
+}
+function fragmentShader(m) {
+  const lines = ['vec4 primary = vColor;', 'vec4 frag = vec4(vLit, 1.0);', 'vec4 zero = vec4(0.0);',
+    'vec4 tex0 = texture2D(t0, vUv0);', 'vec4 tex1 = texture2D(t1, vUv1);', 'vec4 tex2 = texture2D(t2, vUv2);'];
+  let result = 'tex0 * primary';
+  if (m.tev) {
+    const [bufReg, bufCol] = m.tev_buffer ?? [0, 0];
+    lines.push(`vec4 buf = ${rgba(bufCol)};`);
+    let prev = 'zero';
+    m.tev.forEach(([src, op, comb, cst, scale], i) => {
+      const name = (n) => ({ 0: 'primary', 1: 'frag', 2: 'zero', 3: 'tex0', 4: 'tex1', 5: 'tex2', 6: 'tex2', 13: 'buf', 14: `c${i}`, 15: prev })[n] ?? 'zero';
+      lines.push(`vec4 c${i} = ${rgba(cst)};`);
+      const r = [0, 1, 2].map((k) => rgbOperand(name((src >>> (4 * k)) & 15), (op >>> (4 * k)) & 15));
+      const a = [0, 1, 2].map((k) => alphaOperand(name((src >>> (16 + 4 * k)) & 15), (op >>> (12 + 4 * k)) & 7));
+      lines.push(`vec4 p${i} = vec4(clamp((${operate(comb & 15, ...r, true)}) * ${f(1 << (scale & 3))}, 0.0, 1.0), clamp((${operate((comb >>> 16) & 15, ...a, false)}) * ${f(1 << ((scale >>> 16) & 3))}, 0.0, 1.0));`);
+      if (i < 4 && (bufReg >>> (8 + i)) & 1) lines.push(`buf = vec4(p${i}.rgb, buf.a);`);
+      if (i < 4 && (bufReg >>> (12 + i)) & 1) lines.push(`buf = vec4(buf.rgb, p${i}.a);`);
+      prev = `p${i}`;
+    });
+    result = prev;
+  }
+  lines.push(`vec4 outc = ${result};`);
+  if (m.alpha_test) {
+    let [fn, ref] = m.alpha_test;
+    // The game's "more than 0" alpha tests at a half: with smooth filtering and mipmaps a texture's see-through texels
+    // aren't exactly 0 any more, and would draw (darkened) round every leaf.
+    if ((fn === 6 || fn === 7) && ref < 0.5) ref = 0.5;
+    const keep = { 0: 'false', 1: 'true', 2: `outc.a == ${f(ref)}`, 3: `outc.a != ${f(ref)}`, 4: `outc.a < ${f(ref)}`, 5: `outc.a <= ${f(ref)}`, 6: `outc.a > ${f(ref)}`, 7: `outc.a >= ${f(ref)}` }[fn];
+    lines.push(`if (!(${keep})) discard;`);
+  }
+  if (DEBUG === 'tex') lines.push('outc = vec4(tex0.rgb, 1.0);');
+  if (DEBUG === 'alpha') lines.push('outc = vec4(vec3(outc.a), 1.0);');
+  if (DEBUG === 'vcol') lines.push('outc = vec4(vColor.rgb, 1.0);');
+  lines.push('gl_FragColor = outc;');
+  return `precision highp float;
+uniform sampler2D t0, t1, t2;
+varying vec4 vColor; varying vec3 vLit; varying vec2 vUv0, vUv1, vUv2;
+void main() {
+  ${lines.join('\n  ')}
+}`;
+}
+const VERTEX = `
+attribute vec4 aCol; attribute vec3 aLit; attribute vec2 aUv0, aUv1, aUv2;
+varying vec4 vColor; varying vec3 vLit; varying vec2 vUv0, vUv1, vUv2;
+void main() {
+  vColor = aCol; vLit = aLit; vUv0 = aUv0; vUv1 = aUv1; vUv2 = aUv2;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}`;
+const FACTOR = [THREE.ZeroFactor, THREE.OneFactor, THREE.SrcColorFactor, THREE.OneMinusSrcColorFactor, THREE.DstColorFactor, THREE.OneMinusDstColorFactor, THREE.SrcAlphaFactor, THREE.OneMinusSrcAlphaFactor];
+const programs = new Map();
+function material(m, names) {
+  const blend = m.blend || 0x01010000;
+  const sf = (blend >>> 16) & 15, df = (blend >>> 20) & 15;
+  const depthWrite = !!(((m.depth ?? 0x1000) >>> 12) & 1);
+  if (!programs.has(m)) programs.set(m, fragmentShader(m));
+  const mat = new THREE.ShaderMaterial({
+    vertexShader: VERTEX,
+    fragmentShader: programs.get(m),
+    uniforms: Object.fromEntries([0, 1, 2].map((k) => [`t${k}`, { value: names[k] ? texture(names[k], m.wrap?.[k]) : WHITE }])),
+    side: THREE.DoubleSide,
+    depthWrite,
+  });
+  if (!(sf === 1 && df === 0)) {
+    Object.assign(mat, { transparent: true, blending: THREE.CustomBlending, blendSrc: FACTOR[sf] ?? THREE.OneFactor, blendDst: FACTOR[df] ?? THREE.ZeroFactor });
+  }
+  return { mat, depthWrite };
+}
+
+// ---- The map's meshes: 16 floats a corner (position, colour, lighting, three uvs). ----
+const ground = [];
+let corners = 0;
+for (const mesh of map.meshes) {
+  const data = new Float32Array(bin, mesh.offset, mesh.count * 16);
+  const ib = new THREE.InterleavedBuffer(data, 16);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.InterleavedBufferAttribute(ib, 3, 0));
+  geo.setAttribute('aCol', new THREE.InterleavedBufferAttribute(ib, 4, 3));
+  geo.setAttribute('aLit', new THREE.InterleavedBufferAttribute(ib, 3, 7));
+  geo.setAttribute('aUv0', new THREE.InterleavedBufferAttribute(ib, 2, 10));
+  geo.setAttribute('aUv1', new THREE.InterleavedBufferAttribute(ib, 2, 12));
+  geo.setAttribute('aUv2', new THREE.InterleavedBufferAttribute(ib, 2, 14));
+  const m = map.materials[mesh.material];
+  const { mat, depthWrite } = material(m, mesh.textures);
+  const obj = new THREE.Mesh(geo, mat);
+  obj.renderOrder = (depthWrite ? 0 : 1000) + (m.priority ?? 0);
+  scene.add(obj);
+  if (depthWrite && !mat.transparent) ground.push(obj);
+  corners += mesh.count;
+}
+
+// ---- The player: Black's Hilbert (a stand-in), the app's HGSS-style strip of 12 frames of 32x32 (overworld.ts' HGSS_WALK):
+// standing down, up, left, right (0-3), then two steps each, in the same order (4-11). ----
+const heroTex = loader.load('hero.png');
+heroTex.magFilter = THREE.NearestFilter;
+heroTex.minFilter = THREE.NearestFilter;
+heroTex.colorSpace = THREE.NoColorSpace;
+heroTex.repeat.set(1 / 12, 1);
+const hero = new THREE.Sprite(new THREE.SpriteMaterial({ map: heroTex, alphaTest: 0.5 }));
+hero.center.set(0.5, 0.08);
+hero.scale.set(2 * T, 2 * T, 1);
+hero.renderOrder = 2000;
+scene.add(hero);
+const DIRS = { down: [0, 1, 0], up: [0, -1, 1], left: [-1, 0, 2], right: [1, 0, 3] };
+
+const ray = new THREE.Raycaster();
+const heights = {};
+function groundY(tx, ty) {
+  const key = `${tx},${ty}`;
+  if (heights[key] === undefined) {
+    ray.set(new THREE.Vector3((tx + 0.5) * T, 5000, (ty + 0.5) * T), new THREE.Vector3(0, -1, 0));
+    const hit = ray.intersectObjects(ground, false)[0];
+    heights[key] = hit ? hit.point.y : 0;
+  }
+  return heights[key];
+}
+const walkable = (x, y) => map.rows[y]?.[x] === '.';
+
+const at = params.get('at')?.split(',').map(Number);
+const player = { x: at?.[0] ?? map.start[0], y: at?.[1] ?? map.start[1], dir: 'left', from: null, t: 0, steps: 0 };
+const held = new Set();
+const KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', w: 'up', s: 'down', a: 'left', d: 'right' };
+addEventListener('keydown', (e) => {
+  if (KEYS[e.key]) { held.add(KEYS[e.key]); e.preventDefault(); }
+  if (e.key === 'f') { free = !free; controls.enabled = free; if (free) controls.target.copy(hero.position); }
+  if (e.key === 'Shift') run = true;
+});
+addEventListener('keyup', (e) => { if (KEYS[e.key]) held.delete(KEYS[e.key]); if (e.key === 'Shift') run = false; });
+let run = false;
+let distance = Number(params.get('distance') ?? 34) * T;
+addEventListener('wheel', (e) => { if (!free) distance = Math.min(80 * T, Math.max(4 * T, distance * (e.deltaY > 0 ? 1.1 : 0.9))); }, { passive: true });
+let free = false;
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enabled = false;
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+
+const PITCH = THREE.MathUtils.degToRad(52); // about X's own overworld camera
+const clock = new THREE.Clock();
+let frames = 0, fpsAt = 0, fps = 0;
+function tick() {
+  const dt = Math.min(clock.getDelta(), 0.1);
+  const stepTime = run ? 0.13 : 0.25;
+  if (!player.from && held.size) {
+    const dir = [...held].pop();
+    player.dir = dir;
+    const [dx, dy] = DIRS[dir];
+    if (walkable(player.x + dx, player.y + dy)) {
+      player.from = [player.x, player.y];
+      player.x += dx; player.y += dy;
+      player.t = 0;
+      player.steps++;
+    }
+  }
+  let px = player.x, py = player.y, k = 1;
+  if (player.from) {
+    player.t += dt / stepTime;
+    k = Math.min(player.t, 1);
+    px = player.from[0] + (player.x - player.from[0]) * k;
+    py = player.from[1] + (player.y - player.from[1]) * k;
+    if (player.t >= 1) player.from = null;
+  }
+  const y0 = player.from ? groundY(...player.from) : groundY(player.x, player.y);
+  const gy = y0 + (groundY(player.x, player.y) - y0) * k;
+  hero.position.set((px + 0.5) * T, gy, (py + 0.5) * T);
+  const moving = !!player.from;
+  // Facing the last way walked (or turned to against a wall) until another move changes it; a step's first half shows
+  // one of its two walking frames, by turns.
+  const d = DIRS[player.dir][2];
+  const frame = moving && k < 0.5 ? 4 + 2 * d + (player.steps % 2) : d;
+  heroTex.offset.set(frame / 12, 0);
+  if (!free) {
+    camera.position.set(hero.position.x, hero.position.y + distance * Math.sin(PITCH), hero.position.z + distance * Math.cos(PITCH));
+    camera.lookAt(hero.position.x, hero.position.y + T, hero.position.z);
+  } else controls.update();
+  renderer.render(scene, camera);
+  frames++;
+  const now = performance.now();
+  if (now - fpsAt > 500) {
+    fps = Math.round((frames * 1000) / (now - fpsAt)); frames = 0; fpsAt = now;
+    hud.innerHTML = `<b>Kalos live map</b>: zone ${map.zone}<br>${fps} fps · ${Math.round(corners / 3).toLocaleString()} triangles · ${renderer.info.render.calls} draw calls<br>
+      Arrows/WASD walk · Shift run · wheel zoom · F free camera (${free ? 'on' : 'off'})<br>tile ${player.x}, ${player.y}`;
+  }
+  requestAnimationFrame(tick);
+}
+tick();
+</script>
+</body>
+</html>

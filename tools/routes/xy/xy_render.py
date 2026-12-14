@@ -43,7 +43,8 @@ class Renderer:
         self.queue = []
 
     def mesh(self, mesh, material, textures, origin=(0, 0, 0), alpha_scale=1.0):
-        """Queues a mesh (bch.py's) to be drawn with its material; `textures` by name (RGBA arrays, row 0 v = 0)."""
+        """Queues a mesh (bch.py's) to be drawn with its material; `textures` by name (RGBA arrays, row 0 the top, v = 1:
+        the PICA's textures are bottom-up, which repeating ground textures hide but Route 7's rock atlas shows)."""
         self.queue.append((mesh, material, textures, np.array(origin, float), alpha_scale))
 
     def draw(self):
@@ -116,7 +117,7 @@ class Renderer:
             u, v = (W @ uv).T
             th, tw = tex.shape[:2]
             ti = _wrap(np.floor(u * tw).astype(int), tw, wrap[0])
-            tj = _wrap(np.floor(v * th).astype(int), th, wrap[1])
+            tj = _wrap(np.floor((1 - v) * th).astype(int), th, wrap[1])
             texels.append(tex[tj, ti])
         out = combine(material, primary, frag, texels, n)
         rgb, a = out[:, :3], out[:, 3] * alpha_scale

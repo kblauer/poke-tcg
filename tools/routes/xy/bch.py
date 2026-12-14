@@ -25,6 +25,7 @@ FORMATS = ('rgba8', 'rgb8', 'rgba5551', 'rgb565', 'rgba4', 'la8', 'hilo8', 'l8',
 BPP = {'rgba8': 32, 'rgb8': 24, 'rgba5551': 16, 'rgb565': 16, 'rgba4': 16, 'la8': 16, 'hilo8': 16, 'l8': 8, 'a8': 8,
        'la4': 8, 'l4': 4, 'a4': 4, 'etc1': 4, 'etc1a4': 8}
 POSITION, NORMAL, TANGENT, COLOR, UV0, UV1, UV2, BONE_INDEX, BONE_WEIGHT = range(9)
+SKINNED_WHOLE = [0]  # how many faces were bound whole to one bone (a check: xy_live.py prints it)
 # Morton order of the texels in an 8x8 tile.
 TILE = [0, 1, 8, 9, 2, 3, 10, 11, 16, 17, 24, 25, 18, 19, 26, 27, 4, 5, 12, 13, 6, 7, 14, 15, 20, 21, 28, 29, 22, 23, 30, 31,
         32, 33, 40, 41, 34, 35, 42, 43, 48, 49, 56, 57, 50, 51, 58, 59, 36, 37, 44, 45, 38, 39, 46, 47, 52, 53, 60, 61, 54, 55, 62, 63]
@@ -263,8 +264,13 @@ class BCH:
             if POSITION not in verts:
                 continue
             pos = verts[POSITION][:, :3] + np.array(u6[:3])
-            # Rigid skinning: the mesh stands about its bone's origin.
-            if skinning != 2 and nodes and bones:
+            # Rigid skinning: the mesh stands about its bone's origin. So does a smooth-skinned face bound whole to one bone
+            # (no bone indices of its own): a door's panel about its hinge, the light in its doorway squashed flat until
+            # the door's animation opens it (the Day Care's on Route 7).
+            whole = skinning == 2 and len(nodes) == 1 and BONE_INDEX not in verts
+            if whole:
+                SKINNED_WHOLE[0] += 1
+            if (skinning != 2 or whole) and nodes and bones:
                 bi = verts[BONE_INDEX][:, 0].astype(int) if BONE_INDEX in verts else np.zeros(nmax, int)
                 mats = np.array([bones[nodes[min(b, len(nodes) - 1)]] for b in bi])
                 pos = np.einsum('nij,nj->ni', mats[:, :3, :3], pos) + mats[:, :3, 3]
