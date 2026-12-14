@@ -1467,6 +1467,11 @@ function createContext(
       damage = noted(def(state.cards, p).power!.name, damage, 0);
       log(`${def(state.cards, p).power!.name} prevented the damage to ${pokemonName(state, p)}.`, owner.id);
     }
+    // Flash Ray: no damage from Basic Pokémon's attacks for a while (either player's).
+    if (damage > 0 && active(p.effects?.basicDamageProof, turn) && isBasicInPlay(attackerDef)) {
+      damage = noted('Prevented by an earlier attack', damage, 0);
+      log(`The damage to ${pokemonName(state, p)} from a Basic Pokémon was prevented.`, owner.id);
+    }
     // Thick Shell: a set amount less from an Evolved Pokémon's attack.
     const shell = passive(p)?.evolvedGuard;
     if (damage > 0 && shell && isEvolved(state.cards, attacker)) {

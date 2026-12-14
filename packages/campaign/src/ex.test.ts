@@ -25,7 +25,7 @@ describe.each(DONE)('%s', (set) => {
 // no test failing). A set added to the snapshot is checked from the day it's fetched: until its effects are done, its
 // cards go in NOT_DONE.
 /** Whole sets whose card effects are still to come: Gen 6's (issue #300, step 3). Each comes out as its effects are done. */
-const NOT_DONE_SETS: string[] = GEN6_SETS.filter((set) => !['xy0', 'xy1', 'xy2', 'xy3', 'xy4', 'xy5', 'dc1', 'xy6', 'xy7', 'xy8', 'xy9'].includes(set));
+const NOT_DONE_SETS: string[] = GEN6_SETS.filter((set) => !['xy0', 'xy1', 'xy2', 'xy3', 'xy4', 'xy5', 'dc1', 'xy6', 'xy7', 'xy8', 'xy9', 'g1'].includes(set));
 
 const OTHER_SETS = [...new Set(rows.map((r) => r.id.split('-')[0]!))].filter((set) => !DONE.includes(set) && !/^ecard/.test(set) && !NOT_DONE_SETS.includes(set));
 

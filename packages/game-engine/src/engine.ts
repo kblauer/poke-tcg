@@ -194,6 +194,8 @@ export interface PokemonEffects {
   pokemonEXProof?: number;
   /** Resistance Desert: until this turn, attacks by the opponent's Pokémon-EX don't affect it. */
   pokemonEXShield?: number;
+  /** Flash Ray: until this turn, no damage to it from the attacks of Basic Pokémon, either player's. */
+  basicDamageProof?: number;
   /** Allergic Shock: damaged by an attack during this turn (the attacking player's next one), it's Knocked Out (attacks.ts' fortitude). */
   allergicShock?: number;
   /** Pivot Throw: until this turn, attacks do 10 more damage to it, before Weakness and Resistance. */
@@ -2692,6 +2694,16 @@ function betweenTurns(state: GameState) {
       addLog(state, `Bubble Coat on ${pokemonName(state, p)} was discarded.`, side.id);
     }
   }
+  // Floral Crown: at the end of the opponent's turn, 20 healed from the Basic Pokémon it's attached to.
+  for (const side of state.playerOrder.map((o) => state.players[o]!)) {
+    if (side.id === state.currentPlayer) continue;
+    for (const p of [side.active, ...side.bench]) {
+      if (!p?.damage || !toolNamed(state.cards, p, 'Floral Crown') || !isBasicInPlay(inPlayDef(state.cards, p))) continue;
+      const healed = Math.min(20, p.damage);
+      p.damage -= healed;
+      addLog(state, `Floral Crown healed ${healed} damage from ${pokemonName(state, p)}.`, side.id);
+    }
+  }
   if (tool('Leftovers') && current.active!.damage) {
     current.active!.damage -= 10;
     addLog(state, `Leftovers: removed a damage counter from ${pokemonName(state, current.active!)}.`, current.id);
@@ -2949,7 +2961,7 @@ export function afflictionBlocked(state: GameState, owner: PlayerId, pokemon: In
 function expireEffects(pokemon: InPlayPokemon, turn: number) {
   const e = pokemon.effects;
   if (!e) return;
-  for (const key of ['preventDamage', 'preventAll', 'harden', 'destinyBond', 'sandAttack', 'smokescreen', 'minimize', 'noRetreat', 'swordsDance', 'energyBurn', 'lightScreen', 'mirrorShell', 'noAttack', 'noEnergy', 'fireWall', 'focusEnergy', 'crosscounter', 'screech', 'endure', 'pollenShield', 'counter', 'secretePoison', 'slime', 'pursuit', 'lockOn', 'triggeredPoison', 'effectProof', 'pulseGuard', 'dodge', 'reflectShield', 'armorUp', 'noEvolve', 'heavier', 'tailwind', 'noPokePowers', 'conditionProof', 'stockpile', 'silverWind', 'cometPunch', 'evolvedProof', 'exProof', 'pokemonEXProof', 'pokemonEXShield', 'allergicShock', 'pivot', 'hustle', 'fizzle', 'crunch', 'sealed', 'hoverHit', 'pressure', 'jetShoot', 'lvxProof', 'graffiti', 'moonlightFang', 'headwind', 'timeCircle', 'noAbilities', 'excitingShake', 'afterimage'] as const) {
+  for (const key of ['preventDamage', 'preventAll', 'harden', 'destinyBond', 'sandAttack', 'smokescreen', 'minimize', 'noRetreat', 'swordsDance', 'energyBurn', 'lightScreen', 'mirrorShell', 'noAttack', 'noEnergy', 'fireWall', 'focusEnergy', 'crosscounter', 'screech', 'endure', 'pollenShield', 'counter', 'secretePoison', 'slime', 'pursuit', 'lockOn', 'triggeredPoison', 'effectProof', 'pulseGuard', 'dodge', 'reflectShield', 'armorUp', 'noEvolve', 'heavier', 'tailwind', 'noPokePowers', 'conditionProof', 'stockpile', 'silverWind', 'cometPunch', 'evolvedProof', 'exProof', 'pokemonEXProof', 'pokemonEXShield', 'basicDamageProof', 'allergicShock', 'pivot', 'hustle', 'fizzle', 'crunch', 'sealed', 'hoverHit', 'pressure', 'jetShoot', 'lvxProof', 'graffiti', 'moonlightFang', 'headwind', 'timeCircle', 'noAbilities', 'excitingShake', 'afterimage'] as const) {
     if (e[key] !== undefined && e[key] <= turn) delete e[key];
   }
   if (e.charm && e.charm.until <= turn) delete e.charm;
