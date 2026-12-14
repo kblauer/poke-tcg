@@ -53,7 +53,7 @@ const CHAMPION_RIBBONS: Record<number, string> = { 1: 'champion-ribbon', 2: 'joh
 /**
  * The account's Pokédex (README: Idle Adventure; agreed with the user): every species either region has, to Arceus
  * (issue #170, step 6), in order with the games' sprites (the shown region's where it has the species: dexSpecies, dexPic),
- * seen and caught, and for each caught species the best IV and EV ever had in each stat. A tab per region (opening on
+ * seen and caught, and for each caught species the best IV ever had in each stat. A tab per region (opening on
  * `gen`'s, the shown run's by default), a search by number or by a seen species' name across them all, and a filter by
  * seen and caught (the user's, 2026-11-15: 493 species in one list was too long). A species' entry is beside the grid,
  * which scrolls by itself, or on a phone in a panel over it. With `onPick`, it's where a new run's starter is picked from
@@ -197,7 +197,7 @@ export function Pokedex({
   );
 }
 
-/** A species' entry: its sprites, text, habitat, best IVs and EVs, condition, and the starter buttons when picking one. */
+/** A species' entry: its sprites, text, habitat, best IVs, condition, and the starter buttons when picking one. */
 function DexEntry({
   sel,
   rec,
@@ -287,12 +287,6 @@ function DexEntry({
             <tr>
               <td className="text-left text-slate-500">IV</td>
               {rec.bestIv.map((v, i) => (
-                <td key={i}>{v}</td>
-              ))}
-            </tr>
-            <tr>
-              <td className="text-left text-slate-500">EV</td>
-              {rec.bestEv.map((v, i) => (
                 <td key={i}>{v}</td>
               ))}
             </tr>
