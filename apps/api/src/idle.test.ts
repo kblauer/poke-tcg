@@ -1,7 +1,7 @@
-import { CATCH_UP_CAP_MS, createIdleRun, cutSegment, DEFAULT_IDLE_SETTINGS, simulateSegment, tickStartMs, TOWN_WAIT_MS, type IdleAction, type IdleSettings, type IdleState, type SegmentEvent } from '@poke-tcg/idle';
+import { applyIdleAction, areas, CATCH_UP_CAP_MS, createIdleRun, cutSegment, DEFAULT_IDLE_SETTINGS, simulateSegment, tickStartMs, TOWN_WAIT_MS, type IdleAction, type IdleSettings, type IdleState, type SegmentEvent } from '@poke-tcg/idle';
 import { describe, expect, it } from 'vitest';
 import { bankedMoney, UPGRADE_TUNING } from '@poke-tcg/idle';
-import { runEndPay, withUpgrades, type LoadedIdleRun, AHEAD_MS, catchUpWindow, caughtWithDue, dueNotes, generationLocked, idleStatusOf, mergeNotes, nextWait, restartAt, splitNotes, THROW_GRACE_MS, throwError, throwPlayedTo, throwTimeError, withoutDueNotes } from './idle.js';
+import { runEndPay, withUpgrades, type LoadedIdleRun, AHEAD_MS, catchUpWindow, caughtWithDue, dueNotes, generationLocked, idleStatusOf, mergeNotes, nextWait, restartAt, splitNotes, THROW_GRACE_MS, throwError, throwPlayedTo, throwTimeError, settledCatch, withoutDueNotes } from './idle.js';
 
 type BattleSeg = Extract<SegmentEvent, { t: 'battle' }>;
 const SETTINGS: IdleSettings = { ...DEFAULT_IDLE_SETTINGS, autoGrind: false, autoCatch: 'all' };
@@ -155,5 +155,47 @@ describe("the upgrade tree's pay (issue #270)", () => {
     expect(withUpgrades(run, {})).toBe(run);
     expect(withUpgrades(run, { shoes: 1 }).state.upgrades).toEqual({ shoes: 1 });
     expect(withUpgrades(withUpgrades(run, { shoes: 1 }), { shoes: 0 }).state.upgrades).toBeUndefined();
+  });
+});
+
+// A Latias caught with the party full and released, then Continue run, lost the catch and its Pokédex entry (the user's,
+// 2026-12-14): a cut counted the catch as not shown yet.
+describe("a catch's choice answered", () => {
+  const index = (id: string) => areas().findIndex((a) => a.id === id);
+  const base = createIdleRun({ species: 4 }, 3);
+  const party = [0, 1, 2, 3, 4, 5].map((i) => ({ ...base.party[0]!, level: 100, uid: `u${i}` }));
+  const plateau: IdleState = { ...base, area: index('indigo-plateau'), phase: 'town', reached: index('indigo-plateau'), badges: ['Boulder', 'Cascade', 'Thunder', 'Rainbow', 'Soul', 'Marsh', 'Volcano', 'Earth'], party, debugCatch: true };
+  const act = (s: IdleState, a: IdleAction) => {
+    const r = applyIdleAction(s, a);
+    if (!r.ok) throw new Error(r.error);
+    return r.state;
+  };
+  /** Articuno's walk and battle played as idle.next plays it (the party full: its choice waiting), from time 0. */
+  const caught = (speed?: number) => {
+    const s = act(plateau, { type: 'LEGEND', area: index('articuno') });
+    const next = simulateSegment(s, SETTINGS, new Set(), { ask: true })!;
+    const { replay: _, ...prev } = s;
+    next.state.replay = { prev, settings: SETTINGS, caught: [], from: 0, throws: [], dex: splitNotes(next.segment.dex).later, ...(speed && { speed }) };
+    const b = next.segment.events.find((e): e is BattleSeg => e.t === 'battle')!;
+    return { state: next.state, b, durationMs: next.segment.durationMs };
+  };
+
+  it('settles the segment: no cut takes the run back before the catch, and its notes are due now', () => {
+    const { state, b } = caught();
+    expect(state.choosing?.species).toBe(144);
+    expect(dueNotes(state).some((n) => n.species === 144 && n.ivs)).toBe(true);
+    // Before the catch's moment by the clock, a cut would undo it…
+    expect(cutSegment(state, (b.at ?? 0) + 1000).legends ?? []).toEqual([]);
+    // …but answered, it stays.
+    const released = settledCatch(act(state, { type: 'CAUGHT_CHOICE' }));
+    expect(released.replay).toBeUndefined();
+    expect(cutSegment(released, (b.at ?? 0) + 1000)).toBe(released);
+    expect(released.legends).toEqual([144]);
+  });
+
+  it("counts a segment played back faster (debug mode's ×3) at its speed", () => {
+    const { state, durationMs } = caught(3);
+    expect(cutSegment(state, durationMs / 3 + 1)).toBe(state);
+    expect(cutSegment(state, durationMs / 6)).not.toBe(state);
   });
 });
