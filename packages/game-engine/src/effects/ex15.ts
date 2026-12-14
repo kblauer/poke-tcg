@@ -8,7 +8,7 @@
 import type { AttackContext, AttackEffect, AttackSituation, ChoiceSpec } from '../attacks.js';
 import { targetsIn } from '../attacks.js';
 import { lookupCard, type EnergyType } from '../cards.js';
-import { counts, energyPool, toolOf, type Target } from '../engine.js';
+import { counts, energyPool, heldTool, type Target } from '../engine.js';
 import { powerActive } from '../powers.js';
 import { inPlayDef, isDelta, pokemonName } from '../status.js';
 import { benchedSlots, charmFor, flipToInflict, guardNext, opponentBenchChoice } from './common.js';
@@ -145,7 +145,7 @@ export const EX15: Record<string, Record<string, AttackEffect>> = {
     'Metal Star': {
       run(ctx) {
         ctx.hit(30);
-        if (toolOf(ctx.state.cards, ctx.attacker)) ctx.draw(3);
+        if (heldTool(ctx.state.cards, ctx.attacker)) ctx.draw(3);
       },
     },
   },

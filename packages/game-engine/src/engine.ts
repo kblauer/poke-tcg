@@ -400,6 +400,8 @@ export interface InPlayPokemon {
   steelShelter?: boolean;
   /** Silent Lab is the Stadium in play and it's a Basic Pokémon: no Abilities (refreshHideout, garbotoxinStops). */
   silentLab?: boolean;
+  /** Tool Concealment works (refreshHideout): its Pokémon Tool has no effect (toolOf), though it's still attached (heldTool). */
+  toolsMuted?: boolean;
   /** An Imprison marker (Gardevoir ex δ): no Poké-Powers or Poké-Bodies until it leaves play (agreed), or Tropical Heal. */
   imprisoned?: boolean;
   /** A Shock-wave marker (Tyranitar ex δ): Shock-wave can Knock it Out; until it leaves play (agreed), or Tropical Heal. */
@@ -530,6 +532,8 @@ export interface PlayerState {
   noSupportersUntil?: number;
   /** Heart Wink: the turn at whose beginning this player draws no card. */
   noDrawTurn?: number;
+  /** Evolution Jammer: the turn this player can't play Pokémon from their hand to evolve their Pokémon (evolveError). */
+  noHandEvolveTurn?: number;
   /** Energy Grounding: the turn this player last used it (once a turn). */
   groundingTurn?: number;
   /** Heal Dance: the turn this player last used it (once a turn, however many Bellossom). */
@@ -598,6 +602,8 @@ export interface GameState {
   endTurnNow?: boolean;
   /** Choices waiting for `pendingChoice` to be finished, asked in order (Bench Guard after an attack, Narrow Gym's second player). */
   queuedChoices?: PendingChoice[];
+  /** Sky Field's owner while it's in play, and after it leaves until both Benches are back to 5 (refreshHideout, crowdedBench). */
+  skyField?: PlayerId;
   /** Psychic Protector: the hand cards the Defending player chose for the attack under way (attacks.ts uses them, attackAction clears them). */
   psychicProtector?: string[];
   /** Blaine: the Pokémon (baseUid) a Fire Energy card went to this turn as the free attachment, or 'done' after the second. */
@@ -680,6 +686,8 @@ export type ActionResult = { ok: true; state: GameState } | { ok: false; error: 
 export const HAND_SIZE = 7;
 export const PRIZE_COUNT = 6;
 export const MAX_BENCH = 5;
+/** The most Bench slots any rule gives a player (Sky Field: 8), for checking a Bench slot's number. */
+export const MAX_BENCH_SLOTS = 8;
 
 export function opponentOf(state: GameState, playerId: PlayerId): PlayerId {
   const [a, b] = state.playerOrder;
@@ -838,8 +846,10 @@ export function applyAction(prev: GameState, playerId: PlayerId, action: GameAct
  */
 function crowdedBench(state: GameState) {
   if (state.phase !== 'playing' || state.pendingChoice || state.pendingPromotion) return;
-  const crowded = state.playerOrder.map((id) => state.players[id]!).find((p) => p.benchLimit !== undefined && p.bench.filter(Boolean).length > p.benchLimit);
-  if (crowded) state.pendingChoice = { player: crowded.id, source: 'Dittobolic', kind: 'narrowGym', limit: crowded.benchLimit, discard: true };
+  // Sky Field leaving play: its owner discards first.
+  const order = [...state.playerOrder].sort((a, b) => Number(b === state.skyField) - Number(a === state.skyField));
+  const crowded = order.map((id) => state.players[id]!).find((p) => p.benchLimit !== undefined && p.bench.filter(Boolean).length > p.benchLimit);
+  if (crowded) state.pendingChoice = { player: crowded.id, source: crowded.bench.length > MAX_BENCH ? 'Sky Field' : 'Dittobolic', kind: 'narrowGym', limit: crowded.benchLimit, discard: true };
 }
 
 /** Heal Block works: a working Solrock with it, its player having Lunatone in play; or a working Bronzong's (Next Destinies), alone. */
@@ -1280,7 +1290,7 @@ function act(prev: GameState, playerId: PlayerId, action: GameAction): ActionRes
 
   switch (action.type) {
     case 'PLAY_BENCH': {
-      if (!isBenchSlot(action.slot)) return fail('Invalid bench slot');
+      if (!isBenchSlot(action.slot) || action.slot >= me.bench.length) return fail('Invalid bench slot');
       if (me.bench[action.slot]) return fail('That bench slot is occupied');
       // Narrow Gym: no more than 4 benched Pokémon; Giant Stump: 3; the opponent's Dittobolic: 4.
       if (openBenchSlot(me, state.cards, state.stadium?.card) < 0) return fail(me.bench.some((p) => !p) ? `Your Bench is full (${me.benchLimit ? 'Dittobolic' : state.stadium ? card(state.stadium.card).name : 'the Stadium'} limits it)` : 'Your Bench is full');
@@ -1498,8 +1508,12 @@ function act(prev: GameState, playerId: PlayerId, action: GameAction): ActionRes
     }
 
     case 'ATTACK': {
-      if (state.turn === 1) return fail('The first player cannot attack on turn 1');
       if (!me.active || !opp.active) return fail('No active Pokémon');
+      // Turn 1: only an attack printed to be used then (Fast Raid: attackError).
+      if (state.turn === 1) {
+        const error = attackError(attackSituation(state, me, opp), action.attackIndex);
+        if (error) return fail(error);
+      }
       return preAttackQuestion(state, me, opp, action.attackIndex, action.choices ?? {}) ?? attackAction(state, me, opp, action.attackIndex, action.choices ?? {});
     }
 
@@ -1832,7 +1846,7 @@ export const linkLightningWindow = (state: GameState, playerId: PlayerId) => sta
 
 /** The Mega Evolution rule: Mega Evolving `target` into `evolution` ends the turn, unless a Spirit Link for it is attached. */
 export const megaEndsTurn = (evolution: CardDef, target: InPlayPokemon) =>
-  evolution.kind === 'pokemon' && evolution.stage === 'mega' && !target.attached?.some((a) => a.tool && namesMatch(evolution.name, trainerEffect(a.card.defId)?.spiritLink ?? ''));
+  evolution.kind === 'pokemon' && evolution.stage === 'mega' && !(!target.toolsMuted && target.attached?.some((a) => a.tool && namesMatch(evolution.name, trainerEffect(a.card.defId)?.spiritLink ?? '')));
 
 /** Ω Barrage: the player's Active Pokémon attacked once this turn and may attack again (only attacking or ending the turn). */
 export const omegaBarrageWindow = (state: GameState, playerId: PlayerId) => state.players[playerId]?.active?.effects?.omegaBarrage === state.turn;
@@ -1885,7 +1899,7 @@ function setupAction(state: GameState, me: PlayerState, opp: PlayerState, action
       return ok(state);
     }
     case 'PLAY_BENCH': {
-      if (!isBenchSlot(action.slot)) return fail('Invalid bench slot');
+      if (!isBenchSlot(action.slot) || action.slot >= me.bench.length) return fail('Invalid bench slot');
       if (me.bench[action.slot]) return fail('That bench slot is occupied');
       const played = takeFromHand(me, action.cardUid);
       // Basic Pokémon cards only: not a Trainer played as one (Clefairy Doll).
@@ -1976,12 +1990,17 @@ export function evolveError(
   target: InPlayPokemon,
   cards: CardLibrary,
   turn: number,
-  sides: Pick<PlayerState, 'active' | 'bench'>[] = [],
+  sides: (Pick<PlayerState, 'active' | 'bench'> & Partial<Pick<PlayerState, 'noHandEvolveTurn'>>)[] = [],
   /** The Stadium in play (Broken Time-Space). */
   stadium?: CardInstance | null,
+  /** The Evolution card comes from the hand (Evolution Jammer stops only those); false for one from the deck (Energy Evolution). */
+  fromHand = true,
 ): string | null {
   const blocked = evolutionBlocked(sides, cards, true);
   if (blocked) return blocked;
+  // Evolution Jammer: its owner can't play Pokémon from the hand to evolve this turn (levelling up isn't evolving).
+  const owner = sides.find((side) => side.active === target || side.bench.includes(target));
+  if (fromHand && evolution.stage !== 'levelUp' && owner?.noHandEvolveTurn === turn) return "Evolution Jammer: you can't play Pokémon from your hand to evolve your Pokémon this turn";
   if (shapeshiftCard(target)) return `${lookupCard(cards, target.card.defId).name} can't evolve while Shapeshift is in use`;
   if (target.faceDown) return null;
   // Owners' Pokémon (Gym Heroes) need no rule of their own: Brock's Rhydon evolves from Brock's Rhyhorn, by name.
@@ -2058,8 +2077,14 @@ export const retreatCost = (pokemon: InPlayPokemon, cards: CardLibrary, sides: P
       (sides[0]?.active === pokemon ? stickyGoo(sides, cards) : 0) -
       // Mystery Energy: its `retreatLess` for each attached.
       pokemon.energy.reduce((n, e) => n + (!e.provides && !e.windless ? (energyEffect(e.defId)?.retreatLess ?? 0) : 0), 0) +
-      (stadium ? (trainerEffect(stadium.defId)?.retreatModifier?.(inPlayDef(cards, pokemon), pokemon, cards) ?? 0) : 0),
+      (stadium ? (trainerEffect(stadium.defId)?.retreatModifier?.(inPlayDef(cards, pokemon), pokemon, cards) ?? 0) - dragonRoad(pokemon, cards, sides) : 0),
   );
+
+/** Dragon Road (with any Stadium card in play): each of its player's working ones takes its amount off their Dragon Pokémon's cost. */
+const dragonRoad = (pokemon: InPlayPokemon, cards: CardLibrary, sides: Pick<PlayerState, 'active' | 'bench'>[]) =>
+  hasType(inPlayDef(cards, pokemon), 'dragon') && sides[0]
+    ? [sides[0].active, ...sides[0].bench].reduce((n, p) => n + (p && pokemonPower(p)?.dragonRoad && powerActive(p, cards, sides) ? pokemonPower(p)!.dragonRoad! : 0), 0)
+    : 0;
 
 /**
  * Why the active Pokémon can't retreat right now, or null if it can (given a bench target
@@ -2682,15 +2707,21 @@ export function discardTheirEnergy(state: GameState, owner: PlayerState, cards: 
   }
 }
 
-/** The Pokémon Tool attached to the Pokémon, if any, and its name. */
-export const toolOf = (cards: CardLibrary, p: Pick<InPlayPokemon, 'attached'>) => {
+/**
+ * The Pokémon Tool attached to the Pokémon whose effect works, if any, and its name: none while Tool Concealment works
+ * (`toolsMuted`). What a Tool does is read through it; whether one is attached (to discard, move or count it) is heldTool.
+ */
+export const toolOf = (cards: CardLibrary, p: Pick<InPlayPokemon, 'attached' | 'toolsMuted'>) => (p.toolsMuted ? null : heldTool(cards, p));
+
+/** The Pokémon Tool attached to the Pokémon, if any, and its name, whether its effect works or not. */
+export const heldTool = (cards: CardLibrary, p: Pick<InPlayPokemon, 'attached'>) => {
   const tool = p.attached?.find((a) => a.tool);
   return tool ? { tool, name: lookupCard(cards, tool.card.defId).name } : null;
 };
 
 /** Discards the Pokémon's Pokémon Tool (once it's used). */
 export function discardTool(state: Pick<GameState, 'cards'>, owner: PlayerState, p: InPlayPokemon) {
-  const found = toolOf(state.cards, p);
+  const found = heldTool(state.cards, p);
   if (!found) return;
   p.attached = p.attached!.filter((a) => a !== found.tool);
   owner.discard.push(found.tool.card);
@@ -3048,7 +3079,7 @@ export function resolveKnockouts(state: GameState, favoured: PlayerId): PlayerId
   return winners.includes(favoured) ? favoured : winners[0]!;
 }
 
-const isBenchSlot = (slot: number) => Number.isInteger(slot) && slot >= 0 && slot < MAX_BENCH;
+const isBenchSlot = (slot: number) => Number.isInteger(slot) && slot >= 0 && slot < MAX_BENCH_SLOTS;
 
 /** The player's Pokémon at an action's target (nothing when the slot is empty, or isn't a Bench slot at all). */
 const actionTarget = (me: PlayerState, target: Target) => (target === 'active' ? me.active : isBenchSlot(target) ? me.bench[target] : null);
@@ -3131,6 +3162,24 @@ function refreshHideout(state: GameState) {
     if (ditto) side.benchLimit = 4;
     else delete side.benchLimit;
   }
+  // Sky Field: each player's Bench holds 8. Once it leaves play, a Bench with more than 5 Pokémon is discarded down to 5 (its
+  // owner first: crowdedBench), and each goes back to 5 slots, its Pokémon kept in order.
+  if (stadium === 'Sky Field') {
+    state.skyField = state.stadium!.owner;
+    for (const side of sides) while (side.bench.length < MAX_BENCH_SLOTS) side.bench.push(null);
+  } else {
+    for (const side of sides) {
+      if (side.bench.length <= MAX_BENCH) continue;
+      const kept = side.bench.filter(Boolean);
+      if (kept.length > MAX_BENCH) side.benchLimit = Math.min(side.benchLimit ?? MAX_BENCH, MAX_BENCH);
+      else side.bench = [...kept, ...Array<InPlayPokemon | null>(MAX_BENCH - kept.length).fill(null)];
+    }
+    if (sides.every((side) => side.bench.length <= MAX_BENCH)) delete state.skyField;
+  }
+  // Tool Concealment: while one works, every Pokémon Tool in play has no effect (toolOf).
+  for (const p of sides.flatMap((side) => [side.active, ...side.bench])) if (p) delete p.toolsMuted;
+  const concealed = sides.some((side) => [side.active, ...side.bench].some((q) => q && pokemonPower(q)?.toolConcealment && powerActive(q, state.cards, sides)));
+  if (concealed) for (const p of sides.flatMap((side) => [side.active, ...side.bench])) if (p) p.toolsMuted = true;
   for (const player of Object.values(state.players)) {
     for (const p of [player.active, ...player.bench]) {
       if (!p) continue;
@@ -3173,7 +3222,7 @@ function refreshHideout(state: GameState) {
       if (stadium === 'Holon Legacy' && isDelta(state.cards, p)) p.stadiumMuted = 'powers';
       if (sides.some((s) => s.active && toolOf(state.cards, s.active)?.name === 'Cessation Crystal')) p.stadiumMuted = 'all';
       // A Pokémon Tool that can't stay on its Pokémon (Curse Powder on a Basic Pokémon, Energy Root on a Pokémon-ex…) is discarded.
-      const tool = toolOf(state.cards, p);
+      const tool = heldTool(state.cards, p);
       const fits = tool && trainerEffect(tool.tool.card.defId)?.toolFor;
       if (tool && fits && (!fits(d) || (trainerEffect(tool.tool.card.defId)?.evolvedToolOnly && !isEvolved(state.cards, p)))) {
         discardTool(state, player, p);
@@ -3358,7 +3407,7 @@ function dropLockedTools(state: GameState) {
   for (const player of sides) {
     if (!primalLocked(player, sides, state.cards)) continue;
     for (const p of [player.active, ...player.bench]) {
-      const tool = p && toolOf(state.cards, p);
+      const tool = p && heldTool(state.cards, p);
       if (!p || !tool) continue;
       addLog(state, `Primal Lock: ${tool.name} on ${pokemonName(state, p)} was discarded.`, player.id);
       discardTool(state, player, p);

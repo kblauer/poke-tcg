@@ -9,7 +9,7 @@
 // Flash, Bursting Up and Darker Ring work as the card evolves a Pokémon from the hand (Darker Ring's switch isn't a "may");
 // Night Cry, Snappy Move and Item Search show the card found.
 import { hasType, isBasicEnergy, lookupCard, type PokemonCardDef } from '../cards.js';
-import { counts, energyProvided, evolvesOnto, isEnergyCardOf, opponentOf, toolOf, type CardInstance } from '../engine.js';
+import { counts, energyProvided, evolvesOnto, isEnergyCardOf, opponentOf, heldTool, type CardInstance } from '../engine.js';
 import { attachBlocked, discardsLocked, energyFromHand, ownTargets, pokemonAt, type PowerEffect, type PowerSituation } from '../powers.js';
 import { devolvable, evolvedFromHand, flipCoin, inPlayDef, pokemonName, cleanCard } from '../status.js';
 import { EX1_POWERS } from './ex1-powers.js';
@@ -74,11 +74,11 @@ export const EX10_POWERS: Record<string, PowerEffect> = {
   'ex10-11': { ...POKE_BODY, spiralSwirl: true },
   // Porygon2 – 3-D Reset: any number of times, a Pokémon Tool attached to one of the player's Pokémon back to the hand.
   'ex10-12': {
-    blocked: (s) => (ownTargets(s.me).some((t) => toolOf(s.cards, pokemonAt(s.me, t)!)) ? null : 'None of your Pokémon has a Pokémon Tool attached'),
-    choices: (s) => [{ kind: 'ownPokemon', field: 'from', options: ownTargets(s.me).filter((t) => toolOf(s.cards, pokemonAt(s.me, t)!)), prompt: 'Choose the Pokémon whose Pokémon Tool goes back to your hand' }],
+    blocked: (s) => (ownTargets(s.me).some((t) => heldTool(s.cards, pokemonAt(s.me, t)!)) ? null : 'None of your Pokémon has a Pokémon Tool attached'),
+    choices: (s) => [{ kind: 'ownPokemon', field: 'from', options: ownTargets(s.me).filter((t) => heldTool(s.cards, pokemonAt(s.me, t)!)), prompt: 'Choose the Pokémon whose Pokémon Tool goes back to your hand' }],
     use(ctx) {
       const p = ctx.choices.from === undefined ? null : pokemonAt(ctx.me, ctx.choices.from);
-      const tool = p && toolOf(ctx.state.cards, p);
+      const tool = p && heldTool(ctx.state.cards, p);
       if (!p || !tool) return;
       p.attached = p.attached!.filter((a) => a !== tool.tool);
       ctx.me.hand.push(tool.tool.card);

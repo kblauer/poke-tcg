@@ -9,7 +9,7 @@
 import type { AttackContext, AttackEffect, AttackSituation, ChoiceSpec } from '../attacks.js';
 import { targetsIn } from '../attacks.js';
 import { isBasicInPlay, lookupCard, type Attack, type CardLibrary, type EnergyType } from '../cards.js';
-import { canPayCost, energyPool, toolOf, type CardInstance } from '../engine.js';
+import { canPayCost, energyPool, heldTool, type CardInstance } from '../engine.js';
 import { powerActive } from '../powers.js';
 import { shuffle } from '../rng.js';
 import { inPlayDef, pokemonName } from '../status.js';
@@ -94,7 +94,7 @@ export const EX14: Record<string, Record<string, AttackEffect>> = {
     'Strong Current': {
       run(ctx) {
         ctx.hit(50);
-        if (!toolOf(ctx.state.cards, ctx.attacker)) return;
+        if (!heldTool(ctx.state.cards, ctx.attacker)) return;
         ctx.opp.bench.forEach((p, i) => p && inPlayDef(ctx.state.cards, p).ex && ctx.damageBenched(ctx.opp, i, 20));
       },
     },

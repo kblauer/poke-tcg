@@ -848,7 +848,8 @@ const DP_TEMPLATES_2: Record<string, AttackTemplate> = {
   },
 
   // Energy.
-  discardAny: { pattern: re('discard (an|\\d+) energy attached to @'), make: (d, [n]) => discardToUse(d, n === 'an' ? 1 : num(n), undefined) },
+  // An XY series card's is an amount of Energy instead (discardAnyAmountXY, the user's): notXy.
+  discardAny: { pattern: re('discard (an|\\d+) energy attached to @'), notXy: true, make: (d, [n]) => discardToUse(d, n === 'an' ? 1 : num(n), undefined) },
   tailsDiscardAllTyped: {
     pattern: re(`flip a coin\\. if tails, discard all ${TYPE} energy attached to @`),
     make: (d, [type]) => thenDo(d, (ctx) => !ctx.flip() && discardAllTyped(ctx, word(type))),
@@ -1139,7 +1140,8 @@ const BW_TEMPLATES: Record<string, AttackTemplate> = {
     make: (_, [base, more]) => bonusIf(num(base), num(more), (ctx) => !!ctx.defenderDef.pokemonEX),
   },
   // Blue Flare: "Discard 2 Fire Energy attached to this Pokémon" (Energy cards of that type, basic or Special).
-  discardTypedBW: { pattern: re(`discard (an?|\\d+) ${TYPE} energy attached to @`), make: (d, [n, type]) => discardToUse(d, typeof n === 'number' ? n : 1, word<EnergyType>(type)) },
+  // An XY series card's counts the Energy provided instead (discardTypedAmountXY, the user's): notXy.
+  discardTypedBW: { pattern: re(`discard (an?|\\d+) ${TYPE} energy attached to @`), notXy: true, make: (d, [n, type]) => discardToUse(d, typeof n === 'number' ? n : 1, word<EnergyType>(type)) },
   randomDiscardBW: { pattern: re("discard a random card from your opponent's hand"), make: (d) => thenDo(d, (ctx) => discardAtRandom(ctx)) },
   flipRandomDiscard: { pattern: re("flip a coin\\. if heads, discard a random card from your opponent's hand"), make: (d) => thenDo(d, (ctx) => ctx.flip() && discardAtRandom(ctx)) },
   millSelf: {
@@ -1557,6 +1559,17 @@ const benchedNamed = (ctx: AttackContext, name: string) => ctx.me.bench.some((p)
  * leaves to "you", before the attack where the board shows it, after it where the deck does.
  */
 const XY_TEMPLATES: Record<string, AttackTemplate> = {
+  // Full Metal Impact: "Discard 2 Metal Energy attached to this Pokémon" is an amount of Energy, not cards (the user's,
+  // 2026-12-13, after Dual Blizzard: a Double Aqua Energy alone is 2 Water); the older sets' discardTypedBW counts cards.
+  discardTypedAmountXY: {
+    pattern: re(`discard (an?|\\d+) ${XY_TYPE} energy attached to @`),
+    make: (d, [n, type]) => ({ discard: { count: typeof n === 'number' ? n : 1, type: word<EnergyType>(type), amount: true }, run: (ctx) => void ctx.hit(d) }),
+  },
+  // Royal Flare, Dragon Ascent: "Discard 2 Energy attached to this Pokémon" is an amount too (Double Colorless Energy 2, the user's).
+  discardAnyAmountXY: {
+    pattern: re('discard (an|\\d+) energy attached to @'),
+    make: (d, [n]) => ({ discard: { count: n === 'an' ? 1 : num(n), amount: true }, run: (ctx) => void ctx.hit(d) }),
+  },
   // Hydro Pump, Wonder Blast: "more for each [type] Energy attached to this Pokémon" counts the Energy of that type
   // provided (Rainbow Energy too), not the cards (the user's, 2026-12-13; the older sets' perTypedMore counts cards).
   perTypedProvidedMoreXY: {
@@ -1649,7 +1662,8 @@ const XY_TEMPLATES: Record<string, AttackTemplate> = {
   },
   tailsDiscardEnergy: {
     pattern: re('flip a coin\\. if tails, discard (\\d+) energy attached to @'),
-    make: (d, [n], attack) => thenDo(d, (ctx) => !ctx.flip() && discardOwnEnergy(ctx, num(n), attack)),
+    // An amount of Energy (the user's: Double Colorless Energy is 2).
+    make: (d, [n], attack) => thenDo(d, (ctx) => !ctx.flip() && discardOwnEnergy(ctx, num(n), attack, undefined, true)),
   },
   // Joust: every Pokémon Tool on it, before the damage (unless the attack can't affect it).
   discardDefenderToolsFirst: {
@@ -1724,7 +1738,7 @@ const XY_TEMPLATES: Record<string, AttackTemplate> = {
   discardSnipeXY: {
     pattern: re(`discard (an|\\d+) energy attached to @\\. this attack does (\\d+) damage to 1 of your opponent's pokemon\\.${BENCH_RULE}`),
     fits: (d) => d === 0,
-    make: (_, [n, amount]) => ({ ...snipe(num(amount), false), discard: { count: n === 'an' ? 1 : num(n) } }),
+    make: (_, [n, amount]) => ({ ...snipe(num(amount), false), discard: { count: n === 'an' ? 1 : num(n), amount: true } }),
   },
   putCountersDefender: {
     pattern: re("put (\\d+) damage counters? on your opponent's active pokemon"),
@@ -2104,6 +2118,15 @@ const XY_TEMPLATES: Record<string, AttackTemplate> = {
       thenDo(d, (ctx) => {
         discardOwnEnergy(ctx, 1, attack);
         removeDefenderEnergy(ctx, 1, attack);
+      }),
+  },
+  // Afterimage Assault, Water Duplicates, Division: up to N cards of its own name from the deck onto the Bench (any Stage).
+  benchCopiesXY: {
+    pattern: re('search your deck for up to (\\d+) @ and put them onto your bench\\. shuffle your deck afterward'),
+    named: true,
+    make: (d, [n, name], attack) =>
+      thenDo(d, (ctx) => {
+        if (ctx.me.deck.length && openBenchSlot(ctx.me, ctx.state.cards, ctx.state.stadium?.card) >= 0) ctx.pend({ kind: 'pickFromDeck', source: attack, filter: 'named', name: String(name), toBench: true, optional: true, count: num(n) });
       }),
   },
 };

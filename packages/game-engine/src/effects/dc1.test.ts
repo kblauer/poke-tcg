@@ -99,6 +99,17 @@ describe('attacks', () => {
     expect([misty(after).active!.damage, misty(after).bench[0]!.damage, misty(after).bench[1]!.damage, ash(after).active!.energy.map((e) => e.defId)]).toEqual([80, 0, 80, ['fire']]);
   });
 
+  it("Dual Blizzard: 2 Water Energy is an amount, so Double Aqua Energy alone pays it (the user's), with none to spare", () => {
+    const s = setup(walrein, plain, { energy: ['dc1-33', 'water', 'fire'], oppBench: [plain, plain] });
+    const [aqua, water] = ash(s).active!.energy.map((e) => e.uid);
+    const after = attack(s, 1, { energyUids: [aqua!], benchSlots: [-1, 1] });
+    expect(ash(after).active!.energy.map((e) => e.defId)).toEqual(['water', 'fire']);
+    const both = applyAction(s, 'ash', { type: 'ATTACK', attackIndex: 1, choices: { energyUids: [aqua!, water!], benchSlots: [-1, 1] } });
+    expect(both.ok).toBe(false);
+    const short = setup(walrein, plain, { energy: ['water', 'fire'] });
+    expect(applyAction(short, 'ash', { type: 'ATTACK', attackIndex: 1, choices: {} }).ok).toBe(false);
+  });
+
   it('Venom Tail: an Energy off the Defending Pokémon only with a Special Condition', () => {
     const s = setup(seviper, plain, { energy: ['psychic'] });
     misty(s).active!.energy = [card({ id: 'water' })];

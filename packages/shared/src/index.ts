@@ -1,4 +1,4 @@
-import { CPU_DIFFICULTIES, DEBUG_CONDITIONS, MAX_BENCH, type AttackChoices, type DebugCommand, type GameAction, type PowerChoices, type TrainerChoices } from '@poke-tcg/game-engine';
+import { CPU_DIFFICULTIES, DEBUG_CONDITIONS, MAX_BENCH_SLOTS, type AttackChoices, type DebugCommand, type GameAction, type PowerChoices, type TrainerChoices } from '@poke-tcg/game-engine';
 import { BERRIES, BOSS_IDS, COIN_OFFERS, COSMETIC_IDS, EQUIP_SLOTS, FLAIR_SLOTS, MAX_BLENDER_RPM, MAX_COOK_FRAMES, MAX_PACKS_AT_ONCE, MIN_COOK_FRAMES, PACK_SETS, ROULETTE_GRID, RUN_TYPE_IDS, SLOT_MACHINES, SLOT_MAX_BET, SLOT_REEL_HEIGHT, STARTER_IDS, TOP_FLOOR, type RunAction, type RunTypeId, type TowerAction } from '@poke-tcg/campaign';
 import { z } from 'zod';
 import { TRAINER_SPRITES } from './trainer-sprites.js';
@@ -14,7 +14,7 @@ export * from './trainer-sprites.js';
 export const HUMAN_ID = 'player';
 export const CPU_ID = 'cpu';
 
-const benchSlot = z.number().int().min(0).max(MAX_BENCH - 1);
+const benchSlot = z.number().int().min(0).max(MAX_BENCH_SLOTS - 1);
 const target = z.union([z.literal('active'), benchSlot]);
 
 const energyType = z.enum(['grass', 'fire', 'water', 'lightning', 'psychic', 'fighting', 'darkness', 'metal', 'colorless', 'dragon', 'fairy']);
@@ -23,7 +23,7 @@ const energyType = z.enum(['grass', 'fire', 'water', 'lightning', 'psychic', 'fi
 const attackChoicesSchema = z.object({
   energyUids: z.array(z.string()).max(60).optional(),
   // -1: not switching, the Defending Pokémon clicked, for a "you may switch first" (Pull In; the engine checks it's one of the attack's options).
-  benchSlot: z.number().int().min(-1).max(MAX_BENCH - 1).optional(),
+  benchSlot: z.number().int().min(-1).max(MAX_BENCH_SLOTS - 1).optional(),
   defenderEnergyUid: z.string().optional(),
   attackIndex: z.number().int().min(0).optional(),
   copyIndex: z.number().int().min(0).optional(),
@@ -32,11 +32,11 @@ const attackChoicesSchema = z.object({
   type: energyType.optional(),
   discardUids: z.array(z.string()).max(60).optional(),
   // -1: the Active Pokémon, for an attack that picks among all of the opponent's Pokémon (Triple Breach).
-  benchSlots: z.array(z.number().int().min(-1).max(MAX_BENCH - 1)).max(MAX_BENCH + 1).optional(),
-  ownBenchSlots: z.array(z.number().int().min(0).max(MAX_BENCH - 1)).max(MAX_BENCH).optional(),
+  benchSlots: z.array(z.number().int().min(-1).max(MAX_BENCH_SLOTS - 1)).max(MAX_BENCH_SLOTS + 1).optional(),
+  ownBenchSlots: z.array(z.number().int().min(0).max(MAX_BENCH_SLOTS - 1)).max(MAX_BENCH_SLOTS).optional(),
   deck: z.enum(['own', 'opponent']).optional(),
   // -1: not switching, for a "you may switch" (Teleport Blast).
-  ownBenchSlot: z.number().int().min(-1).max(MAX_BENCH - 1).optional(),
+  ownBenchSlot: z.number().int().min(-1).max(MAX_BENCH_SLOTS - 1).optional(),
   oppTarget: target.optional(),
   oppTo: target.optional(),
   ownTarget: target.optional(),

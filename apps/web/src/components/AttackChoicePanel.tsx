@@ -180,7 +180,7 @@ function BoardEnergyPicker({ options, view, attack }: { options: CardInstance[];
           </div>
         </div>
       )}
-      <button className={`${option} disabled:opacity-40`} disabled={picked.length < range.min || picked.length > range.max} onClick={() => attack.answer(picked)}>
+      <button className={`${option} disabled:opacity-40`} disabled={picked.length < range.min || picked.length > range.max || attack.energyOk === false} onClick={() => attack.answer(picked)}>
         Attack ({picked.length}
         {range.min === range.max ? `/${range.max}` : ''} picked)
       </button>

@@ -4,7 +4,7 @@ import type { AttackContext, AttackSituation } from './attacks.js';
 import { isBasicInPlay, isBasicPokemon, hasType, holonEnergy, isBasicEnergy, lookupCard, namesMatch, type CardLibrary, type EnergyType, type PokemonCardDef } from './cards.js';
 import { powerEffect, trainerEffect } from './effects/index.js';
 import { counts, energyPool, toolOf, type CardInstance, type GameState, type InPlayPokemon, type PlayerId, type PlayerState, type Target } from './engine.js';
-import { addLog, clearSpecialConditions, effectId, evolvedFromName, flipCoin, hasSpecialCondition, isDelta, lakeTrio, levelledUp, pokemonName, inPlayDef, sameCards, specialConditionLabel, isEvolved } from './status.js';
+import { addLog, clearSpecialConditions, effectId, evolvedFromName, flipCoin, hasSpecialCondition, isDelta, lakeTrio, levelledUp, logTool, pokemonName, inPlayDef, sameCards, specialConditionLabel, isEvolved } from './status.js';
 import { evolvesFromEevee, isPokemonSP, pendingChoiceView, trainersLocked, type PendingChoice, type PendingChoiceInput } from './trainers.js';
 
 /** Answers to a power's questions. Each question names the field it fills. */
@@ -838,6 +838,14 @@ export interface PowerEffect {
   dualBrains?: boolean;
   /** Plasma Steel: no damage to its player's Metal Pokémon from the opponent's Pokémon-EX's attacks (attacks.ts). */
   plasmaSteel?: boolean;
+  /** Miraculous Scales: no damage to it from the opponent's Pokémon-EX's attacks (attacks.ts, with Plasma Steel). */
+  miraculousScales?: boolean;
+  /** Tool Concealment: every Pokémon Tool card in play, both players', has no effect (refreshHideout's `toolsMuted`, toolOf). */
+  toolConcealment?: boolean;
+  /** Dragon Road: while any Stadium card is in play, its player's Dragon Pokémon retreat for this much less (retreatCost). */
+  dragonRoad?: number;
+  /** Clear Humming: its player's Pokémon of this type have no Weakness (attacks.ts, as Green Shield). */
+  noWeaknessType?: EnergyType;
   /** Bright Veil: as its player's Active Pokémon, the opponent's Item cards do nothing to their Pokémon (itemVeiled). */
   brightVeil?: boolean;
   /** Adaptive Evolution (an Ability): it can evolve during its player's first turn or the turn it's played (evolveError). */
@@ -1462,6 +1470,12 @@ export function energyFromHand(state: GameState, owner: PlayerState, target: Tar
   const pokemon = pokemonAt(owner, target);
   const sides = state.playerOrder.map((id) => state.players[id]!);
   if (pokemon && powerActive(pokemon, state.cards, sides)) pokemonPower(pokemon)?.onEnergyFromHand?.(state, owner, pokemon, target, energy);
+  // Healing Scarf: 20 healed from its Pokémon.
+  if (pokemon?.damage && toolOf(state.cards, pokemon)?.name === 'Healing Scarf') {
+    const healed = Math.min(20, pokemon.damage);
+    pokemon.damage -= healed;
+    logTool(state, `Healing Scarf: ${pokemonName(state, pokemon)} healed ${healed} damage.`, owner.id, { uid: pokemon.card.uid, name: 'Healing Scarf', heal: healed });
+  }
   // Energy Refresh: its player's working Active Leafeon takes 2 damage counters off the Pokémon the Energy card went to.
   if (pokemon?.damage && owner.active && pokemonPower(owner.active)?.energyRefresh && powerActive(owner.active, state.cards, sides)) {
     const healed = Math.min(20, pokemon.damage);

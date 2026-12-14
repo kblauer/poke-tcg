@@ -3,8 +3,8 @@
 // and the attacks on Aqua Diffuser and Magma Pointer (Pokémon Tools whose attack a Team Aqua or Team Magma Pokémon can use,
 // as G Booster's: dc1-trainers.ts). A "Team Aqua Pokémon" or "Team Magma Pokémon" is one with the team in its name, the EX
 // series' Team Aqua's and Team Magma's Pokémon too (`teamPokemon`).
-// From the text, to confirm with the user: Hail Storm and Hostile Fang read the Defending Pokémon's name as it is in play;
-// Dual Blizzard discards 2 Energy cards providing Water (Double Aqua Energy is one card), then its 80 goes to 2 different
+// From the text, agreed with the user (2026-12-13): Hail Storm and Hostile Fang read the Defending Pokémon's name as it is in play;
+// Dual Blizzard discards 2 Water Energy, an amount (the user's, 2026-12-13: Double Aqua Energy alone is 2), then its 80 goes to 2 different
 // Pokémon of the opponent's (the Active Pokémon with Weakness and Resistance, Benched ones without; only 1 if that's all
 // there is); Venom Tail's Energy is discarded after the damage, if the Defending Pokémon has a Special Condition as the attack
 // starts, the player's pick when the cards differ; Teampact flips a coin for each of the player's Team Aqua Pokémon in play,
@@ -28,7 +28,7 @@ export const DC1: Record<string, Record<string, AttackEffect>> = {
   // Team Aqua's Sealeo – Hail Storm: 60 more against a Team Magma Pokémon.
   'dc1-4': { 'Hail Storm': moreAgainst('Team Magma', 60, 60) },
   // Team Aqua's Walrein – Dual Blizzard: 2 Water Energy discarded, then 80 to 2 of the opponent's Pokémon (Dual Bullet's).
-  'dc1-5': { 'Dual Blizzard': { ...template('snipeMany', 0, 'Dual Blizzard', 2, 80), discard: { count: 2, type: 'water' } } },
+  'dc1-5': { 'Dual Blizzard': { ...template('snipeMany', 0, 'Dual Blizzard', 2, 80), discard: { count: 2, type: 'water', amount: true } } },
   // Team Aqua's Seviper – Venom Tail: with the Defending Pokémon affected by a Special Condition, an Energy off it.
   'dc1-9': {
     'Venom Tail': {

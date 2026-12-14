@@ -72,7 +72,7 @@ const MAY_USE: Record<MayUsePower, true> = {
   ironShell: true, emperorAura: true, blazeDance: true, sunshineSong: true, evolutionaryGas: true, healingBreath: true, reverseTime: true, letLoose: true,
   flashBite: true, brightLook: true, disruptingSpy: true, darknessSend: true, dowsingCode: true, doubleFall: true, unownReturn: true, unownFlash: true,
   blissfulNurse: true, oceanGrow: true, stardustSong: true, celebrationWind: true, hotSnort: true, clawSnag: true, unownDark: true, spookyWhirlpool: true,
-  unownCure: true, mapping: true, selfGeneration: true, sporprise: true, giantFan: true, topplingWind: true, unrulyClaw: true,
+  unownCure: true, mapping: true, selfGeneration: true, sporprise: true, giantFan: true, topplingWind: true, unrulyClaw: true, setUpSix: true, sereneGraceEight: true, maxWind: true,
 };
 
 const FIXTURES: { [K in Kind]: Fixture<K> | NotYet } = {
@@ -149,7 +149,7 @@ const FIXTURES: { [K in Kind]: Fixture<K> | NotYet } = {
   timeCapsule: () => ({ kind: 'timeCapsule', count: 5 }),
   doubleGust: () => ({ kind: 'doubleGust' }),
   powerDamage: () => ({ kind: 'powerDamage', amount: 10, type: 'fire' }),
-  removeDamage: () => [{ kind: 'removeDamage' }, { kind: 'removeDamage', count: 2, benchOnly: true }],
+  removeDamage: () => [{ kind: 'removeDamage' }, { kind: 'removeDamage', count: 2, benchOnly: true }, { kind: 'removeDamage', all: true }],
   attachCard: { notYet: 'holds a card already taken out of its zone, to attach: asked through the cards (Energy Stadium, Holon Lake, Colress Machine…)' },
   fastStream: () => ({ kind: 'fastStream' }),
   handToDeck: () => [{ kind: 'handToDeck' }, { kind: 'handToDeck', count: 2, optional: true }],
@@ -161,7 +161,7 @@ const FIXTURES: { [K in Kind]: Fixture<K> | NotYet } = {
   rival: (s) => ({ kind: 'rival', looked: top(s, 5, 'misty'), picked: [] }),
   switchIn: () => [{ kind: 'switchIn' }, { kind: 'switchIn', optional: true }],
   benchDamage: () => ({ kind: 'benchDamage', amount: 10 }),
-  discardAttached: () => [{ kind: 'discardAttached', target: ACTIVE }, { kind: 'discardAttached', target: ACTIVE, count: 2, optional: true }],
+  discardAttached: () => [{ kind: 'discardAttached', target: ACTIVE }, { kind: 'discardAttached', target: ACTIVE, count: 2, optional: true }, { kind: 'discardAttached', target: ACTIVE, count: 2, amount: true }],
   drawCount: () => ({ kind: 'drawCount', max: 3 }),
   evolveFromDeck: () => [{ kind: 'evolveFromDeck', target: ACTIVE, names: NAMES }, { kind: 'evolveFromDeck', target: ACTIVE, names: NAMES, optional: true }],
   distributeEnergy: { notYet: 'holds Energy cards already taken out of their zone, to hand out: asked through the cards (Energy Trans\'s kin, Holon Circle…)' },

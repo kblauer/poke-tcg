@@ -354,6 +354,8 @@ export function catalogCardDef(card: CatalogCard, length?: string): CardDef {
     // Double Aqua Energy and Double Magma Energy (Double Crisis): 2 Water or Fighting Energy, only on a Pokémon with their team in its name (the engine's `onlyName`).
     if (card.name === 'Double Aqua Energy') return { id: card.id, kind: 'energy', name: card.name, imageUrl, energyType: 'water', amount: 2, basic: false, holo: isHolo(card) };
     if (card.name === 'Double Magma Energy') return { id: card.id, kind: 'energy', name: card.name, imageUrl, energyType: 'fighting', amount: 2, basic: false, holo: isHolo(card) };
+    // Double Dragon Energy (Roaring Skies): every type, 2 at a time (as Double Rainbow Energy), only on a Dragon Pokémon (the engine's `onlyType`).
+    if (card.name === 'Double Dragon Energy') return { id: card.id, kind: 'energy', name: card.name, imageUrl, energyType: 'colorless', anyType: true, amount: 2, basic: false, holo: isHolo(card) };
     // Full Heal, Potion and Recycle Energy provide Colorless (their effects are the engine's); Darkness and Metal Energy 1 Energy of their type. Plasma Energy is a Team Plasma card.
     return { id: card.id, kind: 'energy', name: card.name, imageUrl, energyType: known ? named : 'colorless', basic: false, holo: isHolo(card), ...(isTeamPlasma(card.id) && { teamPlasma: true }) };
   }

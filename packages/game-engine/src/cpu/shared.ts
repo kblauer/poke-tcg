@@ -2,7 +2,7 @@
 // state with fixed coin flips (so it never sees the real flips to come), plus Energy arithmetic and which
 // cards are useful. Everything here is generic over cards: no card ids, and only the rules engine's own
 // effects decide what an attack does.
-import { answerChoice, attackError, attackSituation, performAttack, resolveChoices, situationAttacks, traceDamage, type AttackChoices, type AttackSituation, type ChoiceSpec } from '../attacks.js';
+import { answerChoice, attackError, validOwnEnergy, attackSituation, performAttack, resolveChoices, situationAttacks, traceDamage, type AttackChoices, type AttackSituation, type ChoiceSpec } from '../attacks.js';
 import { evolutionName, evolvesFromName, isBasicEnergy, isBasicPokemon, isLegend, namesMatch, isPokemonCard, isTrainerCard, lookupCard, type CardDef, type CardLibrary, type EnergyType, type PokemonCardDef } from '../cards.js';
 import { applyAction, cloneState, energyPool, megaEndsTurn, resolveKnockouts, energyProvided, payCost, retreatAmount, type PoolEnergy, evolveError, opponentOf, retreatCost, retreatError, type CardInstance, type GameAction, type GameState, type InPlayPokemon, type PlayerId, type PlayerState, type Target } from '../engine.js';
 import { trainerEffect } from '../effects/index.js';
@@ -215,6 +215,8 @@ function choiceSets(s: AttackSituation, attackIndex: number): AttackChoices[] {
 function answers(spec: ChoiceSpec, s: AttackSituation): AttackChoices[keyof AttackChoices][] {
   switch (spec.kind) {
     case 'ownEnergy':
+      // An amount of Energy (Dual Blizzard): every set of cards providing it with none to spare, fewest cards first.
+      if (spec.amounts) return Array.from({ length: spec.count }, (_, i) => combinations(spec.options, i + 1)).flat().map((picked) => picked.map((e) => e.uid)).filter((uids) => validOwnEnergy(spec, uids));
       return combinations(spec.options, spec.count).map((picked) => picked.map((e) => e.uid));
     case 'defenderEnergy':
     case 'pokemonEnergy':
@@ -309,7 +311,7 @@ export function attackOptions(state: GameState, attackerId: PlayerId, { nextTurn
 function simulateAttacks(state: GameState, attackerId: PlayerId, nextTurn: boolean): AttackOption[] {
   const me = state.players[attackerId]!;
   const opp = state.players[opponentOf(state, attackerId)]!;
-  if (!me.active || !opp.active || (!nextTurn && state.turn === 1)) return [];
+  if (!me.active || !opp.active) return [];
   const base = scratch(state);
   if (nextTurn) base.turn += 1;
   const attacker = base.players[attackerId]!.active!;

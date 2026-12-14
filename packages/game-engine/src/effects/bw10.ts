@@ -9,7 +9,7 @@
 // Champion Knocks the Pokémon Out without damage.
 import type { AttackEffect, ChoiceSpec } from '../attacks.js';
 import { lookupCard, namesMatch } from '../cards.js';
-import { counts, discardTool, energyPool, isSpecialEnergy, retireStadium, retreatCost, toolOf, type CardInstance } from '../engine.js';
+import { counts, discardTool, energyPool, isSpecialEnergy, retireStadium, retreatCost, heldTool, type CardInstance } from '../engine.js';
 import { inPlayDef, isPlasmaPokemon, openBenchSlot, pokemonName, cleanCard } from '../status.js';
 import { isItemCard } from '../trainers.js';
 import { benchedSlots, energyCanMove, energyCards, inPlay, opponentBenchChoice } from './common.js';
@@ -292,9 +292,9 @@ export const BW10: Record<string, Record<string, AttackEffect>> = {
     Misinformation: {
       run(ctx) {
         for (const p of inPlay(ctx.opp)) {
-          if (!toolOf(ctx.state.cards, p) || !ctx.canAffect(ctx.opp, p)) continue;
-          while (toolOf(ctx.state.cards, p)) {
-            ctx.log(`Discarded ${toolOf(ctx.state.cards, p)!.name} from ${pokemonName(ctx.state, p)}.`, ctx.opp.id);
+          if (!heldTool(ctx.state.cards, p) || !ctx.canAffect(ctx.opp, p)) continue;
+          while (heldTool(ctx.state.cards, p)) {
+            ctx.log(`Discarded ${heldTool(ctx.state.cards, p)!.name} from ${pokemonName(ctx.state, p)}.`, ctx.opp.id);
             discardTool(ctx.state, ctx.opp, p);
           }
         }

@@ -1,7 +1,7 @@
 // Double Crisis (dc1) Abilities, by card id. Every Ability is a kind of its own (agreed: ABILITY). Power Saver is EX Team
 // Magma vs Team Aqua's (attackError) with 4 in place of 3 (`powerSaverMax`); Sludge Festival is the engine's (retreatBodies);
 // Magma Switch is EX Team Magma vs Team Aqua's the other way round (to a Team Magma Pokémon, from any of the player's).
-// From the text, to confirm with the user: Power Saver counts both players' Team Aqua (Team Magma) Pokémon in play, the EX
+// From the text, agreed with the user (2026-12-13): Power Saver counts both players' Team Aqua (Team Magma) Pokémon in play, the EX
 // series' Team Aqua's and Team Magma's Pokémon too, and while Abilities are switched off (Garbotoxin) its Pokémon can attack;
 // Sludge Festival adds up, 1 for each working Team Aqua's Muk in play, either player's; Burning Draft's Fighting or Fire
 // Energy card is basic or Special (energyCardOf, as Dynamotor's); Magma Switch moves one basic Energy card from any of the

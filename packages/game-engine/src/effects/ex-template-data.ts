@@ -3013,7 +3013,7 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xy0-5': { 'Tumbling Attack': ['flipForMore', 80, 80, 40] }, // Chesnaught
   'xy0-7': { Collect: ['draw', 0], 'Fury Swipes': ['perHeads', 10, 3, 10] }, // Pansear
   'xy0-9': { Firebreathing: ['flipForMore', 20, 20, 20] }, // Braixen
-  'xy0-10': { 'Fire Blast': ['discardAny', 120, 'an'] }, // Delphox
+  'xy0-10': { 'Fire Blast': ['discardAnyAmountXY', 120, 'an'] }, // Delphox
   'xy0-11': { Collect: ['draw', 0], 'Fury Swipes': ['perHeads', 10, 3, 10] }, // Panpour
   'xy0-13': { 'Aqua Wave': ['perHeadsMore', 40, 2, 40, 20] }, // Frogadier
   'xy0-14': { 'Mat Block': ['flipDiscardDefenderEnergy', 40] }, // Greninja
@@ -3029,11 +3029,11 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xy0-32': { 'Tight Jaw': ['flipCondition', 20, 'paralyzed'] }, // Furfrou
   'xy0-33': { 'Tight Jaw': ['flipCondition', 20, 'paralyzed'] }, // Furfrou
   'xyp-XY04': { 'Disarming Voice': ['condition', 20, 'confused'] }, // Sylveon
-  'xyp-XY05': { Geomancy: ['benchEachSearchAttach', 0, 2, 'fairy'], 'Rainbow Spear': ['discardAny', 100, 'an'] }, // Xerneas
+  'xyp-XY05': { Geomancy: ['benchEachSearchAttach', 0, 2, 'fairy'], 'Rainbow Spear': ['discardAnyAmountXY', 100, 'an'] }, // Xerneas
   'xyp-XY06': { 'Oblivion Wing': ['attachTypedToBench', 30, 'darkness'], 'Darkness Blade': ['tailsNoAttackNext', 100] }, // Yveltal
   'xyp-XY07': { 'Break Through': ['benchOne', 60, 30], 'X Blast': ['notNextTurnSelf', 140, 'x blast'] }, // Xerneas-EX
   'xyp-XY08': { 'Evil Ball': ['bothActivesEnergyMore', 20, 20], 'Y Cyclone': ['moveEnergyFromXY', 90] }, // Yveltal-EX
-  'xyp-XY09': { 'Dual Chop': ['perHeads', 30, 2, 30], 'Power Blast': ['discardAny', 120, 'an'] }, // Garchomp-EX
+  'xyp-XY09': { 'Dual Chop': ['perHeads', 30, 2, 30], 'Power Blast': ['discardAnyAmountXY', 120, 'an'] }, // Garchomp-EX
   'xyp-XY10': { 'Poison Breath': ['flipCondition', 60, 'poisoned'] }, // Dragalge
   'xyp-XY100': { 'Psy Bolt': ['flipCondition', 20, 'paralyzed'] }, // Mewtwo
   'xyp-XY101': { 'Psy Bolt': ['flipCondition', 20, 'paralyzed'] }, // Mewtwo
@@ -3046,7 +3046,7 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xyp-XY110': { Clairvoyance: ['lookOppHand', 0] }, // Mew
   'xyp-XY113': { 'Marine Guidance': ['searchRevealXY', 0, 'a water pokemon'], 'Aqua Ring': ['teleport', 30] }, // Manaphy
   'xyp-XY115': { Aromatherapy: ['healEach', 0, 3], 'Magical Leaf': ['flipMoreHeal', 40, 40, 20, 2] }, // Shaymin
-  'xyp-XY116': { 'Power Blast': ['discardAny', 120, 'an'] }, // Arceus
+  'xyp-XY116': { 'Power Blast': ['discardAnyAmountXY', 120, 'an'] }, // Arceus
   'xyp-XY117': { 'Victory Ball': ['discardTyped', 50, 'fire'] }, // Victini
   'xyp-XY118': { 'Sacred Sword': ['notNextTurnSelf', 100, 'sacred sword'] }, // Keldeo
   'xyp-XY119': { 'Linear Attack': ['snipe', 0, 30], 'Destructor Beam': ['flipDiscardDefenderEnergy', 90] }, // Genesect
@@ -3114,15 +3114,15 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xyp-XY193': { 'Soprano Wave': ['flipsEachOpponentTimesXY', 0, 3, 10], 'Entrancing Melody': ['condition', 30, 'confused'] }, // Meloetta
   'xyp-XY195': { 'Iron Head': ['untilTails', 30, 30] }, // Jirachi
   'xyp-XY196': { 'Linear Attack': ['snipe', 0, 30], 'Destructor Beam': ['flipDiscardDefenderEnergy', 90] }, // Genesect
-  'xyp-XY20': { Sharpshooting: ['snipe', 0, 30], 'Aqua Blast': ['discardTypedBW', 120, 1, 'water'] }, // Greninja-EX
+  'xyp-XY20': { Sharpshooting: ['snipe', 0, 30], 'Aqua Blast': ['discardTypedAmountXY', 120, 1, 'water'] }, // Greninja-EX
   'xyp-XY202': { Charge: ['searchAttach', 0, 'lightning', '@'], Thunderbolt: ['discardAll', 70] }, // Pikachu
   'xyp-XY22': { Hypnoblast: ['condition', 30, 'asleep'] }, // Darkrai
   'xyp-XY23': { 'Spirit Dance': ['perHeadsMore', 60, 2, 60, 30] }, // Shiftry
   'xyp-XY24': { 'Shadow Bullet': ['benchOne', 60, 20] }, // Greninja
   'xyp-XY25': { 'Second Bite': ['meditate', 40, 40, 10] }, // Krookodile-EX
-  'xyp-XY26': { Crunch: ['flipDiscardDefenderEnergy', 30], 'Royal Flare': ['discardAny', 120, 2] }, // Pyroar
+  'xyp-XY26': { Crunch: ['flipDiscardDefenderEnergy', 30], 'Royal Flare': ['discardAnyAmountXY', 120, 2] }, // Pyroar
   'xyp-XY28': { 'Poison Powder': ['condition', 60, 'poisoned'], 'Jungle Hammer': ['heal', 90, 3] }, // Venusaur-EX
-  'xyp-XY29': { 'Fire Blast': ['discardAny', 120, 'an'] }, // Charizard-EX
+  'xyp-XY29': { 'Fire Blast': ['discardAnyAmountXY', 120, 'an'] }, // Charizard-EX
   'xyp-XY30': { 'Rapid Spin': ['gyroBall', 30], 'Splash Bomb': ['tailsSelfDamage', 120, 30] }, // Blastoise-EX
   'xyp-XY31': { 'Aurora Gain': ['noWeaknessNext', 50] }, // Xerneas
   'xyp-XY32': { 'Air Crash': ['flipDiscardDefenderEnergy', 50] }, // Yveltal
@@ -3155,7 +3155,7 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xyp-XY67': { 'Dream Dance': ['bothActivesCondition', 20, 'asleep'] }, // Jirachi
   'xyp-XY67a': { 'Dream Dance': ['bothActivesCondition', 20, 'asleep'] }, // Jirachi
   'xyp-XY69': { Aeroscream: ['tailsDiscardEnergy', 130, 2] }, // Rayquaza-EX
-  'xyp-XY70': { 'Dragon Impact': ['discardAny', 190, 3] }, // Tyrantrum-EX
+  'xyp-XY70': { 'Dragon Impact': ['discardAnyAmountXY', 190, 3] }, // Tyrantrum-EX
   'xyp-XY71': { 'Hyperspace Fury': ['discardSnipeXY', 0, 2, 100] }, // Hoopa-EX
   'xyp-XY72': { 'Light Pulse': ['effectProofNextXY', 110] }, // Latios-EX
   'xyp-XY74': { 'Repeater Blaze': ['untilTailsMore', 90, 90, 20] }, // Reshiram
@@ -3194,8 +3194,8 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xy1-17': { 'Colorful Wind': ['basicTypesMore', 30, 30] }, // Vivillon
   'xy1-18': { Lead: ['searchRevealXY', 0, 'flip a coin. if heads, ', 'a supporter card'] }, // Skiddo
   'xy1-19': { Lead: ['searchRevealXY', 0, 2, 'supporter cards'], 'Charge Dash': ['mayMoreRecoil', 70, 70, 20, 20] }, // Gogoat
-  'xy1-20': { Flamethrower: ['discardAny', 50, 'an'] }, // Slugma
-  'xy1-22': { Fireworks: ['discardAny', 30, 'an'] }, // Pansear
+  'xy1-20': { Flamethrower: ['discardAnyAmountXY', 50, 'an'] }, // Slugma
+  'xy1-22': { Fireworks: ['discardAnyAmountXY', 30, 'an'] }, // Pansear
   'xy1-23': { Yawn: ['condition', 0, 'asleep'], Flamethrower: ['discardTyped', 90, 'fire'] }, // Simisear
   'xy1-25': { 'Clairvoyant Eye': ['arrangeOwnTop', 0, 3], 'Fire Tail Slap': ['discardTyped', 40, 'fire'] }, // Braixen
   'xy1-26': { 'Blaze Ball': ['perTypedProvidedMoreXY', 50, 50, 20, 'fire'] }, // Delphox
@@ -3257,7 +3257,7 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xy1-91': { Massage: ['healOwnBenched', 0, 60], 'Slap Down': ['perHeadsMore', 40, 2, 40, 20] }, // Mr. Mime
   'xy1-92': { 'Sweet Scent': ['healOne', 0, 2] }, // Spritzee
   'xy1-95': { 'Draining Kiss': ['heal', 30, 3] }, // Slurpuff
-  'xy1-96': { Geomancy: ['benchEachSearchAttach', 0, 2, 'fairy'], 'Rainbow Spear': ['discardAny', 100, 'an'] }, // Xerneas
+  'xy1-96': { Geomancy: ['benchEachSearchAttach', 0, 2, 'fairy'], 'Rainbow Spear': ['discardAnyAmountXY', 100, 'an'] }, // Xerneas
   'xy1-97': { 'Break Through': ['benchOne', 60, 30], 'X Blast': ['notNextTurnSelf', 140, 'x blast'] }, // Xerneas-EX
   'xy1-98': { 'Double Hit': ['perHeads', 30, 2, 30] }, // Doduo
   'xy1-99': { Rage: ['rage', 20, 20, 10], Endeavor: ['perHeadsMore', 50, 2, 50, 20] }, // Dodrio
@@ -3285,7 +3285,7 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xy2-8': { 'Sleep Powder': ['flipCondition', 10, 'asleep'] }, // Roselia
   'xy2-9': { Whiplash: ['untilTailsDiscardEnergyXY', 0], 'Mega Drain': ['heal', 70, 2] }, // Roserade
   'xy2-10': { 'Prickly Needles': ['perHeads', 20, 2, 20] }, // Maractus
-  'xy2-11': { 'Fire Blast': ['discardAny', 120, 'an'] }, // Charizard-EX
+  'xy2-11': { 'Fire Blast': ['discardAnyAmountXY', 120, 'an'] }, // Charizard-EX
   'xy2-12': { 'Combustion Blast': ['notNextTurnSelf', 150, 'combustion blast'] }, // Charizard-EX
   'xy2-13': { 'Crimson Dive': ['recoil', 300, 50] }, // M Charizard-EX
   'xy2-14': { Agility: ['agility', 10] }, // Ponyta
@@ -3349,7 +3349,7 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xy2-85': { 'Sitdown Bounce': ['tailsNoAttackNext', 80] }, // Lopunny
   'xy2-86': { 'Quick Attack': ['flipForMore', 10, 10, 10] }, // Fletchling
   'xy2-87': { 'Tight Jaw': ['flipCondition', 20, 'paralyzed'] }, // Furfrou
-  'xy2-100': { 'Fire Blast': ['discardAny', 120, 'an'] }, // Charizard-EX
+  'xy2-100': { 'Fire Blast': ['discardAnyAmountXY', 120, 'an'] }, // Charizard-EX
   'xy2-101': { 'Dual Bullet': ['snipeMany', 0, 2, 50] }, // Magnezone-EX
   'xy2-102': { 'Triple Poison': ['toxicN', 0, 3], 'Smash Uppercut': ['noResistance', 80] }, // Toxicroak-EX
   'xy2-103': { 'Triple Draw': ['draw', 0, 3], 'Kindred Kick': ['flipForMore', 70, 70, 30] }, // Kangaskhan-EX
@@ -3423,7 +3423,7 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xy3-79': { 'Knock Off': ['randomDiscardBW', 50], Lickichop: ['untilTailsMore', 60, 60, 30] }, // Lickilicky
   'xy3-81': { 'Big Yawn': ['bothActivesCondition', 0, 'asleep'] }, // Slakoth
   'xy3-82': { 'Reckless Charge': ['tailsSelfDamage', 70, 20] }, // Vigoroth
-  'xy3-83': { Amnesia: ['amnesia', 50], 'Knuckle Sandwich': ['discardAny', 120, 'an'] }, // Slaking
+  'xy3-83': { Amnesia: ['amnesia', 50], 'Knuckle Sandwich': ['discardAnyAmountXY', 120, 'an'] }, // Slaking
   'xy3-85': { 'Thorough Crunch': ['flipsDiscardEnergyXY', 30, 2] }, // Watchog
   'xy3-86': { 'Push Down': ['mayOpponentSwitch', 20], 'Twister Throw': ['sameHandMore', 60, 60, 60] }, // Tornadus
   'xy3-105': { 'Guard Press': ['guardAfter', 40, 20], 'Giga Power': ['mayMoreRecoil', 80, 80, 40, 20] }, // Heracross-EX
@@ -3434,7 +3434,7 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xy3-113': { 'Rising Fist': ['discardDefenderEnergy', 140] }, // M Lucario-EX
   'xy4-1': { 'Stun Spore': ['flipCondition', 20, 'paralyzed'] }, // Venonat
   'xy4-2': { 'Noxious Scales': ['twoConditions', 50, 'confused', 'poisoned'] }, // Venomoth
-  'xy4-3': { 'Air Slash': ['discardAny', 30, 'an'] }, // Yanma
+  'xy4-3': { 'Air Slash': ['discardAnyAmountXY', 30, 'an'] }, // Yanma
   'xy4-4': { Windfall: ['shuffleHandDraw', 0, 6] }, // Yanmega
   'xy4-5': { Nap: ['heal', 0, 2] }, // Sewaddle
   'xy4-6': { Protect: ['agility', 0] }, // Swadloon
@@ -3481,8 +3481,8 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xy4-57': { 'Gentle Bite': ['charm', 10, 60], 'Mach Claw': ['noResistance', 40] }, // Liepard
   'xy4-58': { MAXamar: ['flipPerEnergy', 60, 60] }, // Malamar-EX
   'xy4-59': { 'Iron Wing': ['discardTyped', 90, 'metal'] }, // Skarmory
-  'xy4-62': { 'Full Metal Impact': ['discardTypedBW', 150, 2, 'metal'] }, // Dialga-EX
-  'xy4-63': { 'Steel Drop': ['stadiumMoreXY', 40, 40], 'Steam Blast': ['discardAny', 130, 'an'] }, // Heatran
+  'xy4-62': { 'Full Metal Impact': ['discardTypedAmountXY', 150, 2, 'metal'] }, // Dialga-EX
+  'xy4-63': { 'Steel Drop': ['stadiumMoreXY', 40, 40], 'Steam Blast': ['discardAnyAmountXY', 130, 'an'] }, // Heatran
   'xy4-64': { 'Poke Through': ['randomDiscardBW', 20], 'Spiral Rush': ['untilTailsMore', 60, 60, 30] }, // Escavalier
   'xy4-65': { 'Slash Blast': ['perTypedProvidedMoreXY', 40, 40, 20, 'metal'] }, // Aegislash-EX
   'xy4-65a': { 'Slash Blast': ['perTypedProvidedMoreXY', 40, 40, 20, 'metal'] }, // Aegislash-EX
@@ -3494,7 +3494,7 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xy4-71': { Sparkle: ['smokescreen', 0], 'Diamond Storm': ['healTypeEachXY', 60, 30, 'fairy'] }, // Diancie
   'xy4-72': { 'Gnaw Off': ['flipForMore', 20, 20, 10] }, // Deino
   'xy4-73': { Slam: ['perHeads', 30, 2, 30] }, // Zweilous
-  'xy4-74': { 'Crazy Headbutt': ['discardAny', 130, 'an'] }, // Hydreigon
+  'xy4-74': { 'Crazy Headbutt': ['discardAnyAmountXY', 130, 'an'] }, // Hydreigon
   'xy4-75': { Gooey: ['heal', 0, 1] }, // Goomy
   'xy4-76': { Gooey: ['heal', 0, 3] }, // Sliggoo
   'xy4-77': { 'Dragon Pulse': ['discardTopOwn', 130] }, // Goodra
@@ -3514,7 +3514,7 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xy4-115': { MAXamar: ['flipPerEnergy', 60, 60] }, // Malamar-EX
   'xy4-116': { Lead: ['searchRevealXY', 0, 'a supporter card'] }, // Florges-EX
   'xy4-120': { 'Turbo Bolt': ['attachBasicsToBench', 110, 2] }, // M Manectric-EX
-  'xy4-122': { 'Full Metal Impact': ['discardTypedBW', 150, 2, 'metal'] }, // Dialga-EX
+  'xy4-122': { 'Full Metal Impact': ['discardTypedAmountXY', 150, 2, 'metal'] }, // Dialga-EX
   'xy5-1': { Multiply: ['benchSelf', 0, 'Weedle'] }, // Weedle
   'xy5-3': { Twineedle: ['perHeads', 50, 2, 50] }, // Beedrill
   'xy5-4': { Absorb: ['heal', 20, 2] }, // Tangela
@@ -3523,7 +3523,7 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xy5-7': { Agility: ['agility', 40] }, // Grovyle
   'xy5-9': { 'Leaf Blade': ['flipForMore', 30, 30, 30] }, // Sceptile
   'xy5-12': { 'Solar Ray': ['healEach', 80, 2] }, // Ludicolo
-  'xy5-14': { 'Air Slash': ['discardAny', 50, 'an'] }, // Masquerain
+  'xy5-14': { 'Air Slash': ['discardAnyAmountXY', 50, 'an'] }, // Masquerain
   'xy5-15': { Spore: ['condition', 0, 'asleep'] }, // Shroomish
   'xy5-16': { 'Dynamic Punch': ['flipMoreCondition', 40, 40, 20, 'confused'] }, // Breloom
   'xy5-17': { Acrobatics: ['perHeadsMore', 10, 2, 10, 20], Pester: ['conditionMore', 30, 30, 30] }, // Volbeat
@@ -3532,12 +3532,12 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xy5-20': { Roar: ['opponentSwitches', 0] }, // Vulpix
   'xy5-21': { 'Flickering Flames': ['condition', 70, 'asleep'] }, // Ninetales
   'xy5-22': { 'Grass Fire': ['discardDefenderTypedXY', 0, 'grass'] }, // Slugma
-  'xy5-23': { 'Flame Burst': ['benchN', 20, 20, 2], Flamethrower: ['discardAny', 90, 'an'] }, // Magcargo
+  'xy5-23': { 'Flame Burst': ['benchN', 20, 20, 2], Flamethrower: ['discardAnyAmountXY', 90, 'an'] }, // Magcargo
   'xy5-24': { 'Indomitable Blaze': ['pokemonEXMore', 60, 60, 60] }, // Magcargo
   'xy5-25': { Ember: ['tailsDiscardTyped', 20, 'fire'] }, // Torchic
   'xy5-26': { Claw: ['tailsNothing', 20] }, // Torchic
   'xy5-27': { 'Quick Attack': ['flipForMore', 20, 20, 20] }, // Combusken
-  'xy5-28': { 'Heat Blow': ['discardAny', 100, 'an'] }, // Blaziken
+  'xy5-28': { 'Heat Blow': ['discardAnyAmountXY', 100, 'an'] }, // Blaziken
   'xy5-29': { 'Tumbling Attack': ['flipForMore', 30, 30, 30], 'Explosive Jet': ['discardTypedAnyTimesXY', 50, 'fire', 50] }, // Camerupt-EX
   'xy5-30': { Bubble: ['flipCondition', 0, 'paralyzed'] }, // Horsea
   'xy5-31': { 'Knockout Needle': ['bothHeadsMore', 10, 10, 40] }, // Seadra
@@ -3626,7 +3626,7 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xy5-153': { 'Steel Headbutt': ['flipForMore', 50, 50, 30], 'Raging Hammer': ['rage', 60, 60, 10] }, // Aggron-EX
   'xy5-155': { 'Life Leap': ['drain', 20], 'Shining Wind': ['noWeaknessNext', 100] }, // Gardevoir-EX
   'xy5-156': { 'Brilliant Arrow': ['allEnergyTimesXY', 30, 30, 'fairy'] }, // M Gardevoir-EX
-  'dc1-1': { Ember: ['discardAny', 30, 'an'] }, // Team Magma's Numel
+  'dc1-1': { Ember: ['discardAnyAmountXY', 30, 'an'] }, // Team Magma's Numel
   'dc1-2': { 'Flame Ball': ['moveToBench', 60, 'a basic energy'] }, // Team Magma's Camerupt
   'dc1-4': { Splatter: ['snipe', 0, 20] }, // Team Aqua's Sealeo
   'dc1-5': { 'Power Blow': ['perOwnEnergy', 30, 30] }, // Team Aqua's Walrein
@@ -3649,6 +3649,7 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xy6-7': { Psybeam: ['condition', 30, 'confused'], 'Twilight Poison': ['twoConditions', 80, 'asleep', 'poisoned'] }, // Dustox
   'xy6-8': { 'Wind Shard': ['benchOne', 0, 50] }, // Dustox
   'xy6-9': { 'Slight Intrusion': ['recoil', 20, 10] }, // Nincada
+  'xy6-10': { 'Afterimage Assault': ['benchCopiesXY', 30, 2, 'Ninjask'] }, // Ninjask
   'xy6-11': { 'Hopeless Scream': ['flail', 50, 50] }, // Shedinja
   'xy6-12': { Stomp: ['flipForMore', 50, 50, 20] }, // Tropius
   'xy6-13': { 'Me First': ['draw', 0], 'Psy Bolt': ['flipCondition', 20, 'paralyzed'] }, // Victini
@@ -3683,10 +3684,10 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xy6-53': { 'Midnight Eyes': ['condition', 30, 'asleep'] }, // Altaria
   'xy6-54': { 'Continuous Headbutt': ['untilTails', 30, 30] }, // Bagon
   'xy6-55': { Leer: ['flipCondition', 0, 'paralyzed'], 'Almost Flight': ['recoil', 30, 10] }, // Bagon
-  'xy6-57': { Shatter: ['discardStadium', 60], 'Steam Blast': ['discardAny', 170, 3] }, // Salamence
+  'xy6-57': { Shatter: ['discardStadium', 60], 'Steam Blast': ['discardAnyAmountXY', 170, 3] }, // Salamence
   'xy6-58': { 'Light Pulse': ['effectProofNextXY', 110] }, // Latios-EX
   'xy6-59': { 'Sonic Ace': ['discardSnipeXY', 0, 2, 120] }, // M Latios-EX
-  'xy6-61': { 'Dragon Ascent': ['discardAny', 300, 2] }, // M Rayquaza-EX
+  'xy6-61': { 'Dragon Ascent': ['discardAnyAmountXY', 300, 2] }, // M Rayquaza-EX
   'xy6-62': { Shred: ['ignoreEffects', 80] }, // Hydreigon-EX
   'xy6-63': { 'Bright Wing': ['discardTyped', 110, 'fire'] }, // Reshiram
   'xy6-64': { 'Energy Stream': ['attachFromDiscard', 30, 'basic'] }, // Zekrom
@@ -3725,7 +3726,7 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xy7-13': { 'Heat Breath': ['flipForMore', 60, 60, 20] }, // Flareon
   'xy7-14': { 'Combat Blaze': ['perOppBenchedMore', 20, 20, 20] }, // Entei
   'xy7-15': { 'Flame Screen': ['guardAfter', 30, 30], 'Heat Tackle': ['tailsSelfDamage', 130, 30] }, // Entei
-  'xy7-17': { Flamethrower: ['discardAny', 60, 'an'] }, // Volcarona
+  'xy7-17': { Flamethrower: ['discardAnyAmountXY', 60, 'an'] }, // Volcarona
   'xy7-18': { 'Burning Scales': ['perHeadsMore', 20, 2, 20, 20], 'Wind Wheel': ['opponentSwitches', 80] }, // Volcarona
   'xy7-19': { 'Epic Splash': ['eitherTailsNothing', 30, 2] }, // Magikarp
   'xy7-20': { 'Berserker Splash': ['bothBenches', 80, 10], 'Aqua Tail': ['flipPerTypedMore', 90, 'water', 90, 30] }, // Gyarados
@@ -3733,7 +3734,7 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xy7-23': { 'Take Down': ['recoil', 30, 10] }, // Relicanth
   'xy7-24': { 'Ice Beam': ['flipCondition', 30, 'paralyzed'], 'Resistance Blizzard': ['pokemonEXShieldXY', 70] }, // Regice
   'xy7-25': { Glaciate: ['spreadAll', 0, 30] }, // Kyurem-EX
-  'xy7-26': { 'Thunder Blast': ['discardAny', 80, 'an'] }, // Jolteon
+  'xy7-26': { 'Thunder Blast': ['discardAnyAmountXY', 80, 'an'] }, // Jolteon
   'xy7-27': { 'Sparkling Tail': ['swift', 100] }, // Ampharos-EX
   'xy7-32': { 'Future Spin': ['arrangeEither', 0, 3] }, // Baltoy
   'xy7-33': { 'Hyper Beam': ['flipDiscardDefenderEnergy', 30] }, // Claydol
@@ -3793,7 +3794,7 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xy8-23': { 'Fury Swipes': ['perHeads', 10, 3, 10] }, // Pansear
   'xy8-24': { 'Hand Fling': ['handTimes', 10, 10] }, // Simisear
   'xy8-25': { Firebreathing: ['flipForMore', 10, 10, 30] }, // Fennekin
-  'xy8-26': { Flamethrower: ['discardAny', 70, 'an'] }, // Braixen
+  'xy8-26': { Flamethrower: ['discardAnyAmountXY', 70, 'an'] }, // Braixen
   'xy8-27': { 'Reckless Charge': ['recoil', 20, 10] }, // Goldeen
   'xy8-28': { 'Reckless Charge': ['recoil', 40, 10] }, // Seaking
   'xy8-29': { 'Continuous Spin': ['untilTails', 10, 10] }, // Staryu
@@ -3813,10 +3814,10 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xy8-49': { Electrosmash: ['flipForMore', 70, 70, 20] }, // Raichu
   'xy8-50': { 'Grand Bolt': ['discardAll', 170] }, // Raichu BREAK
   'xy8-52': { 'Shock Generator': ['flipCondition', 0, 'paralyzed'] }, // Magnemite
-  'xy8-53': { 'Static Shock': ['flipCondition', 0, 'paralyzed'], 'Electro Ball': ['discardAny', 70, 'an'] }, // Magneton
+  'xy8-53': { 'Static Shock': ['flipCondition', 0, 'paralyzed'], 'Electro Ball': ['discardAnyAmountXY', 70, 'an'] }, // Magneton
   'xy8-54': { 'Thunder Blast': ['discardTyped', 100, 'lightning'] }, // Magnezone
   'xy8-55': { 'Thunder Lance': ['perTypedProvidedMoreXY', 50, 50, 20, 'lightning'] }, // Raikou
-  'xy8-56': { Revenge: ['revenge', 20, 20, 80], 'Thunder Blast': ['discardAny', 80, 'an'] }, // Stunfisk
+  'xy8-56': { Revenge: ['revenge', 20, 20, 80], 'Thunder Blast': ['discardAnyAmountXY', 80, 'an'] }, // Stunfisk
   'xy8-57': { 'Thunder Shock': ['flipCondition', 10, 'paralyzed'] }, // Dedenne
   'xy8-58': { 'Sleep Poison': ['flipTwoConditions', 0, 'asleep', 'poisoned'] }, // Gastly
   'xy8-59': { 'Poison Ring': ['conditionNoRetreatXY', 0, 'poisoned'] }, // Haunter
@@ -3843,8 +3844,8 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xy8-86': { 'Pompous Punch': ['randomDiscardBW', 10] }, // Pancham
   'xy8-87': { 'Skyward Kick': ['noResistance', 40] }, // Hawlucha
   'xy8-88': { Derail: ['discardSpecialDefender', 30], 'Pin Missile': ['perHeads', 40, 3, 40] }, // Cacturne
-  'xy8-89': { 'Moonless Madness': ['condition', 0, 'confused'], 'Dark Edge': ['discardAny', 30, 'an'] }, // Zorua
-  'xy8-90': { 'Whiny Voice': ['randomToDeckXY', 0], 'Dark Edge': ['discardAny', 30, 'an'] }, // Zorua
+  'xy8-89': { 'Moonless Madness': ['condition', 0, 'confused'], 'Dark Edge': ['discardAnyAmountXY', 30, 'an'] }, // Zorua
+  'xy8-90': { 'Whiny Voice': ['randomToDeckXY', 0], 'Dark Edge': ['discardAnyAmountXY', 30, 'an'] }, // Zorua
   'xy8-91': { 'Mind Jack': ['perOppBenchedMore', 10, 10, 30] }, // Zoroark
   'xy8-92': { 'Foul Play': ['foulPlay', 0] }, // Zoroark BREAK
   'xy8-93': { 'Disorderly Flip': ['perHeads', 10, 4, 10] }, // Inkay
@@ -3857,7 +3858,7 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xy8-106': { Hug: ['noRetreat', 30] }, // Aromatisse
   'xy8-109': { 'Extra Chop': ['recoil', 20, 10] }, // Axew
   'xy8-111': { 'Dragon Pulse': ['millSelf', 130, 3] }, // Haxorus
-  'xy8-112': { Tuning: ['mime', 0], 'Air Slash': ['discardAny', 120, 'an'] }, // Noivern
+  'xy8-112': { Tuning: ['mime', 0], 'Air Slash': ['discardAnyAmountXY', 120, 'an'] }, // Noivern
   'xy8-113': { 'Synchro Woofer': ['sameHandMore', 70, 70, 80] }, // Noivern BREAK
   'xy8-115': { 'Simultaneous Peck': ['eitherTailsNothing', 30, 2], 'Doduo Delivery': ['draw', 0, 2] }, // Doduo
   'xy8-116': { 'Double Stab': ['perHeads', 10, 2, 10], 'Doduo Delivery': ['draw', 0, 2] }, // Doduo
@@ -3886,8 +3887,8 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xy9-7': { Aromatherapy: ['healEach', 0, 1] }, // Petilil
   'xy9-8': { 'Leaf Slice': ['perHeads', 30, 2, 30] }, // Lilligant
   'xy9-9': { 'Mountain Munch': ['millOne', 10] }, // Durant
-  'xy9-11': { Flamethrower: ['discardAny', 90, 'an'] }, // Arcanine
-  'xy9-14': { 'Spiral Punch': ['untilTailsMore', 20, 20, 20], 'Strong Flare': ['discardAny', 150, 2] }, // Emboar-EX
+  'xy9-11': { Flamethrower: ['discardAnyAmountXY', 90, 'an'] }, // Arcanine
+  'xy9-14': { 'Spiral Punch': ['untilTailsMore', 20, 20, 20], 'Strong Flare': ['discardAnyAmountXY', 150, 2] }, // Emboar-EX
   'xy9-15': { 'Reinforced Flame': ['toolMore', 20, 20, 20] }, // Heatmor
   'xy9-17': { Derail: ['discardSpecialDefender', 20] }, // Golduck
   'xy9-19': { 'Tail Lure': ['searchRevealXY', 0, 'a pokemon'] }, // Slowpoke
@@ -3905,6 +3906,7 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xy9-36': { Lunge: ['tailsNothing', 20] }, // Ducklett
   'xy9-37': { 'Brave Bird': ['recoil', 80, 20] }, // Swanna
   'xy9-38': { Bubble: ['flipCondition', 0, 'paralyzed'] }, // Froakie
+  'xy9-39': { 'Water Duplicates': ['benchCopiesXY', 0, 3, 'Frogadier'] }, // Frogadier
   'xy9-44': { Roar: ['opponentSwitches', 0] }, // Shinx
   'xy9-45': { 'Thunder Fang': ['flipCondition', 30, 'paralyzed'] }, // Luxio
   'xy9-46': { Snarl: ['charm', 100, 20] }, // Luxray
@@ -4037,6 +4039,7 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xy10-21': { 'Blizzard Burn': ['rest', 130] }, // White Kyurem
   'xy10-22': { 'Swing Around': ['perHeadsMore', 10, 2, 10, 20] }, // Binacle
   'xy10-26': { 'Zen Force': ['meditate', 10, 10, 30] }, // M Alakazam-EX
+  'xy10-27': { Division: ['benchCopiesXY', 0, 2, 'Koffing'] }, // Koffing
   'xy10-29': { Encounter: ['searchRevealXY', 0, 'a pokemon'] }, // Mew
   'xy10-30': { 'Rocket Jump': ['tailsNothing', 30] }, // Spoink
   'xy10-31': { 'Head Walking': ['oppDiscardToBenchXY', 0, 3], 'Knock Back': ['opponentSwitches', 50] }, // Grumpig
@@ -4070,7 +4073,7 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xy10-76': { 'Jet Draft': ['discardSpecialDefender', 120] }, // Aerodactyl
   'xy10-77': { Swallow: ['drain', 50] }, // Snorlax
   'xy10-78': { 'Intensifying Burn': ['pokemonEXMore', 60, 60, 60] }, // Lugia
-  'xy10-79': { 'Flash of Destruction': ['discardAny', 150, 2] }, // Lugia BREAK
+  'xy10-79': { 'Flash of Destruction': ['discardAnyAmountXY', 150, 2] }, // Lugia BREAK
   'xy10-80': { Round: ['round', 10, 10, 'round'] }, // Whismur
   'xy10-81': { Stomp: ['flipForMore', 40, 40, 40] }, // Loudred
   'xy10-82': { Ambush: ['flipForMore', 80, 80, 40] }, // Exploud
@@ -4135,12 +4138,12 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xy11-74': { 'Revenge Blast': ['perPrizeTakenMore', 30, 30, 30] }, // Cobalion
   'xy11-76': { 'Bubble Drain': ['heal', 10, 1] }, // Marill
   'xy11-77': { 'Play Rough': ['flipForMore', 30, 30, 30], 'Bubble Drain': ['heal', 80, 3] }, // Azumarill
-  'xy11-78': { 'Link Blast': ['sameEnergyMore', 30, 70], 'Luminous Blade': ['discardAny', 120, 'an'] }, // Gardevoir-EX
-  'xy11-81': { Geomancy: ['benchEachSearchAttach', 0, 2, 'fairy'], 'Rainbow Spear': ['discardAny', 100, 'an'] }, // Xerneas
+  'xy11-78': { 'Link Blast': ['sameEnergyMore', 30, 70], 'Luminous Blade': ['discardAnyAmountXY', 120, 'an'] }, // Gardevoir-EX
+  'xy11-81': { Geomancy: ['benchEachSearchAttach', 0, 2, 'fairy'], 'Rainbow Spear': ['discardAnyAmountXY', 100, 'an'] }, // Xerneas
   'xy11-82': { 'Life Stream': ['allEnergyTimesXY', 20, 20] }, // Xerneas BREAK
   'xy11-83': { 'Giga Claw': ['bothTailsNothing', 100] }, // Druddigon
   'xy11-84': { Roar: ['opponentSwitches', 0] }, // Deino
-  'xy11-85': { 'Double Hit': ['perHeads', 20, 2, 20], 'Power Breath': ['discardAny', 80, 'an'] }, // Zweilous
+  'xy11-85': { 'Double Hit': ['perHeads', 20, 2, 20], 'Power Breath': ['discardAnyAmountXY', 80, 'an'] }, // Zweilous
   'xy11-86': { 'Cruel Fang': ['charm', 40, 40], 'Dark Burn': ['discardTypedAnyAmountXY', 50, 'darkness', 50, 'darkness'] }, // Hydreigon
   'xy11-89': { 'Fury Swipes': ['perHeads', 30, 3, 30] }, // Persian
   'xy11-91': { 'Double Hit': ['perHeads', 50, 2, 50] }, // Ambipom
@@ -4151,9 +4154,9 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xy11-107': { 'Volcanic Heat': ['rest', 130] }, // Volcanion-EX
   'xy11-108': { 'Wild Edge': ['mayMoreRecoil', 80, 80, 50, 20], 'Iron Tail': ['untilTails', 100, 100] }, // Steelix-EX
   'xy11-109': { 'Canyon Axe': ['benchAll', 160, 10] }, // M Steelix-EX
-  'xy11-111': { 'Link Blast': ['sameEnergyMore', 30, 70], 'Luminous Blade': ['discardAny', 120, 'an'] }, // Gardevoir-EX
+  'xy11-111': { 'Link Blast': ['sameEnergyMore', 30, 70], 'Luminous Blade': ['discardAnyAmountXY', 120, 'an'] }, // Gardevoir-EX
   'xy11-115': { 'Volcanic Heat': ['rest', 130] }, // Volcanion-EX
-  'xy11-116': { 'Link Blast': ['sameEnergyMore', 30, 70], 'Luminous Blade': ['discardAny', 120, 'an'] }, // Gardevoir-EX
+  'xy11-116': { 'Link Blast': ['sameEnergyMore', 30, 70], 'Luminous Blade': ['discardAnyAmountXY', 120, 'an'] }, // Gardevoir-EX
   'xy12-1': { 'Poison Powder': ['condition', 60, 'poisoned'], 'Jungle Hammer': ['heal', 90, 3] }, // Venusaur-EX
   'xy12-2': { 'Crisis Vine': ['twoConditions', 120, 'paralyzed', 'poisoned'] }, // M Venusaur-EX
   'xy12-3': { 'String Shot': ['flipCondition', 10, 'paralyzed'] }, // Caterpie
@@ -4164,7 +4167,7 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xy12-8': { Bind: ['flipCondition', 20, 'paralyzed'], 'Poison Powder': ['condition', 30, 'poisoned'] }, // Tangela
   'xy12-9': { Ember: ['discardTyped', 30, 'fire'] }, // Charmander
   'xy12-10': { Flamethrower: ['discardTyped', 90, 'fire'] }, // Charmeleon
-  'xy12-11': { 'Fire Spin': ['discardAny', 200, 3] }, // Charizard
+  'xy12-11': { 'Fire Spin': ['discardAnyAmountXY', 200, 3] }, // Charizard
   'xy12-12': { 'Combustion Blast': ['notNextTurnSelf', 150, 'combustion blast'] }, // Charizard-EX
   'xy12-13': { 'Crimson Dive': ['recoil', 300, 50] }, // M Charizard-EX
   'xy12-14': { 'Confuse Ray': ['flipCondition', 20, 'confused'] }, // Vulpix

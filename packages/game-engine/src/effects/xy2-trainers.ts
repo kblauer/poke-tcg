@@ -11,7 +11,7 @@
 // keeps it off, and nothing while Bright Veil keeps Item cards off them; Trick Shovel's player picks the deck, then sees its top
 // card and discards it or leaves it (trickShovel).
 import { hasType, isBasicEnergy, lookupCard } from '../cards.js';
-import { discardTool, isEnergyCardOf, toolOf, type InPlayPokemon } from '../engine.js';
+import { discardTool, isEnergyCardOf, heldTool, type InPlayPokemon } from '../engine.js';
 import { itemVeiled, pokemonAt, trainerProof } from '../powers.js';
 import { clearSpecialConditions, hasSpecialCondition, inPlayDef, omegaBarrier, pokemonName } from '../status.js';
 import { targetsOf, type TrainerEffect, type TrainerSituation } from '../trainers.js';
@@ -33,7 +33,7 @@ const ladyTargets = (s: TrainerSituation) => targetsOf(s.me).filter((t) => pokem
 const megaphoned = (s: Pick<TrainerSituation, 'me' | 'opp' | 'cards'>) =>
   itemVeiled(s.opp, [s.opp, s.me], s.cards)
     ? []
-    : [s.opp.active, ...s.opp.bench].filter((p): p is InPlayPokemon => !!p && !!toolOf(s.cards, p) && !omegaBarrier(s.cards, p) && !(s.opp.active === p && trainerProof(s.opp, [s.me, s.opp], s.cards)));
+    : [s.opp.active, ...s.opp.bench].filter((p): p is InPlayPokemon => !!p && !!heldTool(s.cards, p) && !omegaBarrier(s.cards, p) && !(s.opp.active === p && trainerProof(s.opp, [s.me, s.opp], s.cards)));
 
 const gust = BASE1_TRAINERS['base1-93']!;
 
@@ -101,7 +101,7 @@ export const XY2_TRAINERS: Record<string, TrainerEffect> = {
     blocked: (s) => (megaphoned(s).length ? null : "None of your opponent's Pokémon have a Pokémon Tool you can discard"),
     play(ctx) {
       for (const p of megaphoned({ me: ctx.me, opp: ctx.opp, cards: ctx.state.cards })) {
-        const name = lookupCard(ctx.state.cards, toolOf(ctx.state.cards, p)!.tool.card.defId).name;
+        const name = lookupCard(ctx.state.cards, heldTool(ctx.state.cards, p)!.tool.card.defId).name;
         discardTool(ctx.state, ctx.opp, p);
         ctx.log(`Discarded ${name} from ${pokemonName(ctx.state, p)}.`, ctx.opp.id);
       }

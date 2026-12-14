@@ -5,7 +5,7 @@
 // Items. Double Aqua Energy and Double Magma Energy provide 2 Water or 2 Fighting Energy (card-fixes.ts), go only on a Pokémon
 // with their team in its name and are discarded from any other (`onlyName`, refreshHideout), and are discarded at the end of
 // their owner's turn (betweenTurns, as Aqua Energy).
-// From the text, to confirm with the user: a Team Aqua (Team Magma) Pokémon is one with the team in its name, the EX series'
+// From the text, agreed with the user (2026-12-13): a Team Aqua (Team Magma) Pokémon is one with the team in its name, the EX series'
 // Team Aqua's and Team Magma's Pokémon too; Aqua Diffuser and Magma Pointer can be attached to any Pokémon (only a Team Aqua or
 // Team Magma Pokémon can use the attack); Team Aqua Admin's Energy card is any basic Energy card; the Grunts can discard any
 // card, the extra card drawn for a Team Aqua (Team Magma) Pokémon card; the Great Balls find a Basic Team Aqua (Team Magma)

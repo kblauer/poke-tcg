@@ -105,6 +105,15 @@ const use = (s: GameState, source: 'active' | number, choices = {}) => act(s, 'a
 const answer = (s: GameState, a: object, player = 'ash') => act(s, player, { type: 'RESOLVE_CHOICE', ...a });
 
 describe('XY wordings (XY_TEMPLATES)', () => {
+  it("Full Metal Impact: \"Discard 2 Metal Energy\" is an amount, so a card providing 2 pays it alone (the user's)", () => {
+    const fullArt = def(mon('xy4-122', 'Dialga-EX', M, 180, [['Chrono Wind', [M], 30], ['Full Metal Impact', [M, M, C], 150]], { pokemonEX: true }));
+    def({ id: 'test-double-metal', kind: 'energy', name: 'Double Metal', imageUrl: null, energyType: M, amount: 2, basic: false });
+    const s = setup(fullArt, target, { energy: ['test-double-metal', 'test-metal'] });
+    const [double, metal] = ash(s).active!.energy.map((e) => e.uid);
+    expect(ash(attack(s, 1, { energyUids: [double!] })).active!.energy.map((e) => e.uid)).toEqual([metal]);
+    expect(applyAction(s, 'ash', { type: 'ATTACK', attackIndex: 1, choices: { energyUids: [metal!] } }).ok).toBe(false);
+  });
+
   it('Leaf Storm, Diamond Storm: each of the player\'s Pokémon of the type healed, the attacker too', () => {
     const s = setup(leavanny, target, { energy: ['grass'], bench: [leavanny, hitter] });
     for (const p of [ash(s).active!, ash(s).bench[0]!, ash(s).bench[1]!]) p.damage = 30;

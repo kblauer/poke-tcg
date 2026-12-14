@@ -2,6 +2,7 @@ import {
   answerChoice,
   attackError,
   nextAttackChoice,
+  validOwnEnergy,
   type AttackChoices,
   type AttackSituation,
   type ChoiceSpec,
@@ -66,7 +67,8 @@ export function useAttack({ view, send, busy, confirm = (go) => go() }: { view: 
     setEnergyPicked([]);
   }, [questionKey]);
   /** How many Energy cards the question takes, at least and at most. */
-  const energyRange = spec?.kind === 'ownEnergy' ? { min: spec.count, max: spec.count } : spec?.kind === 'ownEnergyUpTo' ? { min: 0, max: spec.max ?? spec.options.length } : spec?.kind === 'ownEnergyAny' ? { min: 0, max: spec.options.length } : null;
+  // An amount of Energy (Dual Blizzard, `amounts`): 1 card up to `count`, the answer checked as a whole (energyOk).
+  const energyRange = spec?.kind === 'ownEnergy' ? (spec.amounts ? { min: 1, max: spec.count } : { min: spec.count, max: spec.count }) : spec?.kind === 'ownEnergyUpTo' ? { min: 0, max: spec.max ?? spec.options.length } : spec?.kind === 'ownEnergyAny' ? { min: 0, max: spec.options.length } : null;
 
   return {
     /** Index of the attack whose questions are being asked. */
@@ -83,6 +85,8 @@ export function useAttack({ view, send, busy, confirm = (go) => go() }: { view: 
     benchPicked,
     energyPicked,
     energyRange,
+    /** Whether the Energy picked so far answer a question asking for an amount of Energy (`amounts`); null for any other. */
+    energyOk: spec?.kind === 'ownEnergy' && spec.amounts ? validOwnEnergy(spec, energyPicked) : null,
     /** Picks or unpicks an Energy card, keeping at most as many as the question takes (the latest ones). */
     toggleEnergy: (uid: string) => {
       const max = energyRange?.max ?? 1;

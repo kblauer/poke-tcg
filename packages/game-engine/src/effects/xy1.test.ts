@@ -50,6 +50,7 @@ const leafy = def(mon('test-leafy', 'Leafy', G, 200, []));
 const weak = def(mon('test-weak', 'Weak', W, 200, [], { weakness: { type: FI, multiplier: 2 } }));
 const fairy = def({ id: 'test-fairy', kind: 'energy', name: 'Fairy Energy', imageUrl: null, energyType: Y });
 const dark = def({ id: 'test-dark', kind: 'energy', name: 'Darkness Energy', imageUrl: null, energyType: D });
+def({ id: 'xy1-130', kind: 'energy', name: 'Double Colorless Energy', imageUrl: null, energyType: C, amount: 2, basic: false });
 const rainbow = def({ id: 'xy1-131', kind: 'energy', name: 'Rainbow Energy', imageUrl: null, energyType: C, anyType: true, basic: false });
 const cassius = trainer('xy1-115', 'Cassius');
 const evosoda = trainer('xy1-116', 'Evosoda');
@@ -100,6 +101,25 @@ describe('XY wordings (XY_TEMPLATES)', () => {
   it('Hydro Pump: 20 more for each Water Energy provided, Rainbow Energy too (the user\'s, 2026-12-13)', () => {
     const lapras = def(mon('xy1-35', 'Lapras', W, 110, [['Hydro Pump', [W], 10]]));
     expect(misty(attack(setup(lapras, target, { energy: ['water', 'xy1-131'] }), 0)).active!.damage).toBe(50);
+  });
+
+  it("\"Discard 2 Energy\" is an amount: Double Colorless Energy alone pays it (the user's, 2026-12-13)", () => {
+    const pyroar = def(mon('xyp-XY26', 'Pyroar', F, 110, [['Royal Flare', [C, C, C], 120]], { stage: 'stage1' }));
+    const s = setup(pyroar, target, { energy: ['xy1-130', 'fire'] });
+    const [dce, fire] = ash(s).active!.energy.map((e) => e.uid);
+    expect(ash(attack(s, 0, { energyUids: [dce!] })).active!.energy.map((e) => e.uid)).toEqual([fire]);
+    expect(applyAction(s, 'ash', { type: 'ATTACK', attackIndex: 0, choices: { energyUids: [dce!, fire!] } }).ok).toBe(false);
+  });
+
+  it("Night Claw's tails: 2 Energy is an amount, so picking Double Colorless Energy ends the discard (the user's)", () => {
+    const zoroark = def(mon('xy1-73', 'Zoroark', D, 100, [['Corner', [C], 30], ['Night Claw', [D, C, C], 100]], { stage: 'stage1' }));
+    const s = flips(setup(zoroark, target, { energy: ['xy1-130', 'test-dark', 'fire'] }), false);
+    const dce = ash(s).active!.energy[0]!.uid;
+    const asked = attack(s, 1);
+    expect(asked.pendingChoice).toMatchObject({ kind: 'discardAttached', count: 2, amount: true });
+    const done = act(asked, 'ash', { type: 'RESOLVE_CHOICE', cardUid: dce });
+    expect(done.pendingChoice).toBeUndefined();
+    expect(ash(done).active!.energy.map((e) => e.defId)).toEqual(['test-dark', 'fire']);
   });
 
   it('Evil Ball: 20 more for each Energy on both Active Pokémon; Y Cyclone: an Energy to a Benched Pokémon', () => {

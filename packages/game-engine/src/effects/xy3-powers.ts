@@ -126,7 +126,7 @@ export const XY3_POWERS: Record<string, PowerEffect> = {
       const type = card.energyType;
       if (!BASIC_TYPES.includes(type)) return;
       const sides = state.playerOrder.map((id) => state.players[id]!);
-      const fits = (d: PokemonCardDef) => !d.trainerText && hasType(d, type) && !evolveError(d, pokemon, state.cards, state.turn, sides, state.stadium?.card);
+      const fits = (d: PokemonCardDef) => !d.trainerText && hasType(d, type) && !evolveError(d, pokemon, state.cards, state.turn, sides, state.stadium?.card, false);
       const names = [...new Set(owner.deck.map((c: CardInstance) => lookupCard(state.cards, c.defId)).filter((d): d is PokemonCardDef => d.kind === 'pokemon' && fits(d)).map((d) => d.name))];
       if (names.length) state.pendingChoice = { player: owner.id, source: 'Energy Evolution', kind: 'evolveFromDeck', target, names, optional: true };
     },
