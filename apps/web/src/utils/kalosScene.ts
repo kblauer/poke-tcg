@@ -1,0 +1,482 @@
+// A Kalos map's live 3D scene (the user's, 2026-12-14: KalosRouteView), ported from the prototype,
+// tools/routes/xy/live/index.html: X's map pieces drawn by three.js from xy_live.py's scene files (map.json, map.bin, tex/),
+// each material's texture combiner a fragment shader (picaShader.ts), a perspective camera following a point on the map at
+// X's own overworld pitch, and billboard sprites standing on the ground (the player, the encounters' figures, the "!").
+// It knows nothing of runs: KalosRouteView says where each sprite stands and what the camera follows. Loaded only with
+// KalosRouteView (three.js is a chunk of its own: scripts/check-dist.mjs).
+import * as THREE from 'three';
+import { blendOf, fragmentShader, renderOrderOf, VERTEX_SHADER, wrapOf, writesDepth, type PicaMaterial } from './picaShader';
+
+/** A mesh of map.json (version 2): its material, textures and its arrays' byte offsets into map.bin. */
+interface SceneMesh {
+  material: number;
+  textures: (string | null)[];
+  vertices: number;
+  indices: number;
+  pos: number;
+  col: number;
+  lit: number;
+  uv: (number | null)[];
+  idx: number;
+  wide: boolean;
+}
+interface SceneFile {
+  version: number;
+  tile: number;
+  size: [number, number];
+  materials: PicaMaterial[];
+  meshes: SceneMesh[];
+}
+
+/** A tile of the walk grid. */
+export interface Tile {
+  x: number;
+  y: number;
+}
+
+/**
+ * A sprite in the scene, in the route map's terms: an image strip of `frames` frames (showing `frame`, mirrored for
+ * FireRed's facing right), `width`×`height` map pixels (16 to a tile, as RouteView draws it), its feet at the middle of
+ * `tile` on the ground. A new tile is walked to over `moveMs` (0: at once); `opacity` is faded to over `fadeMs`.
+ */
+export interface SpriteState {
+  url: string;
+  frames: number;
+  frame: number;
+  mirror?: boolean;
+  width: number;
+  height: number;
+  tile: Tile;
+  moveMs: number;
+  opacity: number;
+  fadeMs: number;
+  /** Map pixels from the image's bottom up to its feet (the overworld sprites' 32 have a little room under them). */
+  foot?: number;
+  /** Drawn over everything (the "!"): no depth test, `lift` map pixels above the feet. */
+  overlay?: boolean;
+  lift?: number;
+}
+
+/** Where a sprite is on the view, in CSS pixels from its top left corner; `scale`: CSS pixels to a map pixel there. */
+export interface Projected {
+  x: number;
+  y: number;
+  scale: number;
+  opacity: number;
+}
+
+export interface KalosScene {
+  /** The map's size in tiles. */
+  size: [number, number];
+  /** Every sprite, by key: new ones added, missing ones taken away, the others changed (walking to a new tile, fading). */
+  setSprites(sprites: Map<string, SpriteState>): void;
+  /** The camera's point glides to a tile over `ms` (0: at once). */
+  follow(tile: Tile, ms: number, ease?: 'linear' | 'ease-in-out'): void;
+  /** Dragging the view: the camera's point moved by that many CSS pixels across the screen (kept on the map). */
+  panBy(dx: number, dy: number): void;
+  /** The sprite `key`'s point `lift` map pixels above its feet held at `y` CSS pixels down the view (null: the camera's point in the middle again). */
+  setRest(rest: { key: string; lift: number; y: number } | null): void;
+  /** A sprite's feet (or `lift` map pixels above them) on the view, or null if it isn't there yet. */
+  project(key: string, lift?: number): Projected | null;
+  /** Called after each frame drawn (to place what's laid over the view: bubbles, cards). */
+  onFrame: (() => void) | null;
+  dispose(): void;
+}
+
+/** X's own overworld camera's pitch, about (the prototype's). */
+const PITCH = THREE.MathUtils.degToRad(52);
+const FOV = 30;
+/** How the camera's point eases. */
+const EASES = { linear: (k: number) => k, 'ease-in-out': (k: number) => (k < 0.5 ? 2 * k * k : 1 - (2 - 2 * k) ** 2 / 2) };
+/** The overworld sprites' feet, in map pixels above their image's bottom (the prototype's 8% of 32). */
+const FOOT = 2.56;
+
+const images = new Map<string, Promise<HTMLImageElement>>();
+/** An image, loaded once per URL (kept, as RouteView keeps its sprites). */
+function loadImage(url: string) {
+  let p = images.get(url);
+  if (!p) {
+    p = new Promise<HTMLImageElement>((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error(`Couldn't load ${url}`));
+      img.src = url;
+    });
+    p.catch(() => images.delete(url));
+    images.set(url, p);
+  }
+  return p;
+}
+
+const BLEND: Record<string, THREE.BlendingDstFactor> = {
+  Zero: THREE.ZeroFactor,
+  One: THREE.OneFactor,
+  SrcColor: THREE.SrcColorFactor,
+  OneMinusSrcColor: THREE.OneMinusSrcColorFactor,
+  DstColor: THREE.DstColorFactor,
+  OneMinusDstColor: THREE.OneMinusDstColorFactor,
+  SrcAlpha: THREE.SrcAlphaFactor,
+  OneMinusSrcAlpha: THREE.OneMinusSrcAlphaFactor,
+};
+const WRAP = { clamp: THREE.ClampToEdgeWrapping, repeat: THREE.RepeatWrapping, mirror: THREE.MirroredRepeatWrapping };
+
+/**
+ * Builds a map's scene (`folder`: its map.json, map.bin and tex/, in apps/web/public) in `container`, a canvas filling it.
+ * `tilePx`: about how many CSS pixels a tile is across the view's middle (the camera's distance follows the view's
+ * height). Rejects when the files can't be loaded or WebGL can't be had.
+ */
+export async function createKalosScene(container: HTMLElement, folder: string, tilePx: number): Promise<KalosScene> {
+  const [map, bin] = await Promise.all([
+    fetch(`${folder}map.json`).then((r) => (r.ok ? (r.json() as Promise<SceneFile>) : Promise.reject(new Error(`Couldn't load ${folder}map.json`)))),
+    fetch(`${folder}map.bin`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`Couldn't load ${folder}map.bin`)))),
+  ]);
+  const T = map.tile;
+  const names = [...new Set(map.meshes.flatMap((m) => m.textures.filter((t): t is string => !!t)))];
+  const loaded = new Map(await Promise.all(names.map(async (name) => [name, await loadImage(`${folder}tex/${name}.png`)] as const)));
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  // The combiner's colours as they are, as the software renderer writes them.
+  renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+  renderer.setClearColor(0x000000, 0);
+  const canvas = renderer.domElement;
+  canvas.style.display = 'block';
+  canvas.style.width = '100%';
+  canvas.style.height = '100%';
+  container.appendChild(canvas);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(FOV, 1, 5, 20000);
+  const disposables: { dispose(): void }[] = [];
+
+  // ---- Textures: one per image, shared by a texture per wrap mode (the material's own: 0/1 clamp, 2 repeat, 3 mirror). ----
+  const sources = new Map<string, THREE.Source>();
+  const textures = new Map<string, THREE.Texture>();
+  const texture = (name: string, wrap?: [number, number]) => {
+    const key = `${name}|${wrap}`;
+    let t = textures.get(key);
+    if (!t) {
+      t = new THREE.Texture(loaded.get(name));
+      const source = sources.get(name);
+      if (source) t.source = source;
+      else sources.set(name, t.source);
+      // Row 0 is the top, v = 1 (the PICA's textures are bottom-up).
+      t.flipY = true;
+      t.wrapS = WRAP[wrapOf(wrap?.[0])];
+      t.wrapT = WRAP[wrapOf(wrap?.[1])];
+      t.anisotropy = 4;
+      t.needsUpdate = true;
+      textures.set(key, t);
+      disposables.push(t);
+    }
+    return t;
+  };
+  const white = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+  white.needsUpdate = true;
+  disposables.push(white);
+
+  // ---- Materials: a shader per map.json material and textures (meshes sharing both share it). ----
+  const programs = new Map<number, string>();
+  const materials = new Map<string, THREE.ShaderMaterial>();
+  const material = (index: number, names: (string | null)[]) => {
+    const key = `${index}|${names.join('|')}`;
+    let mat = materials.get(key);
+    if (mat) return mat;
+    const m = map.materials[index]!;
+    if (!programs.has(index)) programs.set(index, fragmentShader(m));
+    mat = new THREE.ShaderMaterial({
+      vertexShader: VERTEX_SHADER,
+      fragmentShader: programs.get(index)!,
+      uniforms: Object.fromEntries([0, 1, 2].map((k) => [`t${k}`, { value: names[k] ? texture(names[k]!, m.wrap?.[k]) : white }])),
+      side: THREE.DoubleSide,
+      depthWrite: writesDepth(m),
+    });
+    const blend = blendOf(m);
+    if (blend) Object.assign(mat, { transparent: true, blending: THREE.CustomBlending, blendSrc: BLEND[blend.src], blendDst: BLEND[blend.dst] });
+    materials.set(key, mat);
+    disposables.push(mat);
+    return mat;
+  };
+
+  // ---- The map's meshes: each its own vertices, shared through an index list. ----
+  const ground: THREE.Mesh[] = [];
+  for (const mesh of map.meshes) {
+    const n = mesh.vertices;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(bin, mesh.pos, n * 3), 3));
+    geo.setAttribute('aCol', new THREE.BufferAttribute(new Uint8Array(bin, mesh.col, n * 4), 4, true));
+    geo.setAttribute('aLit', new THREE.BufferAttribute(new Uint8Array(bin, mesh.lit, n * 4), 4, true));
+    // A unit with no texture samples the white one, so any uv does: the first the mesh has.
+    const uvs = mesh.uv.map((o) => (o === null ? null : new THREE.BufferAttribute(new Float32Array(bin, o, n * 2), 2)));
+    const any = uvs.find(Boolean) ?? new THREE.BufferAttribute(new Float32Array(n * 2), 2);
+    uvs.forEach((u, k) => geo.setAttribute(`aUv${k}`, u ?? any));
+    geo.setIndex(new THREE.BufferAttribute(mesh.wide ? new Uint32Array(bin, mesh.idx, mesh.indices) : new Uint16Array(bin, mesh.idx, mesh.indices), 1));
+    disposables.push(geo);
+    const m = map.materials[mesh.material]!;
+    const mat = material(mesh.material, mesh.textures);
+    const obj = new THREE.Mesh(geo, mat);
+    obj.renderOrder = renderOrderOf(m);
+    scene.add(obj);
+    if (mat.depthWrite && !mat.transparent) ground.push(obj);
+  }
+
+  // ---- The ground's height under each tile's middle: a ray down onto the opaque meshes, kept. ----
+  const ray = new THREE.Raycaster();
+  const heights = new Map<string, number>();
+  const down = new THREE.Vector3(0, -1, 0);
+  const groundY = (tx: number, ty: number) => {
+    const key = `${tx},${ty}`;
+    let y = heights.get(key);
+    if (y === undefined) {
+      ray.set(new THREE.Vector3((tx + 0.5) * T, 5000, (ty + 0.5) * T), down);
+      y = ray.intersectObjects(ground, false)[0]?.point.y ?? 0;
+      heights.set(key, y);
+    }
+    return y;
+  };
+  const worldAt = (t: Tile) => new THREE.Vector3((t.x + 0.5) * T, groundY(Math.round(t.x), Math.round(t.y)), (t.y + 0.5) * T);
+
+  // ---- Sprites. ----
+  interface Live {
+    key: string;
+    state: SpriteState;
+    obj: THREE.Sprite;
+    mat: THREE.SpriteMaterial;
+    tex?: THREE.Texture;
+    from: THREE.Vector3;
+    to: THREE.Vector3;
+    start: number;
+    ms: number;
+    opacity: number;
+    /** The opacity faded from, when, over how long. */
+    fade: { from: number; start: number; ms: number };
+  }
+  const live = new Map<string, Live>();
+  let dirty = true;
+  const now = () => performance.now();
+  const frameTexture = (l: Live) => {
+    const t = l.tex;
+    if (!t) return;
+    const { frames, frame, mirror } = l.state;
+    // A hundredth of a texel in from each side, so the frame beside it never shows at the edge.
+    const inset = 0.01 / (t.image as HTMLImageElement).width;
+    const w = 1 / frames - 2 * inset;
+    t.repeat.set(mirror ? -w : w, 1);
+    t.offset.set(mirror ? (frame + 1) / frames - inset : frame / frames + inset, 0);
+  };
+  const shape = (l: Live) => {
+    const s = l.state;
+    const k = T / 16;
+    // No size given: the image's own (a boss's picture), once it's here.
+    const img = l.tex?.image as HTMLImageElement | undefined;
+    const w = s.width || img?.width || 16;
+    const h = s.height || img?.height || 32;
+    l.obj.scale.set(w * k, h * k, 1);
+    l.obj.center.set(0.5, s.overlay ? -(s.lift ?? 0) / h : (s.foot ?? FOOT) / h);
+    l.mat.depthTest = !s.overlay;
+    l.obj.renderOrder = s.overlay ? 3000 : 2000;
+  };
+  const attach = (l: Live, url: string) => {
+    loadImage(url).then(
+      (img) => {
+        if (live.get(l.key) !== l || l.state.url !== url) return;
+        l.tex?.dispose();
+        const t = new THREE.Texture(img);
+        t.magFilter = THREE.NearestFilter;
+        t.minFilter = THREE.NearestFilter;
+        t.generateMipmaps = false;
+        t.colorSpace = THREE.NoColorSpace;
+        t.needsUpdate = true;
+        l.tex = t;
+        l.mat.map = t;
+        l.mat.needsUpdate = true;
+        frameTexture(l);
+        shape(l);
+        l.obj.visible = true;
+        dirty = true;
+      },
+      () => {},
+    );
+  };
+  const setSprites = (sprites: Map<string, SpriteState>) => {
+    const t = now();
+    for (const [key, l] of live) {
+      if (sprites.has(key)) continue;
+      scene.remove(l.obj);
+      l.mat.dispose();
+      l.tex?.dispose();
+      live.delete(key);
+      dirty = true;
+    }
+    for (const [key, s] of sprites) {
+      let l = live.get(key);
+      if (!l) {
+        const mat = new THREE.SpriteMaterial({ transparent: true, alphaTest: 0.01, depthWrite: true, opacity: s.opacity });
+        const obj = new THREE.Sprite(mat);
+        obj.visible = false;
+        const at = worldAt(s.tile);
+        obj.position.copy(at);
+        l = { key, state: s, obj, mat, from: at.clone(), to: at.clone(), start: t, ms: 0, opacity: s.opacity, fade: { from: s.opacity, start: t, ms: 0 } };
+        live.set(key, l);
+        scene.add(obj);
+        shape(l);
+        attach(l, s.url);
+        dirty = true;
+        continue;
+      }
+      const old = l.state;
+      l.state = s;
+      if (old.url !== s.url) attach(l, s.url);
+      if (old.frame !== s.frame || old.mirror !== s.mirror || old.frames !== s.frames) frameTexture(l);
+      if (old.width !== s.width || old.height !== s.height || old.lift !== s.lift || old.foot !== s.foot || old.overlay !== s.overlay) shape(l);
+      if (old.tile.x !== s.tile.x || old.tile.y !== s.tile.y) {
+        // From where it's drawn now (a step may be half done), to the new tile over the move's time.
+        l.from = l.obj.position.clone();
+        l.to = worldAt(s.tile);
+        l.start = t;
+        l.ms = s.moveMs;
+      }
+      if (old.opacity !== s.opacity) l.fade = { from: l.opacity, start: t, ms: s.fadeMs };
+      dirty = true;
+    }
+  };
+  /** Moves and fades each sprite for the time `t`; whether any is still moving or fading. */
+  const stepSprites = (t: number) => {
+    let busy = false;
+    for (const l of live.values()) {
+      const k = l.ms > 0 ? Math.min(1, (t - l.start) / l.ms) : 1;
+      l.obj.position.lerpVectors(l.from, l.to, k);
+      if (k < 1) busy = true;
+      const f = l.fade.ms > 0 ? Math.min(1, (t - l.fade.start) / l.fade.ms) : 1;
+      l.opacity = l.fade.from + (l.state.opacity - l.fade.from) * f;
+      l.mat.opacity = l.opacity;
+      if (f < 1) busy = true;
+    }
+    return busy;
+  };
+
+  // ---- The camera: its point on the map (gliding to where it's told), at the pitch, at a distance by the view's height. ----
+  let size = { w: 1, h: 1 };
+  let distance = 20 * T;
+  const point = new THREE.Vector3((map.size[0] * T) / 2, 0, (map.size[1] * T) / 2);
+  let glide: { from: THREE.Vector3; to: THREE.Vector3; start: number; ms: number; ease: (k: number) => number } | null = null;
+  // How far the view is moved down (CSS pixels) to hold the resting sprite where it's asked (setRest).
+  let shift = 0;
+  let rest: { key: string; lift: number; y: number } | null = null;
+  // Panned by a drag: the view stays where it was dragged (no holding the resting sprite, which would slide the camera
+  // along its own up, down into the ground: a zoom) until it's next told to follow.
+  let panned = false;
+  const unitsPerPixel = () => (2 * distance * Math.tan(THREE.MathUtils.degToRad(FOV / 2))) / size.h;
+  const keepOnMap = (v: THREE.Vector3) => {
+    v.x = Math.min(map.size[0] * T, Math.max(0, v.x));
+    v.z = Math.min(map.size[1] * T, Math.max(0, v.z));
+    return v;
+  };
+  const screenUp = new THREE.Vector3();
+  const placeCamera = () => {
+    camera.position.set(point.x, point.y + distance * Math.sin(PITCH), point.z + distance * Math.cos(PITCH));
+    camera.lookAt(point.x, point.y + T, point.z);
+    // Moved up (the view's content down) by `shift` pixels.
+    screenUp.set(0, 1, 0).applyQuaternion(camera.quaternion);
+    camera.position.addScaledVector(screenUp, shift * unitsPerPixel());
+    camera.updateMatrixWorld();
+  };
+  const resize = () => {
+    const w = Math.max(1, container.clientWidth);
+    const h = Math.max(1, container.clientHeight);
+    size = { w, h };
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    distance = Math.min(60 * T, Math.max(10 * T, (h * T) / (2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * tilePx)));
+    placeCamera();
+    dirty = true;
+  };
+  resize();
+  const observer = new ResizeObserver(resize);
+  observer.observe(container);
+
+  const v = new THREE.Vector3();
+  const project = (key: string, lift = 0): Projected | null => {
+    const l = live.get(key);
+    if (!l) return null;
+    v.copy(l.obj.position).project(camera);
+    const x = ((v.x + 1) / 2) * size.w;
+    const y = ((1 - v.y) / 2) * size.h;
+    // CSS pixels to a map pixel there: a sixteenth of a tile, up the screen (as the sprite, a billboard, stands).
+    v.copy(l.obj.position).addScaledVector(screenUp, T / 16).project(camera);
+    const scale = Math.abs(y - ((1 - v.y) / 2) * size.h);
+    return { x, y: y - lift * scale, scale, opacity: l.obj.visible ? l.opacity : 0 };
+  };
+
+  const handle: KalosScene = {
+    size: map.size,
+    setSprites,
+    follow(tile, ms, ease = 'linear') {
+      const to = keepOnMap(worldAt(tile));
+      panned = false;
+      glide = ms > 0 ? { from: point.clone(), to, start: now(), ms, ease: EASES[ease] } : null;
+      if (!glide) point.copy(to);
+      placeCamera();
+      dirty = true;
+    },
+    panBy(dx, dy) {
+      const u = unitsPerPixel();
+      glide = null;
+      panned = true;
+      point.x -= dx * u;
+      // Up and down the screen is along the ground, foreshortened by the pitch.
+      point.z -= (dy * u) / Math.sin(PITCH);
+      // Along the ground at the height it was at (the ground under the point would bob the view over trees and cliffs).
+      keepOnMap(point);
+      dirty = true;
+    },
+    setRest(r) {
+      rest = r;
+      dirty = true;
+    },
+    project,
+    onFrame: null,
+    dispose() {
+      cancelAnimationFrame(raf);
+      observer.disconnect();
+      for (const l of live.values()) {
+        l.mat.dispose();
+        l.tex?.dispose();
+      }
+      live.clear();
+      for (const d of disposables) d.dispose();
+      renderer.dispose();
+      renderer.forceContextLoss();
+      canvas.remove();
+    },
+  };
+
+  // ---- The loop: a frame drawn only when something has changed or is moving (the browser stops it in a hidden tab). ----
+  let last = now();
+  let raf = requestAnimationFrame(function tick(t) {
+    raf = requestAnimationFrame(tick);
+    const dt = Math.min(100, t - last);
+    last = t;
+    let busy = stepSprites(t);
+    if (glide) {
+      const k = Math.min(1, (t - glide.start) / glide.ms);
+      point.lerpVectors(glide.from, glide.to, glide.ease(k));
+      if (k >= 1) glide = null;
+      busy = true;
+    }
+    placeCamera();
+    // Held where it's asked by moving the view, eased (and back to the middle without).
+    const at = !panned && rest && project(rest.key, rest.lift);
+    const goal = panned ? shift : at ? Math.max(-size.h / 2, Math.min(size.h / 2, shift + rest!.y - at.y)) : 0;
+    if (Math.abs(goal - shift) > 0.5) {
+      shift = Math.abs(goal - shift) < 1 ? goal : shift + (goal - shift) * Math.min(1, dt / 150);
+      placeCamera();
+      busy = true;
+    }
+    if (!busy && !dirty) return;
+    dirty = false;
+    renderer.render(scene, camera);
+    handle.onFrame?.();
+  });
+  return handle;
+}

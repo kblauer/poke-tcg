@@ -346,7 +346,7 @@ describe('createRun', () => {
     // Jagged Pass, and Diamond and Pearl's, Black's and X's maps with grass (X's Route 7 shares Black's name).
     const sinnoh = ['Route 203', 'Eterna Forest', 'Route 205', 'Route 215', 'Valor Lakefront', 'Route 213', 'Route 212', 'Route 217', 'Acuity Lakefront', 'Hotel Grand Lake', 'Route 222'];
     const unova = ['Route 1', 'Route 3', 'Pinwheel Forest', 'Route 7', 'Route 9'];
-    const kalos = ['Santalune Forest'];
+    const kalos = ['Santalune Forest', 'Route 10', 'Route 11', 'Route 20', 'Route 12', 'Route 13', 'Route 14', 'Frost Cavern', 'Route 17'];
     expect(new Set(grassy.map((m) => m.name))).toEqual(new Set(['Route 2', 'Route 4', 'Route 5', 'Route 6', 'Route 8', 'Route 30', 'Route 32', 'Route 34', 'Route 35', 'Route 45', 'Petalburg Woods', 'Route 102', 'Route 110', 'Route 119', 'Jagged Pass', ...sinnoh, ...unova, ...kalos]));
     for (const m of grassy) expect(m.grass!.map((r) => r.length), m.name).toEqual(m.walkable.map((r) => r.length));
   });
@@ -1267,9 +1267,9 @@ describe('Gen 5 runs', () => {
 describe('Gen 6 runs', () => {
   const bossSteps = (s: RunState) => s.steps.flatMap((st) => st.options).filter((o) => o.kind === 'gymTrainer' || isBossKind(o.kind));
 
-  it("a Kalos gym run is 10 encounters on the icon map, then its Gym Trainer and leader; every battle under the XY era's first-turn rule", () => {
+  it("a Kalos gym run is 10 encounters along its map (Route 13's live 3D scene), then its Gym Trainer and leader; every battle under the XY era's first-turn rule", () => {
     const s = createRun('lumiose', deck, 3);
-    expect(runType('lumiose').routes).toEqual([]);
+    expect(runType('lumiose').routes!.map((r) => [r.name, r.spots.length])).toEqual([['Route 13', 10]]);
     expect(bossSteps(s).map((o) => o.kind)).toEqual(['gymTrainer', 'gymLeader']);
     expect(bossSteps(s)[1]!.trainer).toBe('Clemont');
     expect(s.steps.length).toBe(12);

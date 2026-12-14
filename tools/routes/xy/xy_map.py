@@ -51,7 +51,7 @@ def walkable_extent(g, m, extent, pad=4):
         tiles = g.piece(n)['tiles']
         for k, t in enumerate(tiles):
             tx, ty = col * xy_data.PIECE + k % xy_data.PIECE, row * xy_data.PIECE + k // xy_data.PIECE
-            if x0 <= tx < x1 and y0 <= ty < y1 and t != xy_data.NOTHING and not t & 1:
+            if x0 <= tx < x1 and y0 <= ty < y1 and xy_data.walkable(t):
                 xs.append(tx)
                 ys.append(ty)
     if not xs:
@@ -128,23 +128,87 @@ def trim_top(out):
     return MARGIN - cut
 
 
-def walk_grid(z, pieces, extent, top):
-    """The picture's tiles (its headroom's `top` rows first, blocked): `rows` ('.' walkable, '#' not), `grass` ('g' tall
-    grass), and the zone's `warps` (their tiles, the zone each leads to) and `people` (their tiles, trainers' `sight`)."""
+def walk_grid(z, pieces, extent, top, tops=None):
+    """The picture's tiles (its headroom's `top` rows first, blocked): `rows` ('.' walkable, '#' not: `xy_data.walkable`,
+    with `bridges` when the drawn ground's heights `tops` are given), `grass` ('g' tall grass), and the zone's `warps`
+    (their tiles, the zone each leads to) and `people` (their tiles, trainers' `sight`)."""
     x0, y0, x1, y1 = extent
     rows = [['#'] * (x1 - x0) for _ in range(top + y1 - y0)]
     grass = [['.'] * (x1 - x0) for _ in range(top + y1 - y0)]
     for col, row, p in pieces:
         for k, t in enumerate(p['tiles']):
             tx, ty = col * xy_data.PIECE + k % p['width'], row * xy_data.PIECE + k // p['width']
-            if x0 <= tx < x1 and y0 <= ty < y1 and t != xy_data.NOTHING and not t & 1:
+            if x0 <= tx < x1 and y0 <= ty < y1 and xy_data.walkable(t):
                 rows[top + ty - y0][tx - x0] = '.'
                 if t >> 13 & 1:
                     grass[top + ty - y0][tx - x0] = 'g'
-    warps = [{'x': int(e['x'] // xy_data.TILE) - x0, 'y': top + int(e['y'] // xy_data.TILE) - y0, 'to': e['zone']}
-             for e in z['entities']['warps'] if e['type'] == 0]
+    if tops is not None:
+        bridges(rows, tops, top)
+    # Each warp's number in the zone (`index`) and the one it leads to in its zone (`warp`): Route 20's lead back into it.
+    warps = [{'x': int(e['x'] // xy_data.TILE) - x0, 'y': top + int(e['y'] // xy_data.TILE) - y0, 'to': e['zone'], 'index': i, 'warp': e['warp']}
+             for i, e in enumerate(z['entities']['warps']) if e['type'] == 0]
     people = [{'x': e['x'] - x0, 'y': top + e['y'] - y0, 'sight': e['sight']} for e in z['entities']['people']]
     return {'rows': [''.join(r) for r in rows], 'grass': [''.join(r) for r in grass], 'warps': warps, 'people': people}
+
+
+LEVEL = 3   # model units: a bridge's tiles lie within this of the ground at its ends (a sixth of a tile; X's decks lie 0-1 above)
+SPAN = 2    # tiles: the longest blocked run a bridge crosses (Frost Cavern's has one at each bank, water between)
+
+
+def drawn_tops(tris, extent):
+    """The drawn map's height (model units, y up) at each tile's centre of `extent` (tiles): the highest of `tris`
+    (n x 3 corners, world units from the matrix's top left corner) over it, -inf where nothing is drawn."""
+    x0, y0, x1, y1 = extent
+    T = xy_data.TILE
+    out = np.full((y1 - y0, x1 - x0), -np.inf)
+    tris = np.asarray(tris, dtype=float) - np.array([x0 * T, 0, y0 * T])
+    lo, hi = tris.min(axis=1), tris.max(axis=1)
+    i0 = np.maximum(np.ceil(lo[:, 0] / T - 0.5), 0).astype(int)
+    i1 = np.minimum(np.floor(hi[:, 0] / T - 0.5), x1 - x0 - 1).astype(int)
+    j0 = np.maximum(np.ceil(lo[:, 2] / T - 0.5), 0).astype(int)
+    j1 = np.minimum(np.floor(hi[:, 2] / T - 0.5), y1 - y0 - 1).astype(int)
+    for k in np.nonzero((i1 >= i0) & (j1 >= j0))[0]:
+        a, b, c = tris[k]
+        d = (b[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b[2] - a[2])
+        if abs(d) < 1e-9:
+            continue
+        X, Z = np.meshgrid((np.arange(i0[k], i1[k] + 1) + 0.5) * T, (np.arange(j0[k], j1[k] + 1) + 0.5) * T)
+        u = ((X - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (Z - a[2])) / d
+        v = ((b[0] - a[0]) * (Z - a[2]) - (X - a[0]) * (b[2] - a[2])) / d
+        y = np.where((u >= -1e-4) & (v >= -1e-4) & (u + v <= 1 + 1e-4), a[1] + u * (b[1] - a[1]) + v * (c[1] - a[1]), -np.inf)
+        sub = out[j0[k]:j1[k] + 1, i0[k]:i1[k] + 1]
+        np.maximum(sub, y, out=sub)
+    return out
+
+
+def bridges(rows, tops, top=0):
+    """Opens the bridges the walk grid leaves out (`rows` changed in place, `tops` the drawn heights of its tiles below
+    the headroom's `top` rows). Frost Cavern's bridge has a blocked row at each bank, the water between walkable, and the
+    collision mesh has no floor there (only the river's, under it), so neither says the player crosses; the drawn deck
+    does. A straight run of up to SPAN blocked tiles between two walkable ones opens where the drawn surface over the
+    run and its ends is level (within LEVEL): a bank's slope, a fence or a tree stands higher or lower than the ground
+    beside it, a deck doesn't."""
+    h, w = len(rows), len(rows[0])
+    opened = []
+    for y in range(top, h):
+        for x in range(w):
+            if rows[y][x] != '.':
+                continue
+            for dx, dy in ((1, 0), (0, 1)):
+                for n in range(1, SPAN + 1):
+                    ex, ey = x + dx * (n + 1), y + dy * (n + 1)
+                    if not (top <= ey < h and ex < w) or rows[ey][ex] != '.':
+                        continue
+                    run = [(x + dx * k, y + dy * k) for k in range(1, n + 1)]
+                    if any(rows[ty][tx] == '.' for tx, ty in run):
+                        break
+                    heights = [tops[ty - top][tx] for tx, ty in [(x, y)] + run + [(ex, ey)]]
+                    if max(heights) - min(heights) <= LEVEL:
+                        opened += run
+                    break
+    for x, y in opened:
+        rows[y][x] = '.'
+    return opened
 
 
 def transform(v, prop, turn_only=False):
@@ -168,7 +232,7 @@ def draw_grid(out, z, pieces, extent, top=MARGIN):
             if not (x0 <= tx < x1 and y0 <= ty < y1):
                 continue
             x, y = (tx - x0) * PX, (ty - y0) * PX + top
-            if t == xy_data.NOTHING or t & 1:
+            if not xy_data.walkable(t):
                 dr.rectangle([x, y, x + PX - 1, y + PX - 1], fill=(255, 0, 0, 70))
             elif t >> 13 & 1:
                 dr.rectangle([x, y, x + PX - 1, y + PX - 1], outline=(0, 255, 0, 150))

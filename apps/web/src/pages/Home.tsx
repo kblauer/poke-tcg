@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { PanelTabs } from '../components/LogDrawer';
 import { PageHeader } from '../components/PageHeader';
 import { PreviewProvider } from '../components/PreviewProvider';
@@ -19,8 +19,12 @@ import { useRunMaps } from '../hooks/useRunMaps';
 import { useRunMusic } from '../hooks/useRunMusic';
 import { useWindowFill } from '../hooks/useWindowFill';
 import { useMapEncounters } from '../hooks/useMapEncounters';
+import { hasWebGL } from '../utils/webgl';
 import { preloadCardImages } from '../utils/cardPreload';
 import { PAGE_WIDTH } from '../utils/layout';
+
+/** A live 3D route map (a Kalos route's `scene`), loaded only for such a run: three.js comes with it. */
+const KalosRouteView = lazy(() => import('../components/run/KalosRouteView').then((m) => ({ default: m.KalosRouteView })));
 
 /**
  * The Badge Challenge (`/badge`, from the Play tab's menu): the run hub, laid out like the game: the page within the same side margins, filling the window (on a big screen the
@@ -75,6 +79,8 @@ export function HomePage() {
   // The run's maps, loaded with its region's (useRunMaps): until they're here, "Loading…" where the map goes. A run
   // that's over shows none.
   const { maps, error: mapsError } = useRunMaps(runView && runView.phase !== 'won' && runView.phase !== 'lost' ? runView.type : undefined);
+  // A live 3D map's scene that couldn't be drawn (KalosRouteView's onFail): the icon map instead, as without WebGL.
+  const [sceneFailed, setSceneFailed] = useState(false);
   // A failed refetch keeps the run screen (and the map's walk) up with what it has.
   if (overview.error && !overview.data) return <p className={`${PAGE_WIDTH} text-red-400`}>{overview.error.message}</p>;
   if (!overview.data) return <p className={`${PAGE_WIDTH} text-slate-400`}>Loading…</p>;
@@ -87,7 +93,9 @@ export function HomePage() {
     logTitle: 'Run log',
     run: view && <RunStats view={view} account={overview.data.account} run={run} />,
   } as const;
-  const routes = maps?.routes;
+  // Live 3D maps (a Kalos route's `scene`) need WebGL: without it, or when one couldn't be drawn, the icon map (the user's).
+  const scenes = !!maps?.routes.some((r) => r.scene);
+  const routes = scenes && (sceneFailed || !hasWebGL()) ? undefined : maps?.routes;
   // On a phone, under a route map, the side panel's tabs are in the panel below it (PanelTabs, collapsible to its tab row):
   // under the deck choice, or under the encounter.
   const inline = !!routes && !!view && view.phase !== 'won' && view.phase !== 'lost';
@@ -154,15 +162,30 @@ export function HomePage() {
                 mapsError ? <p className="text-red-400">{mapsError.message}</p> : <p className="text-slate-400">Loading…</p>
               ) : routes?.length ? (
                 <>
-                  <RouteView
-                    routes={routes}
-                    gym={maps.gym}
-                    view={view}
-                    spotted={run.spotted}
-                    gender={overview.data.playerGender}
-                    fill={filled}
-                    {...(mapEncounters && { optionCard: (index: number) => <MapOption view={view} run={run} index={index} deckId={deckId} />, overlay: overMap ? encounter : undefined, corners })}
-                  />
+                  {scenes ? (
+                    <Suspense fallback={<p className="text-slate-400">Loading…</p>}>
+                      <KalosRouteView
+                        routes={routes}
+                        gym={maps.gym}
+                        view={view}
+                        spotted={run.spotted}
+                        gender={overview.data.playerGender}
+                        fill={filled}
+                        {...(mapEncounters && { optionCard: (index: number) => <MapOption view={view} run={run} index={index} deckId={deckId} />, overlay: overMap ? encounter : undefined, corners })}
+                        onFail={() => setSceneFailed(true)}
+                      />
+                    </Suspense>
+                  ) : (
+                    <RouteView
+                      routes={routes}
+                      gym={maps.gym}
+                      view={view}
+                      spotted={run.spotted}
+                      gender={overview.data.playerGender}
+                      fill={filled}
+                      {...(mapEncounters && { optionCard: (index: number) => <MapOption view={view} run={run} index={index} deckId={deckId} />, overlay: overMap ? encounter : undefined, corners })}
+                    />
+                  )}
                   {/* With everything on the map, nothing below it: a phone's run, log and options are in the ☰ menu and on the Settings page. */}
                   {!mapEncounters && panels}
                 </>

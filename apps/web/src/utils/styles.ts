@@ -39,6 +39,8 @@ export const MAT_LABEL = 'mx-auto w-fit rounded-full bg-slate-950/75 px-2 text-c
 export const PAGE_BUTTON = 'rounded px-3 py-1 text-sm disabled:opacity-40';
 
 /** A small square button holding only an icon (the phone panel's and the music player's bars). */
+/** A run map's buttons in its top right corner (Centre on you, the walk speed, the lock): RouteView's, KalosRouteView's. */
+export const MAP_BUTTON = 'flex h-8 w-8 items-center justify-center rounded bg-slate-800/90 text-slate-200 ring-1 ring-slate-600 transition hover:bg-slate-700';
 export const ICON_BUTTON = 'flex h-7 w-7 items-center justify-center rounded text-slate-400 transition hover:bg-slate-700 hover:text-slate-100';
 
 /** The dimmed backdrop of a centred dialog, filling the screen; its z-index is given beside it. A click on it closes the dialog. */

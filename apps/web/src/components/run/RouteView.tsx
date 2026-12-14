@@ -3,9 +3,10 @@ import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import LockIcon from '@mui/icons-material/Lock';
 import LockOpenIcon from '@mui/icons-material/LockOpen';
 import MyLocationIcon from '@mui/icons-material/MyLocation';
-import { dropAt, flowAt, inGrass, inLongGrass, isBattleKind, LIFT_MS, LIFT_PAUSE_MS, liftEnd, onLongGrassEdge, onPath, onWater, routePath, rustleAt, snowSink, travelAt, type Route, type RouteSpot } from '@poke-tcg/campaign';
+import { dropAt, flowAt, inGrass, inLongGrass, isBattleKind, LIFT_MS, LIFT_PAUSE_MS, liftEnd, onLongGrassEdge, onWater, rustleAt, snowSink, travelAt, type Route, type RouteSpot } from '@poke-tcg/campaign';
 import type { PlayerGender } from '@poke-tcg/shared';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useApproach } from '../../hooks/useApproach';
 import { useCrackedIce } from '../../hooks/useCrackedIce';
 import { useSnowballs } from '../../hooks/useSnowballs';
 import { useGears } from '../../hooks/useGears';
@@ -14,11 +15,12 @@ import { useIsPhone } from '../../hooks/useIsPhone';
 import { clampView, usePan, ZOOM } from '../../hooks/usePan';
 import { onDevicePixel } from '../../utils/devicePixel';
 import type { RunViewData } from '../../hooks/useRun';
-import { FADE_MS, GRASS_PACE, pace, slowGrass, stepPace, THROUGH_MS, useWalk, type MapSection, type Walker } from '../../hooks/useWalk';
+import { FADE_MS, GRASS_PACE, mapSections, pace, sectionOf, slowGrass, stepPace, THROUGH_MS, useWalk, type Walker } from '../../hooks/useWalk';
 import { DEBUG_BUILD, useDebugEnabled } from '../../utils/debug';
-import { bobs, BOB_MS, isItemBall, playerSprite, STEP_MS, WALK_FRAME_MS, type Facing } from '../../utils/overworld';
+import { bobs, BOB_MS, playerSprite, STEP_MS, WALK_FRAME_MS, type Facing } from '../../utils/overworld';
 import { MAP_CARD, MAP_CARD_PHONE, MAP_CARD_SKIP } from '../../utils/layout';
-import { encounterFigure, facing, key, layOutCards, placeFigures, setOf, type PlacedFigure } from '../../utils/routeFigures';
+import { MAP_BUTTON } from '../../utils/styles';
+import { facing, key, layOutCards, placeFigures, setOf, type PlacedFigure } from '../../utils/routeFigures';
 import { Exclamation, Figure, GrassTufts, JumpDust, JumpShadow, OverworldSprite, Snowball, SnowTrack, TallGrass, TileOverlay } from './RouteSprites';
 
 /**
@@ -32,9 +34,9 @@ const preloadSprites = () => (preloaded ??= PRELOAD.map((name) => Object.assign(
 
 /** localStorage key for the walk speed (the speed button): 1×, 2× or 3×, every walk, fade and glide that much faster. */
 const SPEED_KEY = 'poke-tcg.route-speed';
-const SPEEDS = [1, 2, 3] as const;
+export const SPEEDS = [1, 2, 3] as const;
 
-function loadSpeed(): number {
+export function loadSpeed(): number {
   try {
     const saved = Number(localStorage.getItem(SPEED_KEY));
     return (SPEEDS as readonly number[]).includes(saved) ? saved : 1;
@@ -43,7 +45,7 @@ function loadSpeed(): number {
   }
 }
 
-function saveSpeed(speed: number) {
+export function saveSpeed(speed: number) {
   try {
     localStorage.setItem(SPEED_KEY, String(speed));
   } catch {
@@ -59,14 +61,14 @@ const LOCK_KEY = 'poke-tcg.route-lock';
  * and how long the zoom in and out takes (the user's: slow), on the player both ways: in, the cards showing once it's
  * there; out, before he walks on.
  */
-const CHOOSE_ZOOM = 4;
+export const CHOOSE_ZOOM = 4;
 /** An element's width inside its padding (what a child as wide as it can be gets), or undefined without one. */
 const contentWidth = (el: HTMLElement | null | undefined) => {
   if (!el) return undefined;
   const style = getComputedStyle(el);
   return el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
 };
-const PHONE_CHOOSE_ZOOM = 3;
+export const PHONE_CHOOSE_ZOOM = 3;
 const ZOOM_MS = 1200;
 /**
  * The user's alternative (2026-11-15): no zooming in and out on the steps, the map at a share (STEADY_SHARE) of the zoom the steps zoom in to
@@ -74,9 +76,9 @@ const ZOOM_MS = 1200;
  */
 const STEADY_ZOOM = true;
 /** The share of the steps' zoom the steady one is (the user's: 70%; 50% first). */
-const STEADY_SHARE = 0.7;
+export const STEADY_SHARE = 0.7;
 
-function loadLocked(): boolean {
+export function loadLocked(): boolean {
   try {
     return localStorage.getItem(LOCK_KEY) !== '0';
   } catch {
@@ -84,7 +86,7 @@ function loadLocked(): boolean {
   }
 }
 
-function saveLocked(locked: boolean) {
+export function saveLocked(locked: boolean) {
   try {
     localStorage.setItem(LOCK_KEY, locked ? '1' : '0');
   } catch {
@@ -154,24 +156,9 @@ export function RouteView({
   // The step the map shows: the run's, but the last one's while the view zooms back out from it (the walk on waits for that).
   const [position, setPosition] = useState(view.position);
   const total = view.steps.length;
-  // The maps in order (the routes, then the gym), each holding the steps from `first` up to `upto`. The gym's steps are the
-  // run's last ones (counted from the end, so a run made before its route had 10 spots still works); the last route holds
-  // every step before them.
-  const gymStart = gym ? total - gym.spots.length : total;
-  const sections: MapSection[] = [];
-  let counted = 0;
-  routes.forEach((map, i) => {
-    const first = Math.min(counted, gymStart);
-    counted += map.spots.length;
-    sections.push({ map, first, upto: i === routes.length - 1 ? gymStart : Math.min(counted, gymStart) });
-  });
-  if (gym) sections.push({ map: gym, first: gymStart, upto: total });
-  /** The section a step is on (the last one for steps past the end). */
-  const sectionOf = (p: number) => {
-    const i = sections.findIndex((s) => p < s.upto);
-    return i < 0 ? sections.length - 1 : i;
-  };
-  const targetSection = sectionOf(position);
+  // The maps in order (the routes, then the gym), each holding the steps from `first` up to `upto` (mapSections).
+  const sections = mapSections(routes, gym, total);
+  const targetSection = sectionOf(sections, position);
   const target = sections[targetSection]!;
   const targetSpot = target.map.spots[Math.min(position - target.first, target.map.spots.length - 1)]!;
 
@@ -211,11 +198,10 @@ export function RouteView({
   const { size, setOffset, setGlide, centreOn, centreOnMap } = pan;
   // The figures as last drawn, for the walk to go around them.
   const placedRef = useRef<PlacedFigure[]>([]);
-  // A non-battle encounter's NPC walking up to the player once chosen (the step it's for, where it is, which way it's going).
-  const [approach, setApproach] = useState<{ position: number; tile: RouteSpot; face: Facing; walking: boolean } | null>(null);
-  // The figures as last drawn while choosing, to know where the chosen one stood; and the walk's timers.
+  // The figures as last drawn while choosing, to know where the chosen one stood.
   const choosingRef = useRef<PlacedFigure[]>([]);
-  const approachTimers = useRef<number[]>([]);
+  // A non-battle encounter's NPC walking up to the player once chosen (useApproach).
+  const { approach, chosenOption } = useApproach({ view, spotted, position, spot, shown, choosingRef, stepMs: ms.step });
   // Where each NPC that walked up to the player ended up, by step (placeFigures keeps it there once passed).
   const movedRef = useRef(new Map<number, RouteSpot>());
   const [tick, setTick] = useState(0);
@@ -276,47 +262,6 @@ export function RouteView({
     return () => window.clearInterval(timer);
   }, [anyWalking, shown, wading, walker.tile, walker.stepMs]);
 
-  // A non-battle encounter chosen: its NPC (an item ball aside) walks from where it stood to the free tile beside the
-  // player it reaches soonest, then faces him; from the moment it's clicked (`spotted`), or once the encounter is under way
-  // (a reload, say). Battles have their "!" instead.
-  const chosenOption = view.phase === 'map' ? (spotted?.option ?? undefined) : view.phase === 'encounter' ? view.steps[position]?.chosen : undefined;
-  useEffect(() => {
-    if (chosenOption === undefined || approach?.position === position) return;
-    const option = view.steps[position]?.options[chosenOption];
-    if (!option || isBattleKind(option.kind)) return;
-    const e = view.encounter;
-    if (view.phase === 'encounter' && (!e || e.kind === 'reward' || isItemBall(encounterFigure(view, setOf(shown))?.sprite))) return;
-    // A Mystery waits until it's revealed (once under way) to show who walks up; a Lucky Find's ₱ stay on the ground.
-    if (view.phase === 'map' && option.kind === 'event' && (!option.event || option.event.id === 'luckyFind')) return;
-    const from = choosingRef.current.find((p) => p.spot === spot && !p.faded && p.figure.option === chosenOption)?.tile;
-    if (!from) return;
-    const others = new Set(choosingRef.current.filter((p) => p.tile !== from).map((p) => key(p.tile)));
-    const walks = ([[0, -1], [1, 0], [0, 1], [-1, 0]] as const)
-      .map(([dx, dy]) => ({ x: spot.x + dx, y: spot.y + dy }))
-      .filter((t) => onPath(shown, t) && !onWater(shown, t) && !others.has(key(t)))
-      .map((t) => (t.x === from.x && t.y === from.y ? [] : routePath(shown, from, t, others)))
-      .filter((w): w is NonNullable<typeof w> => w !== null)
-      .sort((a, b) => a.length - b.length);
-    const walk = walks[0];
-    setApproach({ position, tile: from, face: facing(from, spot), walking: false });
-    // No walking through a gatehouse, or into water (the NPC can't swim: it stays on land).
-    if (!walk?.length || walk.some((s) => s.fade || s.lift || onWater(shown, s.tile))) return;
-    // Kept until the step changes, not when the encounter comes in mid-walk.
-    approachTimers.current = walk.map(({ tile }, i) =>
-      window.setTimeout(() => setApproach({ position, tile, face: facing(i ? walk[i - 1]!.tile : from, tile), walking: true }), i * ms.step),
-    );
-    const last = walk.at(-1)!.tile;
-    approachTimers.current.push(window.setTimeout(() => setApproach({ position, tile: last, face: facing(last, spot), walking: false }), walk.length * ms.step));
-    // When an option is chosen, or the encounter comes in (or the step changes).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chosenOption, view.phase, position]);
-  useEffect(
-    () => () => {
-      approachTimers.current.forEach((t) => window.clearTimeout(t));
-      approachTimers.current = [];
-    },
-    [position],
-  );
 
 
   // When the run moves on, Red walks (or fades) to the new spot, the view following him.
@@ -468,7 +413,7 @@ export function RouteView({
         : mine.length === 1
         ? facing(walker.tile, mine[0]!.tile)
         : flowAt(shown, index);
-  const button = 'flex h-8 w-8 items-center justify-center rounded bg-slate-800/90 text-slate-200 ring-1 ring-slate-600 transition hover:bg-slate-700';
+  const button = MAP_BUTTON;
   const atGym = !!gym && target.map === gym;
 
   return (

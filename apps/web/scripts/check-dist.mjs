@@ -10,7 +10,8 @@
 //    rules engine, no run maps or boss decks and no Idle Adventure data, and stays under ENTRY_BUDGET_KB.
 // 3. The rules engine's card effects load only with the battle page (Game).
 // 4. The Idle Adventure's species data loads only with the Idle Adventure and the Extras (the contest lobby), Safari Draft's
-//    effects (its keywords', powers' and Trainers' words) only with its page.
+//    effects (its keywords', powers' and Trainers' words) only with its page. three.js (the Kalos maps' live 3D scenes) with
+//    no page: only KalosRouteView's chunk holds it, which the run screen imports dynamically for a run on a 3D map.
 // 5. Each region's run maps (campaign's kanto-run-maps.ts…) are a chunk of their own, holding no other region's, that no
 //    page loads with it: only loadRunMaps' dynamic import brings one, for the run screen of a run of that region.
 //
@@ -45,11 +46,12 @@ const MARKERS = {
   'the boss decks': 'Zapping Selfdestruct',
   'the Idle Adventure\'s species data': 'catchRate',
   'Safari Draft\'s effects': 'Opposing Pokémon must attack it while it stands',
+  'three.js': 'THREE.WebGLRenderer',
   ...REGION_MAPS,
 };
-const [ENGINE, , IDLE, SAFARI] = Object.keys(MARKERS);
+const [ENGINE, , IDLE, SAFARI, THREE_JS] = Object.keys(MARKERS);
 /** The pages (their chunks' names) that may load each kind of data; the site's first load may load none, and no page a region's maps. */
-const ALLOWED = { [ENGINE]: ['Game'], [IDLE]: ['Idle', 'Extras'], [SAFARI]: ['Safari'], ...Object.fromEntries(Object.keys(REGION_MAPS).map((what) => [what, []])) };
+const ALLOWED = { [ENGINE]: ['Game'], [IDLE]: ['Idle', 'Extras'], [SAFARI]: ['Safari'], [THREE_JS]: [], ...Object.fromEntries(Object.keys(REGION_MAPS).map((what) => [what, []])) };
 /** The first load's size limit, in kB before compression (300 kB of it is React, the router, tRPC and Supabase's client). */
 const ENTRY_BUDGET_KB = 800;
 
@@ -102,6 +104,9 @@ for (const [what, marker] of Object.entries(MARKERS)) {
     for (const name of holding(closure(root), marker)) failures.push(`${page(root)} loads ${what} (${name}); ${allowed.length ? `only ${allowed.join(' and ')} may` : 'no page may'}`);
   }
 }
+
+// three.js in KalosRouteView's chunk only.
+for (const name of holding(chunks.keys(), MARKERS[THREE_JS])) if (page(name) !== 'KalosRouteView') failures.push(`${name} holds three.js: only KalosRouteView's chunk may`);
 
 // 5. Each region's maps in a chunk of their own (that no page loads with it: ALLOWED, above).
 for (const [what, marker] of Object.entries(REGION_MAPS)) {

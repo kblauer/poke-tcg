@@ -111,7 +111,10 @@ function fragmentShader(m) {
     let [fn, ref] = m.alpha_test;
     // The game's "more than 0" alpha tests at a half: with smooth filtering and mipmaps a texture's see-through texels
     // aren't exactly 0 any more, and would draw (darkened) round every leaf.
-    if ((fn === 6 || fn === 7) && ref < 0.5) ref = 0.5;
+    // Not for a material that blends: its alpha fades it out (the forest's light shafts would be cut to bright cores).
+    const blend = m.blend || 0x01010000;
+    const blends = !(((blend >>> 16) & 15) === 1 && ((blend >>> 20) & 15) === 0);
+    if (!blends && (fn === 6 || fn === 7) && ref < 0.5) ref = 0.5;
     const keep = { 0: 'false', 1: 'true', 2: `outc.a == ${f(ref)}`, 3: `outc.a != ${f(ref)}`, 4: `outc.a < ${f(ref)}`, 5: `outc.a <= ${f(ref)}`, 6: `outc.a > ${f(ref)}`, 7: `outc.a >= ${f(ref)}` }[fn];
     lines.push(`if (!(${keep})) discard;`);
   }
@@ -127,10 +130,10 @@ void main() {
 }`;
 }
 const VERTEX = `
-attribute vec4 aCol; attribute vec3 aLit; attribute vec2 aUv0, aUv1, aUv2;
+attribute vec4 aCol; attribute vec4 aLit; attribute vec2 aUv0, aUv1, aUv2;
 varying vec4 vColor; varying vec3 vLit; varying vec2 vUv0, vUv1, vUv2;
 void main() {
-  vColor = aCol; vLit = aLit; vUv0 = aUv0; vUv1 = aUv1; vUv2 = aUv2;
+  vColor = aCol; vLit = aLit.rgb; vUv0 = aUv0; vUv1 = aUv1; vUv2 = aUv2;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }`;
 const FACTOR = [THREE.ZeroFactor, THREE.OneFactor, THREE.SrcColorFactor, THREE.OneMinusSrcColorFactor, THREE.DstColorFactor, THREE.OneMinusDstColorFactor, THREE.SrcAlphaFactor, THREE.OneMinusSrcAlphaFactor];
@@ -153,26 +156,27 @@ function material(m, names) {
   return { mat, depthWrite };
 }
 
-// ---- The map's meshes: 16 floats a corner (position, colour, lighting, three uvs). ----
+// ---- The map's meshes (xy_live.scene's format): each its own vertices, shared through an index list. ----
 const ground = [];
 let corners = 0;
 for (const mesh of map.meshes) {
-  const data = new Float32Array(bin, mesh.offset, mesh.count * 16);
-  const ib = new THREE.InterleavedBuffer(data, 16);
+  const n = mesh.vertices;
   const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.InterleavedBufferAttribute(ib, 3, 0));
-  geo.setAttribute('aCol', new THREE.InterleavedBufferAttribute(ib, 4, 3));
-  geo.setAttribute('aLit', new THREE.InterleavedBufferAttribute(ib, 3, 7));
-  geo.setAttribute('aUv0', new THREE.InterleavedBufferAttribute(ib, 2, 10));
-  geo.setAttribute('aUv1', new THREE.InterleavedBufferAttribute(ib, 2, 12));
-  geo.setAttribute('aUv2', new THREE.InterleavedBufferAttribute(ib, 2, 14));
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(bin, mesh.pos, n * 3), 3));
+  geo.setAttribute('aCol', new THREE.BufferAttribute(new Uint8Array(bin, mesh.col, n * 4), 4, true));
+  geo.setAttribute('aLit', new THREE.BufferAttribute(new Uint8Array(bin, mesh.lit, n * 4), 4, true));
+  // A unit with no texture samples the white one, so any uv does: the first the mesh has.
+  const uvs = mesh.uv.map((o) => (o === null ? null : new THREE.BufferAttribute(new Float32Array(bin, o, n * 2), 2)));
+  const any = uvs.find(Boolean) ?? new THREE.BufferAttribute(new Float32Array(n * 2), 2);
+  uvs.forEach((u, k) => geo.setAttribute(`aUv${k}`, u ?? any));
+  geo.setIndex(new THREE.BufferAttribute(mesh.wide ? new Uint32Array(bin, mesh.idx, mesh.indices) : new Uint16Array(bin, mesh.idx, mesh.indices), 1));
   const m = map.materials[mesh.material];
   const { mat, depthWrite } = material(m, mesh.textures);
   const obj = new THREE.Mesh(geo, mat);
   obj.renderOrder = (depthWrite ? 0 : 1000) + (m.priority ?? 0);
   scene.add(obj);
   if (depthWrite && !mat.transparent) ground.push(obj);
-  corners += mesh.count;
+  corners += mesh.indices;
 }
 
 // ---- The player: Black's Hilbert (a stand-in), the app's HGSS-style strip of 12 frames of 32x32 (overworld.ts' HGSS_WALK):

@@ -73,8 +73,13 @@ export interface Route {
   otherSpots?: RouteSpot[];
   /** Spots whose figures and facing go another way than the map's `flow` (Pokémon Tower 1F's first, walked up to from the door), by spot index. */
   spotFlows?: Partial<Record<number, 'up' | 'down' | 'left' | 'right'>>;
-  /** The map image (in apps/web/public) and its size in pixels; its tiles are 16px. */
+  /** The map image (in apps/web/public) and its size in pixels; its tiles are 16px. Empty on a map with a `scene`. */
   image: string;
+  /**
+   * A live 3D map's folder (in apps/web/public: map.json, map.bin, tex/; the Kalos maps, tools/routes/xy/kalos_routes.py),
+   * drawn by three.js (KalosRouteView) in place of `image`, its tiles the scene's walk grid (the user's, 2026-12-14).
+   */
+  scene?: string;
   /**
    * What's drawn over the people walking under it (Route 32's Magnet Train bridge; the Kanto routes' FireRed top layer, its
    * treetops and counters' edges, tools/routes/kanto_overheads.py, the user's): an image the map's size, see-through

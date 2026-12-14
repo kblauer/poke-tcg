@@ -18,9 +18,10 @@ directory outside the repo (`extract`, by default <LOCALAPPDATA>/Temp/pokemon-x-
   row by row across the whole matrix, then a word a cell (unread). Route 7 is cut out of matrix 2 by them. Section 1: camera areas (a direction and four floats, in units).
 - Map pieces (a/0/4/1, 'GR', 6 sections): 0 the walk grid (u16 width, height: 40x40, then a u32 a tile, row by row,
   north first: 0x01000021 nothing (outside), low bit set blocked, 0x20 ground, 0x28 ground with a diagonal edge, bit 13
-  (0x2000) tall grass: 0x20002004, 0x2000200C); 1 the piece's BCH model, standing about the piece's centre, 18 units a
-  tile (x east, z south, y up; so a tile's centre is ((col + 0.5) * 18 - 360, (row + 0.5) * 18 - 360) from it); 2 the
-  collision ('coll'…'term', not needed for drawing); 3 the piece's props (`props`: buildings, fences, signs: a
+  (0x2000) tall grass: 0x20002004, 0x2000200C; but low byte 0x25 or 0x05, Route 17's deep snow (0x34007825, 0x34007805),
+  is walked through on Mamoswine for all its low bit (the only way between the route's two gates); 0x00000004 fills a matrix's unused pieces: `walkable`);
+  1 the piece's BCH model, standing about the piece's centre, 18 units a tile (x east, z south, y up; so a tile's centre is
+  ((col + 0.5) * 18 - 360, (row + 0.5) * 18 - 360) from it); 2 the floor's collision mesh (`collision`); 3 the piece's props (`props`: buildings, fences, signs: a
   model id in a/0/2/4, scale, rotation, a position in world units from the matrix's top left corner); 5 the tall grass's BCH (materials blc30…, textures enhana/enhana_s) when it has any.
 - Areas (a/0/1/3, 'AD'): BCH texture packs, section 11 the map pieces' textures (1 and 5 a few more).
 - Buildings and props (a/0/2/4, 'BM'): a BCH model (com_bm_pokecen…; textures in the area's packs), and a skeletal
@@ -29,8 +30,8 @@ directory outside the repo (`extract`, by default <LOCALAPPDATA>/Temp/pokemon-x-
   more than its trainer id.
 
 Checked against the files (`python xy_data.py check`): place names, Santalune Forest's zone (286: area 34, matrix 8),
-its 2x2 matrix of pieces 158-161, their 40x40 grids (1274 ground tiles, 693 tall grass, 64 diagonal edges), its warps to
-Route 2 (259) and Route 3 (260) and its three trainers; Route 7's zone blocks in matrix 2, a piece's props and the building
+its 2x2 matrix of pieces 158-161, their 40x40 grids (1274 ground tiles, 693 tall grass, 64 diagonal edges), their
+collision meshes, its warps to Route 2 (259) and Route 3 (260) and its three trainers; Route 17's deep snow and filler; Route 7's zone blocks in matrix 2, a piece's props and the building
 model they name. Drawn over the rendered model (xy_map.py --grid), the grid,
 people and warps line up with the paths, grass and exits.
 """
@@ -195,6 +196,13 @@ PIECE = 40                   # tiles a piece's side
 TILE = 18                    # model units a tile
 # Tile values seen (a piece's grid words): the low byte's bit 0 blocks, 0x01000021 is nothing (outside the map).
 NOTHING = 0x01000021
+FILLER = 0x00000004          # every tile of a matrix's unused pieces (Route 17's, Glittering Cave's, Frost Cavern's)
+DEEP_SNOW = (0x25, 0x05)     # low bytes of Route 17's deep snow: its low bit set, but ridden through on Mamoswine
+
+
+def walkable(t):
+    """Whether a grid word is a tile the player walks on: not nothing or filler, its low bit clear, or deep snow."""
+    return t not in (NOTHING, FILLER) and (not t & 1 or t & 0xFF in DEEP_SNOW)
 
 
 class Game:
@@ -269,6 +277,35 @@ class Game:
         return [x for x in sections(self.garc('areas').file(n)) if x[:4] == b'BCH\0']
 
 
+def collision(d):
+    """A piece's collision mesh (section 2) as its triangles, each three (x, y, z) corners in the piece's own model units
+    (about its centre, as the model; y up). It is the floor the player stands on, its heights only: every triangle but a
+    few in a thousand faces up (none of X's 1.13 million is a wall), and it says nothing of where the player may go. Santalune
+    Forest's is one slab under the whole forest, trees and all; Route 17's a few flat rectangles at its snow's levels, under
+    the cliffs too; Glittering Cave's only its corridors, three tiles wide; Frost Cavern's leaves out its river's banks and
+    its bridge. Where the player walks stays the walk grid's.
+
+    'coll', the size from 0x10 to 'term', 0x5D8, then 1, 3, 2, 1, 2 (the same in every piece); at 0x20
+    a two-level tree of 20 boxes (min, max as float4 with w 0): 4 quarters of the piece, then 16 leaves, the quarters of
+    each quarter in turn, a little wider than them; at 0x2A0 the 16 leaves' (first vertex, vertex count), back to back from
+    0; at 0x320 the vertices (float4 x, y, z, 1.0), three a triangle, a leaf listing every triangle that overlaps its box
+    (so a triangle crossing leaves is listed again, and big ones reach past the piece); then 'term', 0, 0x5D8, 1. Repeats
+    are dropped here."""
+    assert d[:4] == b'coll', d[:4]
+    leaves = [struct.unpack_from('<2I', d, 0x2A0 + 8 * k) for k in range(16)]
+    total = leaves[-1][0] + leaves[-1][1]
+    assert leaves[0][0] == 0 and all(a[0] + a[1] == b[0] for a, b in zip(leaves, leaves[1:])) and total % 3 == 0
+    assert d[0x320 + 16 * total:0x324 + 16 * total] == b'term' and struct.unpack_from('<I', d, 4)[0] == 0x310 + 16 * total
+    v = struct.unpack_from(f'<{4 * total}f', d, 0x320)
+    seen, out = set(), []
+    for k in range(0, 4 * total, 12):
+        t = (v[k:k + 3], v[k + 4:k + 7], v[k + 8:k + 11])
+        if t not in seen:
+            seen.add(t)
+            out.append(t)
+    return out
+
+
 def props(d):
     """A piece's props (section 3): a count, then 0x2C bytes each: the model's id, scale, rotation (radians) and position
     (x, y, z in world units from the matrix's top left corner), a word."""
@@ -329,6 +366,10 @@ def check(g):
         for t in p['tiles']:
             counts[t] = counts.get(t, 0) + 1
     assert (counts[0x20], counts[0x20002004], counts[0x28]) == (1274, 693, 64), counts
+    # The forest's collision: one floor under it all, at the paths' height (y -1 to -4), facing up.
+    floors = [collision(g.piece(n)['collision']) for n in m['pieces']]
+    assert [len(f) for f in floors] == [31, 82, 42, 42], [len(f) for f in floors]
+    assert all(-4.1 < c[1] < -0.9 for f in floors for t in f for c in t)
     assert [(w['zone'], w['x'] // TILE, w['y'] // TILE) for w in z['entities']['warps']] == [(259, 38, 76), (260, 7, 8)]
     assert sorted(e['script'] - 3000 for e in z['entities']['people'] if e['sight']) == [3, 36, 45]
     assert [g.zone(n)['place'] for n in (259, 260)] == [12, 16]  # Route 2, Route 3
@@ -348,6 +389,11 @@ def check(g):
     props = g.piece(50)['props']
     assert [p['model'] for p in props] == [167, 216] and 11 * 720 < props[0]['pos'][0] < 12 * 720, props
     assert [mm['name'] for mm in g.prop(167)['models']] == ['com_bm_placesign']
+    # Route 17 (matrix 32): its deep snow, and its matrix's unused pieces all filler.
+    m17 = g.matrix(32)
+    tiles = [t for n in m17['pieces'] for t in g.piece(n)['tiles']]
+    assert (tiles.count(0x34007825), tiles.count(0x34007805), tiles.count(FILLER)) == (410, 42, 16 * PIECE * PIECE)
+    assert set(g.piece(m17['pieces'][0])['tiles']) == {FILLER} and walkable(0x34007825) and not walkable(NOTHING)
     print('xy_data: ok')
 
 

@@ -457,6 +457,19 @@ export const SURF_BOB = 'motion-safe:animate-[surf-bob_536ms_step-end_infinite]'
  * pixels: a white bubble with a tail, the icon on the encounter's colour. Over every sprite; `low` over a sprite one tile tall (the item ball).
  */
 function EncounterBubble({ kind, tile, faded, low, below, moveMs = 0 }: { kind: EncounterKind; tile: RouteSpot; faded?: boolean; low?: boolean; below?: boolean; moveMs?: number }) {
+  return (
+    <div
+      className={`pointer-events-none absolute -translate-x-1/2 ${faded ? 'opacity-50' : ''}`}
+      // Above the figure's head; or `below` its feet (a figure standing below the player's spot, whose bubble would cover him).
+      style={{ left: tile.x * 16 + 8, top: below ? tile.y * 16 + 16 : tile.y * 16 - (low ? 15 : 31), zIndex: 900 + tile.y, transition: `left ${moveMs}ms linear, top ${moveMs}ms linear` }}
+    >
+      <SpeechBubble kind={kind} below={below} />
+    </div>
+  );
+}
+
+/** The speech bubble itself (EncounterBubble's; KalosRouteView's, over its 3D figures), in map pixels: its tail pointing down at the figure, or up (`below`). */
+export function SpeechBubble({ kind, below }: { kind: EncounterKind; below?: boolean }) {
   const { Icon, color, name } = ENCOUNTER_STYLE[kind];
   const bubble = (
     <div className="flex h-[13px] w-[15px] items-center justify-center rounded-[4px] bg-white shadow ring-[0.5px] ring-slate-900">
@@ -466,12 +479,7 @@ function EncounterBubble({ kind, tile, faded, low, below, moveMs = 0 }: { kind: 
     </div>
   );
   return (
-    <div
-      className={`pointer-events-none absolute -translate-x-1/2 ${faded ? 'opacity-50' : ''}`}
-      // Above the figure's head; or `below` its feet (a figure standing below the player's spot, whose bubble would cover him).
-      style={{ left: tile.x * 16 + 8, top: below ? tile.y * 16 + 16 : tile.y * 16 - (low ? 15 : 31), zIndex: 900 + tile.y, transition: `left ${moveMs}ms linear, top ${moveMs}ms linear` }}
-      title={name}
-    >
+    <div title={name}>
       {below ? (
         <>
           {/* The tail, pointing up at the figure. */}

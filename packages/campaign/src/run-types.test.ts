@@ -6,7 +6,7 @@ import { DP_SETS, EX_SETS, GEN4_SETS, GEN5_SETS, GEN6_SETS } from './pool.js';
 
 const kanto = generation(1);
 /** The Kalos runs whose maps are drawn (issue #305's step 2), the rest still on the icon map. */
-const KALOS_DRAWN = ['santalune', 'cyllage'];
+const KALOS_DRAWN = ['santalune', 'cyllage', 'coumarine', 'lumiose', 'laverre', 'anistar', 'shalour', 'snowbelle'];
 const none = { badges: new Set<string>(), beaten: new Set<string>() };
 
 describe('run types and their maps', () => {
@@ -34,12 +34,15 @@ describe('run types and their maps', () => {
     }
   });
 
-  it("a Kalos gym run with maps but no gym interior yet has a step per route spot, its maps named in its description", () => {
+  it("a Kalos gym run with maps but no gym interior yet has a step per route spot, its maps (live 3D scenes) named in its description", () => {
     for (const id of KALOS_DRAWN) {
       const type = runType(id);
       expect(type.gym, id).toBeUndefined();
       expect(type.segments[0]!.steps, id).toBe(type.routes!.reduce((n, r) => n + r.spots.length, 0));
-      expect(type.description.startsWith(`${type.routes!.map((r) => r.name).join(', ')}, `), `${id}: ${type.description}`).toBe(true);
+      for (const r of type.routes!) {
+        expect(type.description.includes(r.name), `${id}: ${type.description}`).toBe(true);
+        expect(r.scene, r.name).toMatch(/^\/routes\/xy\/\w+\/$/);
+      }
     }
   });
 });

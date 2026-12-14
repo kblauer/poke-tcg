@@ -253,11 +253,11 @@ export const RUN_TYPE_INFO = {
   // icon map until they're drawn): 10 encounters, then the gym, in the order X and Y visit them.
   santalune: gymRun('viola', 'Santalune', 6, 'City', 'Santalune Forest'),
   cyllage: gymRun('grant', 'Cyllage', 6, 'City', 'Route 7'),
-  shalour: gymRun('korrina', 'Shalour', 6, 'City', 'Glittering Cave'),
+  shalour: gymRun('korrina', 'Shalour', 6, 'City', 'Route 10, Route 11'),
   coumarine: gymRun('ramos', 'Coumarine', 6, 'City', 'Route 12'),
   lumiose: gymRun('clemont', 'Lumiose', 6, 'City', 'Route 13 (Lumiose Badlands)'),
   laverre: gymRun('valerie', 'Laverre', 6, 'City', 'Route 14'),
-  anistar: gymRun('olympia', 'Anistar', 6, 'City', 'Route 17 (Mamoswine Road), Frost Cavern'),
+  anistar: gymRun('olympia', 'Anistar', 6, 'City', 'Frost Cavern, Route 17 (Mamoswine Road)'),
   snowbelle: gymRun('wulfric', 'Snowbelle', 6, 'City', 'Route 20 (Winding Woods)'),
   kalosGyms: {
     id: 'kalosGyms',

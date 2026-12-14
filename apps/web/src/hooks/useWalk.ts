@@ -59,6 +59,30 @@ export interface MapSection {
   upto: number;
 }
 
+/**
+ * A run's maps in order (the routes, then the gym), each holding the steps from `first` up to `upto` (RouteView's,
+ * KalosRouteView's). The gym's steps are the run's last ones (counted from the end, so a run made before its route had 10
+ * spots still works); the last route holds every step before them.
+ */
+export function mapSections(routes: Route[], gym: Route | undefined, total: number): MapSection[] {
+  const gymStart = gym ? total - gym.spots.length : total;
+  const sections: MapSection[] = [];
+  let counted = 0;
+  routes.forEach((map, i) => {
+    const first = Math.min(counted, gymStart);
+    counted += map.spots.length;
+    sections.push({ map, first, upto: i === routes.length - 1 ? gymStart : Math.min(counted, gymStart) });
+  });
+  if (gym) sections.push({ map: gym, first: gymStart, upto: total });
+  return sections;
+}
+
+/** The section a step is on (the last one for steps past the end). */
+export function sectionOf(sections: MapSection[], position: number) {
+  const i = sections.findIndex((s) => position < s.upto);
+  return i < 0 ? sections.length - 1 : i;
+}
+
 /** How the view moves when it moves on its own (following the player, or gliding to his new spot). */
 export interface Glide {
   ms: number;
