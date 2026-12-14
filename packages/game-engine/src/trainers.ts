@@ -702,6 +702,8 @@ export type PendingChoice = {
       orHand?: boolean;
       /** A Pokémon card attached as Energy providing every type, 1 at a time (Energy Shift). */
       asEnergy?: boolean;
+      /** To one of the opponent's Pokémon instead (Meddling: a card from their discard pile). */
+      toOpp?: boolean;
     }
   | {
       /**
@@ -884,6 +886,8 @@ export type PendingChoice = {
       kind: 'attachFromDiscard';
       count: number;
       target?: Target;
+      /** From the opponent's discard pile to the opponent's Pokémon, any Energy cards, exactly `count` while there are any (Meddling). Without `target`. */
+      oppSide?: boolean;
       /** Any Energy cards, not only basic ones (Extra Energy Bomb). */
       anyEnergy?: boolean;
       /** Only basic Energy cards of this type (Fire Dance). */
@@ -1253,6 +1257,8 @@ export interface EnergyEffect {
   rescue?: boolean;
   /** Herbal Energy, Strong Energy: attached only to a Pokémon of this type, and discarded from any other (refreshHideout). */
   onlyType?: EnergyType;
+  /** Mystery Energy: its Pokémon's Retreat Cost is this much less (retreatCost). */
+  retreatLess?: number;
 }
 
 /** Card-specific Trainer behaviour. */
@@ -1309,6 +1315,16 @@ export interface TrainerEffect {
   toolHp?: (pokemon: PokemonCardDef) => number | null;
   /** A Spirit Link (the XY series): the Mega Evolution it's for (its name), whose Mega Evolution rule doesn't end the turn when this is attached. */
   spiritLink?: string;
+  /**
+   * Team Flare Hyper Gear (with `tool`): played onto one of the opponent's Pokémon-EX with no Pokémon Tool, where it's that
+   * Pokémon's Tool; never attached to its player's own Pokémon (attachTargets, toolTo); from there it goes only to its owner's
+   * discard pile (GameState.hyperGear).
+   */
+  hyperGear?: boolean;
+  /** Head Ringer: the attacks of the Pokémon it's attached to cost this many Colorless more (attackError). */
+  costMore?: number;
+  /** Jamming Net: the attacks of the Pokémon it's attached to do this much less to the opponent's Pokémon, before Weakness and Resistance (attacks.ts). */
+  damageLess?: number;
   /** A Pokémon Tool's ability its player may use on their turn (Energy Link: USE_TOOL). */
   useTool?: { blocked?: (state: GameState, me: PlayerState, pokemon: InPlayPokemon) => string | null; run: (state: GameState, me: PlayerState, target: Target) => void };
   /** Why the Trainer can't be played now. */
@@ -1361,7 +1377,7 @@ export const def = (s: { cards: CardLibrary }, c: CardInstance): CardDef => look
  */
 export function trainerLockError(
   s: Pick<TrainerSituation, 'me' | 'opp' | 'cards' | 'turn' | 'stadium' | 'xyFirstTurn'>,
-  kind: Pick<TrainerEffect, 'supporter' | 'stadium' | 'tool' | 'technicalMachine'> & { aceSpec?: boolean },
+  kind: Pick<TrainerEffect, 'supporter' | 'stadium' | 'tool' | 'technicalMachine' | 'hyperGear'> & { aceSpec?: boolean },
 ): string | null {
   if (trainersLocked(s.me, s.turn)) return TRAINERS_LOCKED;
   // Dual Brains (the player's working Magnezone): a second Supporter card this turn.
@@ -1383,8 +1399,10 @@ export function trainerLockError(
   // The Black & White series' Item lock: no Item cards (any Trainer but a Supporter or a Stadium, agreed) this turn.
   if (!kind.supporter && !kind.stadium && (s.me.noItemCardsUntil ?? 0) >= s.turn) return "You can't play Item cards this turn";
   // Commanding Aura (the opponent's Active Hariyama ex): no Stadium cards. Mystic Scale (any Milotic ex): no Technical Machines.
-  const holding = (key: 'commandingAura' | 'mysticScale' | 'lonesome' | 'deltaBlock' | 'primalShell' | 'magicRoom' | 'sentinel', pokemon: (InPlayPokemon | null)[]) =>
+  const holding = (key: 'commandingAura' | 'mysticScale' | 'lonesome' | 'deltaBlock' | 'primalShell' | 'magicRoom' | 'sentinel' | 'slipTrip', pokemon: (InPlayPokemon | null)[]) =>
     pokemon.some((p) => !!p && !!pokemonPower(p)?.[key] && powerActive(p, s.cards, [s.me, s.opp]));
+  // Slip Trip (either player's Goodra): no Pokémon Tool cards from the hand onto the player's own Pokémon (Team Flare Hyper Gear goes on the opponent's).
+  if (kind.tool && !kind.hyperGear && holding('slipTrip', [s.me.active, ...s.me.bench, s.opp.active, ...s.opp.bench])) return "Slip Trip: you can't attach Pokémon Tool cards from your hand";
   // Magic Room (the opponent's Active Gothitelle): no Item cards.
   if (!kind.supporter && !kind.stadium && holding('magicRoom', [s.opp.active])) return "Magic Room: you can't play Item cards";
   if (kind.stadium && holding('commandingAura', [s.opp.active])) return "Commanding Aura: you can't play Stadium cards";
@@ -1562,6 +1580,14 @@ export function playTrainer(state: GameState, me: PlayerState, opp: PlayerState,
     if (me.supporterTurn === state.turn) me.secondSupporterTurn = state.turn;
     me.supporterTurn = state.turn;
     me.supporterUid = card.uid;
+  }
+  // Dizzying Wind: on tails the card does nothing, and is discarded (a Stadium or Pokémon Tool too, not put into play).
+  if ((me.trainerFlipUntil ?? 0) >= state.turn && !flipCoin(state, 'Dizzying Wind', me.id)) {
+    addLog(state, `Dizzying Wind: ${name} had no effect.`, me.id);
+    const borrowed = state.borrowed?.uid === card.uid ? state.borrowed : undefined;
+    if (borrowed) delete state.borrowed;
+    state.players[borrowed?.owner ?? me.id]!.discard.push(card);
+    return null;
   }
   if (removalTax(situation)) {
     const taxed = ctx.fromHand(me, resolved.choices.handUids!);
@@ -2091,6 +2117,7 @@ export function pendingChoiceView(state: GameState, choice: PendingChoice): Pend
   }
   if (choice.kind === 'attachCard') {
     const name = lookupCard(state.cards, choice.card.defId).name;
+    if (choice.toOpp) return { kind: 'oppPokemon', prompt: `${choice.source}: click one of your opponent's Pokémon to attach ${name} to`, options: attachTargets(state, choice) };
     if (choice.orHand) return { kind: 'ownPokemon', purpose: 'attach', prompt: `${choice.source}: you may click one of your Pokémon to attach ${name} to (or it goes into your hand)`, options: attachTargets(state, choice), optional: true };
     return { kind: 'ownPokemon', purpose: 'attach', prompt: `${choice.source}: click one of your Pokémon to attach ${name} to`, options: attachTargets(state, choice) };
   }
@@ -2561,7 +2588,7 @@ const deckFilter = (cards: CardLibrary, choice: Extract<PendingChoice, { kind: '
   if (choice.filter === 'trainerNamed') return isTrainerCard(d) && d.name === choice.name;
   if (choice.filter === 'pokemonNotNamed') return isPokemonCard(d) && d.name !== choice.name;
   if (choice.filter === 'evolvesFrom') return d.kind === 'pokemon' && !d.trainerText && evolvesFromName(d, String(choice.name));
-  if (choice.filter === 'tool') return d.kind === 'trainer' && !!trainerEffect(c.defId)?.tool;
+  if (choice.filter === 'tool') return d.kind === 'trainer' && !!trainerEffect(c.defId)?.tool && !(choice.toolTo !== undefined && trainerEffect(c.defId)?.hyperGear);
   if (choice.filter === 'energy') return d.kind === 'energy';
   if (choice.filter === 'toolOrMachine') return d.kind === 'trainer' && (!!trainerEffect(c.defId)?.tool || !!trainerEffect(c.defId)?.technicalMachine);
   if (choice.filter === 'supporter') return d.kind === 'trainer' && !!trainerEffect(c.defId)?.supporter;
@@ -2887,6 +2914,10 @@ function skyridgeView(state: GameState, choice: SkyridgeChoice): PendingChoiceVi
       return { kind: 'options', prompt: `${choice.source}: ${text}`, labels: ['Yes', 'No'] };
     }
     case 'attachFromDiscard': {
+      if (choice.oppSide) {
+        const left = choice.count > 1 ? ` (${choice.count} left)` : '';
+        return { kind: 'pickFromDiscard', prompt: `${choice.source}: choose an Energy card from your opponent's discard pile to attach to one of their Pokémon${left}`, options: discardEnergyFor(state, state.players[opponentOfChoice(state, choice)]!, choice) };
+      }
       const to = choice.target === undefined ? 'one of your Pokémon' : cardName(atTarget(player, choice.target)!.card);
       const left = choice.count > 1 ? ` (${choice.count} left)` : '';
       return { kind: 'pickFromDiscard', prompt: `${choice.source}: choose a${choice.anyEnergy ? 'n' : ' basic'} Energy card from your discard pile to attach to ${to}${left}`, options: discardEnergyFor(state, player, choice), ...(choice.optional && { optional: true }) };
@@ -3569,6 +3600,12 @@ function resolveSkyridge(state: GameState, me: PlayerState, choice: SkyridgeChoi
     }
     case 'attachFromDiscard': {
       if (!picked) return view.kind === 'pickFromDiscard' && view.options.length && !choice.optional ? retry(choice, 'Choose a basic Energy card from your discard pile') : null;
+      // Meddling: from the opponent's discard pile, each to one of their Pokémon clicked next, then the next card.
+      if (choice.oppSide) {
+        opp.discard = opp.discard.filter((c) => c !== picked);
+        const more = choice.count > 1 && discardEnergyFor(state, opp, choice).length > 0;
+        return again({ player: me.id, source: choice.source, kind: 'attachCard', card: picked, toOpp: true, ...(more && { next: { ...choice, count: choice.count - 1 } }), ...(choice.afterAttack && { afterAttack: true }) });
+      }
       me.discard = me.discard.filter((c) => c !== picked);
       if (choice.target === undefined) {
         // Each to a Pokémon clicked next; then the next card, while there are more to attach (Extra Energy Bomb).
@@ -4194,11 +4231,18 @@ export function sporeTargets(state: Pick<GameState, 'players' | 'cards' | 'turn'
   });
 }
 
+/** The player whose Pokémon an attachCard attaches to: the opponent's with `toOpp` (Meddling), else the player's own. */
+const attachSide = (state: Pick<GameState, 'players'>, choice: Extract<PendingChoice, { kind: 'attachCard' }>) =>
+  choice.toOpp ? Object.values(state.players).find((p) => p.id !== choice.player)! : state.players[choice.player]!;
+
 /** Where a card found in the deck may be attached (attachCard): any of the player's Pokémon, or those `only` allows. */
 const attachTargets = (state: Pick<GameState, 'players' | 'cards'>, choice: Extract<PendingChoice, { kind: 'attachCard' }>) => {
-  const player = state.players[choice.player]!;
-  // A Pokémon Tool (Hoard): only onto a Pokémon without one, that the Tool can go on (EXP. ALL: not a Pokémon-ex…).
+  // Meddling (`toOpp`): the opponent's Pokémon.
+  const player = attachSide(state, choice);
+  // A Pokémon Tool (Hoard): only onto a Pokémon without one, that the Tool can go on (EXP. ALL: not a Pokémon-ex…); never Team
+  // Flare Hyper Gear, which goes only on the opponent's Pokémon-EX as it's played.
   const tool = trainerEffect(choice.card.defId)?.tool ? trainerEffect(choice.card.defId) : undefined;
+  if (tool?.hyperGear) return [];
   return targetsOf(player).filter((t) => {
     const p = atTarget(player, t)!;
     const d = inPlayDef(state.cards, p);
@@ -5390,7 +5434,7 @@ export function resolvePending(state: GameState, me: PlayerState, answer: { card
     me.hand.push(choice.card);
     addLog(state, `${choice.source}: put ${lookupCard(state.cards, choice.card.defId).name} into the hand.`, me.id);
   } else if (choice.kind === 'attachCard') {
-    const p = answer.target === undefined || !attachTargets(state, choice).includes(answer.target) ? null : atTarget(me, answer.target);
+    const p = answer.target === undefined || !attachTargets(state, choice).includes(answer.target) ? null : atTarget(attachSide(state, choice), answer.target);
     if (!p) return 'Choose one of your highlighted Pokémon';
     if (trainerEffect(choice.card.defId)?.tool) (p.attached ??= []).push({ card: choice.card, until: Number.MAX_SAFE_INTEGER, tool: true });
     // Energy Shift: the Pokémon card attached as a Special Energy card providing every type, 1 at a time.
@@ -5486,7 +5530,7 @@ export function resolvePending(state: GameState, me: PlayerState, answer: { card
       else if (choice.attachTo !== undefined && atTarget(me, choice.attachTo)) atTarget(me, choice.attachTo)!.energy.push(picked);
       else if (choice.toDiscard) me.discard.push(picked);
       else if (choice.toLostZone) (me.lostZone ??= []).push(picked);
-      else if (!choice.attach && !choice.toTop && !(choice.toolMayAttach && trainerEffect(picked.defId)?.tool)) me.hand.push(picked);
+      else if (!choice.attach && !choice.toTop && !(choice.toolMayAttach && trainerEffect(picked.defId)?.tool && !trainerEffect(picked.defId)?.hyperGear)) me.hand.push(picked);
     }
     const traded = choice.tradeUid !== undefined && picked ? me.hand.find((c) => c.uid === choice.tradeUid) : undefined;
     if (traded) me.hand = me.hand.filter((c) => c !== traded);
@@ -5543,7 +5587,7 @@ export function resolvePending(state: GameState, me: PlayerState, answer: { card
     }
     const left = (choice.count ?? 1) - 1;
     // Mining: a Pokémon Tool found may be attached to one of the player's Pokémon, or go into the hand.
-    if (picked && choice.toolMayAttach && trainerEffect(picked.defId)?.tool) {
+    if (picked && choice.toolMayAttach && trainerEffect(picked.defId)?.tool && !trainerEffect(picked.defId)?.hyperGear) {
       state.pendingChoice = { player: me.id, source: choice.source, afterAttack: choice.afterAttack, kind: 'attachCard', card: picked, orHand: true };
       return null;
     }

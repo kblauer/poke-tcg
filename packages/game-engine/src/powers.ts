@@ -808,6 +808,14 @@ export interface PowerEffect {
   freeRetreatWith?: EnergyType;
   /** Garbotoxin: while it has a Pokémon Tool attached, no other Pokémon in play (either player's) has Abilities (garbotoxinStops). */
   garbotoxin?: boolean;
+  /** Bide Barricade: as its player's Active Pokémon, no Pokémon but Psychic Pokémon has Abilities, in play, hands or discard piles (garbotoxinStops, cardPowerError). */
+  bideBarricade?: boolean;
+  /** Mighty Shield: no damage to it from attacks by the opponent's Pokémon with a Special Energy card attached (attacks.ts' barriers). */
+  mightyShield?: boolean;
+  /** High Density Armor: with no damage counters on it, the opponent's attacks do this much less to it, after Weakness and Resistance (barriers). */
+  fullHpGuard?: number;
+  /** Slip Trip: neither player can attach Pokémon Tool cards from the hand to their Pokémon (trainerLockError; not Team Flare Hyper Gear). */
+  slipTrip?: boolean;
   /** Allergy Panic: every Weakness, both players', is ×4 (attacks.ts). */
   allergyPanic?: boolean;
   /** Time Recall: its player's Evolved Pokémon can use the attacks of the cards they evolved from (recallsAttacks). */
@@ -890,7 +898,7 @@ export function auraStops(pokemon: InPlayPokemon, cards: CardLibrary, sides: Sid
  */
 export const conditionFree = (pokemon: InPlayPokemon, cards: CardLibrary, effect: PowerEffect | undefined) =>
   holonWith(pokemon, cards, 'GL', 'grass') ||
-  !!pokemon.greenEssence || !!effect?.noConditions || toolOf(cards, pokemon)?.name === 'Sparkling Robe' || (!!effect?.noConditionsWith && energyPool(pokemon, cards).some((e) => counts(e, effect.noConditionsWith!)));
+  !!pokemon.greenEssence || !!pokemon.steelShelter || !!effect?.noConditions || toolOf(cards, pokemon)?.name === 'Sparkling Robe' || (!!effect?.noConditionsWith && energyPool(pokemon, cards).some((e) => counts(e, effect.noConditionsWith!)));
 
 /**
  * Holon Energy FF, GL, WP: `pokemon` (not a Pokémon-ex) has that Holon Energy card attached (its effect working) and a basic
@@ -1048,8 +1056,17 @@ export const toxicGas = (sides: Sides) =>
  * Garbotoxin: a Garbodor with a Pokémon Tool attached is in play (either player's), so `pokemon`'s Ability doesn't work (Garbotoxin
  * itself excepted). Gastro Acid: it has no Abilities for a while (`noAbilities`).
  */
-export const garbotoxinStops = (pokemon: InPlayPokemon, sides: Sides) =>
-  pokemon.effects?.noAbilities !== undefined || (!pokemonPower(pokemon)?.garbotoxin && allInPlay(sides).some((p) => !!pokemonPower(p)?.garbotoxin && (p.attached ?? []).some((a) => a.tool)));
+export const garbotoxinStops = (pokemon: InPlayPokemon, sides: Sides, cards: CardLibrary) =>
+  pokemon.effects?.noAbilities !== undefined || garbotoxinWorks(pokemon, sides) || (!hasType(inPlayDef(cards, pokemon), 'psychic') && bideBarricaded(sides));
+
+/** Garbotoxin: another Pokémon in play has it, with a Pokémon Tool attached. */
+const garbotoxinWorks = (pokemon: InPlayPokemon, sides: Sides) => !pokemonPower(pokemon)?.garbotoxin && allInPlay(sides).some((p) => !!pokemonPower(p)?.garbotoxin && (p.attached ?? []).some((a) => a.tool));
+
+/**
+ * Bide Barricade: an Active Pokémon has it, its own Ability working (Gastro Acid and Garbotoxin can stop it; it's a Psychic
+ * Pokémon, so it doesn't stop itself): then only Psychic Pokémon have Abilities, in play, hands and discard piles.
+ */
+export const bideBarricaded = (sides: Sides) => sides.some((s) => !!s.active && !!pokemonPower(s.active)?.bideBarricade && s.active.effects?.noAbilities === undefined && !garbotoxinWorks(s.active, sides));
 
 /**
  * Whether the Pokémon's power is working: it has one, has no Special Condition (Poisoned and Burned included; only
@@ -1060,7 +1077,7 @@ export function powerActive(pokemon: InPlayPokemon, cards: CardLibrary, sides: S
   // Stare: switched off until it expires between turns (betweenTurns removes it). Goop Gas Attack: all of them.
   const effect = pokemonPower(pokemon);
   // An Ability: none of the older powers' stoppers (nor a Special Condition) switch it off (agreed); only Garbotoxin does.
-  if (effect?.ability) return !garbotoxinStops(pokemon, sides);
+  if (effect?.ability) return !garbotoxinStops(pokemon, sides, cards);
   if (pokemon.powerOffUntil !== undefined || goopGas(sides)) return false;
   if (!effect?.ignoresConditions && (effect?.stopsOnlyWhileAsleep ? pokemon.condition === 'asleep' : hasSpecialCondition(pokemon))) return false;
   // Ferment Poison: no Poké-Bodies while it stays Poisoned.
@@ -1495,7 +1512,7 @@ export function powerError(s: PowerSituation): string | null {
   const power = usedPower(source, s.cards);
   if (!power || !effect?.use) return `${def.name} has no power to use`;
   // An Ability: used whatever its Pokémon's Special Conditions, and none of the older powers' stoppers apply (agreed).
-  if (effect.ability && garbotoxinStops(source, [s.me, s.opp])) return `${source.effects?.noAbilities !== undefined ? 'Gastro Acid' : 'Garbotoxin'}: ${def.name} has no Abilities`;
+  if (effect.ability && garbotoxinStops(source, [s.me, s.opp], s.cards)) return `${source.effects?.noAbilities !== undefined ? 'Gastro Acid' : garbotoxinWorks(source, [s.me, s.opp]) ? 'Garbotoxin' : 'Bide Barricade'}: ${def.name} has no Abilities`;
   if (effect.ability) return effect.blocked?.(s) ??(effect.oncePerTurn && source.powerUsedTurn === s.turn ? `${def.name} has already used ${power.name} this turn` : null);
   // Powers that are used all stop working while their Pokémon has a Special Condition (Poisoned and Burned too, agreed),
   // unless they say otherwise (Unown B and Y).
@@ -1735,6 +1752,7 @@ export function cardPowerError(s: CardPowerSituation): string | null {
   if (!zone.some((c) => c.uid === s.card.uid)) return `${def.name} must be in your ${effect.fromZone === 'hand' ? 'hand' : 'discard pile'}`;
   const sides: Sides = [s.me, s.opp];
   if (allInPlay(sides).some((p) => !!pokemonPower(p)?.garbotoxin && (p.attached ?? []).some((a) => a.tool))) return `Garbotoxin: ${def.name} has no Abilities`;
+  if (!hasType(def, 'psychic') && bideBarricaded(sides)) return `Bide Barricade: ${def.name} has no Abilities`;
   if (effect.fromZone === 'discard' && discardsLocked(sides, s.cards)) return `Allergic Pollen: ${def.power.name} can't be used`;
   if ((s.me.powerTurns?.[cardPowerKey(def.power.name, s.card)] ?? -1) >= s.turn) return `${def.name} has already used ${def.power.name} this turn`;
   return effect.blockedFrom?.(s) ?? null;

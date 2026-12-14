@@ -53,8 +53,8 @@ function pokemonValue(cards: CardLibrary, p: InPlayPokemon, active: boolean): nu
     return missing === 0 ? 25 + a.damage / 2 : Math.max(0, 12 - 6 * missing);
   }));
   let value = 30 + hpLeft(cards, p) / 2 + 15 * p.evolvedFrom.length + 5 * p.energy.length + ready * (active ? 1.5 : 1);
-  // Pokémon Tools keep working (Berries, Focus Band…).
-  value += 8 * (p.attached ?? []).filter((a) => a.tool).length;
+  // Pokémon Tools keep working (Berries, Focus Band…); the opponent's Team Flare Hyper Gear (Head Ringer, Jamming Net) holds it back.
+  value += (p.attached ?? []).reduce((n, a) => n + (!a.tool ? 0 : trainerEffect(a.card.defId)?.hyperGear ? -12 : 8), 0);
   if (active) {
     if (p.condition === 'asleep' || p.condition === 'paralyzed') value -= 25;
     if (p.condition === 'confused') value -= 15;

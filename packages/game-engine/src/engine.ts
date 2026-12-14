@@ -105,6 +105,8 @@ export interface PokemonEffects {
   amnesia?: { attack: string; until: number };
   /** Weakness type changed by Conversion 1. */
   weakness?: EnergyType;
+  /** Trick Sticker: `weakness` lasts through this turn (expireEffects), not for good. */
+  weaknessUntil?: number;
   /** Resistance type changed by Conversion 2. */
   resistance?: EnergyType;
   /** All its energy is Fire this turn (Energy Burn). */
@@ -388,6 +390,8 @@ export interface InPlayPokemon {
   hpPlus?: number;
   /** Sidney's Stadium and a Darkness Pokémon: it can't be Asleep, Confused or Paralyzed (refreshHideout, conditionBarred). */
   sidneyGuard?: boolean;
+  /** Steel Shelter is the Stadium in play and it's a Metal Pokémon: no Special Conditions (refreshHideout, conditionFree). */
+  steelShelter?: boolean;
   /** An Imprison marker (Gardevoir ex δ): no Poké-Powers or Poké-Bodies until it leaves play (agreed), or Tropical Heal. */
   imprisoned?: boolean;
   /** A Shock-wave marker (Tyranitar ex δ): Shock-wave can Knock it Out; until it leaves play (agreed), or Tropical Heal. */
@@ -434,6 +438,8 @@ export interface PlayerState {
   noSpecialEnergyUntil?: number;
   /** Unown's Hidden Power: the last turn every coin this player flips is tails. */
   tailsUntil?: number;
+  /** Dizzying Wind: the last turn each Trainer card this player plays from the hand flips a coin, tails doing nothing (playTrainer). */
+  trainerFlipUntil?: number;
   /** Double Fall: the turn Salamence LV.X's attacks give 1 more Prize card for each Pokémon they Knock Out. */
   doubleFallTurn?: number;
   /** Black Belt: the turn its Active Pokémon's attacks do 40 more to the opponent's Active Pokémon. */
@@ -595,6 +601,11 @@ export interface GameState {
    * the end of the turn (Sabrina's Psychic Control, Chaos Gym on tails).
    */
   borrowed?: { uid: string; owner: PlayerId; player: PlayerId; chaos?: boolean };
+  /**
+   * Team Flare Hyper Gear attached to the opponent's Pokémon, by uid: whose card it is. Wherever it goes from that Pokémon, it
+   * goes to its owner's discard pile (returnHyperGear, after every action).
+   */
+  hyperGear?: Record<string, PlayerId>;
   /**
    * Hand Control: `player` is playing a Supporter card the attacker `by` chose, so every question it asks of `player`, now or
    * later in its chain, is answered by `by` (PendingChoice.answeredBy, stampControlled); gone once nothing is left to ask.
@@ -1234,7 +1245,7 @@ function act(prev: GameState, playerId: PlayerId, action: GameAction): ActionRes
       const again: GameState = { ...cloneState(pending.before), rngState: state.rngState, log: state.log, version: state.version };
       addLog(again, `${pending.source}: re-flipped the coins.`, me.id);
       const [mine, theirs] = [again.players[me.id]!, again.players[opponentOf(again, me.id)]!];
-      if (pending.source === 'Victory Star') mine.powerTurns = { ...mine.powerTurns, 'Victory Star': again.turn };
+      if (pending.source === 'Victory Star' || pending.source === 'Trick Coin') mine.powerTurns = { ...mine.powerTurns, 'Victory Star': again.turn };
       return attackAction(again, mine, theirs, pending.attackIndex, pending.choices, { flee: pending.flee, reflipped: true });
     }
     const error = resolvePending(state, me, action);
@@ -1673,7 +1684,9 @@ function attackAction(
   const esp = !reflipped && (me.active!.attached ?? []).some((a) => lookupCard(state.cards, a.card.defId).name === "Sabrina's ESP");
   // Victory Star (an Ability): once a turn, however many Victini, the attack's coins can be flipped again, as with Sabrina's ESP.
   const victory = !reflipped && !esp && (me.powerTurns?.['Victory Star'] ?? -1) < state.turn && [me.active, ...me.bench].some((p) => p && pokemonPower(p)?.victoryStar && powerActive(p, state.cards, [me, opp]));
-  const before = esp || victory ? cloneState(state) : null;
+  // Trick Coin, on the attacking Pokémon: the same, sharing Victory Star's once a turn ("effects that let you flip coins again").
+  const trick = !reflipped && !esp && !victory && (me.powerTurns?.['Victory Star'] ?? -1) < state.turn && toolOf(state.cards, me.active!)?.name === 'Trick Coin';
+  const before = esp || victory || trick ? cloneState(state) : null;
   const source = usable && `${inPlayDef(state.cards, me.active!).name}'s ${usable.attack.name}`;
   const logged = state.log?.at(-1)?.n ?? 0;
   const paying = me.active;
@@ -1687,7 +1700,7 @@ function attackAction(
   // Sabrina's ESP: the attack's coins can be flipped again once, before anything else it asks.
   if (before && (state.log ?? []).some((e) => (e.n ?? 0) > logged && e.coin?.reason === source)) {
     if (state.pendingChoice) (state.queuedChoices ??= []).unshift(state.pendingChoice);
-    state.pendingChoice = { player: me.id, source: esp ? "Sabrina's ESP" : 'Victory Star', kind: 'reflip', before, attackIndex, choices, ...(flee !== undefined && { flee }) };
+    state.pendingChoice = { player: me.id, source: esp ? "Sabrina's ESP" : trick ? 'Trick Coin' : 'Victory Star', kind: 'reflip', before, attackIndex, choices, ...(flee !== undefined && { flee }) };
   }
   // An attack that starts a search (Prophecy, Call for Family), or leaves Bench Guard's questions, ends the turn once they're answered.
   if (!state.pendingChoice) nextQueued(state, true);
@@ -2029,7 +2042,9 @@ export const retreatCost = (pokemon: InPlayPokemon, cards: CardLibrary, sides: P
       retreatAid(pokemon, cards, sides) +
       // Poké-Bodies: Extreme Speed, Heavyweight, Lightweight, Conductive Body, Gluey Slime.
       retreatBodies(pokemon, cards, sides) +
-      (sides[0]?.active === pokemon ? stickyGoo(sides, cards) : 0) +
+      (sides[0]?.active === pokemon ? stickyGoo(sides, cards) : 0) -
+      // Mystery Energy: its `retreatLess` for each attached.
+      pokemon.energy.reduce((n, e) => n + (!e.provides && !e.windless ? (energyEffect(e.defId)?.retreatLess ?? 0) : 0), 0) +
       (stadium ? (trainerEffect(stadium.defId)?.retreatModifier?.(inPlayDef(cards, pokemon), pokemon, cards) ?? 0) : 0),
   );
 
@@ -2765,6 +2780,10 @@ function expireEffects(pokemon: InPlayPokemon, turn: number) {
     if (e[key] !== undefined && e[key] <= turn) delete e[key];
   }
   if (e.charm && e.charm.until <= turn) delete e.charm;
+  if (e.weaknessUntil !== undefined && e.weaknessUntil <= turn) {
+    delete e.weakness;
+    delete e.weaknessUntil;
+  }
   if (e.heldBy?.until !== undefined && e.heldBy.until <= turn) delete e.heldBy;
   if (e.amnesia && e.amnesia.until <= turn) delete e.amnesia;
   if (e.cantAttack && e.cantAttack.until <= turn) delete e.cantAttack;
@@ -3167,6 +3186,14 @@ function refreshHideout(state: GameState) {
         clearSpecialConditions(p);
         addLog(state, `Sparkling Robe: ${pokemonName(state, p)} has no Special Conditions.`, player.id);
       }
+      // Steel Shelter: Metal Pokémon, both players', have no Special Conditions (conditionFree keeps new ones off).
+      if (stadium === 'Steel Shelter' && hasType(d, 'metal')) {
+        p.steelShelter = true;
+        if (hasSpecialCondition(p)) {
+          clearSpecialConditions(p);
+          addLog(state, `Steel Shelter: ${pokemonName(state, p)} has no Special Conditions.`, player.id);
+        }
+      } else delete p.steelShelter;
       // Full Flame: evolving or devolving doesn't remove Burned (a Burned Active Pokémon whose top card changed is Burned again).
       if (stadium === 'Full Flame' && player.active === p) {
         if (!p.burned && p.flameBurned && p.flameBurned !== p.card.uid) {
@@ -3377,7 +3404,35 @@ function dropBoostEnergy(state: GameState) {
   }
 }
 
+/**
+ * Team Flare Hyper Gear: "When this card is removed from a Pokémon for any reason, put this card in its owner's discard
+ * pile." A gear card that left the opponent's Pokémon (Knocked Out, discarded, returned or shuffled with it) is found in
+ * whatever pile it went to and moved to its owner's discard pile; one still attached stays where it is.
+ */
+function returnHyperGear(state: GameState) {
+  if (!state.hyperGear) return;
+  for (const [uid, ownerId] of Object.entries(state.hyperGear)) {
+    const attached = Object.values(state.players).some((p) => [p.active, ...p.bench].some((q) => q?.attached?.some((a) => a.card.uid === uid)));
+    if (attached) continue;
+    delete state.hyperGear[uid];
+    const owner = state.players[ownerId];
+    if (!owner) continue;
+    for (const player of Object.values(state.players)) {
+      for (const pile of ['hand', 'deck', 'discard', 'prizes', 'lostZone'] as const) {
+        const cards = player[pile];
+        const card = cards?.find((c) => c?.uid === uid);
+        if (!card || (player === owner && pile === 'discard')) continue;
+        player[pile] = cards!.filter((c) => c !== card) as never;
+        owner.discard.push(card);
+        addLog(state, `${lookupCard(state.cards, card.defId).name} went to its owner's discard pile.`, ownerId);
+      }
+    }
+  }
+  if (!Object.keys(state.hyperGear).length) delete state.hyperGear;
+}
+
 function ok(state: GameState): ActionResult {
+  returnHyperGear(state);
   refreshTransforms(state);
   dropBoostEnergy(state);
   refreshWildGrowth(state);

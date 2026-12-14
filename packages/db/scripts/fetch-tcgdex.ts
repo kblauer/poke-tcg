@@ -231,6 +231,9 @@ function fixGen6Names(all: TcgdexCard[]) {
     if (c.evolveFrom) c.evolveFrom = ex(c.evolveFrom);
     if (c.stage === 'MEGA') c.suffix = 'EX';
   }
+  // TCGdex adds the Team Flare cards' banner to their names ("Head Ringer Team Flare Hyper Gear"): the printed name is
+  // "Head Ringer" (the user's, 2026-12-13).
+  for (const c of all.filter((c) => GEN6_SETS.includes(c.set.id) && c.category === 'Trainer')) c.name = c.name.replace(/ Team Flare (?:Hyper )?Gear$/, '');
 }
 fixGen6Names(cards);
 

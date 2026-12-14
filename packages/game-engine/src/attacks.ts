@@ -570,11 +570,15 @@ export function attackError(s: AttackSituation, attackIndex: number): string | n
   const gain = isPokemonSP(attackerDef.name) && toolOf(s.cards, s.attacker)?.name === "Team Galactic's Invention G-101 Energy Gain" ? 1 : 0;
   // Drifting Balloon: its own Ability's Colorless Energy less.
   const balloon = working(s.attacker)?.costLess?.(s) ?? 0;
-  const pheromone = (NIDO_LINE.some((n) => namesMatch(attackerDef.name, n)) ? [s.attacker, ...s.ownBench].filter((p) => p && working(p)?.motherPheromone).length : 0) + regi + gain + balloon;
-  // Graffiti: 1 Colorless more for a while. Headwind: 2 more.
+  // Dimension Valley: 1 Colorless less for a Psychic Pokémon, either player's.
+  const valley = s.stadium && lookupCard(s.cards, s.stadium.defId).name === 'Dimension Valley' && hasType(attackerDef, 'psychic') ? 1 : 0;
+  const pheromone = (NIDO_LINE.some((n) => namesMatch(attackerDef.name, n)) ? [s.attacker, ...s.ownBench].filter((p) => p && working(p)?.motherPheromone).length : 0) + regi + gain + balloon + valley;
+  // Graffiti: 1 Colorless more for a while. Headwind: 2 more. Head Ringer (a Pokémon Tool's `costMore`): its Colorless more.
   const graffiti = active(s.attacker.effects?.graffiti, s.turn);
   const headwind = active(s.attacker.effects?.headwind, s.turn);
-  const more = [...(pulled ? ['colorless' as const] : []), ...(liquid ? ['colorless' as const] : []), ...(downer ? ['colorless' as const] : []), ...(graffiti ? ['colorless' as const] : []), ...(headwind ? ['colorless' as const, 'colorless' as const] : [])];
+  const ringer = toolOf(s.cards, s.attacker);
+  const ringed = ringer ? (trainerEffect(ringer.tool.card.defId)?.costMore ?? 0) : 0;
+  const more = [...(pulled ? ['colorless' as const] : []), ...(liquid ? ['colorless' as const] : []), ...(downer ? ['colorless' as const] : []), ...(graffiti ? ['colorless' as const] : []), ...(headwind ? ['colorless' as const, 'colorless' as const] : []), ...Array.from({ length: ringed }, () => 'colorless' as const)];
   // Battle Rush: no Colorless Energy at all while the opponent has a Pokémon of 120 HP or more in play.
   // King's Song (its player's, anywhere in play): none either, for the Pokémon it names.
   const sung = [s.attacker, ...s.ownBench].some((p) => p && working(p)?.kingsSong?.some((n) => namesMatch(attackerDef.name, n)));
@@ -1281,6 +1285,16 @@ function createContext(
         log(`Pot Shell prevented the damage to ${pokemonName(state, p)}.`, owner.id);
         return noted('Pot Shell', damage, 0);
       }
+      // Mighty Shield (an Ability): the same, damage only (its effects still happen).
+      if (body.mightyShield && attacker.energy.some((e) => isSpecialEnergy(state.cards, e))) {
+        log(`Mighty Shield prevented the damage to ${pokemonName(state, p)}.`, owner.id);
+        return noted('Mighty Shield', damage, 0);
+      }
+      // High Density Armor: with no damage on it, its `fullHpGuard` less after Weakness and Resistance.
+      if (body.fullHpGuard && !p.damage && damage > 0) {
+        damage = noted(def(state.cards, p).power?.name ?? 'Less damage', damage, Math.max(0, damage - body.fullHpGuard));
+        log(`${def(state.cards, p).power?.name ?? 'An Ability'} reduced the damage to ${pokemonName(state, p)} by ${body.fullHpGuard}.`, owner.id);
+      }
       // Trash Cloak (with a Pokémon Tool attached), Camouflage (a basic Energy card of the attacker's type attached), Cotton Balloon
       // (with Grass Energy attached, against an Evolved Pokémon): less after Weakness and Resistance.
       const trash = body.trashCloak && (p.attached ?? []).some((a) => a.tool) ? 20 : 0;
@@ -1648,6 +1662,9 @@ function createContext(
     amount = charmed(amount);
     // Hitmonlee's Stages of Evolution: more to any of the opponent's Pokémon.
     if (owner === opp && amount > 0) amount += passive(attacker)?.attackMore ?? 0;
+    // Jamming Net: less to any of the opponent's Pokémon.
+    const net = toolOf(state.cards, attacker);
+    if (owner === opp && amount > 0 && net) amount = Math.max(0, amount - (trainerEffect(net.tool.card.defId)?.damageLess ?? 0));
     if (owner === opp) amount = intimidated(amount, owner);
     if (amount > 0 && sproutTower(state) && hasType(attackerDef, 'colorless')) amount = Math.max(0, amount - 30);
     // Metal Energy: the WOTC-era cards' drawback on a non-Metal attacker (to any Pokémon, itself included), then the guard.
@@ -1937,6 +1954,12 @@ function createContext(
     if (amount > 0 && toolMore) {
       amount = noted(tool!.name, amount, amount + toolMore);
       log(`${tool!.name}: ${toolMore} more damage.`);
+    }
+    // Jamming Net (a Pokémon Tool's `damageLess`): less to the opponent's Pokémon, before Weakness and Resistance.
+    const jammed = tool ? (trainerEffect(tool.tool.card.defId)?.damageLess ?? 0) : 0;
+    if (amount > 0 && jammed) {
+      amount = noted(tool!.name, amount, Math.max(0, amount - jammed));
+      log(`${tool!.name}: ${jammed} less damage.`);
     }
     const r = rEnergy();
     if (amount > 0 && r) {

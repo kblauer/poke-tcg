@@ -25,7 +25,7 @@ import { tool } from './neo1-trainers.js';
 const ownTools = (s: Pick<TrainerSituation, 'me'>) => [s.me.active, ...s.me.bench].flatMap((p) => (p ? (p.attached ?? []).filter((a) => a.tool).map((a) => a.card) : []));
 
 /** A Special Energy card that goes only on a Pokémon of `type` (Herbal Energy, Strong Energy). */
-const typedEnergy = (type: EnergyType, name: string, more: EnergyEffect = {}): EnergyEffect => ({
+export const typedEnergy = (type: EnergyType, name: string, more: EnergyEffect = {}): EnergyEffect => ({
   ...more,
   onlyType: type,
   attachError: (pokemon) => (hasType(pokemon, type) ? null : `${name} can only be attached to ${type[0]!.toUpperCase()}${type.slice(1)} Pokémon`),

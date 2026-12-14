@@ -168,7 +168,7 @@ const FIXTURES: { [K in Kind]: Fixture<K> | NotYet } = {
   evolveMany: () => ({ kind: 'evolveMany', names: NAMES, done: [] }),
   chainReaction: () => ({ kind: 'chainReaction', target: ACTIVE, next: [] }),
   mayUse: () => (Object.keys(MAY_USE) as MayUsePower[]).map((power) => ({ kind: 'mayUse' as const, power, target: ACTIVE })),
-  attachFromDiscard: () => [{ kind: 'attachFromDiscard', count: 1 }, { kind: 'attachFromDiscard', count: 2, type: 'fire', optional: true }],
+  attachFromDiscard: () => [{ kind: 'attachFromDiscard', count: 1 }, { kind: 'attachFromDiscard', count: 2, type: 'fire', optional: true }, { kind: 'attachFromDiscard', count: 3, anyEnergy: true, oppSide: true }],
   discardToBench: () => ({ kind: 'discardToBench', filter: 'basicNotBaby' }),
   energyAnyWay: () => ({ kind: 'energyAnyWay' }),
   moveAttached: () => [{ kind: 'moveAttached', target: ACTIVE }, { kind: 'moveAttached', target: ACTIVE, anyEnergy: true }, { kind: 'moveAttached', target: 0, switchAfter: true }],

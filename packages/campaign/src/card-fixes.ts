@@ -346,6 +346,8 @@ export function catalogCardDef(card: CatalogCard, length?: string): CardDef {
     // Herbal Energy and Strong Energy (Furious Fists): 1 Grass or Fighting Energy, attached only to a Pokémon of that type (the engine's `onlyType`).
     if (card.name === 'Herbal Energy') return { id: card.id, kind: 'energy', name: card.name, imageUrl, energyType: 'grass', basic: false, holo: isHolo(card) };
     if (card.name === 'Strong Energy') return { id: card.id, kind: 'energy', name: card.name, imageUrl, energyType: 'fighting', basic: false, holo: isHolo(card) };
+    // Mystery Energy (Phantom Forces): 1 Psychic Energy, attached only to a Psychic Pokémon (as Herbal Energy).
+    if (card.name === 'Mystery Energy') return { id: card.id, kind: 'energy', name: card.name, imageUrl, energyType: 'psychic', basic: false, holo: isHolo(card) };
     // Full Heal, Potion and Recycle Energy provide Colorless (their effects are the engine's); Darkness and Metal Energy 1 Energy of their type. Plasma Energy is a Team Plasma card.
     return { id: card.id, kind: 'energy', name: card.name, imageUrl, energyType: known ? named : 'colorless', basic: false, holo: isHolo(card), ...(isTeamPlasma(card.id) && { teamPlasma: true }) };
   }

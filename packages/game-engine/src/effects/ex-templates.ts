@@ -1983,7 +1983,79 @@ const XY_TEMPLATES: Record<string, AttackTemplate> = {
       },
     }),
   },
+  // Leaf Storm, Diamond Storm: each of the player's Pokémon of the type (the attacker too) healed, after the damage.
+  healTypeEachXY: {
+    pattern: re(`heal (\\d+) damage from each of your ${XY_TYPE} pokemon`),
+    make: (d, [amount, type]) =>
+      thenDo(d, (ctx) => {
+        for (const p of inPlay(ctx.me)) {
+          if (!p.damage || !hasType(inPlayDef(ctx.state.cards, p), word(type))) continue;
+          const healed = Math.min(num(amount), p.damage);
+          p.damage -= healed;
+          ctx.log(`Healed ${healed} damage from ${pokemonName(ctx.state, p)}.`);
+        }
+      }),
+  },
+  // Light Pulse: the opponent's attacks do nothing to it but damage, through their next turn (as Light Wave: `effectProof`).
+  effectProofNextXY: {
+    pattern: re("prevent all effects of your opponent's attacks, except damage, done to @ during your opponent's next turn"),
+    make: (d) =>
+      thenDo(d, (ctx) => {
+        (ctx.attacker.effects ??= {}).effectProof = ctx.turn + 1;
+        ctx.log(`Attacks' effects other than damage don't affect ${ctx.attackerDef.name} during your opponent's next turn.`);
+      }),
+  },
+  // Submission Hold, Cross Slicer: no Energy from the hand onto the Defending Pokémon through the opponent's next turn (as Freeze Lock: `noEnergy`).
+  noEnergyNextXY: {
+    pattern: re("your opponent can't attach energy from his or her hand to the defending pokemon during his or her next turn"),
+    make: (d) =>
+      thenDo(d, (ctx) =>
+        ctx.affectDefender((e) => {
+          e.noEnergy = ctx.turn + 1;
+          ctx.log(`Energy cards can't be attached to ${ctx.defenderDef.name} from the hand next turn.`, ctx.opp.id);
+        }),
+      ),
+  },
+  // B Cancel, Time Freeze: no Pokémon from the hand evolving the Defending Pokémon through the opponent's next turn (`noEvolve`, as Primal Breath).
+  noEvolveNextXY: {
+    pattern: re("your opponent can't play any pokemon from his or her hand to evolve the defending pokemon during his or her next turn"),
+    make: (d) =>
+      thenDo(d, (ctx) =>
+        ctx.affectDefender((e) => {
+          e.noEvolve = ctx.turn + 1;
+          ctx.log(`${ctx.defenderDef.name} can't be evolved from the hand next turn.`, ctx.opp.id);
+        }),
+      ),
+  },
+  // Parabolic Spark, Explosive Jet: any Energy cards providing the type, from any of the player's Pokémon (their pick, asked
+  // first), discarded; the damage for each card.
+  discardTypedAnyTimesXY: {
+    pattern: re(`discard as many ${XY_TYPE} energy attached to your pokemon as you like\\. this attack does (\\d+) damage times the number of energy cards you discarded`),
+    fits: sameBase(1),
+    make: (_, [type, each], attack) => ({
+      choices(s): ChoiceSpec[] {
+        const options = [s.attacker, ...s.ownBench].flatMap((p) => (p ? providing(s.cards, p, word(type)) : []));
+        return options.length ? [{ kind: 'ownEnergyAny', options, prompt: `${attack}: discard any ${word<string>(type)[0]!.toUpperCase()}${word<string>(type).slice(1)} Energy attached to your Pokémon (${num(each)} damage each)` }] : [];
+      },
+      run(ctx) {
+        const uids = new Set(ctx.choices.energyUids ?? []);
+        let discarded = 0;
+        for (const p of inPlay(ctx.me)) {
+          const gone = providing(ctx.state.cards, p, word(type)).filter((e) => uids.has(e.uid));
+          if (!gone.length) continue;
+          p.energy = p.energy.filter((e) => !gone.includes(e));
+          ctx.me.discard.push(...gone);
+          ctx.log(`Discarded ${gone.length} Energy card${gone.length === 1 ? '' : 's'} from ${pokemonName(ctx.state, p)}.`);
+          discarded += gone.length;
+        }
+        ctx.hit(num(each) * discarded);
+      },
+    }),
+  },
 };
+
+/** The Energy cards attached to a Pokémon that provide `type` ("a [type] Energy attached", the XY readings: Rainbow Energy too). */
+const providing = (cards: CardLibrary, p: InPlayPokemon, type: EnergyType) => p.energy.filter((e) => !e.provides && energyPool({ ...p, energy: [e] }, cards).some((t) => counts(t, type)));
 
 // Every table's keys are new: a template with another's key would replace it, and the cards matched to it (by key, in
 // ex-template-data.ts) would play by the wrong one. A clash fails at load, so every test fails.
