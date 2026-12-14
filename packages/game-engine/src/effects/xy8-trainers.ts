@@ -7,7 +7,7 @@
 // (refreshHideout, conditionBarred) Pokémon Tools; the rest are Items. Burning Energy provides Fire Energy (card-fixes.ts),
 // goes only on a Fire Pokémon and is discarded from any other (`onlyType`, as Herbal Energy); discarded from its Pokémon by
 // that Pokémon's attack, it's attached to it again after the attack (`burning`, endTurn's burningEnergyBack).
-// From the text, to confirm with the user: Brigette's player picks first which search (1 Basic Pokémon-EX, or up to 3 Basic
+// From the text, agreed with the user (2026-12-13): Brigette's player picks first which search (1 Basic Pokémon-EX, or up to 3 Basic
 // Pokémon that aren't Pokémon-EX), and may take fewer, while there's room on the Bench; Buddy-Buddy Rescue can be played
 // with no Pokémon in either discard pile, each player taking 1 Pokémon card (any) while they have one; Giovanni's Scheme's
 // 20 more is for every attack of the player's this turn, to the opponent's Active Pokémon only; Parallel City's player picks
@@ -16,6 +16,9 @@
 // makes it 0); Assault Vest's "any Special Energy attached" is a Special Energy card on the Attacking Pokémon; Reserved
 // Ticket's card goes on top of the deck after it's shuffled; Burning Energy comes back onto its Pokémon only from that
 // Pokémon's own attack's discards, while the Pokémon is still in play as a Fire Pokémon.
+// The user's (2026-12-13): a Parallel City put into play by an effect, not from the hand (Spatial Distortion, Forecast, Teleport
+// Room), asks the player whose turn it is which way it faces (the `stadiumFacing` question, askStadiumFacing; the CPUs face it
+// to the opponent unless their discarded Benched Pokémon and weakened Active Pokémon make facing themselves better).
 import { isPokemonCard, lookupCard } from '../cards.js';
 import type { EnergyEffect, TrainerEffect, TrainerSituation } from '../trainers.js';
 import { openBenchSlot } from '../status.js';

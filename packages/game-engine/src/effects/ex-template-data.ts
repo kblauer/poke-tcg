@@ -3040,6 +3040,7 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xyp-XY102': { 'Crystal Breath': ['rest', 160] }, // Aurorus-EX
   'xyp-XY103': { 'Wonder Bomb': ['flipDiscardDefenderEnergy', 100] }, // Mawile-EX
   'xyp-XY104': { 'Twin Grapple': ['flipsDiscardEnergyXY', 130, 2] }, // M Mawile-EX
+  'xyp-XY106': { 'Stormy Seas': ['headsSearchAttachXY', 0, 'water'] }, // Gyarados-EX
   'xyp-XY107': { 'Shatter Shot': ['typedEnergyTimes', 30, 30, 'psychic'] }, // Mewtwo-EX
   'xyp-XY109': { 'Berserker Splash': ['bothBenches', 80, 10], 'Aqua Tail': ['flipPerTypedMore', 90, 'water', 90, 30] }, // Gyarados
   'xyp-XY11': { 'Take Down': ['recoil', 30, 10] }, // Skiddo
@@ -3895,7 +3896,7 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xy9-20': { 'Careless Head': ['flipForMore', 10, 10, 50] }, // Slowbro
   'xy9-21': { 'Psych Up': ['attackMoreNext', 40, 'psych up', 40] }, // Slowking
   'xy9-22': { 'Razor Shell': ['flipForMore', 10, 10, 10] }, // Shellder
-  'xy9-26': { 'Splash Burn': ['ownBench', 130, 10] }, // Gyarados-EX
+  'xy9-26': { 'Stormy Seas': ['headsSearchAttachXY', 0, 'water'], 'Splash Burn': ['ownBench', 130, 10] }, // Gyarados-EX
   'xy9-28': { 'Errand-Running': ['searchRevealXY', 0, 'a trainer card'], 'Water Splash': ['flipForMore', 80, 80, 20] }, // Lapras
   'xy9-29': { 'Spike Cannon': ['perHeads', 30, 2, 30] }, // Corsola
   'xy9-31': { 'Pearl Hurricane': ['benchOne', 120, 30] }, // Palkia-EX
@@ -3944,13 +3945,13 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xy9-92': { 'Elemental Feather': ['benchOne', 130, 30] }, // Ho-Oh-EX
   'xy9-94': { 'Nyan Press': ['flipMoreOrCondition', 40, 40, 40, 'paralyzed'] }, // Purugly
   'xy9-95': { Collect: ['draw', 0], 'Tight Jaw': ['flipCondition', 30, 'paralyzed'] }, // Furfrou
-  'xy9-114': { 'Splash Burn': ['ownBench', 130, 10] }, // Gyarados-EX
+  'xy9-114': { 'Stormy Seas': ['headsSearchAttachXY', 0, 'water'], 'Splash Burn': ['ownBench', 130, 10] }, // Gyarados-EX
   'xy9-116': { 'Mineral Pump': ['healEach', 60, 3, 'benched '] }, // Manaphy-EX
   'xy9-117': { 'Miraculous Shine': ['devolveEachOppXY', 0], Psyshock: ['ignoreEffects', 70] }, // Espeon-EX
   'xy9-118': { 'Dark Pulse': ['perOwnTypedAllMore', 20, 20, 20, 'darkness'], 'Dark Head': ['conditionNamedMore', 80, 'asleep', 80, 80] }, // Darkrai-EX
   'xy9-119': { 'Steel Wing': ['guardAfter', 20, 20] }, // Scizor-EX
   'xy9-121': { 'Elemental Feather': ['benchOne', 130, 30] }, // Ho-Oh-EX
-  'xy9-123': { 'Splash Burn': ['ownBench', 130, 10] }, // Gyarados-EX
+  'xy9-123': { 'Stormy Seas': ['headsSearchAttachXY', 0, 'water'], 'Splash Burn': ['ownBench', 130, 10] }, // Gyarados-EX
   'g1-RC1': { 'Run Around': ['teleport', 0] }, // Chikorita
   'g1-RC10': { Rest: ['healSleepSelf', 0, 30], Pachi: ['flipForMore', 10, 10, 20] }, // Dedenne
   'g1-RC11': { 'Psychic Assault': ['meditate', 10, 10, 10] }, // Wobbuffet

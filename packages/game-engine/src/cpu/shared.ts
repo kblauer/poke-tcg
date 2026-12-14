@@ -3,7 +3,7 @@
 // cards are useful. Everything here is generic over cards: no card ids, and only the rules engine's own
 // effects decide what an attack does.
 import { answerChoice, attackError, validOwnEnergy, attackSituation, performAttack, resolveChoices, situationAttacks, traceDamage, type AttackChoices, type AttackSituation, type ChoiceSpec } from '../attacks.js';
-import { evolutionName, evolvesFromName, isBasicEnergy, isBasicPokemon, isLegend, namesMatch, isPokemonCard, isTrainerCard, lookupCard, type CardDef, type CardLibrary, type EnergyType, type PokemonCardDef } from '../cards.js';
+import { evolutionName, evolvesFromName, hasType, isBasicEnergy, isBasicPokemon, isLegend, namesMatch, isPokemonCard, isTrainerCard, lookupCard, type CardDef, type CardLibrary, type EnergyType, type PokemonCardDef } from '../cards.js';
 import { applyAction, cloneState, energyPool, megaEndsTurn, resolveKnockouts, energyProvided, payCost, retreatAmount, type PoolEnergy, evolveError, opponentOf, retreatCost, retreatError, type CardInstance, type GameAction, type GameState, type InPlayPokemon, type PlayerId, type PlayerState, type Target } from '../engine.js';
 import { trainerEffect } from '../effects/index.js';
 import { pokemonPower } from '../powers.js';
@@ -855,6 +855,8 @@ function optionAnswer(t: Turn, count: number): number {
   // Retro Energy would devolve its own Pokémon: it doesn't use it. Skyridge's other "may" powers: it uses them.
   // Twisted Incantation: only when the opponent's hand is bigger than their new one would be (a card for each Prize card left).
   if (choice.kind === 'mayUse' && choice.power === 'twistedIncantation') return t.opp.hand.length > t.opp.prizes.length ? 0 : 1;
+  // Parallel City put into play by an effect: it faces the opponent (a Bench of 3), unless that costs it more than facing itself.
+  if (choice.kind === 'stadiumFacing') return parallelFacing(t);
   // Gothic Fear: both Active Pokémon Confused, the opponent's first to suffer it; not when theirs is already Confused.
   if (choice.kind === 'mayUse' && choice.power === 'gothicFear') return t.opp.active && t.opp.active.condition !== 'confused' ? 0 : 1;
   if (choice.kind === 'mayUse') return choice.power === 'retroEnergy' ? 1 : 0;
@@ -1020,3 +1022,23 @@ export function stuckActive(t: Turn): boolean {
 
 /** The ATTACK action for an option, or null with none. */
 export const attackWith = (o: AttackOption | null): GameAction | null => (o ? { type: 'ATTACK', attackIndex: o.attackIndex, choices: o.choices } : null);
+
+/**
+ * Which way Parallel City faces, as `stadiumFacing`'s answer (0: the opponent, 1: itself): each side scored by the Benched
+ * Pokémon the faced player discards (2 each) and the 20 less for the other player's Active Grass, Fire or Water Pokémon (1).
+ */
+function parallelFacing(t: Turn): number {
+  // Reverse Valley: it faces whichever player has more Darkness and Metal Pokémon in play, the CPU itself on a tie.
+  if (t.state.stadium && lookupCard(t.state.cards, t.state.stadium.card.defId).name === 'Reverse Valley') return reverseValleyFacing(t.state.cards, t.me, t.opp);
+  const over = (p: PlayerState) => Math.max(0, p.bench.filter(Boolean).length - 3);
+  const weakened = (p: PlayerState) => (p.active && (['grass', 'fire', 'water'] as const).some((type) => hasType(inPlayDef(t.state.cards, p.active!), type)) ? 1 : 0);
+  const facingThem = 2 * over(t.opp) - weakened(t.me);
+  const facingMe = weakened(t.opp) - 2 * over(t.me);
+  return facingMe > facingThem ? 1 : 0;
+}
+
+/** Reverse Valley's way (0: the opponent, 1: `me`): towards the player with more Darkness and Metal Pokémon in play, `me` on a tie. */
+function reverseValleyFacing(cards: CardLibrary, me: PlayerState, opp: PlayerState): number {
+  const count = (p: PlayerState) => [p.active, ...p.bench].filter((q) => q && (hasType(inPlayDef(cards, q), 'darkness') || hasType(inPlayDef(cards, q), 'metal'))).length;
+  return count(opp) > count(me) ? 0 : 1;
+}

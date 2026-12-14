@@ -313,6 +313,12 @@ export interface PokemonEffects {
   tailwind?: number;
   /** Its Poké-Powers (and Pokémon Powers) don't work, through this turn (Dark Impact); Poké-Bodies still do. */
   noPokePowers?: number;
+  /** Boo-Hoo: an Energy card attached to it from its player's hand on this turn makes it Asleep (energyFromHand). */
+  booHoo?: number;
+  /** Reflective Shield: damaged by the opponent's attack through this turn, 5 damage counters on the Attacking Pokémon (attacks.ts). */
+  reflectiveShield?: number;
+  /** Moon Barrier: attacks by Dragon Pokémon do nothing to it through this turn (attacks.ts' neutral). */
+  dragonProof?: number;
 }
 
 export interface InPlayPokemon {
@@ -573,6 +579,10 @@ export interface PlayerState {
   dragonDanceSource?: string;
   /** The turn Pokémon Park last removed a damage counter for this player (once during each of their turns). */
   parkTurn?: number;
+  /** The attack this player's Pokémon last used, by name and the card it's printed on, and when (Watch and Learn). */
+  attackedWith?: { attack: Attack; source: string; turn: number };
+  /** Shadow Stitching, used on this player: through this turn, their Pokémon in play, in the hand and in the discard pile have no Abilities (garbotoxinStops). */
+  stitchedUntil?: number;
 }
 
 export type Phase = 'setup' | 'playing' | 'promote' | 'finished';
@@ -2476,6 +2486,8 @@ function beginNextTurn(state: GameState): ActionResult {
   state.turn += 1;
   // Hex Maniac: over at the end of the opponent's next turn.
   for (const player of Object.values(state.players)) if (player.hexManiacTurn !== undefined && player.hexManiacTurn < state.turn) delete player.hexManiacTurn;
+  // Shadow Stitching: the same.
+  for (const player of Object.values(state.players)) if (player.stitchedUntil !== undefined && player.stitchedUntil < state.turn) delete player.stitchedUntil;
   state.energyAttachedThisTurn = false;
   state.retreatedThisTurn = false;
   delete state.blaineAttach;
@@ -2781,7 +2793,8 @@ function betweenTurns(state: GameState) {
         delete pokemon.gazed;
       }
       // PlusPower at the end of its turn, Defender at the end of the opponent's next turn.
-      const expired = (pokemon.attached ?? []).filter((a) => a.until <= state.turn);
+      // Bursting Balloon: at the end of the opponent's turn.
+      const expired = (pokemon.attached ?? []).filter((a) => a.until <= state.turn || (id !== state.currentPlayer && a.tool && lookupCard(state.cards, a.card.defId).name === 'Bursting Balloon'));
       if (!expired.length) continue;
       pokemon.attached = pokemon.attached!.filter((a) => !expired.includes(a));
       // Charity goes back to the hand instead.
@@ -3107,7 +3120,8 @@ export function resolveKnockouts(state: GameState, favoured: PlayerId): PlayerId
       // Rescue Energy: Knocked Out by an attack's damage, its Pokémon goes back into the hand.
       // Rescue Scarf: the same, from the Pokémon Tool.
       const scarf = pokemon.knockedByAttack === state.turn && toolNamed(state.cards, pokemon, 'Rescue Scarf');
-      const rescued = scarf || (pokemon.knockedByAttack === state.turn && pokemon.energy.some((e) => !e.provides && !e.windless && !!energyEffect(e.defId)?.rescue));
+      // Splash Energy: only from the opponent's attack (`rescue: 'opponent'`).
+      const rescued = scarf || (pokemon.knockedByAttack === state.turn && pokemon.energy.some((e) => !e.provides && !e.windless && (energyEffect(e.defId)?.rescue === true || (energyEffect(e.defId)?.rescue === 'opponent' && state.currentPlayer !== id))));
       // Catastrophe: the opponent's working Active Gengar sends its Pokémon cards to the Lost Zone instead.
       const lost = !!taker.active && !!pokemonPower(taker.active)?.catastrophe && powerActive(taker.active, state.cards, sides);
       // Rebirth: the card goes back to the hand once it's discarded, unless its power isn't working (Asleep…).
@@ -3195,7 +3209,8 @@ export function resolveKnockouts(state: GameState, favoured: PlayerId): PlayerId
   if (resented) return resolveKnockouts(state, favoured);
   const winners = state.playerOrder.filter((id) => {
     const opp = state.players[opponentOf(state, id)]!;
-    return state.players[id]!.prizes.length === 0 || (!opp.active && !hasBenched(opp));
+    // Walk-Off Homer: an attack that wins the game sets the winner.
+    return state.winner === id || state.players[id]!.prizes.length === 0 || (!opp.active && !hasBenched(opp));
   });
   if (winners.length === 0) return null;
   return winners.includes(favoured) ? favoured : winners[0]!;
@@ -3439,6 +3454,13 @@ function refreshHideout(state: GameState) {
       if (toolNamed(state.cards, p, 'Expert Belt')) p.hpPlus = (p.hpPlus ?? 0) + 20;
       // Giant Cape: 20 more HP.
       if (toolNamed(state.cards, p, 'Giant Cape')) p.hpPlus = (p.hpPlus ?? 0) + 20;
+      // Fighting Fury Belt: 40 more HP for a Basic Pokémon.
+      if (toolNamed(state.cards, p, 'Fighting Fury Belt') && isBasicInPlay(inPlayDef(state.cards, p))) p.hpPlus = (p.hpPlus ?? 0) + 40;
+      // Antibodies, Immunity (an Ability's `noConditions`): its Special Conditions are removed (conditionFree keeps new ones off).
+      if (pokemonPower(p)?.ability && pokemonPower(p)?.noConditions && hasSpecialCondition(p) && powerActive(p, state.cards, sides)) {
+        clearSpecialConditions(p);
+        addLog(state, `${inPlayDef(state.cards, p).power?.name ?? 'Antibodies'}: ${pokemonName(state, p)} has no Special Conditions.`, player.id);
+      }
       // Heavy Boots: with a Retreat Cost of 3 or more (as it is now), 20 more HP, and no Confusion (conditionBarred).
       if (toolNamed(state.cards, p, 'Heavy Boots') && retreatCost(p, state.cards, [player, state.players[opponentOf(state, player.id)]!], state.stadium?.card) >= 3) {
         p.hpPlus = (p.hpPlus ?? 0) + 20;

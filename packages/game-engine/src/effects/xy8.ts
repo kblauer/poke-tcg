@@ -6,7 +6,7 @@
 // Heavy Perfume's 6 damage counters are Magical Step's 60 (PokemonEffects.magicalStep); Cyclone Slash's switch is Koga's
 // Ninja Trick's question for the opponent before the attack (`askOpponent: 'switchFirst'`, the question `forced`); Colorful
 // Spores searches as Lady Outing does (`distinct: 'type'`), each card to another of the player's Pokémon (`attachApart`).
-// From the text, to confirm with the user: Colorful Spores attaches up to 3 basic Energy cards, each a different type and to a
+// From the text, agreed with the user (2026-12-13): Colorful Spores attaches up to 3 basic Energy cards, each a different type and to a
 // different Pokémon, each picked as it's found (the player may stop); Mini Eruption's and Massive Eruption's "Energy card"
 // is any Energy card; Soaking Horn's and Power Creation's "healed during this turn" is damage taken off it this turn by any
 // effect but damage counters moved (markHealed); Cryo Mouth's 10 damage counters are counted as the attack begins; Frigid

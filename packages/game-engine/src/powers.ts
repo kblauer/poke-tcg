@@ -3,7 +3,7 @@
 import type { AttackContext, AttackSituation } from './attacks.js';
 import { isBasicInPlay, isBasicPokemon, hasType, holonEnergy, isBasicEnergy, lookupCard, namesMatch, type CardLibrary, type EnergyType, type PokemonCardDef } from './cards.js';
 import { powerEffect, trainerEffect } from './effects/index.js';
-import { counts, energyPool, toolNamed, type CardInstance, type GameState, type InPlayPokemon, type PlayerId, type PlayerState, type Target } from './engine.js';
+import { afflictBetweenTurns, counts, energyPool, toolNamed, type CardInstance, type GameState, type InPlayPokemon, type PlayerId, type PlayerState, type Target } from './engine.js';
 import { addLog, clearSpecialConditions, thetaStop, withThetaStop, effectId, evolvedFromName, flipCoin, hasSpecialCondition, isDelta, lakeTrio, levelledUp, logTool, pokemonName, inPlayDef, sameCards, specialConditionLabel, isEvolved } from './status.js';
 import { evolvesFromEevee, isPokemonSP, pendingChoiceView, trainersLocked, type PendingChoice, type PendingChoiceInput } from './trainers.js';
 
@@ -59,8 +59,8 @@ export type PeekTarget = 'deck' | 'oppDeck' | 'oppHand' | 'prize' | 'oppPrize';
 
 /** What a power can see before it's used. View-safe: the UI builds it from a PlayerView. */
 export interface PowerSituation {
-  me: Pick<PlayerState, 'active' | 'bench' | 'hand' | 'discard' | 'powersOffUntil' | 'quickenTurn' | 'activeEnergyTurn' | 'goodNeighborTurn' | 'healDanceTurn' | 'weatherTurn' | 'quickSearchTurn' | 'formChangeTurn' | 'happyDanceTurn' | 'powerTurns' | 'supporterTurn' | 'supporterUid' | 'knockedOutTurn' | 'hexManiacTurn'>;
-  opp: Pick<PlayerState, 'active' | 'bench' | 'powersOffUntil' | 'discard' | 'hexManiacTurn'>;
+  me: Pick<PlayerState, 'active' | 'bench' | 'hand' | 'discard' | 'powersOffUntil' | 'quickenTurn' | 'activeEnergyTurn' | 'goodNeighborTurn' | 'healDanceTurn' | 'weatherTurn' | 'quickSearchTurn' | 'formChangeTurn' | 'happyDanceTurn' | 'powerTurns' | 'supporterTurn' | 'supporterUid' | 'knockedOutTurn' | 'hexManiacTurn' | 'stitchedUntil'>;
+  opp: Pick<PlayerState, 'active' | 'bench' | 'powersOffUntil' | 'discard' | 'hexManiacTurn' | 'stitchedUntil'>;
   /** Sizes of the hidden piles (Peek). */
   counts: { deck: number; prizes: number; oppDeck: number; oppHand: number; oppPrizes: number; /** Of `prizes`, how many are face up (Prize Shift). */ faceUpPrizes?: number };
   /** The Pokémon whose power it is. */
@@ -854,6 +854,12 @@ export interface PowerEffect {
   myWay?: boolean;
   /** Calming Aroma: its player's Pokémon's attacks cost 1 Fairy Energy less, each one adding up (attackError). */
   calmingAroma?: boolean;
+  /** Wind Charm: as its player's Active Pokémon, the opponent's attacks do nothing but damage to any of its player's Pokémon (attacks.ts). */
+  windCharm?: boolean;
+  /** Zap Zone: its player's Lightning Pokémon's attack damage to the opponent's Active Pokémon isn't changed by effects on it (attacks.ts, as Shred). */
+  zapZone?: boolean;
+  /** Nervous Seed: as its player's Active Pokémon, the opponent's Basic Pokémon's attacks cost 1 Colorless more (attackError, as Downer Material). */
+  nervousSeed?: boolean;
   /** Dragon Road: while any Stadium card is in play, its player's Dragon Pokémon retreat for this much less (retreatCost). */
   dragonRoad?: number;
   /** Clear Humming: its player's Pokémon of this type have no Weakness (attacks.ts, as Green Shield). */
@@ -970,7 +976,7 @@ export interface PowerContext {
 
 /** What an Ability used from the hand or the discard pile can see (cardPowerError). View-safe: the UI builds it from a PlayerView. */
 export interface CardPowerSituation {
-  me: Pick<PlayerState, 'active' | 'bench' | 'hand' | 'discard' | 'powerTurns' | 'benchLimit'>;
+  me: Pick<PlayerState, 'active' | 'bench' | 'hand' | 'discard' | 'powerTurns' | 'benchLimit' | 'stitchedUntil'>;
   opp: Pick<PlayerState, 'active' | 'bench'>;
   /** The card whose Ability it is, in the player's hand or discard pile. */
   card: CardInstance;
@@ -1063,7 +1069,7 @@ export function usedPower(pokemon: InPlayPokemon, cards: CardLibrary) {
   return powerOf(pokemon, cards);
 }
 
-export type Sides = Pick<PlayerState, 'active' | 'bench' | 'powersOffUntil' | 'bodiesOffTurn' | 'lostZone' | 'hexManiacTurn'>[];
+export type Sides = Pick<PlayerState, 'active' | 'bench' | 'powersOffUntil' | 'bodiesOffTurn' | 'lostZone' | 'hexManiacTurn' | 'stitchedUntil'>[];
 
 /** Goop Gas Attack: no Pokémon Powers work (it's set on both players). */
 const goopGas = (sides: Sides) => sides.some((s) => s.powersOffUntil !== undefined);
@@ -1087,11 +1093,14 @@ export const toxicGas = (sides: Sides) =>
  * itself excepted). Gastro Acid: it has no Abilities for a while (`noAbilities`). Silent Lab: a Basic Pokémon has none (refreshHideout).
  */
 export const garbotoxinStops = (pokemon: InPlayPokemon, sides: Sides, cards: CardLibrary) =>
-  pokemon.effects?.noAbilities !== undefined || !!pokemon.silentLab || hexManiac(sides) || garbotoxinWorks(pokemon, thetaSides(pokemon, sides, cards)) || (!hasType(inPlayDef(cards, pokemon), 'psychic') && bideBarricaded(thetaSides(pokemon, sides, cards)));
+  pokemon.effects?.noAbilities !== undefined || !!pokemon.silentLab || hexManiac(sides) || stitched(pokemon, sides) || garbotoxinWorks(pokemon, thetaSides(pokemon, sides, cards)) || (!hasType(inPlayDef(cards, pokemon), 'psychic') && bideBarricaded(thetaSides(pokemon, sides, cards)));
 
 /** θ Stop: the opponent's Abilities (Garbotoxin, Bide Barricade) don't reach a Pokémon with it: only its own side's are read. */
 const thetaSides = (pokemon: InPlayPokemon, sides: Sides, cards: CardLibrary): Sides =>
   thetaStop(cards, pokemon) ? sides.filter((s) => s.active === pokemon || s.bench.includes(pokemon)) : sides;
+
+/** Shadow Stitching: used on the Pokémon's player, through the end of their next turn: their Pokémon have no Abilities. */
+const stitched = (pokemon: InPlayPokemon, sides: Sides) => sides.some((s) => s.stitchedUntil !== undefined && (s.active === pokemon || s.bench.includes(pokemon)));
 
 /** Hex Maniac: a player played it, through the end of the opponent's next turn: no Pokémon anywhere has Abilities. */
 export const hexManiac = (sides: readonly Pick<PlayerState, 'hexManiacTurn'>[]) => sides.some((s) => s.hexManiacTurn !== undefined);
@@ -1532,6 +1541,11 @@ export function energyFromHand(state: GameState, owner: PlayerState, target: Tar
   }
   // A Stadium reacting to it (Frozen City).
   if (pokemon && state.stadium) trainerEffect(state.stadium.card.defId)?.onEnergyFromHand?.(state, owner, pokemon);
+  // Boo-Hoo: an Energy card attached from the hand to it on the turn it names makes it Asleep.
+  if (pokemon && pokemon.effects?.booHoo === state.turn && pokemon.condition !== 'asleep') {
+    addLog(state, `Boo-Hoo: ${pokemonName(state, pokemon)} had an Energy card attached.`, owner.id);
+    afflictBetweenTurns(state, owner.id, pokemon, 'asleep');
+  }
   // Conductivity: 10 damage to it, from the opponent's working Dark Ampharos.
   if (pokemon) conductivity(state, sides.find((s) => s !== owner)!, sides, pokemon);
   if (pokemon) conductivityEx(state, sides.find((s) => s !== owner)!, sides, pokemon);
@@ -1571,7 +1585,7 @@ export function powerError(s: PowerSituation): string | null {
   const power = usedPower(source, s.cards);
   if (!power || !effect?.use) return `${def.name} has no power to use`;
   // An Ability: used whatever its Pokémon's Special Conditions, and none of the older powers' stoppers apply (agreed).
-  if (effect.ability && garbotoxinStops(source, [s.me, s.opp], s.cards)) return `${source.effects?.noAbilities !== undefined ? 'Gastro Acid' : source.silentLab ? 'Silent Lab' : hexManiac([s.me, s.opp]) ? 'Hex Maniac' : garbotoxinWorks(source, [s.me, s.opp]) ? 'Garbotoxin' : 'Bide Barricade'}: ${def.name} has no Abilities`;
+  if (effect.ability && garbotoxinStops(source, [s.me, s.opp], s.cards)) return `${source.effects?.noAbilities !== undefined ? 'Gastro Acid' : source.silentLab ? 'Silent Lab' : hexManiac([s.me, s.opp]) ? 'Hex Maniac' : stitched(source, [s.me, s.opp]) ? 'Shadow Stitching' : garbotoxinWorks(source, [s.me, s.opp]) ? 'Garbotoxin' : 'Bide Barricade'}: ${def.name} has no Abilities`;
   if (effect.ability) return effect.blocked?.(s) ??(effect.oncePerTurn && source.powerUsedTurn === s.turn ? `${def.name} has already used ${power.name} this turn` : null);
   // Powers that are used all stop working while their Pokémon has a Special Condition (Poisoned and Burned too, agreed),
   // unless they say otherwise (Unown B and Y).
@@ -1814,6 +1828,7 @@ export function cardPowerError(s: CardPowerSituation): string | null {
   const sides: Sides = [s.me, s.opp];
   if (allInPlay(sides).some((p) => !!pokemonPower(p)?.garbotoxin && (p.attached ?? []).some((a) => a.tool))) return `Garbotoxin: ${def.name} has no Abilities`;
   if (hexManiac(sides)) return `Hex Maniac: ${def.name} has no Abilities`;
+  if (s.me.stitchedUntil !== undefined) return `Shadow Stitching: ${def.name} has no Abilities`;
   if (!hasType(def, 'psychic') && bideBarricaded(sides)) return `Bide Barricade: ${def.name} has no Abilities`;
   // Silent Lab: a Basic Pokémon card (as printed) has no Abilities in a hand or discard pile either.
   if (s.stadium && lookupCard(s.cards, s.stadium.defId).name === 'Silent Lab' && isBasicPokemon(def)) return `Silent Lab: ${def.name} has no Abilities`;

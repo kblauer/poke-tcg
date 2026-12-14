@@ -5,7 +5,7 @@
 // (Undaunted Dodrio's), Plump Body (`damageReduction`). Gothic Fear and Twisted Incantation are `mayUse` questions as the
 // Pokémon evolves (onEvolveMay); Magnetic Circuit is Deluge's for Lightning; Stand In is Rush In; Premonition is Unown's
 // Flash (arrangeTop).
-// From the text, to confirm with the user: Energy Color's coin is flipped once a turn, whatever it shows, and its basic Energy
+// From the text, agreed with the user (2026-12-13): Energy Color's coin is flipped once a turn, whatever it shows, and its basic Energy
 // card goes to any of the player's Pokémon; Abyssal Hand needs fewer than 5 cards in the hand; Dignified Fighter adds up,
 // one for each Empoleon (as Fight Song), to the opponent's Active Pokémon only; Sparkling Induction counts the Magnemite
 // (any of them) on the Bench; Magnetic Circuit's "Lightning Energy card" is basic or Special; Shining Body's "any Lightning

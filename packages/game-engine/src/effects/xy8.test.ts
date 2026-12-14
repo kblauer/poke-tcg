@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { attackError, attackSituation } from '../attacks.js';
 import { type CardDef, type EnergyType, type PokemonCardDef } from '../cards.js';
 import { applyAction, retreatCost, type GameState, type InPlayPokemon, type PlayerState } from '../index.js';
+import { gymLeaderCpu } from '../cpu/index.js';
 import { baseUid, inPlayDef } from '../status.js';
 import { act, attack, C, duel, endTurn, F, FI, flips, G, L, mon, P, settles, W } from './test-kit.js';
 
@@ -58,6 +59,9 @@ const exHitter = def(mon('test-ex', 'Hitter-EX', C, 180, [['Big Hit', [C], 50]],
 const dragon = def(mon('test-dragon', 'Dragonmon', 'dragon', 300, []));
 const fireHitter = def(mon('test-fire', 'Firemon', F, 300, [['Fire Hit', [C], 60], ['Burn Off', [C], 60]]));
 const delphox = def(mon('xy0-10', 'Delphox', F, 130, [['Fire Blast', [C], 120]], { stage: 'stage2' }));
+const porygon2 = def(mon('neo4-8', 'Dark Porygon2', C, 70, [], { stage: 'stage1', ...power('Spatial Distortion') }));
+const castform = def(mon('ex5-30', 'Castform', C, 70, [['Forecast', [C], 0]]));
+const gothitelle = def(mon('xy3-41', 'Gothitelle', P, 130, [], { stage: 'stage2', ...power('Teleport Room') }));
 const heavy = def(mon('test-heavy', 'Heavy', C, 100, [], { retreatCost: 3 }));
 const weak = def(mon('test-weak', 'Weakmon', C, 500, [], { weakness: { type: P, multiplier: 2 }, resistance: { type: P, amount: 20 } }));
 def({ id: 'test-special', kind: 'energy', name: 'Double Colorless Energy', imageUrl: null, energyType: C, amount: 2, basic: false });
@@ -335,6 +339,41 @@ describe('Abilities', () => {
     expect(applyAction(s, 'ash', { type: 'USE_POWER', source: 'active', choices: { energyUid: water, cardUid: ash(s).discard[0]!.uid } }).ok).toBe(false);
     const after = use(s, 'active', { energyUid: water, cardUid: fire });
     expect([ash(after).active!.energy.map((e) => e.defId), ash(after).discard.map((c) => c.defId)]).toEqual([['fire'], ['water', 'water']]);
+  });
+});
+
+describe('Parallel City put into play by an effect: the player whose turn it is says which way it faces', () => {
+  it('Spatial Distortion (from the discard pile)', () => {
+    const s = flips(setup(plain, plain, { bench: [porygon2], oppBench: [plain, plain, plain, plain] }), true);
+    ash(s).discard.push(card(parallel));
+    let after = use(s, 0);
+    if (after.pendingChoice?.kind === 'stadiumFromDiscard') after = answer(after, { cardUid: ash(after).discard.find((c) => c.defId === 'xy8-145')!.uid });
+    expect(after.pendingChoice).toMatchObject({ kind: 'stadiumFacing', player: 'ash' });
+    expect(settles(after).length).toBeGreaterThan(0);
+    // The gym leader CPU faces it to the opponent's 4 Benched Pokémon.
+    expect(gymLeaderCpu(after, 'ash')).toMatchObject({ type: 'RESOLVE_CHOICE', count: 0 });
+    const faced = answer(after, { count: 0 });
+    expect([faced.stadium?.facing, faced.pendingChoice]).toMatchObject(['misty', { kind: 'narrowGym', player: 'misty' }]);
+  });
+
+  it('Forecast (from the deck, an attack: the turn ends once it is answered)', () => {
+    const s = setup(castform, plain, { energy: ['water'] });
+    ash(s).deck.unshift(card(parallel));
+    let after = attack(s, 0);
+    if (after.pendingChoice?.kind === 'stadiumFromDiscard') after = answer(after, { cardUid: ash(after).deck.find((c) => c.defId === 'xy8-145')!.uid });
+    expect(after.pendingChoice).toMatchObject({ kind: 'stadiumFacing', player: 'ash', afterAttack: true });
+    after = answer(after, { count: 1 });
+    expect([after.stadium?.facing, after.currentPlayer]).toEqual(['ash', 'misty']);
+  });
+
+  it('Teleport Room (an Ability, from the discard pile)', () => {
+    const s = setup(gothitelle, plain);
+    s.stadium = { card: card(stadiumCard), owner: 'misty' };
+    ash(s).discard.push(card(parallel));
+    const uid = ash(s).discard.at(-1)!.uid;
+    const after = use(s, 'active', { cardUid: uid });
+    expect(after.pendingChoice).toMatchObject({ kind: 'stadiumFacing', player: 'ash' });
+    expect(settles(after).length).toBeGreaterThan(0);
   });
 });
 

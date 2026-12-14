@@ -1848,6 +1848,15 @@ const XY_TEMPLATES: Record<string, AttackTemplate> = {
         if (ctx.me.deck.length) ctx.pend({ kind: 'pickFromDeck', source: attack, filter: 'typedEnergy', type: word(type), optional: true, attachToActive: true, thenSwitchIn: true });
       }),
   },
+  // Stormy Seas: a card of the type from the deck onto it for each heads before the first tails (fewer if the deck has fewer).
+  headsSearchAttachXY: {
+    pattern: re(`flip a coin until you get tails\\. for each heads, search your deck for an? ${XY_TYPE} energy card and attach it to @\\. shuffle your deck afterward`),
+    make: (d, [type], attack) =>
+      thenDo(d, (ctx) => {
+        const heads = headsUntilTails(ctx);
+        if (heads && ctx.me.deck.length) ctx.pend({ kind: 'pickFromDeck', source: attack, filter: 'typedEnergy', type: word(type), optional: true, attachToActive: true, count: heads });
+      }),
+  },
   // Geomancy: a card of the type from the deck onto each of the Benched Pokémon chosen (different ones), one search each.
   benchEachSearchAttach: {
     pattern: re(`choose (\\d+) of your benched pokemon\\. for each of those pokemon, search your deck for an? ${XY_TYPE} energy card and attach it to that pokemon\\. shuffle your deck afterward`),

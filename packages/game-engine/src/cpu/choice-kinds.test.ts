@@ -225,6 +225,12 @@ const FIXTURES: { [K in Kind]: Fixture<K> | NotYet } = {
   blissful: () => ({ kind: 'blissful' }),
   deltaSwitch: () => ({ kind: 'deltaSwitch', exclude: 'none', anyEnergy: true }),
   supernatural: () => [{ kind: 'supernatural' }, { kind: 'supernatural', fromDiscard: true }, { kind: 'supernatural', ownDiscard: true }],
+  // Parallel City put into play by an effect; then the same with it gone from play meanwhile.
+  stadiumFacing: (s) => {
+    s.cards = { ...s.cards, 'xy8-145': { id: 'xy8-145', kind: 'trainer', name: 'Parallel City', imageUrl: null, text: '' } };
+    s.stadium = { card: { uid: 'parallel-k', defId: 'xy8-145' }, owner: 'ash' };
+    return [{ kind: 'stadiumFacing', card: 'parallel-k' }, { kind: 'stadiumFacing', card: 'gone' }];
+  },
 };
 
 /**

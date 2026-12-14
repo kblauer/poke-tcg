@@ -38,6 +38,7 @@ export function useAttack({ view, send, busy, confirm = (go) => go() }: { view: 
           powersOff: self.powersOffUntil !== undefined || opponent.powersOffUntil !== undefined,
           opponentPrizes: opponent.prizeCount,
           ownPrizes: self.prizeCount,
+          ...(opponent.attackedWith && { opponentLastAttack: opponent.attackedWith }),
         }
       : null;
 

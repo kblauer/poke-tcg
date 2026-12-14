@@ -17,6 +17,7 @@ import { hasType, isBasicEnergy, lookupCard, type EnergyType, type PokemonCardDe
 import { afflictBetweenTurns, counts, energyPool, evolveError, retireStadium, type CardInstance, type InPlayPokemon } from '../engine.js';
 import { pokemonAt, type PowerEffect, type PowerSituation } from '../powers.js';
 import { cleanCard, pokemonName } from '../status.js';
+import { askStadiumFacing } from '../trainers.js';
 import { ABILITY, onlyBenched } from './common.js';
 import { trainerEffect } from './index.js';
 import { XY2_POWERS } from './xy2-powers.js';
@@ -85,6 +86,8 @@ export const XY3_POWERS: Record<string, PowerEffect> = {
       ctx.state.stadium = { card, owner: ctx.me.id };
       delete ctx.state.stadiumUsedTurn;
       ctx.log(`Teleport Room: put ${lookupCard(ctx.state.cards, card.defId).name} into play.`);
+      // Parallel City: the player says which way it faces.
+      askStadiumFacing(ctx.state);
     },
   },
 

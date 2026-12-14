@@ -361,6 +361,8 @@ export function catalogCardDef(card: CatalogCard, length?: string): CardDef {
     if (card.name === 'Flash Energy') return { id: card.id, kind: 'energy', name: card.name, imageUrl, energyType: 'lightning', basic: false, holo: isHolo(card) };
     // Burning Energy (BREAKthrough): 1 Fire Energy, attached only to a Fire Pokémon (as Herbal Energy).
     if (card.name === 'Burning Energy') return { id: card.id, kind: 'energy', name: card.name, imageUrl, energyType: 'fire', basic: false, holo: isHolo(card) };
+    // Splash Energy (BREAKpoint): 1 Water Energy, attached only to a Water Pokémon (as Herbal Energy).
+    if (card.name === 'Splash Energy') return { id: card.id, kind: 'energy', name: card.name, imageUrl, energyType: 'water', basic: false, holo: isHolo(card) };
     // Full Heal, Potion and Recycle Energy provide Colorless (their effects are the engine's); Darkness and Metal Energy 1 Energy of their type. Plasma Energy is a Team Plasma card.
     return { id: card.id, kind: 'energy', name: card.name, imageUrl, energyType: known ? named : 'colorless', basic: false, holo: isHolo(card), ...(isTeamPlasma(card.id) && { teamPlasma: true }) };
   }
