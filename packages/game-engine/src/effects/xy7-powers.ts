@@ -11,7 +11,8 @@
 // put onto the Bench from the hand; Magnetic Warp needs a Benched Pokémon of the player's, and the opponent's switch is
 // theirs to pick (none with no Bench); Bright Heal needs a damaged Pokémon; Renegade Pulse covers Primal Reversion Pokémon
 // too; Water Down's "Water Energy card" is basic or Special, from the hand by any means (the turn's attachment or an effect),
-// and its Goomy goes onto the Bench only while there's room.
+// and its Goomy goes onto the Bench only while there's room. The user's (2026-12-13), θ Stop: Magnetic Warp can't move the
+// opponent's θ Stop Pokémon, so their switch is undone when it would take it out of (or put it into) the Active Spot.
 import { hasType } from '../cards.js';
 import { afflictBetweenTurns, type InPlayPokemon } from '../engine.js';
 import type { PowerEffect, PowerSituation } from '../powers.js';

@@ -28,7 +28,7 @@ import {
 } from './engine.js';
 import { askChoice, hasPowerOrBody, greenAroma, stickyHold, conditionBarred, conditionFree, hasReact, holonWith, reactCount, energyKept, enervatingPollen, powerActive, prehistoricMemory, scaredBy, type Sides, pokemonPower } from './powers.js';
 import { shuffle } from './rng.js';
-import { addLog, baseUid, breakBase, traitOf, thetaStop, clearOnLeavingActive, hasSpecialCondition, effectId, evolvedFromName, isDelta, isPlasmaPokemon, energyProtected, flipCoin, inPlayDef, lakeTrio, pokemonName, previousLevel, revealFaceDown, sameCards, shapeshiftCard, isEvolved, cardsOf } from './status.js';
+import { addLog, baseUid, breakBase, traitOf, thetaStop, withThetaStop, clearOnLeavingActive, hasSpecialCondition, effectId, evolvedFromName, isDelta, isPlasmaPokemon, energyProtected, flipCoin, inPlayDef, lakeTrio, pokemonName, previousLevel, revealFaceDown, sameCards, shapeshiftCard, isEvolved, cardsOf } from './status.js';
 import { isPokemonSP, swapActive, type PendingChoice, type PendingChoiceInput } from './trainers.js';
 
 /** Answers to an attack's questions. Each field belongs to one kind of ChoiceSpec. */
@@ -1129,11 +1129,26 @@ function createContext(
   const passive = (p: InPlayPokemon) => (powerActive(p, state.cards, sides) ? pokemonPower(p) : undefined);
   /** Frenzy: the attacker does 30 more damage while it's Confused (before Weakness and Resistance), to itself too. */
   const frenzy = () => (attacker.condition === 'confused' && passive(attacker)?.frenzy ? 30 : 0);
+  /** A damaged Pokémon of the defending player's reacting (Rough Skin…): an Ability's does nothing to the attacking player's Pokémon with θ Stop. */
+  const damagedReacts = (p: InPlayPokemon) => {
+    const effect = passive(p);
+    if (!effect?.onAttackDamage) return;
+    if (effect.ability) withThetaStop(state, opp.id, def(state.cards, p).power?.name ?? 'An Ability', () => effect.onAttackDamage!(ctx, p));
+    else effect.onAttackDamage(ctx, p);
+  };
   /**
-   * The attacker's own Ability as it bears on damage to `target`: none to one of the opponent's Pokémon with θ Stop (an Ancient
-   * Trait: no effect of the opponent's Pokémon's Abilities on it, the user's, 2026-12-13). Older Pokémon Powers still work.
+   * An Ability of the attacking player's (the attacker's or any of their Pokémon's) as it bears on what the attack does to
+   * `target`: none to one of the opponent's Pokémon with θ Stop (an Ancient Trait: no effect of the opponent's Pokémon's
+   * Abilities on it, the user's, 2026-12-13). Older Pokémon Powers and Poké-Bodies, and the defending player's own, still work.
    */
-  const fromAttacker = (target: InPlayPokemon) => (thetaStop(state.cards, target) && [opp.active, ...opp.bench].includes(target) && passive(attacker)?.ability ? undefined : passive(attacker));
+  const reaching = (q: InPlayPokemon, target: InPlayPokemon) => {
+    const effect = passive(q);
+    const theirs = [opp.active, ...opp.bench].includes(target) && (q === attacker || [me.active, ...me.bench].includes(q));
+    return effect?.ability && theirs && thetaStop(state.cards, target) ? undefined : effect;
+  };
+  const fromAttacker = (target: InPlayPokemon) => reaching(attacker, target);
+  /** The power of the attacker for what it does to itself (its own protections), whatever it attacks. */
+  const selfPassive = passive;
   /** While `hit` works out the damage to the Defending Pokémon: each change to it is noted (traceDamage). */
   let hitting = false;
   /** `after`, noting the change from `before` as `label`'s while hitting the Defending Pokémon. */
@@ -1721,6 +1736,8 @@ function createContext(
     owner === opp && amount > 0 && toolNamed(state.cards, attacker, 'Wide Lens') ? applyWeaknessResistance(amount, typesOf(attackerDef), def(state.cards, p), p.effects) : amount;
   /** Damage to a benched Pokémon or the attacker itself: Defender, then Kabuto Armor. */
   const benchedDamage = (p: InPlayPokemon, amount: number, owner: PlayerState) => {
+    // The attacking player's Abilities, as they reach this Pokémon (θ Stop).
+    const passive = (q: InPlayPokemon) => reaching(q, p);
     // Hard Protection: no damage from its own player's attacks, its own recoil included (agreed). Accelerative Dive: the same, for a while.
     if (owner === me && (passive(p)?.hardProtection || active(p.effects?.selfProof, turn))) return 0;
     // Protection Cube: no damage to its Pokémon from the attacks it uses.
@@ -1760,9 +1777,9 @@ function createContext(
     return true;
   };
   /** Power Gene: 10 more for each of the attacking player's working Nidoking whose names include the attacker's. */
-  const powerGene = () =>
+  const powerGene = (target: InPlayPokemon) =>
     [me.active, ...me.bench].reduce((n, q) => {
-      const gene = q ? passive(q)?.powerGene : undefined;
+      const gene = q ? reaching(q, target)?.powerGene : undefined;
       return n + (gene && gene.names.some((name) => namesMatch(attackerDef.name, name)) ? gene.amount : 0);
     }, 0);
   /** R Energy: 10 more to the Active Pokémon for each attached to the attacker (its effect not stopped by Miraculous Wind). */
@@ -1837,9 +1854,9 @@ function createContext(
    * Weakness and Resistance, from an attacker that's Darkness or has Dark in its name.
    */
   // Dark Shadow: each basic Darkness Energy card on its player's Darkness Pokémon does the Special card's 10 more too.
-  const darkMore = () =>
+  const darkMore = (target: InPlayPokemon) =>
     (hasType(attackerDef, 'darkness') || attackerDef.name.includes('Dark') ? 10 * energyCount(state.cards, attacker, 'Darkness Energy') : 0) +
-    (hasType(attackerDef, 'darkness') && [me.active, ...me.bench].some((q) => q && passive(q)?.darkShadow) ? 10 * attacker.energy.filter((e) => !e.provides && !e.windless && isEnergyCardOf(e, state.cards, 'darkness')).length : 0);
+    (hasType(attackerDef, 'darkness') && [me.active, ...me.bench].some((q) => q && reaching(q, target)?.darkShadow) ? 10 * attacker.energy.filter((e) => !e.provides && !e.windless && isEnergyCardOf(e, state.cards, 'darkness')).length : 0);
   /** Whether the attack can affect this Pokémon; logs why not. Transparency flips the first time it's asked. */
   const canAffect = (player: PlayerState, p: InPlayPokemon) => {
     if (!immune(p, player) && !transparent(p, player)) return true;
@@ -1873,6 +1890,8 @@ function createContext(
   /** ctx.hit's damage to the Defending Pokémon, each change to it noted while tracing (traceDamage). */
   const hitDefender = (amount: number, { weakness = true, resistance = true, swift = false, keepWeakness = false, keepResistance = false }: { weakness?: boolean; resistance?: boolean; swift?: boolean; keepWeakness?: boolean; keepResistance?: boolean } = {}): number => {
     const defender = opp.active!;
+    // The attacking player's Abilities, as they reach the Defending Pokémon (θ Stop).
+    const passive = (q: InPlayPokemon) => reaching(q, defender);
     const defenderDef = def(state.cards, defender);
     if (amount <= 0) return 0;
     damageSteps?.push({ label: '', change: amount });
@@ -2008,7 +2027,7 @@ function createContext(
       amount = noted(attackerDef.power?.name ?? 'More damage', amount, amount + boost);
       log(`${boost} more damage.`);
     }
-    const dark = darkMore();
+    const dark = darkMore(defender);
     if (amount > 0 && dark) {
       amount = noted('Darkness Energy', amount, amount + dark);
       log(`Darkness Energy: ${dark} more damage.`);
@@ -2066,7 +2085,7 @@ function createContext(
       amount = noted('R Energy', amount, amount + r);
       log(`R Energy: ${r} more damage.`);
     }
-    const gene = powerGene();
+    const gene = powerGene(defender);
     if (amount > 0 && gene) {
       amount = noted('Power Gene', amount, amount + gene);
       log(`Power Gene: ${gene} more damage.`);
@@ -2307,7 +2326,7 @@ function createContext(
     expAllEx(defender, opp);
     knockedOutEffects(defender, opp);
     if (effects) delete effects.shadowImages;
-    passive(defender)?.onAttackDamage?.(ctx, defender);
+    damagedReacts(defender);
     // Territoriality: the defending player's working Nidoking puts 2 damage counters on the attacker (2 however many).
     if (damage > 0 && me.active === attacker && [opp.active, ...opp.bench].some((q) => q && passive(q)?.territoriality)) {
       attacker.damage += 20;
@@ -2386,7 +2405,7 @@ function createContext(
       const shielded = (p: InPlayPokemon) => isEvolved(state.cards, defender) && !!passive(p)?.neutralShield;
       log(`Secrete Poison: ${attackerDef.name} is now Poisoned, and 10 damage to each benched Pokémon.`);
       if (shielded(attacker)) log(`Neutral Shield: Secrete Poison doesn't affect ${attackerDef.name}.`);
-      else if (!conditionFree(attacker, state.cards, passive(attacker))) attacker.poison = Math.max(attacker.poison ?? 0, 10);
+      else if (!conditionFree(attacker, state.cards, selfPassive(attacker))) attacker.poison = Math.max(attacker.poison ?? 0, 10);
       for (const p of me.bench) if (p && !shielded(p)) p.damage += 10;
     }
     if (defender.damage >= defenderDef.hp && active(effects?.destinyBond, turn)) {
@@ -2450,7 +2469,7 @@ function createContext(
         ko(p);
         shard(p, player);
         grounding(p, player);
-        if (player === opp) passive(p)?.onAttackDamage?.(ctx, p);
+        if (player === opp) damagedReacts(p);
         benchGuard(player, p);
       }
     },
@@ -2494,7 +2513,7 @@ function createContext(
       log(`${pokemonName(state, benched)} took ${damage} damage.`, player.id);
       shard(benched, player);
       grounding(benched, player);
-      if (player === opp) passive(benched)?.onAttackDamage?.(ctx, benched);
+      if (player === opp) damagedReacts(benched);
       benchGuard(player, benched);
     },
     heal(amount) {

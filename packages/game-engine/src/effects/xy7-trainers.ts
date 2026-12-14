@@ -14,6 +14,8 @@
 // opponent's next turn; Lucky Helmet draws 2 whenever an attack damages its Active Pokémon (its effect working: Tool
 // Concealment stops it); Paint Roller needs a Stadium in play, either player's; Dangerous Energy puts 2 counters for each such
 // card on the Attacking Pokémon-EX (Mega Evolutions too) whenever its attack damages the Active Darkness Pokémon.
+// The user's (2026-12-13), θ Double: "has no Pokémon Tool attached" means none, even on a θ Double Pokémon with room for a second:
+// Team Flare Hyper Gear (Head Ringer, Jamming Net), Unown E and G's EQUIP, Switcheroo, Trick and Coordinate read it as printed.
 import { isBasicEnergy, lookupCard } from '../cards.js';
 import { retireStadium } from '../engine.js';
 import { shuffle } from '../rng.js';

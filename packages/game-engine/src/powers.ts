@@ -1292,7 +1292,8 @@ export function attachBlocked(cards: CardLibrary, sides: Sides, pokemon: InPlayP
   if (glare && ((d.kind === 'energy' && d.basic === false) || !!holonEnergy(d)) && !['Darkness Energy', 'Metal Energy'].includes(d.name)) return `Cursed Glare: Special Energy cards can't be attached to your Active Pokémon`;
   // Cursed Glare (Plasma Blast's Froslass): the opponent's Active one keeps every Special Energy card off all its owner's Pokémon.
   const holding = sides.find((s) => s.active === pokemon || s.bench.includes(pokemon));
-  const glareAll = holding && sides.some((s) => s !== holding && s.active && pokemonPower(s.active)?.cursedGlareAll && powerActive(s.active, cards, sides));
+  // θ Stop: Cursed Glare (an Ability) doesn't keep Special Energy off it.
+  const glareAll = holding && !thetaStop(cards, pokemon) && sides.some((s) => s !== holding && s.active && pokemonPower(s.active)?.cursedGlareAll && powerActive(s.active, cards, sides));
   if (glareAll && d.kind === 'energy' && d.basic === false) return "Cursed Glare: Special Energy cards can't be attached to your Pokémon";
   // Binding Aura (the other player's Hypno): nothing from the hand onto an Asleep Pokémon.
   const holder = sides.find((s) => s.active === pokemon || s.bench.includes(pokemon));
@@ -1349,12 +1350,14 @@ export function retreatBodies(pokemon: InPlayPokemon, cards: CardLibrary, sides:
   // Sticky: 1 more for each working Ariados in play, either player's, for any Pokémon but one with its name.
   const sticky = sides.reduce((n, side) => n + (side ? [side.active, ...side.bench].filter((p) => !!p && !!pokemonPower(p)?.sticky && !namesMatch(d.name, inPlayDef(cards, p).name) && powerActive(p, cards, sides)).length : 0), 0);
   // Sludge Festival: 1 more for each working Team Aqua's Muk in play, either player's, for any Pokémon without Team Aqua in its name.
-  const sludge = sides.reduce((n, side) => n + (side ? [side.active, ...side.bench].filter((p) => !!p && !!pokemonPower(p)?.sludgeFestival && !d.name.includes(pokemonPower(p)!.sludgeFestival!) && powerActive(p, cards, sides)).length : 0), 0);
+  // θ Stop: only its own player's Sludge Festival (an Ability) adds to its Retreat Cost.
+  const sludge = sides.reduce((n, side) => n + (side && (side === owner || !thetaStop(cards, pokemon)) ? [side.active, ...side.bench].filter((p) => !!p && !!pokemonPower(p)?.sludgeFestival && !d.name.includes(pokemonPower(p)!.sludgeFestival!) && powerActive(p, cards, sides)).length : 0), 0);
   // Jumbo Fin: 2 less for its player's Water Pokémon while a working Mantine has Mantyke under it.
   const jumbo = hasType(d, 'water') && [owner.active, ...owner.bench].some((p) => !!p && !!pokemonPower(p)?.jumboFin && powerActive(p, cards, sides) && evolvedFromName(cards, p, 'Mantyke')) ? 2 : 0;
   // Wobbuffet's Stages of Evolution: each of the opponent's makes their Active Pokémon cost 1 more.
   const opponent = sides[1];
-  const tax = owner.active === pokemon && opponent ? [opponent.active, ...opponent.bench].reduce((n, p) => n + (p && powerActive(p, cards, sides) ? (pokemonPower(p)?.retreatTax ?? 0) : 0), 0) : 0;
+  // θ Stop: an Ability's retreat tax doesn't reach it.
+  const tax = owner.active === pokemon && opponent ? [opponent.active, ...opponent.bench].reduce((n, p) => n + (p && powerActive(p, cards, sides) && !(pokemonPower(p)?.ability && thetaStop(cards, pokemon)) ? (pokemonPower(p)?.retreatTax ?? 0) : 0), 0) : 0;
   return own + tax - less - quick + sticky + sludge - jumbo + (owner.active === pokemon && anyWorking(sides, cards, (e) => e.glueySlime) ? 1 : 0);
 }
 
@@ -1376,6 +1379,8 @@ export function spiraledBy(sides: Sides, cards: CardLibrary): string | null {
 export function poisonBarred(sides: Sides, cards: CardLibrary): string | null {
   const [owner, opponent] = sides;
   if (!owner?.active?.poison || !opponent) return null;
+  // θ Stop: Poison Barrier (an Ability) doesn't keep it from retreating.
+  if (thetaStop(cards, owner.active)) return null;
   const barrier = [opponent.active, ...opponent.bench].find((p) => p && pokemonPower(p)?.poisonBarrier && powerActive(p, cards, sides));
   return barrier ? powerOf(barrier, cards)!.name : null;
 }
@@ -1439,8 +1444,11 @@ export function darkGazed(pokemon: InPlayPokemon, cards: CardLibrary, sides: Sid
 }
 
 /** Why no Evolution cards can be played (Prehistoric Power), or null. `fromHand`: played from the hand (Ancient Power stops only those). */
-export function evolutionBlocked(sides: Sides, cards: CardLibrary, fromHand = false): string | null {
-  const blocker = allInPlay(sides).find((p) => (pokemonPower(p)?.blocksEvolution || (fromHand && pokemonPower(p)?.noHandEvolution)) && powerActive(p, cards, sides));
+export function evolutionBlocked(sides: Sides, cards: CardLibrary, fromHand = false, target?: InPlayPokemon): string | null {
+  // θ Stop: the other player's Ability (Ancient Power) doesn't keep `target` from evolving.
+  const owner = target && sides.find((s) => s.active === target || s.bench.includes(target));
+  const reaches = (p: InPlayPokemon) => !target || !thetaStop(cards, target) || !pokemonPower(p)?.ability || [owner?.active, ...(owner?.bench ?? [])].includes(p);
+  const blocker = allInPlay(sides).find((p) => (pokemonPower(p)?.blocksEvolution || (fromHand && pokemonPower(p)?.noHandEvolution)) && powerActive(p, cards, sides) && reaches(p));
   return blocker ? `${powerOf(blocker, cards)!.name}: no Evolution cards can be played` : null;
 }
 

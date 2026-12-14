@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { typesOf, type CardDef, type EnergyType, type PokemonCardDef } from '../cards.js';
-import { applyAction, type GameState, type InPlayPokemon, type PlayerState } from '../index.js';
+import { applyAction, retreatCost, type GameState, type InPlayPokemon, type PlayerState } from '../index.js';
+import { poisonBarred } from '../powers.js';
 import { baseUid, inPlayDef } from '../status.js';
 import { act, attack, C, duel, endTurn, F, flips, G, L, mon, settles, W } from './test-kit.js';
 
@@ -38,6 +39,19 @@ const sapSipper = def(mon('xy5-119', 'Goodra', 'dragon', 150, [['Plain Hit', [C]
 const garbodor = def(mon('bw6-54', 'Garbodor', P, 100, [], power('Garbotoxin')));
 const doubleMon = def(mon('test-double', 'Doublemon', C, 300, [['Big Hit', [C], 50]], { trait: 'thetaDouble' }));
 const muscleBand = trainer('xy1-121', 'Muscle Band');
+const stopHitter = def(mon('test-stop-hitter', 'Stophitter', C, 300, [['Plain Hit', [C], 50]], { trait: 'thetaStop' }));
+const stopEvo = def(mon('test-stop-evo', 'Stopevo', C, 300, [], { stage: 'stage1', evolvesFrom: 'Stopmon' }));
+const cursedBody = def(mon('bw3-31', 'Jellicent', W, 100, [], power('Cursed Body')));
+const spiteful = def(mon('bw8-39', 'Jellicent', P, 100, [], power('Spiteful Spirit')));
+const flygon = def(mon('bw7-99', 'Flygon', 'dragon', 140, [], power('Sand Slammer')));
+const aerodactyl = def(mon('bw5-53', 'Aerodactyl', 'fighting', 100, [], power('Ancient Scream')));
+const bronzong = def(mon('bw4-76', 'Bronzong', 'metal', 90, [], power('Heal Block')));
+const stickiness = def(mon('bw7-45', 'Jellicent', W, 100, [], power('Stickiness')));
+const dragalge = def(mon('xyp-XY10', 'Dragalge', P, 100, [], power('Poison Barrier')));
+const archeops = def(mon('bw3-67', 'Archeops', 'fighting', 110, [], power('Ancient Power')));
+const froslass = def(mon('bw10-23', 'Froslass', W, 90, [], power('Cursed Glare')));
+const emWall = def(mon('bw6-40', 'Ampharos', L, 130, [], power('Electromagnetic Wall')));
+const concealer = def(mon('xy6-31', 'Banette', P, 80, [], power('Tool Concealment')));
 const hoopa = def(mon('xyp-XY71', 'Hoopa-EX', P, 170, [], { pokemonEX: true, ...power('Scoundrel Ring') }));
 const machamp = def(mon('xy7-37', 'Machamp-EX', 'fighting', 180, [['Steaming Mad', [C], 20], ['Crazy Hammer', [C], 80]], { pokemonEX: true }));
 const malamar = def(mon('xy7-46', 'Malamar', D, 90, [['Entangling Control', [C], 0], ['Trash Tentacle', [C], 30]], { stage: 'stage1' }));
@@ -434,6 +448,64 @@ describe('θ Stop (an Ancient Trait)', () => {
     tool(ash(s).bench[0]!, luckyHelmet);
     const after = endTurn(s, 'ash');
     expect(typesOf(inPlayDef(after.cards, misty(after).active!)).sort()).toEqual(['fighting', 'psychic']);
+  });
+});
+
+describe('θ Stop: the opponent’s Abilities that react, work between turns or on a Knock Out, and passive ones', () => {
+  it('Cursed Body (on damage) and Spiteful Spirit (on a Knock Out) do nothing to a θ Stop attacker', () => {
+    expect(ash(attack(setup(stopHitter, cursedBody, { energy: ['grass'] }), 0)).active!.condition ?? null).toBe(null);
+    expect(ash(attack(setup(plain, cursedBody, { energy: ['grass'] }), 0)).active!.condition).toBe('confused');
+    const s = setup(stopHitter, spiteful, { energy: ['grass'] });
+    misty(s).active!.damage = 90;
+    const ko = attack(s, 0);
+    expect([ash(ko).active!.condition ?? null, !!ash(ko).active!.poison]).toEqual([null, false]);
+  });
+
+  it('Sand Slammer (between turns) puts no counter on it', () => {
+    const after = endTurn(setup(flygon, stopMon, { oppBench: [plain] }), 'ash');
+    expect([misty(after).active!.damage, misty(after).bench[0]!.damage]).toEqual([0, 10]);
+  });
+
+  it('a Benched Pokémon’s damage bonus (Ancient Scream) and Tool Concealment don’t reach it', () => {
+    expect(misty(attack(setup(plain, stopMon, { energy: ['grass'], bench: [aerodactyl] }), 0)).active!.damage).toBe(50);
+    expect(misty(attack(setup(plain, plain, { energy: ['grass'], bench: [aerodactyl] }), 0)).active!.damage).toBe(60);
+    const s = setup(stopHitter, plain, { energy: ['grass'], oppBench: [concealer] });
+    tool(ash(s).active!, muscleBand);
+    // An action first, so Tool Concealment's muting is worked out (refreshHideout).
+    const refreshed = (x: GameState) => act(x, 'ash', { type: 'ATTACH_ENERGY', cardUid: hand(ash(x), { id: 'grass' }), target: 'active' });
+    expect(misty(attack(refreshed(s), 0)).active!.damage).toBe(70);
+    const c = setup(plain, plain, { energy: ['grass'], oppBench: [concealer] });
+    tool(ash(c).active!, muscleBand);
+    expect(misty(attack(refreshed(c), 0)).active!.damage).toBe(50);
+  });
+
+  it('Heal Block, Stickiness, Poison Barrier, Ancient Power, Cursed Glare and Electromagnetic Wall don’t reach it', () => {
+    const h = setup(gardevoir, plain, { bench: [stopMon], oppBench: [bronzong] });
+    ash(h).active!.damage = 30;
+    ash(h).bench[0]!.damage = 30;
+    const healed = use(h, 'active');
+    expect([ash(healed).active!.damage, ash(healed).bench[0]!.damage]).toEqual([30, 10]);
+    const r = setup(stopMon, plain, { oppBench: [stickiness] });
+    const base = setup(stopMon, plain);
+    expect(retreatCost(ash(r).active!, r.cards, [ash(r), misty(r)])).toBe(retreatCost(ash(base).active!, base.cards, [ash(base), misty(base)]));
+    const taxed = setup(plain, plain, { oppBench: [stickiness] });
+    expect(retreatCost(ash(taxed).active!, taxed.cards, [ash(taxed), misty(taxed)])).toBe(retreatCost(ash(base).active!, base.cards, [ash(base), misty(base)]) + 1);
+    const p = setup(stopMon, plain, { oppBench: [dragalge] });
+    ash(p).active!.poison = 10;
+    expect(poisonBarred([ash(p), misty(p)], p.cards)).toBe(null);
+    const q = setup(plain, plain, { oppBench: [dragalge] });
+    ash(q).active!.poison = 10;
+    expect(poisonBarred([ash(q), misty(q)], q.cards)).toBe('Poison Barrier');
+    const e = setup(stopMon, plain, { bench: [basicMon], oppBench: [archeops] });
+    expect(act(e, 'ash', { type: 'EVOLVE', cardUid: hand(ash(e), stopEvo), target: 'active' }).players.ash!.active!.card.defId).toBe('test-stop-evo');
+    expect(applyAction(e, 'ash', { type: 'EVOLVE', cardUid: hand(ash(e), evolvesMon), target: 0 }).ok).toBe(false);
+    const g = setup(stopMon, froslass, { bench: [plain] });
+    expect(applyAction(g, 'ash', { type: 'ATTACH_ENERGY', cardUid: hand(ash(g), { id: 'test-special' }), target: 'active' }).ok).toBe(true);
+    expect(applyAction(g, 'ash', { type: 'ATTACH_ENERGY', cardUid: hand(ash(g), { id: 'test-special' }), target: 0 }).ok).toBe(false);
+    const w = setup(stopMon, emWall);
+    expect(ash(act(w, 'ash', { type: 'ATTACH_ENERGY', cardUid: hand(ash(w), { id: 'water' }), target: 'active' })).active!.damage).toBe(0);
+    const v = setup(plain, emWall);
+    expect(ash(act(v, 'ash', { type: 'ATTACH_ENERGY', cardUid: hand(ash(v), { id: 'water' }), target: 'active' })).active!.damage).toBe(30);
   });
 });
 

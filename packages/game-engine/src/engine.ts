@@ -4,7 +4,7 @@ import { hasPowerOrBody, attachBlocked, greenAroma, stickyHold, timeAura, discar
 import { choiceAnswerer, stampControlled, evolvesFromEevee, isPokemonSP, evolveWith, swapActive, pendingChoiceView, playTrainer, resolvePending, stadiumError, trainerLockError, type PendingChoice, type TrainerChoices } from './trainers.js';
 import { energyEffect, powerEffect, trainerEffect } from './effects/index.js';
 import { evolvesFromName, isBasicInPlay, conditionProof, givesTwoPrizes, hasOwner, isLegend, hasType, holonEnergy, namesMatch, isBasicEnergy, isBasicPokemon, isBenchable, isTrainerCard, lookupCard, typesOf, type Attack, type CardDef, type CardLibrary, type EnergyType, type PokemonCardDef } from './cards.js';
-import { addLog, baseUid, cleanCard, traitOf, toolLimit, withThetaStop, legendPair, clearOnLeavingActive, logConditionDamage, clearSpecialConditions, effectId, evolvedFromName, isDelta, isPlasmaPokemon, evolvedHook, hasSpecialCondition, shapeshiftCard, flipCoin, inPlayDef, logTool, openBenchSlot, pokemonName, revealFaceDown, sameCards, type LogEntry, isEvolved, cardsOf } from './status.js';
+import { addLog, baseUid, cleanCard, traitOf, thetaStop, toolLimit, withThetaStop, legendPair, clearOnLeavingActive, logConditionDamage, clearSpecialConditions, effectId, evolvedFromName, isDelta, isPlasmaPokemon, evolvedHook, hasSpecialCondition, shapeshiftCard, flipCoin, inPlayDef, logTool, openBenchSlot, pokemonName, revealFaceDown, sameCards, type LogEntry, isEvolved, cardsOf } from './status.js';
 import { shuffle } from './rng.js';
 import type { CpuDifficulty } from './cpu/index.js';
 
@@ -857,12 +857,14 @@ function crowdedBench(state: GameState) {
 }
 
 /** Heal Block works: a working Solrock with it, its player having Lunatone in play; or a working Bronzong's (Next Destinies), alone. */
-function healBlocked(state: GameState) {
+function healBlocked(state: GameState, target?: { pokemon: InPlayPokemon; owner: PlayerId }) {
   const sides = state.playerOrder.map((id) => state.players[id]!);
   return sides.some((side) => {
+    // θ Stop: the other player's Heal Block Ability doesn't keep it from being healed (an older Poké-Body still does).
+    const reaches = (p: InPlayPokemon) => !target || side.id === target.owner || !pokemonPower(p)?.ability || !thetaStop(state.cards, target.pokemon);
     const own = [side.active, ...side.bench];
-    if (own.some((p) => p && pokemonPower(p)?.healBlock === 'alone' && powerActive(p, state.cards, sides))) return true;
-    return own.some((p) => p && pokemonPower(p)?.healBlock === true && powerActive(p, state.cards, sides)) && own.some((q) => q && namesMatch(inPlayDef(state.cards, q).name, 'Lunatone'));
+    if (own.some((p) => p && pokemonPower(p)?.healBlock === 'alone' && powerActive(p, state.cards, sides) && reaches(p))) return true;
+    return own.some((p) => p && pokemonPower(p)?.healBlock === true && powerActive(p, state.cards, sides) && reaches(p)) && own.some((q) => q && namesMatch(inPlayDef(state.cards, q).name, 'Lunatone'));
   });
 }
 
@@ -881,7 +883,7 @@ function healBlock(prev: GameState, state: GameState) {
   for (const id of state.playerOrder) {
     for (const p of [state.players[id]!.active, ...state.players[id]!.bench]) {
       const was = p ? before.get(baseUid(p)) : undefined;
-      if (!p || was === undefined) continue;
+      if (!p || was === undefined || !healBlocked(prev, { pokemon: p, owner: id })) continue;
       const removed = was - p.damage - (moved[baseUid(p)] ?? 0);
       if (removed <= 0) continue;
       p.damage += removed;
@@ -1486,7 +1488,8 @@ function act(prev: GameState, playerId: PlayerId, action: GameAction): ActionRes
       // Shocking Tail: the opponent's working Active Pokémon with it puts 2 damage counters on the Pokémon.
       // Electromagnetic Wall: 3 instead.
       const tail = opp.active ? pokemonPower(opp.active)?.shockingTail : undefined;
-      if (opp.active && tail && powerActive(opp.active, state.cards, [opp, me])) {
+      // θ Stop: an Ability's counters don't go on it.
+      if (opp.active && tail && powerActive(opp.active, state.cards, [opp, me]) && !(pokemonPower(opp.active)?.ability && thetaStop(state.cards, target))) {
         const n = tail === true ? 2 : tail;
         target.damage += 10 * n;
         addLog(state, `${inPlayDef(state.cards, opp.active).power?.name ?? 'Shocking Tail'} put ${n} damage counters on ${pokemonName(state, target)}.`, opp.id);
@@ -2000,7 +2003,7 @@ export function evolveError(
   /** The Evolution card comes from the hand (Evolution Jammer stops only those); false for one from the deck (Energy Evolution). */
   fromHand = true,
 ): string | null {
-  const blocked = evolutionBlocked(sides, cards, true);
+  const blocked = evolutionBlocked(sides, cards, true, target);
   if (blocked) return blocked;
   // Evolution Jammer: its owner can't play Pokémon from the hand to evolve this turn (levelling up isn't evolving).
   const owner = sides.find((side) => side.active === target || side.bench.includes(target));
@@ -2499,7 +2502,8 @@ function betweenTurns(state: GameState) {
     const flame = !!state.stadium && lookupCard(state.cards, state.stadium.card.defId).name === 'Full Flame';
     // Torrid Wave: 3 counters instead of 2.
     // Scorching Scales: the opponent of the Burned Pokémon's player has a Volcarona with it working (4 counters, however many).
-    const scales = everyone.some((s) => s.id !== id && [s.active, ...s.bench].some((q) => q && pokemonPower(q)?.scorchingScales && powerActive(q, state.cards, everyone)));
+    // θ Stop: the opponent's Scorching Scales (an Ability) doesn't make its Burn worse.
+    const scales = everyone.some((s) => s.id !== id && [s.active, ...s.bench].some((q) => q && pokemonPower(q)?.scorchingScales && powerActive(q, state.cards, everyone) && !(pokemonPower(q)?.ability && thetaStop(state.cards, active))));
     const burn = fiery || flame || scales ? 40 : (active.burnDamage ?? 20);
     active.damage += burn;
     if (active.effects) delete active.effects.shadowImages;
@@ -2562,7 +2566,10 @@ function betweenTurns(state: GameState) {
     const opp = state.players[opponentOf(state, id)]!;
     for (const p of [owner.active, ...owner.bench]) {
       const checkup = p && powerActive(p, state.cards, everyone) ? pokemonPower(p)?.checkup : undefined;
-      if (p && checkup && [owner.active, ...owner.bench].includes(p)) checkup(state, owner, p, opp, done);
+      if (!p || !checkup || ![owner.active, ...owner.bench].includes(p)) continue;
+      // An Ability working between turns does nothing to the opponent's Pokémon with θ Stop.
+      if (pokemonPower(p)?.ability) withThetaStop(state, id, inPlayDef(state.cards, p).power?.name ?? 'An Ability', () => checkup(state, owner, p, opp, done));
+      else checkup(state, owner, p, opp, done);
     }
   }
   // Ectoplasm: Dusknoir LV.X as a Stadium card puts a damage counter on each of its owner's opponent's Pokémon.
@@ -2952,7 +2959,8 @@ export function resolveKnockouts(state: GameState, favoured: PlayerId): PlayerId
       const belt = toolNamed(state.cards, pokemon, 'Expert Belt') ? 1 : 0;
       const fall = pokemon.knockedByAttack === state.turn && state.currentPlayer !== id && taker.doubleFallTurn === state.turn && !!taker.active && namesMatch(inPlayDef(state.cards, taker.active).name, 'Salamence') ? 1 : 0;
       // Space Virus: 1 more for a Pokémon the attack of the Pokémon with it Knocked Out this turn.
-      const virus = pokemon.knockedByAttack === state.turn && state.currentPlayer !== id && !!taker.active && !!pokemonPower(taker.active)?.spaceVirus && powerActive(taker.active, state.cards, sides) ? 1 : 0;
+      // θ Stop: Space Virus (an Ability) takes no more Prize cards for it.
+      const virus = pokemon.knockedByAttack === state.turn && state.currentPlayer !== id && !!taker.active && !!pokemonPower(taker.active)?.spaceVirus && powerActive(taker.active, state.cards, sides) && !(pokemonPower(taker.active)?.ability && thetaStop(state.cards, pokemon)) ? 1 : 0;
       // Δ Plus (an Ancient Trait): 1 more for a Pokémon the attack of the Pokémon with it Knocked Out this turn.
       const plus = pokemon.knockedByAttack === state.turn && state.currentPlayer !== id && !!taker.active && traitOf(state.cards, taker.active) === 'deltaPlus' ? 1 : 0;
       // A Pokémon-ex, a Pokémon-EX or a Pokémon LEGEND gives up 2 Prize cards.
@@ -2990,7 +2998,12 @@ export function resolveKnockouts(state: GameState, favoured: PlayerId): PlayerId
         addLog(state, `Burning Coat: discarded the top ${top.length} cards of the deck.`, id);
       }
       // Aftermath, Final Wish, Spiteful Spirit, Destiny Burst: its own power reacting to the opponent's attack Knocking it Out.
-      if (pokemon.knockedByAttack === state.turn && state.currentPlayer !== id && powerActive(pokemon, state.cards, sides) && pokemonPower(pokemon)?.onKnockedOutByAttack?.(state, owner, pokemon, taker)) resented = true;
+      const onKnockedOut = pokemon.knockedByAttack === state.turn && state.currentPlayer !== id && powerActive(pokemon, state.cards, sides) ? pokemonPower(pokemon) : undefined;
+      if (onKnockedOut?.onKnockedOutByAttack) {
+        const run = () => onKnockedOut.onKnockedOutByAttack!(state, owner, pokemon, taker);
+        // An Ability's: nothing to the opponent's Pokémon with θ Stop.
+        if (onKnockedOut.ability ? withThetaStop(state, id, inPlayDef(state.cards, pokemon).power?.name ?? 'An Ability', run) : run()) resented = true;
+      }
       // Revenge: Knocked Out by damage from the opponent's attack, this turn. Revenge Seed: a Grass Pokémon.
       if (pokemon.knockedByAttack === state.turn && state.currentPlayer !== id) {
         // Retribution: which Pokémon they were, this turn.
@@ -3211,8 +3224,9 @@ function refreshHideout(state: GameState) {
   }
   // Tool Concealment: while one works, every Pokémon Tool in play has no effect (toolOf).
   for (const p of sides.flatMap((side) => [side.active, ...side.bench])) if (p) delete p.toolsMuted;
-  const concealed = sides.some((side) => [side.active, ...side.bench].some((q) => q && pokemonPower(q)?.toolConcealment && powerActive(q, state.cards, sides)));
-  if (concealed) for (const p of sides.flatMap((side) => [side.active, ...side.bench])) if (p) p.toolsMuted = true;
+  // θ Stop: only its own player's Tool Concealment (an Ability) mutes its Pokémon Tools.
+  const concealing = sides.filter((side) => [side.active, ...side.bench].some((q) => q && pokemonPower(q)?.toolConcealment && powerActive(q, state.cards, sides)));
+  for (const side of sides) for (const p of [side.active, ...side.bench]) if (p && concealing.some((c) => c === side || !thetaStop(state.cards, p))) p.toolsMuted = true;
   for (const player of Object.values(state.players)) {
     // Flare Effect, Aqua Effect, Electric Effect: the types its player's Stage 1 Pokémon are too, while one works.
     const stageOne = [...new Set([player.active, ...player.bench].flatMap((q) => {
