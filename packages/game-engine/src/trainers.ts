@@ -925,7 +925,7 @@ export type PendingChoice = {
   | {
       /** A "may" as a card is played (Energy Recharge, Flame Vapor, Streaming Mantle, Retro Energy): yes (count 0) or no (count 1). */
       kind: 'mayUse';
-      power: 'energyRecharge' | 'breakwing' | 'flameVapor' | 'streamingMantle' | 'retroEnergy' | 'belt' | 'healingShower' | 'legendaryAscent' | 'froth' | 'dragonBoost' | 'lightningBurst' | 'evoFlame' | 'evoThunder' | 'evoSwirl' | 'excavate' | 'crushChance' | 'crimsonRay' | 'yellowRay' | 'blueRay' | 'earthFissure' | 'sharpEye' | 'freezeUp' | 'evolutionaryVitality' | 'evolutionaryToxic' | 'flameDash' | 'aquaRecovery' | 'sereneGrace' | 'freezingScreech' | 'darknessShade' | 'flameCharge' | 'sheetLightning' | 'primalSwirl' | 'dragonPulse' | 'modeCrash' | 'curseBreath' | 'timeWalk' | 'setUp' | 'psychicBind' | 'unownBang' | 'junk' | 'castOffShell' | 'shootPoison' | 'ironShell' | 'emperorAura' | 'blazeDance' | 'sunshineSong' | 'evolutionaryGas' | 'healingBreath' | 'reverseTime' | 'letLoose' | 'flashBite' | 'brightLook' | 'disruptingSpy' | 'darknessSend' | 'dowsingCode' | 'doubleFall' | 'unownReturn' | 'unownFlash' | 'blissfulNurse' | 'oceanGrow' | 'stardustSong' | 'celebrationWind' | 'hotSnort' | 'clawSnag' | 'unownDark' | 'spookyWhirlpool' | 'unownCure' | 'mapping' | 'selfGeneration' | 'sporprise' | 'giantFan' | 'topplingWind' | 'unrulyClaw' | 'setUpSix' | 'sereneGraceEight' | 'maxWind' | 'gothicFear' | 'twistedIncantation' | 'kinesis' | 'ragingRoar';
+      power: 'energyRecharge' | 'breakwing' | 'flameVapor' | 'streamingMantle' | 'retroEnergy' | 'belt' | 'healingShower' | 'legendaryAscent' | 'froth' | 'dragonBoost' | 'lightningBurst' | 'evoFlame' | 'evoThunder' | 'evoSwirl' | 'excavate' | 'crushChance' | 'crimsonRay' | 'yellowRay' | 'blueRay' | 'earthFissure' | 'sharpEye' | 'freezeUp' | 'evolutionaryVitality' | 'evolutionaryToxic' | 'flameDash' | 'aquaRecovery' | 'sereneGrace' | 'freezingScreech' | 'darknessShade' | 'flameCharge' | 'sheetLightning' | 'primalSwirl' | 'dragonPulse' | 'modeCrash' | 'curseBreath' | 'timeWalk' | 'setUp' | 'psychicBind' | 'unownBang' | 'junk' | 'castOffShell' | 'shootPoison' | 'ironShell' | 'emperorAura' | 'blazeDance' | 'sunshineSong' | 'evolutionaryGas' | 'healingBreath' | 'reverseTime' | 'letLoose' | 'flashBite' | 'brightLook' | 'disruptingSpy' | 'darknessSend' | 'dowsingCode' | 'doubleFall' | 'unownReturn' | 'unownFlash' | 'blissfulNurse' | 'oceanGrow' | 'stardustSong' | 'celebrationWind' | 'hotSnort' | 'clawSnag' | 'unownDark' | 'spookyWhirlpool' | 'unownCure' | 'mapping' | 'selfGeneration' | 'sporprise' | 'giantFan' | 'topplingWind' | 'unrulyClaw' | 'setUpSix' | 'sereneGraceEight' | 'maxWind' | 'gothicFear' | 'twistedIncantation' | 'kinesis' | 'ragingRoar' | 'playBall';
       /** The Pokémon it's about. */
       target: Target;
     }
@@ -1107,6 +1107,8 @@ export type PendingChoice = {
       discardOld?: boolean;
       /** Form Change (Deoxys): its once-a-turn marker is the player's `formChangeTurn`, not Temperamental Weather's. */
       formChange?: boolean;
+      /** Ninja Boy: no once-a-turn marker, and the new Pokémon can use its Ability this turn (as Swoop! Teleporter's). */
+      fresh?: boolean;
     }
   | {
       /** Vine Tease: one of the player's Prize cards, picked after looking, changes places with the top card of their deck. */
@@ -1187,6 +1189,8 @@ export type PendingChoice = {
       from?: Target;
       /** Only to the opponent's Active Pokémon, and all `count` (or as many as there are): the player can't stop (Damakinesis). */
       toActive?: boolean;
+      /** With `fromSide: 'opp'`: only from their Benched Pokémon (Damage Play). */
+      fromBench?: boolean;
     }
   | {
       /** Darkness Restore: a Basic Pokémon from the opponent's discard pile onto their Bench. */
@@ -1374,6 +1378,8 @@ export interface TrainerEffect {
   toolMore?: (pokemon: PokemonCardDef, defender: PokemonCardDef) => number;
   /** A Pokémon Tool that lets its Pokémon attack whatever Energy is attached (Victory Piece; attackError). */
   freeAttacks?: (pokemon: PokemonCardDef) => boolean;
+  /** Greedy Dice: played only as it's taken as a face-down Prize card, before it goes into the hand (engine.ts' takePrizes). */
+  greedyDice?: boolean;
   /** A Pokémon Tool that sets its Pokémon's maximum HP (Crystal Wall; inPlayDef), or null. */
   toolHp?: (pokemon: PokemonCardDef) => number | null;
   /** A Spirit Link (the XY series): the Mega Evolution it's for (its name), whose Mega Evolution rule doesn't end the turn when this is attached. */
@@ -3049,6 +3055,7 @@ function skyridgeView(state: GameState, choice: SkyridgeChoice): PendingChoiceVi
         twistedIncantation: 'have your opponent shuffle their hand into their deck and draw a card for each of their remaining Prize cards?',
         kinesis: "put 2 damage counters on your opponent's Active Pokémon and 3 on one of their Benched Pokémon?",
         ragingRoar: 'attach a Darkness Energy from your discard pile to Tyranitar for each Prize card your opponent has taken?',
+        playBall: 'put up to 3 Poké Ball cards from your discard pile into your hand?',
       }[choice.power];
       return { kind: 'options', prompt: `${choice.source}: ${text}`, labels: ['Yes', 'No'] };
     }
@@ -3157,7 +3164,7 @@ function skyridgeView(state: GameState, choice: SkyridgeChoice): PendingChoiceVi
     }
     case 'castform': {
       const options = player.deck.filter((c) => choice.names.includes(cardName(c))).sort((a, b) => cardName(a).localeCompare(cardName(b)) || a.uid.localeCompare(b.uid));
-      const prompt = choice.discardOld ? `${choice.source}: choose a Basic Pokémon from your deck to switch with ${cardName(atTarget(player, choice.target)!.card)}` : `${choice.source}: choose ${choice.names.join(', ')} from your deck`;
+      const prompt = choice.discardOld || choice.fresh ? `${choice.source}: choose a Basic Pokémon from your deck to switch with ${cardName(atTarget(player, choice.target)!.card)}` : `${choice.source}: choose ${choice.names.join(', ')} from your deck`;
       return { kind: 'pickFromDeck', prompt, options, optional: true };
     }
     case 'vineTease':
@@ -3200,7 +3207,7 @@ function skyridgeView(state: GameState, choice: SkyridgeChoice): PendingChoiceVi
       const opp = state.players[opponentOfChoice(state, choice)]!;
       const left = choice.count === undefined ? '' : ` (${choice.count} left)`;
       if (choice.fromSide === 'opp') {
-        if (choice.from === undefined) return { kind: 'oppPokemon', prompt: `${choice.source}: you may click one of your opponent's Pokémon to move a damage counter from`, options: targetsOf(opp).filter((t) => atTarget(opp, t)!.damage > 0), optional: true };
+        if (choice.from === undefined) return { kind: 'oppPokemon', prompt: `${choice.source}: you may click one of your opponent's ${choice.fromBench ? 'Benched ' : ''}Pokémon to move a damage counter from`, options: targetsOf(opp).filter((t) => atTarget(opp, t)!.damage > 0 && !(choice.fromBench && t === 'active')), optional: true };
         return { kind: 'oppPokemon', prompt: `${choice.source}: click another of your opponent's Pokémon to move the damage counter to`, options: targetsOf(opp).filter((t) => t !== choice.from) };
       }
       if (choice.from === undefined) return { kind: 'ownPokemon', purpose: 'heal', prompt: `${choice.source}: ${choice.toActive ? '' : 'you may '}click one of your Pokémon to move a damage counter from${left}`, options: targetsOf(player).filter((t) => atTarget(player, t)!.damage > 0), ...(!choice.toActive && { optional: true }) };
@@ -3607,6 +3614,14 @@ function resolveSkyridge(state: GameState, me: PlayerState, choice: SkyridgeChoi
         const n = Math.max(0, PRIZE_COUNT - opp.prizes.length);
         return n && me.discard.some((c) => isBasicEnergyOf(state.cards, c, 'darkness')) ? again({ player: me.id, source: choice.source, kind: 'attachFromDiscard', count: n, target: choice.target, type: 'darkness' }) : null;
       }
+      // Play Ball: up to 3 Poké Ball cards from the discard pile into the hand (all the same card: no question).
+      if (choice.power === 'playBall') {
+        const balls = me.discard.filter((c) => name(c) === 'Poké Ball').slice(0, 3);
+        me.discard = me.discard.filter((c) => !balls.includes(c));
+        me.hand.push(...balls);
+        addLog(state, balls.length ? `${choice.source}: put ${balls.length} Poké Ball card${balls.length === 1 ? '' : 's'} from the discard pile into the hand.` : `${choice.source}: no Poké Ball cards in the discard pile.`, me.id);
+        return null;
+      }
       // Twisted Incantation: the opponent's hand into their deck, then a card drawn for each of their Prize cards left.
       if (choice.power === 'twistedIncantation') {
         [opp.deck, state.rngState] = shuffle([...opp.deck, ...opp.hand], state.rngState);
@@ -3972,7 +3987,8 @@ function resolveSkyridge(state: GameState, me: PlayerState, choice: SkyridgeChoi
           delete p.powerUsedTurn;
         } else {
           me.deck.push(old);
-          if (!choice.formChange) me.weatherTurn = state.turn;
+          if (choice.fresh) delete p.powerUsedTurn;
+          else if (!choice.formChange) me.weatherTurn = state.turn;
         }
         addLog(state, `${choice.source}: switched ${name(old)} with ${name(picked)}.`, me.id);
       }
@@ -4084,7 +4100,7 @@ function resolveSkyridge(state: GameState, me: PlayerState, choice: SkyridgeChoi
       const side = choice.fromSide === 'opp' ? opp : me;
       if (choice.from === undefined) {
         if (answer.target === undefined) return !choice.toActive ? null : offered ? retry(choice, 'Choose one of your Pokémon with damage counters') : nothing('no Pokémon with damage counters to move');
-        if (!atTarget(side, answer.target)?.damage) return retry(choice, 'Choose one of the Pokémon with damage counters');
+        if (!atTarget(side, answer.target)?.damage || (choice.fromBench && answer.target === 'active')) return retry(choice, 'Choose one of the Pokémon with damage counters');
         return again({ ...choice, from: answer.target });
       }
       const from = atTarget(side, choice.from);
@@ -4097,7 +4113,7 @@ function resolveSkyridge(state: GameState, me: PlayerState, choice: SkyridgeChoi
         addLog(state, `${choice.source}: moved a damage counter from ${name(from.card)} to ${name(to.card)}.`, me.id);
       }
       const count = choice.count === undefined ? undefined : choice.count - 1;
-      const more = count !== 0 && [side.active, ...side.bench].some((q) => q && q.damage > 0);
+      const more = count !== 0 && [choice.fromBench ? null : side.active, ...side.bench].some((q) => q && q.damage > 0);
       const { from: _from, ...rest } = choice;
       return more ? again({ ...rest, ...(count !== undefined && { count }) }) : null;
     }

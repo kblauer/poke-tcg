@@ -74,7 +74,7 @@ const MAY_USE: Record<MayUsePower, true> = {
   froth: true, dragonBoost: true, lightningBurst: true, evoFlame: true, evoThunder: true, evoSwirl: true, excavate: true, crushChance: true, crimsonRay: true,
   yellowRay: true, blueRay: true, earthFissure: true, sharpEye: true, freezeUp: true, evolutionaryVitality: true, evolutionaryToxic: true, flameDash: true,
   aquaRecovery: true, sereneGrace: true, freezingScreech: true, darknessShade: true, flameCharge: true, sheetLightning: true, primalSwirl: true, dragonPulse: true,
-  modeCrash: true, curseBreath: true, timeWalk: true, setUp: true, psychicBind: true, unownBang: true, junk: true, castOffShell: true, shootPoison: true, gothicFear: true, twistedIncantation: true, kinesis: true, ragingRoar: true,
+  modeCrash: true, curseBreath: true, timeWalk: true, setUp: true, psychicBind: true, unownBang: true, junk: true, castOffShell: true, shootPoison: true, gothicFear: true, twistedIncantation: true, kinesis: true, ragingRoar: true, playBall: true,
   ironShell: true, emperorAura: true, blazeDance: true, sunshineSong: true, evolutionaryGas: true, healingBreath: true, reverseTime: true, letLoose: true,
   flashBite: true, brightLook: true, disruptingSpy: true, darknessSend: true, dowsingCode: true, doubleFall: true, unownReturn: true, unownFlash: true,
   blissfulNurse: true, oceanGrow: true, stardustSong: true, celebrationWind: true, hotSnort: true, clawSnag: true, unownDark: true, spookyWhirlpool: true,
@@ -195,7 +195,7 @@ const FIXTURES: { [K in Kind]: Fixture<K> | NotYet } = {
   discardFromHand: () => [{ kind: 'discardFromHand', count: 1 }, { kind: 'discardFromHand', count: 2, upTo: true }, { kind: 'discardFromHand', count: 1, energyOnly: true }, { kind: 'discardFromHand', count: 1, only: 'basicEnergy', drawEach: 2 }, { kind: 'discardFromHand', count: 1, only: 'item' }],
   energyGrounding: { notYet: 'asked as a Pokémon is Knocked Out, with the uid of the Pokémon its Energy goes to: asked through the cards (Energy Grounding, Exp. All, Golden Wing)' },
   shiftEnergy: () => ({ kind: 'shiftEnergy', from: ACTIVE, to: 0 }),
-  castform: () => ({ kind: 'castform', target: ACTIVE, names: NAMES }),
+  castform: () => [{ kind: 'castform', target: ACTIVE, names: NAMES }, { kind: 'castform', target: ACTIVE, names: NAMES, fresh: true }],
   vineTease: () => ({ kind: 'vineTease' }),
   removeCondition: (s) => {
     Object.assign(s.players.ash!.active!, { condition: 'asleep', poison: 10 });
@@ -210,7 +210,7 @@ const FIXTURES: { [K in Kind]: Fixture<K> | NotYet } = {
   antiqueMagic: () => ({ kind: 'antiqueMagic', count: 1 }),
   legendPick: () => ({ kind: 'legendPick', names: NAMES }),
   researchRecord: (s) => ({ kind: 'researchRecord', looked: top(s, 4), top: [], bottom: [] }),
-  moveCounters: () => [{ kind: 'moveCounters' }, { kind: 'moveCounters', fromSide: 'opp' }, { kind: 'moveCounters', count: 2, toActive: true }],
+  moveCounters: () => [{ kind: 'moveCounters' }, { kind: 'moveCounters', fromSide: 'opp' }, { kind: 'moveCounters', fromSide: 'opp', fromBench: true }, { kind: 'moveCounters', count: 2, toActive: true }],
   darknessRestore: () => ({ kind: 'darknessRestore' }),
   waterRescue: (s) => ({ kind: 'waterRescue', uids: s.players.ash!.discard.slice(0, 3).map((c) => c.uid) }),
   timeWalk: () => ({ kind: 'timeWalk' }),

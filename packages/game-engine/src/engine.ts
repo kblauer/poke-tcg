@@ -558,6 +558,8 @@ export interface PlayerState {
   noStadiumsUntil?: number;
   /** Giovanni's Scheme: the turn this player's Pokémon's attacks do 20 more to the opponent's Active Pokémon (attacks.ts). */
   schemeTurn?: number;
+  /** Steam Up: on `turn`, this player's Basic Fire Pokémon's attacks do 30 more to the opponent's Active Pokémon for each use (`count`), before Weakness and Resistance. */
+  steamUp?: { turn: number; count: number };
   /** Heart Wink: the turn at whose beginning this player draws no card. */
   noDrawTurn?: number;
   /** Evolution Jammer: the turn this player can't play Pokémon from their hand to evolve their Pokémon (evolveError). */
@@ -1970,6 +1972,12 @@ function nextQueued(state: GameState, afterAttack?: boolean) {
  * (START_BATTLE). Once both have, the Pokémon are revealed and the player who won the turn-order flip
  * starts turn 1.
  */
+/**
+ * A hand card its player may put down as their Active Pokémon while setting up: a Basic Pokémon, or a Pokémon with Gale Wings
+ * (Steam Siege's Talonflame: face down, as every Pokémon is until the battle starts).
+ */
+export const startsActive = (cards: CardLibrary, c: CardInstance) => isBasicPokemon(lookupCard(cards, c.defId)) || (lookupCard(cards, c.defId).kind === 'pokemon' && !!powerEffect(c.defId)?.galeWings);
+
 function setupAction(state: GameState, me: PlayerState, opp: PlayerState, action: GameAction): ActionResult {
   const isBasic = (c: CardInstance) => isBasicPokemon(lookupCard(state.cards, c.defId));
   if (me.ready) return fail('Waiting for your opponent to start the battle');
@@ -1977,7 +1985,7 @@ function setupAction(state: GameState, me: PlayerState, opp: PlayerState, action
     case 'SET_ACTIVE': {
       if (me.active) return fail('Active Pokémon already chosen');
       const chosen = takeFromHand(me, action.cardUid);
-      if (!chosen || !isBasic(chosen)) return fail('Must choose a Basic Pokémon from your hand');
+      if (!chosen || !startsActive(state.cards, chosen)) return fail('Must choose a Basic Pokémon from your hand');
       me.active = newInPlay(chosen, 0);
       addLog(state, 'Chose an Active Pokémon.', me.id);
       return ok(state);
@@ -3090,7 +3098,16 @@ export function resolveKnockouts(state: GameState, favoured: PlayerId): PlayerId
       const dew = toolNamed(state.cards, pokemon, 'Life Dew') ? 1 : 0;
       for (let n = (givesTwoPrizes(d) ? 2 : 1) + skip + endgame + belt + fall + virus + plus - dew; n > 0; n--) {
         const prize = taker.prizes.pop();
-        if (prize) taker.hand.push(prize);
+        if (!prize) continue;
+        // Greedy Dice, taken face down: played at once, while its player can play Item cards (heads, 1 more Prize card).
+        const faceDown = !state.prizesFaceUp && !taker.faceUpPrizes?.includes(prize.uid);
+        if (faceDown && trainerEffect(prize.defId)?.greedyDice && !trainerLockError({ me: taker, opp: owner, cards: state.cards, turn: state.turn, stadium: state.stadium?.card ?? null }, {})) {
+          taker.discard.push(prize);
+          addLog(state, 'Played Greedy Dice, taken as a Prize card.', taker.id);
+          if (flipCoin(state, 'Greedy Dice', taker.id)) n++;
+          continue;
+        }
+        taker.hand.push(prize);
       }
     };
     /** Knocked Out by damage from the opponent's attack this turn, with a working power reacting to it (Phoenix Turn, Energy Shift). */

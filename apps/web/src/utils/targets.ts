@@ -11,6 +11,7 @@ import {
   powerTakesHandCard,
   resolvePowerChoices,
   isTrainerCard,
+  startsActive,
   trainersLocked,
   type CardDef,
   type CardInstance,
@@ -25,7 +26,8 @@ export function targetsFor(view: PlayerView, card: CardInstance): SlotId[] {
   const { self } = view;
   const def = lookupCard(view.cards, card.defId);
   // Setup: Basic Pokémon cards go to the active spot or the Bench, until the player starts the battle.
-  if (view.phase === 'setup') return isBasicPokemon(def) && !self.ready ? [...(self.active ? [] : (['active'] as SlotId[])), ...emptyBenchSlots(self)] : [];
+  // Gale Wings: a Pokémon with it to the active spot only (startsActive).
+  if (view.phase === 'setup') return startsActive(view.cards, card) && !self.ready ? [...(self.active ? [] : (['active'] as SlotId[])), ...(isBasicPokemon(def) ? emptyBenchSlots(self) : [])] : [];
   if (!isMyTurn(view) || view.self.pendingChoice) return [];
   // Trainers are played from the TrainerPanel; Clefairy Doll goes onto the Bench like a Basic.
   if (def.kind === 'trainer') return [];
@@ -85,6 +87,8 @@ export function playAction(view: PlayerView, card: CardInstance, slot: SlotId): 
   const cardUid = card.uid;
   const target = toTarget(slot);
   if (def.kind === 'energy') return powerPlay(view, card, slot) ?? { type: 'ATTACH_ENERGY', cardUid, target };
+  // Setup's active spot (Gale Wings: a Pokémon that isn't a Basic Pokémon too).
+  if (view.phase === 'setup' && target === 'active') return { type: 'SET_ACTIVE', cardUid };
   // A Holon's Pokémon dropped on a Pokémon it doesn't evolve is attached as Energy.
   const onto = pokemonAt(view.self, slot);
   if (holonEnergy(def) && onto && def.kind === 'pokemon' && (isBenchable(def) || evolveError(def, onto, view.cards, view.turn, [view.self, view.opponent], view.stadium?.card) !== null)) return { type: 'ATTACH_ENERGY', cardUid, target };

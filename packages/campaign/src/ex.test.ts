@@ -25,7 +25,7 @@ describe.each(DONE)('%s', (set) => {
 // no test failing). A set added to the snapshot is checked from the day it's fetched: until its effects are done, its
 // cards go in NOT_DONE.
 /** Whole sets whose card effects are still to come: Gen 6's (issue #300, step 3). Each comes out as its effects are done. */
-const NOT_DONE_SETS: string[] = GEN6_SETS.filter((set) => !['xy0', 'xy1', 'xy2', 'xy3', 'xy4', 'xy5', 'dc1', 'xy6', 'xy7', 'xy8', 'xy9', 'g1', 'xy10'].includes(set));
+const NOT_DONE_SETS: string[] = GEN6_SETS.filter((set) => !['xy0', 'xy1', 'xy2', 'xy3', 'xy4', 'xy5', 'dc1', 'xy6', 'xy7', 'xy8', 'xy9', 'g1', 'xy10', 'xy11'].includes(set));
 
 const OTHER_SETS = [...new Set(rows.map((r) => r.id.split('-')[0]!))].filter((set) => !DONE.includes(set) && !/^ecard/.test(set) && !NOT_DONE_SETS.includes(set));
 
@@ -33,6 +33,9 @@ const OTHER_SETS = [...new Set(rows.map((r) => r.id.split('-')[0]!))].filter((se
 const NOT_DONE: Record<string, string> = {
   'bw10-41': "Sigilyph's Toolbox (several Pokémon Tools on one Pokémon): to do last, from the user's notes",
   'xy10-37': "Marowak's Bodyguard (\"prevent all effects of attacks done to you or your hand\"): which effects count is the user's to say (#300)",
+  'xy11-11': "Shiftry's Wicked Wind (each Stadium and Pokémon Tool in play has no effect for a while): the engine reads the Stadium in some 200 places, with no one switch to mute it (#300)",
+  'xy11-104': "Pokémon Ranger (\"remove all effects of attacks on each player and his or her Pokémon\"): which effects count is the user's to say, as Marowak's Bodyguard (#300)",
+  'xy11-113': 'Pokémon Ranger (its second print): as xy11-104',
 };
 
 describe('every other set', () => {

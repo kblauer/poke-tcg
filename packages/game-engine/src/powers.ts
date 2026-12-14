@@ -609,7 +609,7 @@ export interface PowerEffect {
    * Battle Aura (its player's δ Pokémon), Extra Feather (their Stage 2 Pokémon-ex): 10 more to the Defending Pokémon, each one adding up.
    * Ancient Scream, Fight Song (Black & White series): `amount` more for its player's Pokémon (of `type`), each one adding up too.
    */
-  allyMore?: 'delta' | 'stage2ex' | { amount: number; type?: EnergyType; /** Dignified Fighter: only its player's Basic Pokémon's attacks. */ basicOnly?: boolean; /** Regi Power: not this Pokémon's attacks. */ except?: string };
+  allyMore?: 'delta' | 'stage2ex' | { amount: number; type?: EnergyType; /** Dignified Fighter: only its player's Basic Pokémon's attacks. */ basicOnly?: boolean; /** Regi Power: not this Pokémon's attacks. */ except?: string; /** King's Palace: only its player's Pokémon of this name. */ only?: string };
   /** Extra Smoke: attack damage to its player's Stage 2 Pokémon-ex is 10 less, before Weakness and Resistance, each one adding up. */
   extraSmoke?: boolean;
   /** Solid Shell (Cloyster δ): attacks by the opponent's Pokémon do nothing to its player's Benched δ Pokémon. */
@@ -812,8 +812,11 @@ export interface PowerEffect {
   attackBlocked?: (s: AttackSituation) => string | null;
   /** Scorching Scales: the opponent's Burned Pokémon take 4 damage counters between turns instead of 2 (betweenTurns; 4 however many). */
   scorchingScales?: boolean;
-  /** Solar Revelation: the opponent's attacks do nothing but damage to its player's Pokémon with any Energy attached (attacks.ts). */
-  solarRevelation?: boolean;
+  /**
+   * Solar Revelation: the opponent's attacks do nothing but damage to its player's Pokémon with any Energy attached (attacks.ts).
+   * A type (Mystic Heart: Metal): only to those with Energy of that type attached.
+   */
+  solarRevelation?: boolean | EnergyType;
   /** Dark Cloak: its player's Pokémon with Energy of this type attached have no Retreat Cost (retreatBodies). */
   freeRetreatWith?: EnergyType;
   /** Garbotoxin: while it has a Pokémon Tool attached, no other Pokémon in play (either player's) has Abilities (garbotoxinStops). */
@@ -893,6 +896,16 @@ export interface PowerEffect {
   shiningSpirit?: boolean;
   /** Secret Key (an Ability): its player's Pokémon of `type` have Resistance `amount` (only those with a Resistance; attacks.ts). */
   resistanceTo?: { type: EnergyType; amount: number };
+  /** Sonic Vision (an Ability): with exactly 4 cards in its player's hand, its attacks cost no Energy (attackError). */
+  sonicVision?: boolean;
+  /** Poison Enzyme (Steam Siege's, an Ability): no damage to it from the opponent's Poisoned Pokémon's attacks, their effects still happen (attacks.ts). */
+  poisonedDamageProof?: boolean;
+  /** Restored Barrier (an Ability): its player's Restored Pokémon have no Weakness (attacks.ts). */
+  restoredBarrier?: boolean;
+  /** Heavy Bumper (an Ability): the opponent's attack damage to it is 10 less for each Colorless in their Active Pokémon's Retreat Cost, after Weakness and Resistance (attacks.ts). */
+  heavyBumper?: boolean;
+  /** Gale Wings (an Ability): in the opening hand, it may be put face down as the Active Pokémon (SET_ACTIVE, `startsActive`). */
+  galeWings?: boolean;
   /**
    * Aftermath, Final Wish, Spiteful Spirit: Knocked Out by damage from the opponent's attack with it working, as it's Knocked
    * Out (resolveKnockouts; it's still in its place). `taker`: the opponent. May queue a choice (`state.queuedChoices`). True when it
