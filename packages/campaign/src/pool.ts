@@ -49,9 +49,10 @@ export const GEN5_DONE_SETS = GEN5_SETS;
 /**
  * Generation 6's sets (Kalos), in release order: the XY series, the Kalos Starter Set to Evolutions with Double Crisis,
  * Generations and the XY Black Star Promos (every one the user's, 2026-12-13, issue #300, on the `gen-6-packs` branch).
- * Their packs only for now, locked until Gen 6 runs exist; every one's card effects done.
+ * Gen 6 (Kalos) runs' sets and packs (issue #305), every one's card effects done (but the few cards cardImplemented leaves out).
  */
 export const GEN6_SETS = ['xy0', 'xyp', 'xy1', 'xy2', 'xy3', 'xy4', 'xy5', 'dc1', 'xy6', 'xy7', 'xy8', 'xy9', 'g1', 'xy10', 'xy11', 'xy12'];
+export const GEN6_DONE_SETS = GEN6_SETS;
 
 /** The Gen 2 sets whose card effects the engine has (every one of them now): Gen 2 runs take only the cards it plays fully from these. */
 export const GEN2_DONE_SETS = GEN2_SETS;

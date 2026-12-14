@@ -10,7 +10,7 @@ import { IRON_ISLAND_B1F, IRON_ISLAND_B2F, IRON_ISLAND_B3F, ROUTE_217 } from './
 import { CANALAVE_GYM, SNOWPOINT_GYM, SUNYSHORE_GYM } from './sinnoh-gyms.js';
 import { applyRunAction, bankablePokedollars, battleReward, battleSetup, battlesCompleted, battlesFought, createRun, isBattleKind, isBossKind, landNear, MAX_CENTERS, REQUIRED_BATTLES, MAX_HP, needsBattle, runView, STARTING_POKEDOLLARS, withConsumablesBefore, carriedConsumables, parsePendingConsumable, type EncounterKind, type RunAction, type RunState, type RunSystemAction } from './run.js';
 import { GEN2_SETS, GEN3_SETS, GEN4_SETS } from './pool.js';
-import { GEN2_TEST_POOL, GEN3_TEST_POOL, GEN4_TEST_POOL, GEN5_TEST_POOL, TEST_POOL } from './test-pool.js';
+import { GEN2_TEST_POOL, GEN3_TEST_POOL, GEN4_TEST_POOL, GEN5_TEST_POOL, GEN6_TEST_POOL, TEST_POOL } from './test-pool.js';
 
 const deck = expandDeck(STARTER_DECK);
 const fresh = (seed = 1) => createRun('celadon', deck, seed);
@@ -1260,5 +1260,43 @@ describe('Gen 5 runs', () => {
     expect(runType('unovaGyms').routes!.map((m) => m.name)).toEqual(['Striaton Gym', 'Nacrene Gym', 'Castelia Gym', 'Nimbasa Gym', 'Pokémon Center', 'Driftveil Gym', 'Mistralton Gym', 'Icirrus Gym', 'Opelucid Gym']);
     expect(runType('unovaChampion').routes!.slice(-5).map((m) => m.name)).toEqual(["Shauntal's Room", "Grimsley's Room", "Caitlin's Room", "Marshal's Room", "Alder's Room"]);
     expect(runType('unovaChampion').routes!.every((m) => m.sprites === 'bw')).toBe(true);
+  });
+});
+
+describe('Gen 6 runs', () => {
+  const bossSteps = (s: RunState) => s.steps.flatMap((st) => st.options).filter((o) => o.kind === 'gymTrainer' || isBossKind(o.kind));
+
+  it("a Kalos gym run is 10 encounters on the icon map, then its Gym Trainer and leader; every battle under the XY era's first-turn rule", () => {
+    const s = createRun('lumiose', deck, 3);
+    expect(runType('lumiose').routes).toEqual([]);
+    expect(bossSteps(s).map((o) => o.kind)).toEqual(['gymTrainer', 'gymLeader']);
+    expect(bossSteps(s)[1]!.trainer).toBe('Clemont');
+    expect(s.steps.length).toBe(12);
+    // The first encounter (a trainer), the Gym Trainer (a deck of Lightning: XY's basic Energy) and Clemont himself.
+    const first = battleSetup(act(s, { type: 'CHOOSE', option: 0 }, [], GEN6_TEST_POOL), GEN6_TEST_POOL);
+    expect(first.rules.map((r) => r.kind)).toContain('xyFirstTurn');
+    s.position = s.steps.length - 2;
+    const gymTrainer = battleSetup(act(s, { type: 'CHOOSE', option: 0 }, [], GEN6_TEST_POOL), GEN6_TEST_POOL);
+    expect(gymTrainer.rules.map((r) => r.kind)).toContain('xyFirstTurn');
+    expect(new Set(gymTrainer.deck.filter((id) => GEN6_TEST_POOL.find((c) => c.def.id === id)!.def.kind === 'energy' && id !== 'xy1-130' && id.startsWith('xy1-13')))).toEqual(new Set(['xy1-135']));
+    s.position = s.steps.length - 1;
+    const leader = battleSetup(act(s, { type: 'CHOOSE', option: 0 }, [], GEN6_TEST_POOL), GEN6_TEST_POOL);
+    expect(leader).toMatchObject({ difficulty: 'gymLeader', opponent: 'Clemont' });
+    expect(leader.rules.map((r) => r.kind)).toContain('xyFirstTurn');
+    const won = fight(s, true);
+    expect(won.phase).toBe('won');
+    expect(won.badges).toEqual(['voltage-badge']);
+  });
+
+  it("the Kalos Gym Challenge and Champion runs meet the leaders in X and Y's order; the Champion run ends with the Elite Four, Diantha and the ribbon", () => {
+    const gyms = createRun('kalosGyms', deck, 7);
+    expect(bossSteps(gyms).map((o) => o.trainer)).toEqual(['Viola', 'Grant', 'Korrina', 'Ramos', 'Clemont', 'Valerie', 'Olympia', 'Wulfric']);
+    expect(gyms.steps[4]!.options.map((o) => o.kind)).toEqual(['center']);
+    const champion = createRun('kalosChampion', deck, 7);
+    expect(bossSteps(champion).map((o) => o.trainer).slice(-5)).toEqual(['Malva', 'Siebold', 'Wikstrom', 'Drasna', 'Diantha']);
+    champion.position = champion.steps.length - 1;
+    const won = fight(champion, true);
+    expect(won.phase).toBe('won');
+    expect(won.badges).toEqual(['kalos-champion-ribbon']);
   });
 });

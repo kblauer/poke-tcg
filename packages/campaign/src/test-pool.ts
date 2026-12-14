@@ -122,7 +122,7 @@ export const GEN5_TEST_POOL: PoolCard[] = rows
     return def && cardImplemented(def) ? [{ def, rarity: rarity(r) }] : [];
   });
 
-/** Gen 6's pool as the API will build it: the cards of GEN6_SETS (the XY series, every one's effects done) the engine plays fully. No Gen 6 runs yet: self-play's. */
+/** Gen 6's pool as the API builds it: the cards of GEN6_SETS (the XY series, every one's effects done) the engine plays fully. */
 export const GEN6_TEST_POOL: PoolCard[] = rows
   .filter((r) => GEN6_SETS.includes(r.id.split('-')[0]!))
   .flatMap((r) => {

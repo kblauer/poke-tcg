@@ -1,6 +1,6 @@
 import { canPayCost, cardImplemented, isBasicPokemon, isPokemonCard, TRAINER_CPU_ENERGY, TRAINER_CPU_PLAYS, TRAINER_CPU_RULES, type PokemonCardDef } from '@poke-tcg/game-engine';
 import { describe, expect, it } from 'vitest';
-import { BOSSES, HOENN_ELITE_FOUR, HOENN_GYMS, JOHTO_ELITE_FOUR, JOHTO_GYMS, SINNOH_ELITE_FOUR, SINNOH_GYMS, slotIds, UNOVA_ELITE_FOUR, UNOVA_GYMS } from './bosses.js';
+import { BOSSES, HOENN_ELITE_FOUR, HOENN_GYMS, JOHTO_ELITE_FOUR, JOHTO_GYMS, KALOS_ELITE_FOUR, KALOS_GYMS, SINNOH_ELITE_FOUR, SINNOH_GYMS, slotIds, UNOVA_ELITE_FOUR, UNOVA_GYMS } from './bosses.js';
 import { DECK_SIZE, deckErrors, expandDeck, GEN1_DECK_RULES, GEN2_DECK_RULES, GEN3_DECK_RULES, GEN4_DECK_RULES, GEN5_DECK_RULES, GEN6_DECK_RULES, fillDeck, generateDeck, STARTER_DECK, STARTER_DECKS, STARTER_IDS, takesCopy, trainerFavorites } from './decks.js';
 import { GEN2_SETS, GEN3_SETS, GEN4_SETS, GEN5_SETS, GEN6_SETS, nameKey } from './pool.js';
 import { rngFrom } from './random.js';
@@ -51,7 +51,8 @@ describe('fixed decks', () => {
   const hoenn = new Set<string>([...HOENN_GYMS, ...HOENN_ELITE_FOUR, 'wallace']);
   const sinnoh = new Set<string>([...SINNOH_GYMS, ...SINNOH_ELITE_FOUR, 'cynthia']);
   const unova = new Set<string>([...UNOVA_GYMS.flatMap(slotIds), ...UNOVA_ELITE_FOUR, 'alder']);
-  const kanto = Object.entries(BOSSES).filter(([id]) => !johto.has(id) && !hoenn.has(id) && !sinnoh.has(id) && !unova.has(id));
+  const kalos = new Set<string>([...KALOS_GYMS, ...KALOS_ELITE_FOUR, 'diantha']);
+  const kanto = Object.entries(BOSSES).filter(([id]) => !johto.has(id) && !hoenn.has(id) && !sinnoh.has(id) && !unova.has(id) && !kalos.has(id));
 
   it.each(kanto)("%s's deck is a legal 60-card deck of catalog cards the engine fully implements", (_, b) => {
     const deck = expandDeck(b.deck);
@@ -97,6 +98,21 @@ describe('fixed decks', () => {
     const types = new Set(deck.map(catalogDef).flatMap((d) => (d.kind === 'energy' && d.basic !== false ? [d.energyType] : [])));
     const unpaid = deck.map(catalogDef).filter(isPokemonCard).flatMap((d) => d.attacks.filter((a) => a.cost.some((t) => t !== 'colorless' && !types.has(t))).map((a) => `${d.name}: ${a.name}`));
     expect(unpaid).toEqual([]);
+  });
+
+  it.each([...kalos])("%s's deck is a legal 60-card deck of Gen 6 cards the engine fully implements, each evolution with its earlier stage (a Restored Pokémon's Fossil), every attack payable", (id) => {
+    const deck = expandDeck(BOSSES[id as keyof typeof BOSSES].deck);
+    expect(deckErrors(deck, catalogDef)).toEqual([]);
+    expect(deck.filter((c) => !GEN6_SETS.includes(c.split('-')[0]!))).toEqual([]);
+    expect(deck.filter((c) => !cardImplemented(catalogDef(c)))).toEqual([]);
+    const names = new Set(deck.map((c) => catalogDef(c).name));
+    expect(deck.map(catalogDef).filter((d) => isPokemonCard(d) && d.evolvesFrom && !names.has(d.evolvesFrom)).map((d) => d.name)).toEqual([]);
+    // Every attack's cost is paid by the deck's basic Energy types (Double Colorless only ever pays Colorless).
+    const types = new Set(deck.map(catalogDef).flatMap((d) => (d.kind === 'energy' && d.basic !== false ? [d.energyType] : [])));
+    const unpaid = deck.map(catalogDef).filter(isPokemonCard).flatMap((d) => d.attacks.filter((a) => a.cost.some((t) => t !== 'colorless' && !types.has(t))).map((a) => `${d.name}: ${a.name}`));
+    expect(unpaid).toEqual([]);
+    // Enough Basic Pokémon to open with (a Restored Pokémon isn't one).
+    expect(deck.filter((c) => isBasicPokemon(catalogDef(c))).length).toBeGreaterThanOrEqual(8);
   });
 });
 

@@ -7,6 +7,7 @@ import type { EnergyType } from '@poke-tcg/game-engine';
 import type { DeckList } from './decks.js';
 import { HOENN_BOSSES } from './hoenn-bosses.js';
 import { JOHTO_BOSSES } from './johto-bosses.js';
+import { KALOS_BOSSES } from './kalos-bosses.js';
 import { SINNOH_BOSSES } from './sinnoh-bosses.js';
 import { UNOVA_BOSSES } from './unova-bosses.js';
 
@@ -306,7 +307,7 @@ const LEGENDARY_RONALD_DECK: DeckList = [
   ['base1-96', 4], // Double Colorless Energy
 ];
 
-/** Kanto's bosses, with their TCG 1 decks; Johto's, Hoenn's, Sinnoh's and Unova's are in their own files. */
+/** Kanto's bosses, with their TCG 1 decks; Johto's, Hoenn's, Sinnoh's, Unova's and Kalos's are in their own files. */
 const KANTO_BOSSES = {
   brock: { name: 'Brock', title: 'Pewter Gym Leader', kind: 'gymLeader', deckName: 'Rock Crusher', counterpart: 'Gene', deck: ROCK_CRUSHER_DECK, gym: { city: 'Pewter', type: 'fighting', badge: 'boulder-badge', trainers: ['Camper Liam'] } },
   misty: { name: 'Misty', title: 'Cerulean Gym Leader', kind: 'gymLeader', deckName: 'Rain Dancer', counterpart: 'Amy', deck: RAIN_DANCER_DECK, gym: { city: 'Cerulean', type: 'water', badge: 'cascade-badge', trainers: ['Swimmer Luis', 'Picnicker Diana'] } },
@@ -329,6 +330,7 @@ export const BOSSES = {
   ...HOENN_BOSSES,
   ...SINNOH_BOSSES,
   ...UNOVA_BOSSES,
+  ...KALOS_BOSSES,
 } satisfies Record<string, Boss>;
 
 export type BossId = keyof typeof BOSSES;
@@ -338,6 +340,7 @@ export type JohtoBossId = keyof typeof JOHTO_BOSSES;
 export type HoennBossId = keyof typeof HOENN_BOSSES;
 export type SinnohBossId = keyof typeof SINNOH_BOSSES;
 export type UnovaBossId = keyof typeof UNOVA_BOSSES;
+export type KalosBossId = keyof typeof KALOS_BOSSES;
 
 /**
  * Where a run meets a boss: one boss, or several of one gym to meet one of at random (Striaton City's three leaders), the
@@ -378,6 +381,12 @@ export const SINNOH_ELITE_FOUR: SinnohBossId[] = ['aaron', 'bertha', 'flint', 'l
 export const STRIATON_LEADERS: readonly UnovaBossId[] = ['cilan', 'chili', 'cress'];
 export const UNOVA_GYMS: BossSlot<UnovaBossId>[] = [STRIATON_LEADERS, 'lenora', 'burgh', 'elesa', 'clay', 'skyla', 'brycen', 'drayden'];
 export const UNOVA_ELITE_FOUR: UnovaBossId[] = ['shauntal', 'grimsley', 'caitlin', 'marshal'];
+/**
+ * Kalos's gyms in the order X and Y visit them, and its Elite Four in the order the user fixed (2026-12-14: the games let
+ * the player choose), Malva, Siebold, Wikstrom, Drasna.
+ */
+export const KALOS_GYMS: KalosBossId[] = ['viola', 'grant', 'korrina', 'ramos', 'clemont', 'valerie', 'olympia', 'wulfric'];
+export const KALOS_ELITE_FOUR: KalosBossId[] = ['malva', 'siebold', 'wikstrom', 'drasna'];
 
 export const boss = (id: string): Boss => {
   const b = (BOSSES as Record<string, Boss>)[id];

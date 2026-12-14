@@ -1,17 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { boss } from './bosses.js';
 import { PACK_SETS } from './packs.js';
-import { bossSummary, bossTypes, generation, GENERATIONS, generationBadges, generationLock, loadRunMaps, nextPack, PACK_GENERATIONS, RUN_TYPE_IDS, RUN_TYPE_INFO, RUN_TYPES, runFinalBoss, runType, runTypeLock, upcomingPacksOf, upcomingUnlockOf } from './run-types.js';
+import { bossSummary, bossTypes, generation, GENERATIONS, generationBadges, generationLock, loadRunMaps, nextPack, PACK_GENERATIONS, RUN_TYPE_IDS, RUN_TYPE_INFO, RUN_TYPES, runFinalBoss, runType, runTypeLock } from './run-types.js';
 import { DP_SETS, EX_SETS, GEN4_SETS, GEN5_SETS, GEN6_SETS } from './pool.js';
 
 const kanto = generation(1);
 const none = { badges: new Set<string>(), beaten: new Set<string>() };
 
 describe('run types and their maps', () => {
-  it('every run type has its maps, the same the site loads for it by its region (loadRunMaps)', async () => {
+  it("every run type has its maps, the same the site loads for it by its region (loadRunMaps); only Kalos's are still on the icon map", async () => {
     for (const id of RUN_TYPE_IDS) {
       const maps = await loadRunMaps(id);
-      expect(maps.routes.length, id).toBeGreaterThan(0);
+      if (RUN_TYPE_INFO[id].generation === 6) expect(maps.routes, id).toEqual([]);
+      else expect(maps.routes.length, id).toBeGreaterThan(0);
       expect(maps.routes, id).toBe(runType(id).routes);
       expect(maps.gym, id).toBe(runType(id).gym);
       expect({ ...runType(id), routes: undefined, gym: undefined }, id).toEqual({ ...RUN_TYPE_INFO[id], routes: undefined, gym: undefined });
@@ -83,6 +84,22 @@ describe('unlocking run types', () => {
     expect(runTypeLock(RUN_TYPES.unovaChampion, { ...none, beaten: new Set(['sinnohGyms', 'unovaGyms']) })).toBeNull();
   });
 
+  it("Kalos's runs open once the Unova Gym Challenge is beaten; its Gym Challenge needs its 8 badges, its Champion run the Kalos Gym Challenge", () => {
+    const kalos = generationBadges(generation(6));
+    expect(kalos).toEqual(['bug-badge', 'cliff-badge', 'rumble-badge', 'plant-badge', 'voltage-badge', 'fairy-badge', 'psychic-badge', 'iceberg-badge']);
+    expect(runTypeLock(RUN_TYPES.santalune, { ...none, beaten: new Set(['sinnohGyms']) })).toBe('Beat the Unova Gym Challenge first');
+    const unovaBeaten = new Set(['unovaGyms']);
+    const gyms = RUN_TYPE_IDS.filter((id) => RUN_TYPES[id].generation === 6 && !runType(id).requires);
+    expect(gyms).toEqual(['santalune', 'cyllage', 'shalour', 'coumarine', 'lumiose', 'laverre', 'anistar', 'snowbelle']);
+    expect(gyms.map((id) => runTypeLock(RUN_TYPES[id], { ...none, beaten: unovaBeaten }))).toEqual(gyms.map(() => null));
+    expect(runTypeLock(RUN_TYPES.kalosGyms, { ...none, beaten: unovaBeaten })).toBe('Earn all 8 Kalos badges first (8 to go)');
+    expect(runTypeLock(RUN_TYPES.kalosGyms, { beaten: unovaBeaten, badges: new Set(kalos) })).toBeNull();
+    expect(runTypeLock(RUN_TYPES.kalosChampion, { beaten: unovaBeaten, badges: new Set(kalos) })).toBe('Beat the Kalos Gym Challenge first');
+    expect(runTypeLock(RUN_TYPES.kalosChampion, { ...none, beaten: new Set(['unovaGyms', 'kalosGyms']) })).toBeNull();
+    expect(RUN_TYPES.lumiose.description).toBe(`Route 13 (Lumiose Badlands), Lumiose Gym. Clemont's "Inventor's Spark" Deck.`);
+    expect(runFinalBoss({ type: 'kalosChampion', steps: [{ options: [{ boss: 'diantha' }] }] }).name).toBe('Diantha');
+  });
+
   it("names Striaton's three leaders where a run shows its boss, and the run's own once it's rolled", () => {
     expect(bossSummary(RUN_TYPES.striaton)).toBe('Striaton Gym Leader Cilan, Chili or Cress');
     expect(RUN_TYPES.striaton.description).toBe('Route 1, Route 2, Striaton Gym. Cilan, Chili or Cress at random, each with his own deck.');
@@ -121,14 +138,13 @@ describe('unlocking run types', () => {
 describe('generation packs', () => {
   it("the generations' packs are every pack set, each in one generation, one at a time in release order", () => {
     expect(Object.values(PACK_GENERATIONS).flatMap((g) => g.packs).sort()).toEqual([...PACK_SETS].sort());
-    expect([...kanto.packs, ...generation(2).packs, ...generation(3).packs, ...generation(4).packs, ...generation(5).packs, ...GEN6_SETS].sort()).toEqual([...PACK_SETS].sort());
-    // Gen 6's packs come before its runs (issue #300): every one unlocked by beating the Unova Champion run (the user's, 2026-12-14).
-    expect(PACK_GENERATIONS[6]).toMatchObject({ region: 'Kalos', packs: GEN6_SETS });
-    expect(GENERATIONS[6]).toBeUndefined();
-    expect(upcomingPacksOf('unovaChampion')).toEqual(GEN6_SETS);
-    expect(RUN_TYPE_IDS.filter((id) => upcomingPacksOf(id).length)).toEqual(['unovaChampion']);
-    expect(GEN6_SETS.every((id) => upcomingUnlockOf(id) === 'unovaChampion')).toBe(true);
-    expect(upcomingUnlockOf('bw1')).toBeNull();
+    expect([...kanto.packs, ...generation(2).packs, ...generation(3).packs, ...generation(4).packs, ...generation(5).packs, ...generation(6).packs].sort()).toEqual([...PACK_SETS].sort());
+    // Gen 6's runs unlock the XY series' packs, from the Kalos Starter Set, as every generation's do (issue #305: the Unova
+    // Champion run's stopgap gone).
+    expect(generation(6).packs).toEqual(GEN6_SETS);
+    expect(PACK_GENERATIONS[6]).toEqual({ region: 'Kalos', packs: GEN6_SETS });
+    expect(Object.keys(PACK_GENERATIONS)).toEqual(Object.keys(GENERATIONS));
+    expect(nextPack(generation(6), new Set(GEN5_SETS))).toBe('xy0');
     // Gen 5's runs unlock the Black & White series' packs, from Black & White.
     expect(generation(5).packs).toEqual(GEN5_SETS);
     expect(PACK_GENERATIONS[5]).toEqual({ region: 'Unova', packs: GEN5_SETS });
@@ -159,5 +175,8 @@ describe('bossTypes', () => {
     expect(bossTypes(boss('chili'))).toEqual(['fire']);
     expect(bossTypes(boss('grimsley'))).toEqual(['darkness']);
     expect(bossTypes(boss('drayden'))).toEqual(['dragon']);
+    // And Gen 6's (XY's), Fairy's too.
+    expect(bossTypes(boss('valerie'))).toEqual(['fairy']);
+    expect(bossTypes(boss('wikstrom'))).toEqual(['metal', 'fighting']);
   });
 });
