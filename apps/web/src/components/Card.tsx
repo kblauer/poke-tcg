@@ -95,7 +95,11 @@ function BreakStack({ def, under, highRes, fit }: { def: CardDef; under: CardDef
   return (
     <>
       {image(under)}
-      <Sideways className={`absolute left-1/2 top-0 ${fit ? 'w-full' : 'w-[139.68%]'} -translate-x-1/2 drop-shadow-[0_4px_6px_rgba(0,0,0,0.7)]`}>{image(def)}</Sideways>
+      {/* Laid as the printed cards are (the user's photo, 2026-12-14): its bottom edge 57.5% down the card under it, just
+          below that card's art, centred across it (Sideways is `relative` itself, so this wrapper places it). */}
+      <div className={`absolute bottom-[42.5%] left-1/2 ${fit ? 'w-full' : 'w-[139.68%]'} -translate-x-1/2 drop-shadow-[0_4px_6px_rgba(0,0,0,0.7)]`}>
+        <Sideways className="w-full">{image(def)}</Sideways>
+      </div>
     </>
   );
 }
