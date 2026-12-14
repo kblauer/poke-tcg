@@ -35,6 +35,9 @@ const BASE_COSMETICS: CosmeticDef[] = [
   // Unova's (issue #231; my picks, to check with the user): tools/cardbacks/unova_backs.py.
   { id: 'truth', kind: 'cardBack', name: 'Truth', description: 'The classic back with a foil of pale, rising flame.', unlock: { type: 'beat', runType: 'unovaGyms' } },
   { id: 'ideals', kind: 'cardBack', name: 'Ideals', description: 'The classic back, darkened, with crackling lightning.', unlock: { type: 'beat', runType: 'unovaChampion' } },
+  // Kalos's (issue #305; my picks, to check with the user): tools/cardbacks/kalos_backs.py.
+  { id: 'life', kind: 'cardBack', name: 'Life', description: 'The classic back with a foil of waving aurora bands.', unlock: { type: 'beat', runType: 'kalosGyms' } },
+  { id: 'destruction', kind: 'cardBack', name: 'Destruction', description: 'The classic back, darkened red, with crimson feathers.', unlock: { type: 'beat', runType: 'kalosChampion' } },
   // Mats (the user's, 2026-11-06, after Pokémon TCG Live's): the table under the cards, the whole table (both sides) on a
   // big screen and the whole battle screen on a phone, drawn by the web app (TypeMat.tsx, utils/typeMats.ts).
   { id: 'mat-plain', kind: 'mat', name: 'Bare table', description: 'The table as it is.', unlock: { type: 'default' } },
@@ -133,8 +136,10 @@ const SLEEVES: [slug: string, name: string, unlock: CosmeticUnlock][] = [
   ['espeon-umbreon', 'Espeon Umbreon', { type: 'beat', runType: 'johtoGyms' }],
   ['gardevoir', 'Gardevoir', { type: 'buy', price: 1500 }],
   ['gladion', 'Gladion', { type: 'buy', price: 1500 }],
-  ['goomy', 'Goomy', { type: 'buy', price: 1500 }],
-  ['greninja', 'Greninja', { type: 'buy', price: 1500 }],
+  // Kalos's (issue #305; my picks, to check with the user): Serena and Greninja behind the Kalos Gym Challenge, Mega
+  // Gardevoir (Diantha's) and Goomy behind Kalos Champion.
+  ['goomy', 'Goomy', { type: 'beat', runType: 'kalosChampion' }],
+  ['greninja', 'Greninja', { type: 'beat', runType: 'kalosGyms' }],
   ['ho-oh-lugia', 'Ho-Oh Lugia', { type: 'beat', runType: 'johtoChampion' }],
   ['iono', 'Iono', { type: 'buy', price: 1500 }],
   ['koraidon', 'Koraidon', { type: 'buy', price: 1500 }],
@@ -148,7 +153,7 @@ const SLEEVES: [slug: string, name: string, unlock: CosmeticUnlock][] = [
   ['mega-blaziken', 'Mega Blaziken', { type: 'beat', runType: 'hoennChampion' }],
   ['mega-charizard-y', 'Mega Charizard Y', { type: 'buy', price: 1500 }],
   ['mega-evolution-pokemon', 'Mega Evolution Pokémon', { type: 'buy', price: 2500 }],
-  ['mega-gardevoir', 'Mega Gardevoir', { type: 'buy', price: 1500 }],
+  ['mega-gardevoir', 'Mega Gardevoir', { type: 'beat', runType: 'kalosChampion' }],
   ['mega-gyarados', 'Mega Gyarados', { type: 'buy', price: 1500 }],
   ['mega-kangaskhan', 'Mega Kangaskhan', { type: 'buy', price: 1500 }],
   ['mega-lucario', 'Mega Lucario', { type: 'buy', price: 1500 }],
@@ -170,7 +175,7 @@ const SLEEVES: [slug: string, name: string, unlock: CosmeticUnlock][] = [
   ['red-pikachu', 'Red Pikachu', { type: 'beat', runType: 'kantoGyms' }],
   ['rowlet', 'Rowlet', { type: 'buy', price: 1500 }],
   ['sableye', 'Sableye', { type: 'buy', price: 1500 }],
-  ['serena', 'Serena', { type: 'buy', price: 1500 }],
+  ['serena', 'Serena', { type: 'beat', runType: 'kalosGyms' }],
   ['shiny-charizard', 'Shiny Charizard', { type: 'buy', price: 2500 }],
   ['shiny-mega-gengar', 'Shiny Mega Gengar', { type: 'buy', price: 2500 }],
   ['shiny-mewtwo', 'Shiny Mewtwo', { type: 'beat', runType: 'kantoChampion' }],

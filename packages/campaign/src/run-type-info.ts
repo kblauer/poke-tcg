@@ -6,7 +6,7 @@
 // run of a generation the Gym Challenge of the one before it (generationLock, runTypeLock).
 //
 // A run type's maps (its routes and gym interior, routes.ts) are in its region's file (kanto-run-maps.ts,
-// johto-run-maps.ts, hoenn-run-maps.ts, sinnoh-run-maps.ts, unova-run-maps.ts): run-types.ts joins them to these for the server, which
+// johto-run-maps.ts, hoenn-run-maps.ts, sinnoh-run-maps.ts, unova-run-maps.ts, kalos-run-maps.ts): run-types.ts joins them to these for the server, which
 // needs every map at hand (RUN_TYPES, runType), and the site loads only the region it shows (loadRunMaps), so the run
 // picker and the other pages that name a run type never load a tile map (apps/web/scripts/check-dist.mjs checks it).
 // Nothing here may import a region's maps but loadRunMaps' dynamic imports.
@@ -19,6 +19,8 @@ import {
   HOENN_GYMS,
   JOHTO_ELITE_FOUR,
   JOHTO_GYMS,
+  KALOS_ELITE_FOUR,
+  KALOS_GYMS,
   KANTO_GYMS,
   SINNOH_ELITE_FOUR,
   SINNOH_GYMS,
@@ -32,8 +34,8 @@ import {
   type BossId,
   type BossSlot,
 } from './bosses.js';
-import { GEN1_DECK_RULES, GEN2_DECK_RULES, GEN3_DECK_RULES, GEN4_DECK_RULES, GEN5_DECK_RULES, type DeckRules } from './decks.js';
-import { BASIC_ENERGY, GEN2_BASIC_ENERGY, GEN2_DONE_SETS, GEN2_SETS, GEN3_BASIC_ENERGY, GEN3_DONE_SETS, GEN3_SETS, GEN4_BASIC_ENERGY, GEN4_DONE_SETS, GEN4_SETS, GEN5_BASIC_ENERGY, GEN5_DONE_SETS, GEN5_SETS, GEN6_BASIC_ENERGY, GEN6_SETS, POOL_SETS } from './pool.js';
+import { GEN1_DECK_RULES, GEN2_DECK_RULES, GEN3_DECK_RULES, GEN4_DECK_RULES, GEN5_DECK_RULES, GEN6_DECK_RULES, type DeckRules } from './decks.js';
+import { BASIC_ENERGY, GEN2_BASIC_ENERGY, GEN2_DONE_SETS, GEN2_SETS, GEN3_BASIC_ENERGY, GEN3_DONE_SETS, GEN3_SETS, GEN4_BASIC_ENERGY, GEN4_DONE_SETS, GEN4_SETS, GEN5_BASIC_ENERGY, GEN5_DONE_SETS, GEN5_SETS, GEN6_BASIC_ENERGY, GEN6_DONE_SETS, GEN6_SETS, POOL_SETS } from './pool.js';
 import type { Route } from './routes.js';
 
 /** `Id` narrows the bosses to a region's (KantoBossId…), so a run of bosses back to back can't miss one's room (bossMaps). */
@@ -78,7 +80,7 @@ const GYM_RUN_STEPS = 10;
 /**
  * One gym: along its maps (its routes and gym interior: its region's run maps), one encounter per route spot, then the
  * gym (FireRed's in Kanto, HeartGold/SoulSilver's in Johto, Emerald's in Hoenn, Diamond and Pearl's in Sinnoh, Black's
- * in Unova): the Gym Trainer, then the gym leader (`slot`: one of several at random in Striaton's). `place`: "City" or
+ * in Unova; none yet in Kalos, on the icon map): the Gym Trainer, then the gym leader (`slot`: one of several at random in Striaton's). `place`: "City" or
  * "Town". `along`: where the encounters are, the maps' names (a map's two areas once: "Route 42"), or one name for several
  * maps of one place ("Pokémon Tower"); run-types.test.ts checks it against the maps.
  */
@@ -247,6 +249,32 @@ export const RUN_TYPE_INFO = {
     generation: 5,
     requires: 'gymChallenge',
   },
+  // Each Kalos gym's maps, from X and Y (issue #305; the maps proposed there, the user's for now, 2026-12-14, are on the
+  // icon map until they're drawn): 10 encounters, then the gym, in the order X and Y visit them.
+  santalune: gymRun('viola', 'Santalune', 6, 'City', 'Santalune Forest'),
+  cyllage: gymRun('grant', 'Cyllage', 6, 'City', 'Route 7'),
+  shalour: gymRun('korrina', 'Shalour', 6, 'City', 'Glittering Cave'),
+  coumarine: gymRun('ramos', 'Coumarine', 6, 'City', 'Route 12'),
+  lumiose: gymRun('clemont', 'Lumiose', 6, 'City', 'Route 13 (Lumiose Badlands)'),
+  laverre: gymRun('valerie', 'Laverre', 6, 'City', 'Route 14'),
+  anistar: gymRun('olympia', 'Anistar', 6, 'City', 'Route 17 (Mamoswine Road), Frost Cavern'),
+  snowbelle: gymRun('wulfric', 'Snowbelle', 6, 'City', 'Route 20 (Winding Woods)'),
+  kalosGyms: {
+    id: 'kalosGyms',
+    name: 'Kalos Gym Challenge',
+    description: 'All 8 gym leaders in a row!',
+    segments: gymChallenge(KALOS_GYMS),
+    generation: 6,
+    requires: 'badges',
+  },
+  kalosChampion: {
+    id: 'kalosChampion',
+    name: 'Kalos Champion',
+    description: 'All 8 gym leaders, the Elite Four, and the Champion!',
+    segments: [{ steps: 0, bosses: [...KALOS_GYMS, ...KALOS_ELITE_FOUR, 'diantha'], gymTrainers: false }],
+    generation: 6,
+    requires: 'gymChallenge',
+  },
 } satisfies Record<string, RunTypeInfo>;
 
 export type RunTypeId = keyof typeof RUN_TYPE_INFO;
@@ -266,6 +294,7 @@ const RUN_MAP_LOADERS: Record<number, () => Promise<Partial<Record<RunTypeId, Ru
   3: () => import('./hoenn-run-maps.js').then((m) => m.HOENN_RUN_MAPS),
   4: () => import('./sinnoh-run-maps.js').then((m) => m.SINNOH_RUN_MAPS),
   5: () => import('./unova-run-maps.js').then((m) => m.UNOVA_RUN_MAPS),
+  6: () => import('./kalos-run-maps.js').then((m) => m.KALOS_RUN_MAPS),
 };
 
 /** A run type's maps, loaded with the rest of its region's (the server has them all at hand: runType). */
@@ -321,7 +350,7 @@ export function bossSummary(type: RunTypeInfo): string {
  * Challenge run (beating it unlocks its Champion run), and its sets' booster packs in release order. An account starts
  * with no packs: the first battle finished without conceding in a run unlocks the generation's next pack, and beating
  * a run of the generation unlocks them all. Gen 2 (Neo Genesis onwards), Gen 3 (the EX sets), Gen 4 (the Diamond &
- * Pearl to HGSS sets) and Gen 5 (the Black & White series) come with their runs.
+ * Pearl to HGSS sets), Gen 5 (the Black & White series) and Gen 6 (the XY series) come with their runs.
  */
 export interface Generation {
   region: string;
@@ -331,7 +360,7 @@ export interface Generation {
   packs: string[];
   /**
    * The sets its runs' cards come from (offered, sold, and in trainers' decks), only the cards the engine plays fully from
-   * `implementedSets` (those whose effects are done: every set of all four generations, so far), and how its random decks are made.
+   * `implementedSets` (those whose effects are done: every set of every generation, so far), and how its random decks are made.
    */
   poolSets: string[];
   implementedSets: string[];
@@ -352,25 +381,11 @@ export const GENERATIONS: Record<number, Generation> = {
   3: { region: 'Hoenn', gyms: HOENN_GYMS, gymChallenge: 'hoennGyms', packs: GEN3_SETS, poolSets: GEN3_SETS, implementedSets: GEN3_DONE_SETS, deckRules: GEN3_DECK_RULES },
   4: { region: 'Sinnoh', gyms: SINNOH_GYMS, gymChallenge: 'sinnohGyms', packs: GEN4_SETS, poolSets: GEN4_SETS, implementedSets: GEN4_DONE_SETS, deckRules: GEN4_DECK_RULES },
   5: { region: 'Unova', gyms: UNOVA_GYMS, gymChallenge: 'unovaGyms', packs: GEN5_SETS, poolSets: GEN5_SETS, implementedSets: GEN5_DONE_SETS, deckRules: GEN5_DECK_RULES },
+  6: { region: 'Kalos', gyms: KALOS_GYMS, gymChallenge: 'kalosGyms', packs: GEN6_SETS, poolSets: GEN6_SETS, implementedSets: GEN6_DONE_SETS, deckRules: GEN6_DECK_RULES },
 };
 
-/**
- * Generations whose packs come before their runs (Gen 6's, issue #300): every one of them unlocked by beating the run
- * `unlockedBy` (the user's, 2026-12-14: Gen 6's by the Unova Champion run), until the generation's own runs exist.
- */
-const UPCOMING_PACKS: Record<number, { region: string; packs: string[]; unlockedBy: RunTypeId }> = { 6: { region: 'Kalos', packs: GEN6_SETS, unlockedBy: 'unovaChampion' } };
-
-/** The upcoming generations' packs that beating a run of `type` unlocks (UPCOMING_PACKS' `unlockedBy`). */
-export const upcomingPacksOf = (type: string): string[] => Object.values(UPCOMING_PACKS).flatMap((g) => (g.unlockedBy === type ? g.packs : []));
-
-/** The run whose win unlocks an upcoming generation's set's packs (UPCOMING_PACKS), or null for a set whose generation has runs. */
-export const upcomingUnlockOf = (setId: string): RunTypeId | null => Object.values(UPCOMING_PACKS).find((g) => g.packs.includes(setId))?.unlockedBy ?? null;
-
-/** Every generation's booster packs, by generation (GENERATIONS', and UPCOMING_PACKS'), for the Packs tab. */
-export const PACK_GENERATIONS: Record<number, { region: string; packs: string[] }> = {
-  ...Object.fromEntries(Object.entries(GENERATIONS).map(([id, g]) => [id, { region: g.region, packs: g.packs }])),
-  ...UPCOMING_PACKS,
-};
+/** Every generation's booster packs, by generation (GENERATIONS'), for the Packs tab. */
+export const PACK_GENERATIONS: Record<number, { region: string; packs: string[] }> = Object.fromEntries(Object.entries(GENERATIONS).map(([id, g]) => [id, { region: g.region, packs: g.packs }]));
 
 /** Battle Points a pack costs in the Battle Tower's BP Shop per generation of its set (the user's, 2026-11-17). */
 export const BP_PER_GENERATION = 1;

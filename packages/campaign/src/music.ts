@@ -293,7 +293,12 @@ function mapValues(record: Record<string, string>, f: (value: string) => string)
   return Object.fromEntries(Object.entries(record).map(([k, v]) => [k, f(v)]));
 }
 
-const regionMusic = (gen: number, soundtrack: Soundtrack): RegionMusic => (REGION_MUSIC[gen] ?? REGION_MUSIC[1]!)[soundtrack];
+/**
+ * A generation's region's music, or past the last generation with its own the last one's (Kalos's runs, issue #305, play
+ * Black & White's until X and Y's album is in the music player's list).
+ */
+const LAST_MUSIC = Math.max(...Object.keys(REGION_MUSIC).map(Number));
+const regionMusic = (gen: number, soundtrack: Soundtrack): RegionMusic => (REGION_MUSIC[Math.min(gen, LAST_MUSIC)] ?? REGION_MUSIC[1]!)[soundtrack];
 const song = (music: RegionMusic, title: string): Song => ({ game: music.game, title });
 
 /** How many steps before the gym the town theme takes over from the route's. */

@@ -1,8 +1,7 @@
-import { bpPackPrice, CRAFT_COST, GENERATIONS, openPack, PACK_GENERATIONS, PACK_PRICE, PACK_SETS, rngFrom, RUN_TYPE_INFO, STARDUST_PER_CARD, upcomingUnlockOf, type PackSet } from '@poke-tcg/campaign';
+import { bpPackPrice, CRAFT_COST, GENERATIONS, openPack, PACK_GENERATIONS, PACK_PRICE, PACK_SETS, rngFrom, STARDUST_PER_CARD, type PackSet } from '@poke-tcg/campaign';
 import { prisma, type Card } from '@poke-tcg/db';
 import { craftCardInput, craftDeckInput, debugOpenPackInput, openPackInput } from '@poke-tcg/shared';
 import { TRPCError } from '@trpc/server';
-import { unlocksAll } from '../debugFlags.js';
 import { ensureUser } from '../auth.js';
 import { catalogIndex, holoEnergyStyle, isBasicEnergyCard, isGalaxyFoil, isHolo, isReverseHolo, type HoloEnergyStyle } from '../cards.js';
 import { catalogInIdOrder } from '../catalog.js';
@@ -145,12 +144,6 @@ async function openPacks(userId: string, input: { setId: string; count: number; 
 export const craftCost = (card: Pick<Card, 'id' | 'setId' | 'rarity' | 'kind' | 'data'>): number | null =>
   PACK_SETS.includes(card.setId) && !isBasicEnergyCard(card) ? CRAFT_COST[cardRarity(card)] : null;
 
-/** The name of the run whose win unlocks an upcoming generation's set's packs (the Unova Champion run Gen 6's), or null. */
-const upcomingName = (setId: string) => {
-  const by = upcomingUnlockOf(setId);
-  return by ? RUN_TYPE_INFO[by].name : null;
-};
-
 export const packsRouter = router({
   /**
    * The sets with packs (name, logo, release date, size, how many of the cards a pack can hold the user has unlocked:
@@ -159,13 +152,12 @@ export const packsRouter = router({
    */
   list: protectedProcedure.query(async ({ ctx }) => {
     await ensureUser(ctx.user);
-    const [user, sets, unlocked, contents, packs, all] = await Promise.all([
+    const [user, sets, unlocked, contents, packs] = await Promise.all([
       prisma.user.findUniqueOrThrow({ where: { id: ctx.user.id }, select: { bank: true, stardust: true } }),
       prisma.cardSet.findMany({ where: { id: { in: PACK_SETS } }, orderBy: { releaseDate: 'asc' } }),
       unlockedIds(ctx.user.id),
       Promise.all(PACK_SETS.map(async (id) => [id, (await packSet(id)).set] as const)),
       unlockedPacks(ctx.user.id),
-      unlocksAll(ctx.user.id),
     ]);
     // The pack each generation's runs unlock next (with its region, for the hint).
     const next = new Map(Object.values(GENERATIONS).flatMap((g) => g.packs.filter((id) => !packs.has(id)).slice(0, 1).map((id) => [id, g.region] as const)));
@@ -188,8 +180,6 @@ export const packsRouter = router({
           packCards: cards.length,
           locked: !packs.has(s.id),
           next: next.get(s.id) ?? null,
-          /** A generation whose runs are still to come (Gen 6's): the run whose win unlocks its packs (upcomingUnlockOf), by name; null otherwise or with the debug switch to unlock everything. */
-          upcoming: all ? null : upcomingName(s.id),
         };
       }),
     };

@@ -106,7 +106,7 @@ describe('the map generator, on every run type', () => {
     }
   });
 
-  it("Johto's, Hoenn's, Sinnoh's and Unova's Gym Trainers come from their gym's own list where it has one, like Kanto's", () => {
+  it("Johto's, Hoenn's, Sinnoh's and Unova's Gym Trainers come from their gym's own list where it has one, like Kanto's (Kalos's from the general list: no X and Y data yet)", () => {
     for (const id of RUN_TYPE_IDS) {
       for (const seed of SEEDS.slice(0, 8)) {
         for (const st of createRun(id, deck, seed).steps) {
@@ -117,7 +117,7 @@ describe('the map generator, on every run type', () => {
         }
       }
     }
-    // Every generation has gyms with their own lists.
+    // Every generation but Kalos has gyms with their own lists.
     for (const ids of [['pewter', 'vermilion'], ['violet', 'goldenrod'], ['rustboro', 'mauville'], ['oreburgh', 'eterna'], ['striaton', 'nacrene']] as const) {
       expect(ids.some((id) => slotBoss(runType(id).segments[0]!.bosses[0]!).gym?.trainers?.length), ids.join()).toBeTruthy();
     }
@@ -141,7 +141,7 @@ describe('Repel', () => {
   });
 
   it("finds the Gym Challenge's Pokémon Center after the fourth leader, and no Center in a run without one", () => {
-    for (const id of ['kantoGyms', 'johtoGyms', 'hoennGyms', 'sinnohGyms', 'unovaGyms'] as const) {
+    for (const id of ['kantoGyms', 'johtoGyms', 'hoennGyms', 'sinnohGyms', 'unovaGyms', 'kalosGyms'] as const) {
       const steps = createRun(id, deck, 1).steps;
       const centers = steps.flatMap((st, i) => (st.options.every((o) => o.kind === 'center') ? [i] : []));
       expect(centers, id).toEqual([4]);
