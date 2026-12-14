@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { alphaKeep, blendOf, fragmentShader, renderOrderOf, sideOf, wrapOf, writesDepth, type PicaMaterial } from './picaShader';
+import { alphaKeep, blendOf, fragmentShader, renderOrderOf, sideOf, skinnedVertexShader, wrapOf, writesDepth, type PicaMaterial } from './picaShader';
 
 /** Route 7's first material (its grass), as xy_live.py writes it in map.json. */
 const GRASS: PicaMaterial = {
@@ -108,5 +108,27 @@ describe('sideOf', () => {
     expect(sideOf({})).toBe('both');
     expect(sideOf({ cull: 1 })).toBe('back');
     expect(sideOf({ cull: 2 })).toBe('front');
+  });
+});
+
+describe('skinnedVertexShader', () => {
+  const code = skinnedVertexShader(30);
+  it('has 3 rows a bone and skins by the 4 weights', () => {
+    expect(code).toContain('uniform vec4 uBones[90];');
+    expect(code).toContain('for (int k = 0; k < 4; k++)');
+    expect(balanced(code)).toBe(true);
+  });
+  it('lights the normal turned into the world, so a turned character keeps the light', () => {
+    expect(code).toContain('mat3(modelMatrix) * skin(vec4(normal, 0.0))');
+  });
+});
+
+describe('fragmentShader with fade', () => {
+  it("makes an opaque material's alpha the opacity, and multiplies a blending one's", () => {
+    const opaque = fragmentShader(GRASS, { fade: true });
+    expect(opaque).toContain('uniform float uOpacity;');
+    expect(opaque).toContain('gl_FragColor = vec4(outc.rgb, uOpacity);');
+    expect(fragmentShader({ blend: (7 << 20) | (6 << 16) }, { fade: true })).toContain('gl_FragColor = vec4(outc.rgb, outc.a * uOpacity);');
+    expect(fragmentShader(GRASS)).not.toContain('uOpacity');
   });
 });

@@ -11,6 +11,7 @@ import { loadHeight, ZOOM } from '../../hooks/usePan';
 import type { RunViewData } from '../../hooks/useRun';
 import { FADE_MS, GRASS_PACE, mapSections, pace, sectionOf, slowGrass, stepPace, THROUGH_MS, useWalk, type Glide, type Walker } from '../../hooks/useWalk';
 import { DEBUG_BUILD, useDebugEnabled } from '../../utils/debug';
+import { kalosFigureModel, kalosPlayerModel } from '../../utils/kalosChars';
 import { createKalosScene, type KalosScene, type SpriteState } from '../../utils/kalosScene';
 import { MAP_CARD, MAP_CARD_PHONE, MAP_CARD_SKIP } from '../../utils/layout';
 import { BOSS_MAP_SPRITES, bobFrame, bobs, BOB_MS, isItemBall, mirrored, playerSprite, spriteHeight, spriteWidth, standFrame, STEP_MS, stripFrames, WALK_FRAME_MS, walkFrame, waterSprite, type Facing } from '../../utils/overworld';
@@ -237,7 +238,8 @@ export function KalosRouteView({
     const a = isApproaching(p) ? approaching! : null;
     const tile = a ? a.tile : p.tile;
     const face = a ? a.face : facing(p.tile, p.spot);
-    sprites.set(figureKey(p), { ...figureSprite(p.figure, tile, face, onWater(shown, tile), a?.walking ? tick : undefined), tile, moveMs: a?.walking ? ms.step : 0, opacity: p.faded ? 0.5 : 1, fadeMs: ms.fade });
+    const model = kalosFigureModel(p.figure) ?? undefined;
+    sprites.set(figureKey(p), { ...figureSprite(p.figure, tile, face, onWater(shown, tile), a?.walking ? tick : undefined), model, facing: face, walking: !!a?.walking, tile, moveMs: a?.walking ? ms.step : 0, opacity: p.faded ? 0.5 : 1, fadeMs: ms.fade });
   }
   sprites.set(YOU, {
     url: `/overworld/${playerName}.png`,
@@ -246,13 +248,16 @@ export function KalosRouteView({
     mirror: mirrored(playerName, redFace),
     width: spriteWidth(playerName),
     height: spriteHeight(playerName),
+    model: kalosPlayerModel(gender),
+    facing: redFace,
+    walking: walker.walking && !walker.sliding,
     tile: walker.tile,
     moveMs: walker.riding ?? walker.jump?.ms ?? stepMs,
     opacity: walker.hidden ? 0 : 1,
     fadeMs: ms.fade,
   });
-  // Just over the trainer's head, as RouteSprites' Exclamation.
-  if (spottedFigure) sprites.set(EXCLAIM, { url: '/overworld/exclamation.png', frames: 3, frame: exclaimFrame, width: 16, height: 16, tile: spottedFigure.tile, moveMs: 0, opacity: 1, fadeMs: 0, overlay: true, lift: 26 });
+  // Just over the trainer's head, as RouteSprites' Exclamation (higher over an X character's: `anchor`).
+  if (spottedFigure) sprites.set(EXCLAIM, { url: '/overworld/exclamation.png', frames: 3, frame: exclaimFrame, width: 16, height: 16, tile: spottedFigure.tile, moveMs: 0, opacity: 1, fadeMs: 0, overlay: true, lift: 26, anchor: figureKey(spottedFigure) });
   useLayoutEffect(() => {
     scene?.setSprites(sprites);
   });
@@ -310,16 +315,17 @@ export function KalosRouteView({
   }, [scene, cardsShown, layout]);
 
   // ---- What's laid over the scene (bubbles, the cards), placed after each frame it draws. ----
-  const labels = useRef(new Map<string, { el: HTMLElement; sprite: string; lift: number }>());
-  const label = (id: string, sprite: string, lift: number) => (el: HTMLElement | null) => {
-    if (el) labels.current.set(id, { el, sprite, lift });
+  const labels = useRef(new Map<string, { el: HTMLElement; sprite: string; lift: number; head: boolean }>());
+  /** `head`: `lift` from the top of the sprite's head (higher over an X character), not its feet. */
+  const label = (id: string, sprite: string, lift: number, head = false) => (el: HTMLElement | null) => {
+    if (el) labels.current.set(id, { el, sprite, lift, head });
     else labels.current.delete(id);
   };
   useEffect(() => {
     if (!scene) return;
     scene.onFrame = () => {
-      for (const { el, sprite, lift } of labels.current.values()) {
-        const at = scene.project(sprite, lift);
+      for (const { el, sprite, lift, head } of labels.current.values()) {
+        const at = scene.project(sprite, lift, head);
         if (!at || at.opacity <= 0) {
           el.style.visibility = 'hidden';
           continue;
@@ -375,7 +381,7 @@ export function KalosRouteView({
           const below = p.tile.y > p.spot.y;
           const id = figureKey(p);
           return (
-            <div key={`bubble${id}`} ref={label(`bubble${id}`, id, below ? -2 : isItemBall(f.sprite) ? 12 : 28)} className="pointer-events-none invisible absolute left-0 top-0 z-[900] h-0 w-0">
+            <div key={`bubble${id}`} ref={label(`bubble${id}`, id, below ? -2 : isItemBall(f.sprite) ? 12 : 28, !below)} className="pointer-events-none invisible absolute left-0 top-0 z-[900] h-0 w-0">
               <div className={`absolute left-0 ${below ? 'top-0 origin-top-left' : 'bottom-0 origin-bottom-left'}`} style={{ transform: 'scale(var(--s, 2)) translateX(-50%)' }}>
                 <SpeechBubble kind={f.bubble} below={below} />
               </div>

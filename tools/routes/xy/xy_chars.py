@@ -302,8 +302,8 @@ def pose(bones, mot, t):
 
 def animated_world(bones, mot, t):
     """Each model bone's world matrix at frame t. A motion's world-space bones (flag 8: the feet) are placed where the
-    motion says in the model's space, translation and rotation, and their parents (the shins) turned about the knee to
-    point at them: the thighs are animated so a shin's length reaches the foot (within a few percent)."""
+    motion says in the model's space (their rotation relative to the shin, as any bone's), and their parents (the shins)
+    turned about the knee to point at them: the thighs are animated so a shin's length reaches the foot (within a few percent)."""
     local = pose(bones, mot, t)
     out = []
     for i, bone in enumerate(bones):
@@ -317,8 +317,10 @@ def animated_world(bones, mot, t):
             want = np.linalg.inv(pw[:3, :3]) @ (target - pw[:3, 3])
             have = np.array(bone['translate'])
             out[p] = pw @ turn(have, want)
-            m = bch.trs((1, 1, 1), v[3:6], target)
-            m[:3, :3] = m[:3, :3] @ np.diag(bone['scale'])
+            # Its rotation is the shin's (turned) and its own, as any bone's: read in the model's space, the feet turned
+            # sideways as they walked (the user's screenshot).
+            m = out[p] @ bch.trs(bone['scale'], v[3:6], (0, 0, 0))
+            m[:3, 3] = target
             out.append(m)
             continue
         out.append(out[p] @ local[i] if 0 <= p < i else local[i])

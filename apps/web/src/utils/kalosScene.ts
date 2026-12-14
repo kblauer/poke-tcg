@@ -1,10 +1,14 @@
 // A Kalos map's live 3D scene (the user's, 2026-12-14: KalosRouteView), ported from the prototype,
 // tools/routes/xy/live/index.html: X's map pieces drawn by three.js from xy_live.py's scene files (map.json, map.bin, tex/),
 // each material's texture combiner a fragment shader (picaShader.ts), a perspective camera following a point on the map at
-// X's own overworld pitch, and billboard sprites standing on the ground (the player, the encounters' figures, the "!").
+// X's own overworld pitch, X's own 3D characters standing and walking on the ground (kalosCharacter.ts: the player and
+// the encounters' figures with a model) and billboard sprites (the others, the "!").
 // It knows nothing of runs: KalosRouteView says where each sprite stands and what the camera follows. Loaded only with
 // KalosRouteView (three.js is a chunk of its own: scripts/check-dist.mjs).
 import * as THREE from 'three';
+import { characterKit, type Character } from './kalosCharacter';
+import { FACING_YAW, turnToward, walkFrameRate } from './kalosChars';
+import type { Facing } from './overworld';
 import { blendOf, fragmentShader, renderOrderOf, sideOf, VERTEX_SHADER, wrapOf, writesDepth, type PicaMaterial } from './picaShader';
 
 /** A mesh of map.json (version 2): its material, textures and its arrays' byte offsets into map.bin. */
@@ -52,9 +56,18 @@ export interface SpriteState {
   fadeMs: number;
   /** Map pixels from the image's bottom up to its feet (the overworld sprites' 32 have a little room under them). */
   foot?: number;
-  /** Drawn over everything (the "!"): no depth test, `lift` map pixels above the feet. */
+  /** Drawn over everything (the "!"): no depth test, `lift` map pixels above the feet (`anchor`'s head, below). */
   overlay?: boolean;
   lift?: number;
+  /**
+   * An X character (its folder: kalosCharacter.ts) drawn in the strip's place, standing or (`walking`) walking, turned
+   * the way it `facing`s; the strip is drawn if it can't be loaded.
+   */
+  model?: string;
+  facing?: Facing;
+  walking?: boolean;
+  /** An overlay's sprite whose head its lift is from, as if it were an overworld sprite's: higher over a taller character. */
+  anchor?: string;
 }
 
 /** Where a sprite is on the view, in CSS pixels from its top left corner; `scale`: CSS pixels to a map pixel there. */
@@ -76,8 +89,11 @@ export interface KalosScene {
   panBy(dx: number, dy: number): void;
   /** The sprite `key`'s point `lift` map pixels above its feet held at `y` CSS pixels down the view (null: the camera's point in the middle again). */
   setRest(rest: { key: string; lift: number; y: number } | null): void;
-  /** A sprite's feet (or `lift` map pixels above them) on the view, or null if it isn't there yet. */
-  project(key: string, lift?: number): Projected | null;
+  /**
+   * A sprite's feet (or `lift` map pixels above them) on the view, or null if it isn't there yet. `head`: the lift is from
+   * the top of an overworld sprite's head, so a taller character (an X model) has it that much higher.
+   */
+  project(key: string, lift?: number, head?: boolean): Projected | null;
   /** Called after each frame drawn (to place what's laid over the view: bubbles, cards). */
   onFrame: (() => void) | null;
   dispose(): void;
@@ -90,6 +106,11 @@ const FOV = 30;
 const EASES = { linear: (k: number) => k, 'ease-in-out': (k: number) => (k < 0.5 ? 2 * k * k : 1 - (2 - 2 * k) ** 2 / 2) };
 /** The overworld sprites' feet, in map pixels above their image's bottom (the prototype's 8% of 32). */
 const FOOT = 2.56;
+/** The top of an overworld sprite's head, in map pixels above its feet: what the lifts laid over the figures are measured by. */
+const SPRITE_HEAD = 32 - FOOT;
+/** A step's time when a walk is given none, and how fast a character turns (a quarter turn in about 100 ms, as X's). */
+const STEP = 267;
+const TURN_PER_MS = Math.PI / 2 / 100;
 const SIDES = { both: THREE.DoubleSide, front: THREE.FrontSide, back: THREE.BackSide };
 
 const images = new Map<string, Promise<HTMLImageElement>>();
@@ -250,9 +271,21 @@ export async function createKalosScene(container: HTMLElement, folder: string, t
     opacity: number;
     /** The opacity faded from, when, over how long. */
     fade: { from: number; start: number; ms: number };
+    /** Its X character, once loaded (`model` the folder asked for), facing `yaw`, at `frame` of its walk. */
+    char?: Character;
+    model?: string;
+    yaw: number;
+    frame: number;
+    walking: boolean;
   }
   const live = new Map<string, Live>();
+  const chars = characterKit(loadImage);
   let dirty = true;
+  /** Map pixels a sprite's head stands above an overworld sprite's (its character's head, or 0). */
+  const headroom = (key: string | undefined) => {
+    const c = key ? live.get(key)?.char : undefined;
+    return c ? (c.head * 16) / T - SPRITE_HEAD : 0;
+  };
   const now = () => performance.now();
   const frameTexture = (l: Live) => {
     const t = l.tex;
@@ -272,14 +305,14 @@ export async function createKalosScene(container: HTMLElement, folder: string, t
     const w = s.width || img?.width || 16;
     const h = s.height || img?.height || 32;
     l.obj.scale.set(w * k, h * k, 1);
-    l.obj.center.set(0.5, s.overlay ? -(s.lift ?? 0) / h : (s.foot ?? FOOT) / h);
+    l.obj.center.set(0.5, s.overlay ? -((s.lift ?? 0) + headroom(s.anchor)) / h : (s.foot ?? FOOT) / h);
     l.mat.depthTest = !s.overlay;
     l.obj.renderOrder = s.overlay ? 3000 : 2000;
   };
   const attach = (l: Live, url: string) => {
     loadImage(url).then(
       (img) => {
-        if (live.get(l.key) !== l || l.state.url !== url) return;
+        if (live.get(l.key) !== l || l.state.url !== url || l.char) return;
         l.tex?.dispose();
         const t = new THREE.Texture(img);
         t.magFilter = THREE.NearestFilter;
@@ -298,14 +331,46 @@ export async function createKalosScene(container: HTMLElement, folder: string, t
       () => {},
     );
   };
+  /** Its character drawn in its strip's place (the strip if the model can't be had), or the strip with no model. */
+  const attachModel = (l: Live) => {
+    const folder = l.state.model;
+    l.model = folder;
+    l.char?.dispose();
+    l.char = undefined;
+    if (!folder) return attach(l, l.state.url);
+    l.obj.visible = false;
+    chars.make(folder).then(
+      (c) => {
+        if (live.get(l.key) !== l || l.model !== folder) return c.dispose();
+        l.char = c;
+        l.obj.visible = false;
+        l.yaw = FACING_YAW[l.state.facing ?? 'down'];
+        c.group.position.copy(l.obj.position);
+        c.group.rotation.y = l.yaw;
+        c.setOpacity(l.opacity);
+        scene.add(c.group);
+        for (const o of live.values()) if (o.state.anchor === l.key) shape(o);
+        dirty = true;
+      },
+      (e: unknown) => {
+        if (live.get(l.key) !== l || l.model !== folder) return;
+        console.error(e);
+        attach(l, l.state.url);
+      },
+    );
+  };
+  const remove = (l: Live) => {
+    scene.remove(l.obj);
+    l.mat.dispose();
+    l.tex?.dispose();
+    l.char?.dispose();
+    live.delete(l.key);
+  };
   const setSprites = (sprites: Map<string, SpriteState>) => {
     const t = now();
     for (const [key, l] of live) {
       if (sprites.has(key)) continue;
-      scene.remove(l.obj);
-      l.mat.dispose();
-      l.tex?.dispose();
-      live.delete(key);
+      remove(l);
       dirty = true;
     }
     for (const [key, s] of sprites) {
@@ -316,19 +381,21 @@ export async function createKalosScene(container: HTMLElement, folder: string, t
         obj.visible = false;
         const at = worldAt(s.tile);
         obj.position.copy(at);
-        l = { key, state: s, obj, mat, from: at.clone(), to: at.clone(), start: t, ms: 0, opacity: s.opacity, fade: { from: s.opacity, start: t, ms: 0 } };
+        l = { key, state: s, obj, mat, from: at.clone(), to: at.clone(), start: t, ms: 0, opacity: s.opacity, fade: { from: s.opacity, start: t, ms: 0 }, yaw: FACING_YAW[s.facing ?? 'down'], frame: 0, walking: false };
         live.set(key, l);
         scene.add(obj);
         shape(l);
-        attach(l, s.url);
+        attachModel(l);
         dirty = true;
         continue;
       }
       const old = l.state;
       l.state = s;
-      if (old.url !== s.url) attach(l, s.url);
+      // A new strip: drawn if there's no model, or its model couldn't be loaded.
+      if (old.model !== s.model) attachModel(l);
+      else if (old.url !== s.url && (!s.model || l.tex)) attach(l, s.url);
       if (old.frame !== s.frame || old.mirror !== s.mirror || old.frames !== s.frames) frameTexture(l);
-      if (old.width !== s.width || old.height !== s.height || old.lift !== s.lift || old.foot !== s.foot || old.overlay !== s.overlay) shape(l);
+      if (old.width !== s.width || old.height !== s.height || old.lift !== s.lift || old.foot !== s.foot || old.overlay !== s.overlay || old.anchor !== s.anchor) shape(l);
       if (old.tile.x !== s.tile.x || old.tile.y !== s.tile.y) {
         // From where it's drawn now (a step may be half done), to the new tile over the move's time.
         l.from = l.obj.position.clone();
@@ -340,8 +407,11 @@ export async function createKalosScene(container: HTMLElement, folder: string, t
       dirty = true;
     }
   };
-  /** Moves and fades each sprite for the time `t`; whether any is still moving or fading. */
-  const stepSprites = (t: number) => {
+  /**
+   * Moves and fades each sprite for the time `t` (`dt` since the last frame); a character turns the way it faces and plays
+   * its walk while it walks (two tiles a loop, at its step's pace), else stands. Whether any is still moving, turning or fading.
+   */
+  const stepSprites = (t: number, dt: number) => {
     let busy = false;
     for (const l of live.values()) {
       const k = l.ms > 0 ? Math.min(1, (t - l.start) / l.ms) : 1;
@@ -351,6 +421,25 @@ export async function createKalosScene(container: HTMLElement, folder: string, t
       l.opacity = l.fade.from + (l.state.opacity - l.fade.from) * f;
       l.mat.opacity = l.opacity;
       if (f < 1) busy = true;
+      const c = l.char;
+      if (!c) continue;
+      c.group.position.copy(l.obj.position);
+      c.setOpacity(l.opacity);
+      const yaw = FACING_YAW[l.state.facing ?? 'down'];
+      // Turned at once while it can't be seen.
+      l.yaw = l.opacity <= 0 ? yaw : turnToward(l.yaw, yaw, TURN_PER_MS * dt);
+      c.group.rotation.y = l.yaw;
+      if (l.yaw !== yaw) busy = true;
+      const walking = !!l.state.walking && c.frames('walk') > 0;
+      if (walking) {
+        l.frame += dt * walkFrameRate(c.frames('walk'), l.state.moveMs || STEP);
+        c.pose('walk', l.frame);
+        busy = true;
+      } else if (l.walking) {
+        l.frame = 0;
+        c.pose('stand', 0);
+      }
+      l.walking = walking;
     }
     return busy;
   };
@@ -397,16 +486,17 @@ export async function createKalosScene(container: HTMLElement, folder: string, t
   observer.observe(container);
 
   const v = new THREE.Vector3();
-  const project = (key: string, lift = 0): Projected | null => {
+  const project = (key: string, lift = 0, head = false): Projected | null => {
     const l = live.get(key);
     if (!l) return null;
+    if (head) lift += headroom(key);
     v.copy(l.obj.position).project(camera);
     const x = ((v.x + 1) / 2) * size.w;
     const y = ((1 - v.y) / 2) * size.h;
     // CSS pixels to a map pixel there: a sixteenth of a tile, up the screen (as the sprite, a billboard, stands).
     v.copy(l.obj.position).addScaledVector(screenUp, T / 16).project(camera);
     const scale = Math.abs(y - ((1 - v.y) / 2) * size.h);
-    return { x, y: y - lift * scale, scale, opacity: l.obj.visible ? l.opacity : 0 };
+    return { x, y: y - lift * scale, scale, opacity: l.obj.visible || l.char ? l.opacity : 0 };
   };
 
   const handle: KalosScene = {
@@ -440,11 +530,8 @@ export async function createKalosScene(container: HTMLElement, folder: string, t
     dispose() {
       cancelAnimationFrame(raf);
       observer.disconnect();
-      for (const l of live.values()) {
-        l.mat.dispose();
-        l.tex?.dispose();
-      }
-      live.clear();
+      for (const l of [...live.values()]) remove(l);
+      chars.dispose();
       for (const d of disposables) d.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
@@ -458,7 +545,7 @@ export async function createKalosScene(container: HTMLElement, folder: string, t
     raf = requestAnimationFrame(tick);
     const dt = Math.min(100, t - last);
     last = t;
-    let busy = stepSprites(t);
+    let busy = stepSprites(t, dt);
     if (glide) {
       const k = Math.min(1, (t - glide.start) / glide.ms);
       point.lerpVectors(glide.from, glide.to, glide.ease(k));

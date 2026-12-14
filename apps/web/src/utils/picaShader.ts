@@ -85,8 +85,12 @@ export function alphaKeep(test: [number, number] | null | undefined, blends = fa
   return ({ 0: 'false', 1: 'true', 2: `outc.a == ${f(ref)}`, 3: `outc.a != ${f(ref)}`, 4: `outc.a < ${f(ref)}`, 5: `outc.a <= ${f(ref)}`, 6: `outc.a > ${f(ref)}`, 7: `outc.a >= ${f(ref)}` } as Record<number, string>)[fn] ?? null;
 }
 
-/** The fragment shader of a material: its combiner's stages in order, then its alpha test. */
-export function fragmentShader(m: PicaMaterial): string {
+/**
+ * The fragment shader of a material: its combiner's stages in order, then its alpha test. `fade`: with a `uOpacity` uniform
+ * (an X character fading, kalosCharacter.ts): a material that blends has its alpha multiplied by it, any other its alpha
+ * made it (the scene blends it by its alpha while it's faded).
+ */
+export function fragmentShader(m: PicaMaterial, { fade = false }: { fade?: boolean } = {}): string {
   const lines = ['vec4 primary = vColor;', 'vec4 frag = vec4(vLit, 1.0);', 'vec4 zero = vec4(0.0);', 'vec4 tex0 = texture2D(t0, vUv0);', 'vec4 tex1 = texture2D(t1, vUv1);', 'vec4 tex2 = texture2D(t2, vUv2);'];
   let result = 'tex0 * primary';
   if (m.tev) {
@@ -109,11 +113,12 @@ export function fragmentShader(m: PicaMaterial): string {
   }
   lines.push(`vec4 outc = ${result};`);
   const blend = m.blend || 0x01010000;
-  const keep = alphaKeep(m.alpha_test, !(((blend >>> 16) & 15) === 1 && ((blend >>> 20) & 15) === 0));
+  const blends = !(((blend >>> 16) & 15) === 1 && ((blend >>> 20) & 15) === 0);
+  const keep = alphaKeep(m.alpha_test, blends);
   if (keep) lines.push(`if (!(${keep})) discard;`);
-  lines.push('gl_FragColor = outc;');
+  lines.push(fade ? `gl_FragColor = vec4(outc.rgb, ${blends ? 'outc.a * uOpacity' : 'uOpacity'});` : 'gl_FragColor = outc;');
   return `precision highp float;
-uniform sampler2D t0, t1, t2;
+uniform sampler2D t0, t1, t2;${fade ? ' uniform float uOpacity;' : ''}
 varying vec4 vColor; varying vec3 vLit; varying vec2 vUv0, vUv1, vUv2;
 void main() {
   ${lines.join('\n  ')}
@@ -128,6 +133,40 @@ void main() {
   vColor = aCol; vLit = aLit.rgb; vUv0 = aUv0; vUv1 = aUv1; vUv2 = aUv2;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }`;
+
+/**
+ * The vertex shader of X's characters (kalosCharacter.ts; the prototype tools/routes/xy/live/chars.html's): each corner
+ * skinned by up to 4 of the model's `bones` bones (`uBones`: a bone's skin matrix as 3 vec4 rows, the motion's frame),
+ * weighted, then placed by the object's matrix (where it stands, the way it faces); the fragment lighting's colour made per
+ * corner from its turned normal in the world and the material's emission, ambient and diffuse colours, under a made-up
+ * light from above (xy_render.light's; a little more ambient than the prototype's, beside the maps' baked light), so a
+ * character turning keeps the light where it is.
+ */
+export function skinnedVertexShader(bones: number): string {
+  return `
+uniform vec4 uBones[${3 * Math.max(1, bones)}];
+uniform vec3 uEmission, uAmbient, uDiffuse;
+attribute vec4 aCol; attribute vec4 aBone; attribute vec4 aWeight; attribute vec2 aUv0, aUv1, aUv2;
+varying vec4 vColor; varying vec3 vLit; varying vec2 vUv0, vUv1, vUv2;
+vec3 skin(vec4 p) {
+  vec3 o = vec3(0.0);
+  for (int k = 0; k < 4; k++) {
+    float w = aWeight[k];
+    if (w > 0.0) {
+      int b = int(aBone[k] + 0.5) * 3;
+      o += w * vec3(dot(uBones[b], p), dot(uBones[b + 1], p), dot(uBones[b + 2], p));
+    }
+  }
+  return o;
+}
+void main() {
+  vColor = aCol; vUv0 = aUv0; vUv1 = aUv1; vUv2 = aUv2;
+  vec3 n = normalize(mat3(modelMatrix) * skin(vec4(normal, 0.0)) + vec3(0.0, 1e-5, 0.0));
+  vec3 L = normalize(vec3(-0.35, 0.85, 0.4));
+  vLit = clamp(uEmission + uAmbient * 0.6 + uDiffuse * 0.5 * clamp(dot(n, L), 0.0, 1.0), 0.0, 1.0);
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(skin(vec4(position, 1.0)), 1.0);
+}`;
+}
 
 /**
  * The PICA's blend factors, by number, as three.js names them (kalosScene.ts maps the names to its constants): zero, one,
