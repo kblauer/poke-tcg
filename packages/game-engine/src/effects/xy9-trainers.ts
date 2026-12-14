@@ -8,7 +8,7 @@
 // it's played, its 2 cards from the discard pile as Fisherman's (`discardToHand`, exact). Splash Energy provides Water Energy
 // (card-fixes.ts), goes only on a Water Pokémon (`onlyType`, as Herbal Energy) and saves its Pokémon as Rescue Energy does, only
 // from the opponent's attack (`rescue: 'opponent'`).
-// From the text, to confirm with the user: All-Night Party's 30 is healed after the Asleep is removed, and needs only an Asleep
+// From the text, agreed with the user (2026-12-13): All-Night Party's 30 is healed after the Asleep is removed, and needs only an Asleep
 // Active Pokémon (no damage needed); Delinquent can be played only with a Stadium in play (either player's), the opponent
 // picking their 3 cards (all they have if fewer); Fighting Fury Belt's 40 HP and 10 more are for a Basic Pokémon only (a
 // Restored Pokémon isn't one), its 10 more to the opponent's Active Pokémon only; Max Elixir's Benched Basic Pokémon is picked

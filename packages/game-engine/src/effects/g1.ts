@@ -4,7 +4,7 @@
 // Pokémon evolved from, with that attack's own questions and effect but not its cost); Flash Ray is Steel Slash's for Basic
 // Pokémon (`basicDamageProof`, attacks.ts' armor: damage only, as Intimidating Mane); Scavenge's Item card comes back as
 // Pickup's (`discardToHand`, 'item').
-// From the text, to confirm with the user: Dread Launcher discards 2 Water Energy after the damage, an amount (as Dual
+// From the text, agreed with the user (2026-12-13): Dread Launcher discards 2 Water Energy after the damage, an amount (as Dual
 // Blizzard: Double Colorless Energy provides none), the player's pick when the cards differ; Flash Ray covers attacks from any
 // Basic Pokémon (either player's, as the series' protections that don't say whose) and only their damage; Nature's Breath
 // heals 30 with any Stadium in play, either player's, after the damage; Spacing Out can be used with no damage on Slowpoke;

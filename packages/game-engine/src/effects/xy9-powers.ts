@@ -4,7 +4,7 @@
 // (attacks.ts, as Shred), Nervous Seed (attackError, as Downer Material), Antibodies (conditionFree, refreshHideout removing
 // what it has). Garbotoxin plays as Dark Explorers' (its Tool rule), Hyper Transfer as Fairy Transfer for basic Energy, Giant
 // Water Shuriken as Water Shuriken with 6 damage counters.
-// From the text, to confirm with the user: Hyper Transfer moves a basic Energy card (not a Special Energy card providing a
+// From the text, agreed with the user (2026-12-13): Hyper Transfer moves a basic Energy card (not a Special Energy card providing a
 // basic type); Royal Flash's Energy and Benched Pokémon are picked before the coin, and on heads the Energy card moves (none
 // if Brock's Protection keeps it); Wind Charm stops every effect of the opponent's attacks but damage, damage counters put
 // by them too (as Solar Revelation), on all of its player's Pokémon; Zap Zone keeps Weakness and Resistance (as Shred), and

@@ -2,7 +2,7 @@
 // kind of its own (agreed: ABILITY). Shadow Ear moves a damage counter as Sinister Hand does (bw7-powers.ts), from the
 // player's own Pokémon to the opponent's; Flash Fire is Legends Awakened Heatran's (dp6-powers.ts) as an Ability, from any of
 // the player's other Pokémon; Drag Along is Destiny Burst's (xy1-powers.ts) Knocking the Attacking Pokémon Out.
-// From the text, to confirm with the user: Shadow Ear may Knock Out the opponent's Pokémon it moves the counter to (as Damage
+// From the text, agreed with the user (2026-12-13): Shadow Ear may Knock Out the opponent's Pokémon it moves the counter to (as Damage
 // Swap) and can't move it to a Pokémon with θ Stop; Flash Fire's Fire Energy is an Energy card providing Fire (Rainbow Energy
 // too, as Heatran's), from another of the player's Pokémon; Drag Along works only as the Active Pokémon Knocked Out by the
 // opponent's attack's damage, Knocking Out the Pokémon that is the opponent's Active one then (no damage: nothing prevents it

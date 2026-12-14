@@ -4,7 +4,7 @@
 // Revitalizer is an Item. Team Flare Grunt's full-art print (73a) is XY's (xy1-trainers.ts): TCGdex adds the Supporter rule
 // to its text. Clemont is Cilan's search for an Energy card of a type, basic or Special (`typedEnergy`); Revitalizer is Life
 // Saver's (xy5.ts) for Grass Pokémon. Generations has no Special Energy of its own.
-// From the text, to confirm with the user: Clemont's Lightning Energy cards are Energy cards of the Lightning type, basic or
+// From the text, agreed with the user (2026-12-13): Clemont's Lightning Energy cards are Energy cards of the Lightning type, basic or
 // Special, shown, up to 4 (the player may take fewer), and it can't be played with an empty deck; Imakuni? Confuses the
 // player's Active Pokémon unless something keeps Special Conditions or Trainer cards off it (it can still be played then:
 // nothing happens); Olympia needs a Benched Pokémon and heals 30 from the Pokémon switched to the Bench only if the switch is

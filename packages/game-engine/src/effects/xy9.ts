@@ -7,7 +7,7 @@
 // it costs), from the attack the opponent's Pokémon used last (PlayerState.attackedWith); Parting Shot's 60 less is Charm's;
 // Roll Up discards as Flutter Trick does (`oppHandTrainer` with `place: 'discard'`), Act Cute is Professor Oak's Visit's
 // question for the opponent (`handToDeck` to the bottom), Never Enough Reheat's (`discardFromHand`'s `drawEach`).
-// From the text, to confirm with the user: Boo-Hoo's Asleep comes from any Energy card attached from the opponent's hand to
+// From the text, agreed with the user (2026-12-13): Boo-Hoo's Asleep comes from any Energy card attached from the opponent's hand to
 // the Defending Pokémon on their next turn, by an effect too (energyFromHand), while it stays the Active Pokémon; Scrape Down
 // needs damage counters on the attacker as the attack begins; Eruption counts Energy cards, basic or Special, among the 2
 // cards discarded (the opponent's first); Walk-Off Homer wins once the attack is over, before anything else is checked;
