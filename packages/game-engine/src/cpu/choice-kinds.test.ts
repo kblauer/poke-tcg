@@ -72,7 +72,7 @@ const MAY_USE: Record<MayUsePower, true> = {
   ironShell: true, emperorAura: true, blazeDance: true, sunshineSong: true, evolutionaryGas: true, healingBreath: true, reverseTime: true, letLoose: true,
   flashBite: true, brightLook: true, disruptingSpy: true, darknessSend: true, dowsingCode: true, doubleFall: true, unownReturn: true, unownFlash: true,
   blissfulNurse: true, oceanGrow: true, stardustSong: true, celebrationWind: true, hotSnort: true, clawSnag: true, unownDark: true, spookyWhirlpool: true,
-  unownCure: true, mapping: true, selfGeneration: true, sporprise: true, giantFan: true, topplingWind: true,
+  unownCure: true, mapping: true, selfGeneration: true, sporprise: true, giantFan: true, topplingWind: true, unrulyClaw: true,
 };
 
 const FIXTURES: { [K in Kind]: Fixture<K> | NotYet } = {

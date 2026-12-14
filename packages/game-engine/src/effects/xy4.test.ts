@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { CardDef, EnergyType, PokemonCardDef } from '../cards.js';
 import { applyAction, retreatCost, type GameState, type InPlayPokemon, type PlayerState } from '../index.js';
 import { baseUid, inPlayDef } from '../status.js';
-import { act, attack, C, duel, F, flips, G, L, mon, P, settles, W } from './test-kit.js';
+import { act, attack, C, duel, F, flips, G, id, L, mon, P, settles, W } from './test-kit.js';
 
 // Phantom Forces (README: Generation 6): its attacks (its own and the XY wordings it's the first to use), Abilities, Trainers
 // (Team Flare Hyper Gear among them) and Special Energy. The cards are set up here (not in test-kit's BY_NAME): `setup` puts
@@ -148,6 +148,13 @@ describe('attacks', () => {
     expect(misty(attack(s, 0)).active!.damage).toBe(100);
   });
 
+  it("Surprise Strike: 50 more too when Yanmega went to the Bench and came back this turn (the user's)", () => {
+    let s = setup(yanmega, target, { energy: ['grass'], bench: [target] });
+    for (let i = 0; i < 2; i++) s = play(s, hand(ash(s), { id: id('switch') }), { target: 0 });
+    expect(inPlayDef(s.cards, ash(s).active!).name).toBe('Yanmega');
+    expect(misty(attack(s, 0)).active!.damage).toBe(100);
+  });
+
   it('Coordinate: a Pokémon Tool from the deck onto each of 2 Benched Pokémon with none (never Team Flare Hyper Gear)', () => {
     const s = setup(leavanny, target, { energy: ['grass'], bench: [hitter, hitter, hitter] });
     tool(ash(s).bench[2]!, trickCoin);
@@ -190,6 +197,9 @@ describe('attacks', () => {
     expect(misty(after).active!.effects).toMatchObject({ weakness: 'lightning', weaknessUntil: 5 });
     const next = act(act(after, 'misty', { type: 'END_TURN' }), 'ash', { type: 'END_TURN' });
     expect(misty(next).active!.effects?.weakness).toBeUndefined();
+    // No Weakness: no effect (the user's, 2026-12-13).
+    const bare = def(mon('test-bare', 'Bare', W, 200, [], { weakness: null }));
+    expect(misty(attack(setup(pachirisu, bare, { energy: ['fire'] }), 0)).active!.effects?.weakness).toBeUndefined();
   });
 
   it('Night March: 20 for each Pokémon with Night March in the discard pile', () => {

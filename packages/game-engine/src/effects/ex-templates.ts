@@ -1542,7 +1542,7 @@ function xySearchFilter(what: string): DeckSearch | null {
   if (typedPokemon) return { filter: 'pokemonType', type: (typedPokemon[1] ?? typedPokemon[2]) as EnergyType };
   const typedEnergy = new RegExp(`^an? ${XY_TYPE} energy card$|^${XY_TYPE} energy cards$`).exec(what);
   if (typedEnergy) return { filter: 'typedEnergy', type: (typedEnergy[1] ?? typedEnergy[2]) as EnergyType };
-  const plural: Record<string, DeckSearch['filter']> = { 'supporter cards': 'supporter', 'basic energy cards': 'basicEnergy', pokemon: 'pokemon', 'basic pokemon': 'basic' };
+  const plural: Record<string, DeckSearch['filter']> = { 'supporter cards': 'supporter', 'basic energy cards': 'basicEnergy', pokemon: 'pokemon', 'basic pokemon': 'basic', 'special energy cards': 'specialEnergy' };
   return searchFilter(what) ?? (plural[what] ? { filter: plural[what]! } : null);
 }
 
@@ -2051,6 +2051,72 @@ const XY_TEMPLATES: Record<string, AttackTemplate> = {
         ctx.hit(num(each) * discarded);
       },
     }),
+  },
+  // Grass Fire, Heartfelt Song: an Energy card of the type off the Defending Pokémon (the player's pick when they differ).
+  discardDefenderTypedXY: {
+    pattern: re(`discard an? ${XY_TYPE} energy attached to the defending pokemon`),
+    make: (d, [type], attack) => thenDo(d, (ctx) => removeDefenderEnergy(ctx, 1, attack, { types: [word(type)] })),
+  },
+  // Powerful Storm, Life Stream, Brilliant Arrow: the Energy (of the type) provided by every Pokémon the player has in play.
+  allEnergyTimesXY: {
+    pattern: re(`this attack does (\\d+) damage times the amount of (?:${XY_TYPE} )?energy attached to all of your pokemon`),
+    fits: sameBase(0),
+    make: (_, [each, type]) => ({
+      run: (ctx) => void ctx.hit(num(each) * inPlay(ctx.me).reduce((n, p) => n + energyPool(p, ctx.state.cards).filter((e) => type === undefined || counts(e, word(type))).length, 0)),
+    }),
+  },
+  // Electricannon, Iron Cannon, Inferno Fang: every Energy card providing the type attached to it may be discarded (asked first) for more damage.
+  mayDiscardAllTypedMoreXY: {
+    pattern: re(`you may discard all ${XY_TYPE} energy attached to @\\. if you do, this attack does (\\d+) more damage`),
+    make: (d, [type, more], attack) => ({
+      choices: (s): ChoiceSpec[] => (providing(s.cards, s.attacker, word(type)).length ? [{ kind: 'boost', options: [true, false], prompt: `${attack}: discard all ${word<string>(type)[0]!.toUpperCase()}${word<string>(type).slice(1)} Energy attached to it for ${num(more)} more damage?` }] : []),
+      run(ctx) {
+        const cards = ctx.choices.boost ? providing(ctx.state.cards, ctx.attacker, word(type)) : [];
+        discardOwn(ctx, cards);
+        ctx.hit(cards.length ? d + num(more) : d);
+      },
+    }),
+  },
+  // Rock Shower, Soprano Wave: the damage for each heads to each of the opponent's Pokémon (Weakness and Resistance on the Active one).
+  flipsEachOpponentTimesXY: {
+    pattern: re(`flip (\\d+) coins\\. this attack does (\\d+) damage times the number of heads to each of your opponent's pokemon\\.${BENCH_RULE}`),
+    fits: (d) => d === 0,
+    make: (_, [coins, each]) => ({
+      run(ctx) {
+        const amount = num(each) * ctx.flips(num(coins));
+        if (amount) spread(amount)(ctx);
+      },
+    }),
+  },
+  // Resistance Desert, Resistance Blizzard: the opponent's Pokémon-EX's attacks do nothing to it during their next turn (`pokemonEXShield`, as Psychic Shield's Pokémon-ex).
+  pokemonEXShieldXY: {
+    pattern: re("during your opponent's next turn, prevent all effects of attacks, including damage, done to @ by pokemon-exbw"),
+    make: (d) =>
+      thenDo(d, (ctx) => {
+        (ctx.attacker.effects ??= {}).pokemonEXShield = ctx.turn + 1;
+        ctx.log(`Attacks by Pokémon-EX do nothing to ${ctx.attackerDef.name} during your opponent's next turn.`);
+      }),
+  },
+  // Hunt, Drag Off: one of the opponent's Benched Pokémon (the player's pick) switched in, then the damage to whichever is Active (as Slurp Shakedown).
+  lureThenHitXY: {
+    pattern: re("switch 1 of your opponent's benched pokemon with his or her active pokemon\\. this attack does (\\d+) damage to the new active pokemon"),
+    fits: (d) => d === 0,
+    make: (_, [amount]) => ({
+      choices: (s, c) => lure.choices!(s, c),
+      run(ctx) {
+        if (ctx.choices.benchSlot !== undefined) ctx.switchDefender(ctx.choices.benchSlot, { protectedToo: true });
+        ctx.hit(num(amount));
+      },
+    }),
+  },
+  // Jagged Fang, Flare Destroy: an Energy card off it, then one off the Defending Pokémon (each the player's pick when they differ).
+  discardOwnThenDefenderXY: {
+    pattern: re('discard an energy attached to @\\. then, discard an energy attached to the defending pokemon'),
+    make: (d, _, attack) =>
+      thenDo(d, (ctx) => {
+        discardOwnEnergy(ctx, 1, attack);
+        removeDefenderEnergy(ctx, 1, attack);
+      }),
   },
 };
 

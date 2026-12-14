@@ -3050,7 +3050,7 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xyp-XY117': { 'Victory Ball': ['discardTyped', 50, 'fire'] }, // Victini
   'xyp-XY118': { 'Sacred Sword': ['notNextTurnSelf', 100, 'sacred sword'] }, // Keldeo
   'xyp-XY119': { 'Linear Attack': ['snipe', 0, 30], 'Destructor Beam': ['flipDiscardDefenderEnergy', 90] }, // Genesect
-  'xyp-XY120': { 'Entrancing Melody': ['condition', 30, 'confused'] }, // Meloetta
+  'xyp-XY120': { 'Soprano Wave': ['flipsEachOpponentTimesXY', 0, 3, 10], 'Entrancing Melody': ['condition', 30, 'confused'] }, // Meloetta
   'xyp-XY122': { 'Rapid Spin': ['gyroBall', 30], 'Splash Bomb': ['tailsSelfDamage', 120, 30] }, // Blastoise-EX
   'xyp-XY123': { 'Poison Powder': ['condition', 60, 'poisoned'], 'Jungle Hammer': ['heal', 90, 3] }, // Venusaur-EX
   'xyp-XY124': { 'Iron Tail': ['untilTails', 30, 30] }, // Pikachu-EX
@@ -3111,7 +3111,7 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xyp-XY190': { 'Marine Guidance': ['searchRevealXY', 0, 'a water pokemon'], 'Aqua Ring': ['teleport', 30] }, // Manaphy
   'xyp-XY191': { 'Sacred Sword': ['notNextTurnSelf', 100, 'sacred sword'] }, // Keldeo
   'xyp-XY192': { Clairvoyance: ['lookOppHand', 0], Psychic: ['perDefenderEnergyMore', 40, 40, 10] }, // Mew
-  'xyp-XY193': { 'Entrancing Melody': ['condition', 30, 'confused'] }, // Meloetta
+  'xyp-XY193': { 'Soprano Wave': ['flipsEachOpponentTimesXY', 0, 3, 10], 'Entrancing Melody': ['condition', 30, 'confused'] }, // Meloetta
   'xyp-XY195': { 'Iron Head': ['untilTails', 30, 30] }, // Jirachi
   'xyp-XY196': { 'Linear Attack': ['snipe', 0, 30], 'Destructor Beam': ['flipDiscardDefenderEnergy', 90] }, // Genesect
   'xyp-XY20': { Sharpshooting: ['snipe', 0, 30], 'Aqua Blast': ['discardTypedBW', 120, 1, 'water'] }, // Greninja-EX
@@ -3250,6 +3250,7 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xy1-82': { 'Metal Sound': ['condition', 0, 'confused'], 'Metal Wallop': ['attackMoreNext', 40, 'metal wallop', 40] }, // Bisharp
   'xy1-84': { 'Dual Blades': ['perHeads', 30, 2, 30] }, // Doublade
   'xy1-85': { 'Buster Swing': ['noResistance', 120] }, // Aegislash
+  'xy1-87': { 'Heartfelt Song': ['discardDefenderTypedXY', 0, 'darkness'] }, // Jigglypuff
   'xy1-88': { 'Body Slam': ['flipCondition', 20, 'paralyzed'] }, // Jigglypuff
   'xy1-89': { 'Hocus Pinkus': ['noAttackNext', 60] }, // Wigglytuff
   'xy1-90': { 'Balloon Barrage': ['perOwnEnergy', 20, 20], 'Double-Edge': ['recoil', 90, 10] }, // Wigglytuff
@@ -3530,6 +3531,7 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xy5-19': { 'Dark Forest': ['noRetreat', 20], 'Wood Blast': ['perTypedProvidedMoreXY', 50, 50, 20, 'grass'] }, // Trevenant-EX
   'xy5-20': { Roar: ['opponentSwitches', 0] }, // Vulpix
   'xy5-21': { 'Flickering Flames': ['condition', 70, 'asleep'] }, // Ninetales
+  'xy5-22': { 'Grass Fire': ['discardDefenderTypedXY', 0, 'grass'] }, // Slugma
   'xy5-23': { 'Flame Burst': ['benchN', 20, 20, 2], Flamethrower: ['discardAny', 90, 'an'] }, // Magcargo
   'xy5-24': { 'Indomitable Blaze': ['pokemonEXMore', 60, 60, 60] }, // Magcargo
   'xy5-25': { Ember: ['tailsDiscardTyped', 20, 'fire'] }, // Torchic
@@ -3554,7 +3556,7 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xy5-47': { 'Freezing Headbutt': ['flipCondition', 30, 'paralyzed'] }, // Sealeo
   'xy5-48': { 'Knock Over': ['mayDiscardStadium', 50], 'Frozen Splash': ['defenderTypeMore', 70, 'fighting', 70] }, // Walrein
   'xy5-49': { 'Shell Protection': ['harden', 0, 50] }, // Clamperl
-  'xy5-50': { Crunch: ['flipDiscardDefenderEnergy', 70] }, // Huntail
+  'xy5-50': { 'Powerful Storm': ['allEnergyTimesXY', 20, 20], Crunch: ['flipDiscardDefenderEnergy', 70] }, // Huntail
   'xy5-51': { Captivate: ['lureFirst', 0], Psychic: ['perDefenderEnergyMore', 30, 30, 10] }, // Gorebyss
   'xy5-52': { 'Psy Bolt': ['flipCondition', 30, 'paralyzed'] }, // Gorebyss
   'xy5-53': { 'Spring Tides': ['untilTails', 30, 30], 'Ocean Cyclone': ['benchAll', 80, 10] }, // Kyogre
@@ -3567,6 +3569,7 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xy5-62': { 'Water Splash': ['flipForMore', 10, 10, 10] }, // Tynamo
   'xy5-63': { 'Buzz Flip': ['perHeads', 30, 4, 30] }, // Eelektrik
   'xy5-64': { Thrash: ['flipMoreOrSelf', 50, 50, 20, 20] }, // Eelektrik
+  'xy5-65': { Electricannon: ['mayDiscardAllTypedMoreXY', 80, 'lightning', 50] }, // Eelektross
   'xy5-68': { 'Double Kick': ['perHeads', 40, 2, 40], 'Poison Fang': ['toxicN', 60, 2] }, // Nidoqueen
   'xy5-69': { 'Poison Jab': ['condition', 30, 'poisoned'] }, // Nidoqueen
   'xy5-70': { 'Lost in the Waves': ['returnSelfXY', 10] }, // Tentacool
@@ -3574,18 +3577,19 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xy5-73': { 'Synchro Star': ['sameEnergyMore', 10, 60] }, // Starmie
   'xy5-74': { 'Take Down': ['recoil', 40, 10] }, // Rhyhorn
   'xy5-75': { 'Take Down': ['recoil', 50, 10] }, // Rhydon
-  'xy5-76': { 'Stone Edge': ['flipForMore', 80, 80, 40] }, // Rhyperior
+  'xy5-76': { 'Rock Shower': ['flipsEachOpponentTimesXY', 0, 3, 20], 'Stone Edge': ['flipForMore', 80, 80, 40] }, // Rhyperior
   'xy5-77': { 'Hammer Arm': ['millOne', 100] }, // Rhyperior
   'xy5-78': { Stiffen: ['guardAfter', 0, 40] }, // Nosepass
   'xy5-80': { 'Pure Power': ['countersAnyWay', 0, 4], 'Windmill Kick': ['condition', 60, 'confused'] }, // Medicham
   'xy5-81': { 'Calm Mind': ['heal', 0, 3], 'Yoga Kick': ['noWeaknessResistance', 30] }, // Medicham
-  'xy5-83': { 'Knock Away': ['flipForMore', 20, 20, 20] }, // Solrock
+  'xy5-83': { 'Solar Generator': ['searchRevealXY', 0, 2, 'special energy cards'], 'Knock Away': ['flipForMore', 20, 20, 20] }, // Solrock
   'xy5-84': { 'Rock Smash': ['flipForMore', 20, 20, 20], 'Break Ground': ['ownBench', 100, 10] }, // Groudon
   'xy5-85': { 'Rip Claw': ['flipDiscardDefenderEnergy', 30] }, // Groudon-EX
   'xy5-86': { 'Gaia Volcano': ['stadiumMore', 100, 100, 100] }, // Primal Groudon-EX
-  'xy5-88': { 'Double-Edge': ['recoil', 100, 20] }, // Hippowdon
+  'xy5-88': { 'Resistance Desert': ['pokemonEXShieldXY', 60], 'Double-Edge': ['recoil', 100, 20] }, // Hippowdon
   'xy5-89': { 'Fury Swipes': ['perHeads', 10, 3, 10] }, // Drilbur
   'xy5-90': { 'Ear Dig': ['untilTailsMill', 0] }, // Diggersby
+  'xy5-91': { Hunt: ['lureThenHitXY', 0, 30], 'Jagged Fang': ['discardOwnThenDefenderXY', 100] }, // Sharpedo-EX
   'xy5-93': { 'Steel Headbutt': ['flipForMore', 50, 50, 30], 'Raging Hammer': ['rage', 60, 60, 10] }, // Aggron-EX
   'xy5-95': { 'Triple Smash': ['perHeads', 30, 3, 30], 'Reinforced Nose': ['toolMore', 50, 50, 50] }, // Probopass
   'xy5-96': { 'Drill Run': ['flipDiscardDefenderEnergy', 20], 'Straight Claw': ['mayDiscardMore', 60, 30] }, // Excadrill
@@ -3596,6 +3600,7 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xy5-103': { 'Bubble Beam': ['flipCondition', 30, 'paralyzed'], Superpower: ['mayMoreRecoil', 60, 60, 30, 30] }, // Azumarill
   'xy5-104': { 'Tail Rap': ['perHeads', 30, 2, 30], 'Dwindling Wave': ['karateChop', 100, 100, 10] }, // Azumarill
   'xy5-105': { 'Life Leap': ['drain', 20], 'Shining Wind': ['noWeaknessNext', 100] }, // Gardevoir-EX
+  'xy5-106': { 'Brilliant Arrow': ['allEnergyTimesXY', 30, 30, 'fairy'] }, // M Gardevoir-EX
   'xy5-107': { Shred: ['ignoreEffects', 30] }, // Kingdra
   'xy5-108': { 'Gather Strength': ['searchRevealXY', 0, 4, 'basic energy cards'], 'Dragon Blast': ['discardTwoTypes', 150, 'water', 'lightning'] }, // Kingdra
   'xy5-109': { 'Sand Attack': ['smokescreen', 20] }, // Vibrava
@@ -3617,8 +3622,10 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xy5-148': { 'Water Pulse': ['condition', 30, 'asleep'] }, // Kyogre-EX
   'xy5-150': { 'Rip Claw': ['flipDiscardDefenderEnergy', 30] }, // Groudon-EX
   'xy5-151': { 'Gaia Volcano': ['stadiumMore', 100, 100, 100] }, // Primal Groudon-EX
+  'xy5-152': { Hunt: ['lureThenHitXY', 0, 30], 'Jagged Fang': ['discardOwnThenDefenderXY', 100] }, // Sharpedo-EX
   'xy5-153': { 'Steel Headbutt': ['flipForMore', 50, 50, 30], 'Raging Hammer': ['rage', 60, 60, 10] }, // Aggron-EX
   'xy5-155': { 'Life Leap': ['drain', 20], 'Shining Wind': ['noWeaknessNext', 100] }, // Gardevoir-EX
+  'xy5-156': { 'Brilliant Arrow': ['allEnergyTimesXY', 30, 30, 'fairy'] }, // M Gardevoir-EX
   'dc1-1': { Ember: ['discardAny', 30, 'an'] }, // Team Magma's Numel
   'dc1-2': { 'Flame Ball': ['moveToBench', 60, 'a basic energy'] }, // Team Magma's Camerupt
   'dc1-4': { Splatter: ['snipe', 0, 20] }, // Team Aqua's Sealeo
@@ -3723,7 +3730,7 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xy7-20': { 'Berserker Splash': ['bothBenches', 80, 10], 'Aqua Tail': ['flipPerTypedMore', 90, 'water', 90, 30] }, // Gyarados
   'xy7-21': { Thrash: ['flipMoreOrSelf', 100, 100, 30, 30] }, // Gyarados
   'xy7-23': { 'Take Down': ['recoil', 30, 10] }, // Relicanth
-  'xy7-24': { 'Ice Beam': ['flipCondition', 30, 'paralyzed'] }, // Regice
+  'xy7-24': { 'Ice Beam': ['flipCondition', 30, 'paralyzed'], 'Resistance Blizzard': ['pokemonEXShieldXY', 70] }, // Regice
   'xy7-25': { Glaciate: ['spreadAll', 0, 30] }, // Kyurem-EX
   'xy7-26': { 'Thunder Blast': ['discardAny', 80, 'an'] }, // Jolteon
   'xy7-27': { 'Sparkling Tail': ['swift', 100] }, // Ampharos-EX
@@ -3741,6 +3748,7 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xy7-44': { 'Furtive Drop': ['putCountersDefender', 0, 3] }, // Sableye
   'xy7-45': { 'Ink Spit': ['smokescreen', 10] }, // Inkay
   'xy7-48': { 'Bullet Punch': ['perHeadsMore', 50, 2, 50, 20] }, // Metang
+  'xy7-49': { 'Iron Cannon': ['mayDiscardAllTypedMoreXY', 80, 'metal', 80] }, // Metagross
   'xy7-50': { 'Guard Press': ['guardAfter', 80, 20] }, // Metagross
   'xy7-51': { 'Iron Head': ['untilTails', 30, 30] }, // Registeel
   'xy7-53': { 'Calm Mind': ['heal', 0, 3] }, // Kirlia
@@ -3778,7 +3786,9 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xy8-16': { 'Rising Lunge': ['flipForMore', 20, 20, 20] }, // Skiddo
   'xy8-17': { Overrun: ['benchOne', 10, 30], 'Horn Leech': ['heal', 90, 3] }, // Gogoat
   'xy8-18': { Ember: ['discardTyped', 30, 'fire'] }, // Cyndaquil
+  'xy8-20': { 'Flare Destroy': ['discardOwnThenDefenderXY', 130] }, // Typhlosion
   'xy8-21': { 'Grand Flame': ['attachTypedToBench', 50, 'fire'] }, // Houndoom-EX
+  'xy8-22': { 'Inferno Fang': ['mayDiscardAllTypedMoreXY', 80, 'fire', 80] }, // M Houndoom-EX
   'xy8-23': { 'Fury Swipes': ['perHeads', 10, 3, 10] }, // Pansear
   'xy8-24': { 'Hand Fling': ['handTimes', 10, 10] }, // Simisear
   'xy8-25': { Firebreathing: ['flipForMore', 10, 10, 30] }, // Fennekin
@@ -3853,7 +3863,7 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xy8-117': { 'Fury Attack': ['perHeads', 40, 3, 40] }, // Dodrio
   'xy8-118': { 'Knock Away': ['flipForMore', 50, 50, 30] }, // Snorlax
   'xy8-119': { 'Proclaim the Night': ['itemLock', 0] }, // Hoothoot
-  'xy8-122': { 'Swing Around': ['perHeadsMore', 80, 2, 80, 40] }, // Ursaring
+  'xy8-122': { 'Drag Off': ['lureThenHitXY', 0, 50], 'Swing Around': ['perHeadsMore', 80, 2, 80, 40] }, // Ursaring
   'xy8-124': { 'Bind Wound': ['healOne', 0, 2] }, // Swablu
   'xy8-126': { 'Quick Attack': ['flipForMore', 30, 30, 30] }, // Staravia
   'xy8-127': { 'Brave Bird': ['recoil', 120, 20] }, // Staraptor
@@ -3862,6 +3872,7 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xy8-131': { Blot: ['heal', 10, 1] }, // Noibat
   'xy8-132': { 'Mysterious Beam': ['flipDiscardDefenderEnergy', 0] }, // Noibat
   'xy8-153': { 'Grand Flame': ['attachTypedToBench', 50, 'fire'] }, // Houndoom-EX
+  'xy8-154': { 'Inferno Fang': ['mayDiscardAllTypedMoreXY', 80, 'fire', 80] }, // M Houndoom-EX
   'xy8-155': { 'Ice Breath': ['flipCondition', 0, 'paralyzed'], 'Instant Freeze': ['sameHandMore', 50, 50, 100] }, // Glalie-EX
   'xy8-157': { 'Photon Wave': ['charm', 30, 30] }, // Mewtwo-EX
   'xy8-158': { 'Shatter Shot': ['typedEnergyTimes', 30, 30, 'psychic'] }, // Mewtwo-EX
@@ -3955,6 +3966,7 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'g1-RC28': { 'Blaze Ball': ['perTypedProvidedMoreXY', 50, 50, 20, 'fire'] }, // Flareon-EX
   'g1-RC29': { Nuzzle: ['flipCondition', 0, 'paralyzed'], 'Quick Attack': ['flipForMore', 20, 20, 10] }, // Pikachu
   'g1-RC30': { 'Life Leap': ['drain', 20], 'Shining Wind': ['noWeaknessNext', 100] }, // Gardevoir-EX
+  'g1-RC31': { 'Brilliant Arrow': ['allEnergyTimesXY', 30, 30, 'fairy'] }, // M Gardevoir-EX
   'g1-RC32': { 'Dress Up': ['toolMore', 30, 30, 30] }, // Sylveon-EX
   'g1-RC4': { 'Call for Support': ['searchRevealXY', 0, 'a supporter card'] }, // Charmeleon
   'g1-RC5': { 'Combustion Blast': ['notNextTurnSelf', 130, 'combustion blast'] }, // Charizard
@@ -4124,6 +4136,7 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xy11-77': { 'Play Rough': ['flipForMore', 30, 30, 30], 'Bubble Drain': ['heal', 80, 3] }, // Azumarill
   'xy11-78': { 'Link Blast': ['sameEnergyMore', 30, 70], 'Luminous Blade': ['discardAny', 120, 'an'] }, // Gardevoir-EX
   'xy11-81': { Geomancy: ['benchEachSearchAttach', 0, 2, 'fairy'], 'Rainbow Spear': ['discardAny', 100, 'an'] }, // Xerneas
+  'xy11-82': { 'Life Stream': ['allEnergyTimesXY', 20, 20] }, // Xerneas BREAK
   'xy11-83': { 'Giga Claw': ['bothTailsNothing', 100] }, // Druddigon
   'xy11-84': { Roar: ['opponentSwitches', 0] }, // Deino
   'xy11-85': { 'Double Hit': ['perHeads', 20, 2, 20], 'Power Breath': ['discardAny', 80, 'an'] }, // Zweilous

@@ -5,10 +5,10 @@
 // From the text, agreed with the user (2026-12-13): Dizzying Wind's coin is flipped by the opponent for each Trainer card they play from
 // the hand during their next turn (Supporters, Stadiums and Pokémon Tools too: on tails it does nothing and is discarded; not a
 // Trainer played as a Pokémon, Robo Substitute or Clefairy Doll); Surprise Strike counts the attacker as having come from the
-// Bench when it wasn't the Active Pokémon as the turn began (as Mach Descent); Coordinate's 2 Benched Pokémon are the player's
+// Bench when it wasn't the Active Pokémon as the turn began (as Mach Descent), or became it again from the Bench this turn (the user's); Coordinate's 2 Benched Pokémon are the player's
 // pick (each search may find nothing), and never finds Team Flare Hyper Gear; Meddling attaches exactly 3 Energy cards (any,
 // basic or Special; all there are if fewer), each to the opponent's Pokémon the player clicks; Super Deep Dive and Dark Corridor
-// must switch with a Benched Pokémon when there is one; Trick Sticker works only on a Pokémon that has a Weakness, through the
+// must switch with a Benched Pokémon when there is one; Trick Sticker works only on a Pokémon that has a Weakness (the user's: none, no effect), through the
 // player's next turn; Night March counts the Pokémon cards in the player's discard pile with an attack named Night March (any
 // card's); Cobweb Trip confuses the new Active Pokémon; Phantom Gate ignores the copied attack's Energy cost and its Energy
 // discard (as Super Metronome), and can't copy Phantom Gate; Swallow Up compares the HP left before the damage; Dream of
@@ -61,7 +61,8 @@ export const XY4: Record<string, Record<string, AttackEffect>> = {
     },
   },
   // Yanmega – Surprise Strike: 50 more if it was on the Bench and became the Active Pokémon this turn.
-  'xy4-4': { 'Surprise Strike': { run: (ctx) => void ctx.hit(ctx.me.turnStartActive !== baseUid(ctx.attacker) ? 100 : 50) } },
+  // Also when it was Active as the turn began, went to the Bench and came back (the user's, 2026-12-13: becameActiveTurn).
+  'xy4-4': { 'Surprise Strike': { run: (ctx) => void ctx.hit(ctx.me.turnStartActive !== baseUid(ctx.attacker) || ctx.attacker.becameActiveTurn === ctx.turn ? 100 : 50) } },
   // Leavanny – Coordinate: up to 2 of the player's Benched Pokémon with no Pokémon Tool each get one from the deck.
   'xy4-7': {
     Coordinate: {

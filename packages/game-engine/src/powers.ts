@@ -1,7 +1,7 @@
 // Pokémon Powers: legality, the questions a power asks, and the context power effects run with.
 // Card-specific behaviour lives in effects/ (POWERS), next to the attack effects.
 import type { AttackContext, AttackSituation } from './attacks.js';
-import { isBasicInPlay, hasType, holonEnergy, isBasicEnergy, lookupCard, namesMatch, type CardLibrary, type EnergyType, type PokemonCardDef } from './cards.js';
+import { isBasicInPlay, isBasicPokemon, hasType, holonEnergy, isBasicEnergy, lookupCard, namesMatch, type CardLibrary, type EnergyType, type PokemonCardDef } from './cards.js';
 import { powerEffect, trainerEffect } from './effects/index.js';
 import { counts, energyPool, toolOf, type CardInstance, type GameState, type InPlayPokemon, type PlayerId, type PlayerState, type Target } from './engine.js';
 import { addLog, clearSpecialConditions, effectId, evolvedFromName, flipCoin, hasSpecialCondition, isDelta, lakeTrio, levelledUp, pokemonName, inPlayDef, sameCards, specialConditionLabel, isEvolved } from './status.js';
@@ -816,6 +816,12 @@ export interface PowerEffect {
   fullHpGuard?: number;
   /** Slip Trip: neither player can attach Pokémon Tool cards from the hand to their Pokémon (trainerLockError; not Team Flare Hyper Gear). */
   slipTrip?: boolean;
+  /** Barrier Shrine: neither player can play Stadium cards from the hand (trainerLockError). */
+  barrierShrine?: boolean;
+  /** Rock Wall: the opponent's attacks do this much less damage to each of its player's Pokémon, after Weakness and Resistance (barriers). */
+  rockWall?: number;
+  /** Sap Sipper: its attacks do this much more damage to the opponent's Pokémon of this type, before Weakness and Resistance (attacks.ts). */
+  typeBonus?: { type: EnergyType; more: number };
   /** Allergy Panic: every Weakness, both players', is ×4 (attacks.ts). */
   allergyPanic?: boolean;
   /** Time Recall: its player's Evolved Pokémon can use the attacks of the cards they evolved from (recallsAttacks). */
@@ -1054,10 +1060,10 @@ export const toxicGas = (sides: Sides) =>
 
 /**
  * Garbotoxin: a Garbodor with a Pokémon Tool attached is in play (either player's), so `pokemon`'s Ability doesn't work (Garbotoxin
- * itself excepted). Gastro Acid: it has no Abilities for a while (`noAbilities`).
+ * itself excepted). Gastro Acid: it has no Abilities for a while (`noAbilities`). Silent Lab: a Basic Pokémon has none (refreshHideout).
  */
 export const garbotoxinStops = (pokemon: InPlayPokemon, sides: Sides, cards: CardLibrary) =>
-  pokemon.effects?.noAbilities !== undefined || garbotoxinWorks(pokemon, sides) || (!hasType(inPlayDef(cards, pokemon), 'psychic') && bideBarricaded(sides));
+  pokemon.effects?.noAbilities !== undefined || !!pokemon.silentLab || garbotoxinWorks(pokemon, sides) || (!hasType(inPlayDef(cards, pokemon), 'psychic') && bideBarricaded(sides));
 
 /** Garbotoxin: another Pokémon in play has it, with a Pokémon Tool attached. */
 const garbotoxinWorks = (pokemon: InPlayPokemon, sides: Sides) => !pokemonPower(pokemon)?.garbotoxin && allInPlay(sides).some((p) => !!pokemonPower(p)?.garbotoxin && (p.attached ?? []).some((a) => a.tool));
@@ -1512,7 +1518,7 @@ export function powerError(s: PowerSituation): string | null {
   const power = usedPower(source, s.cards);
   if (!power || !effect?.use) return `${def.name} has no power to use`;
   // An Ability: used whatever its Pokémon's Special Conditions, and none of the older powers' stoppers apply (agreed).
-  if (effect.ability && garbotoxinStops(source, [s.me, s.opp], s.cards)) return `${source.effects?.noAbilities !== undefined ? 'Gastro Acid' : garbotoxinWorks(source, [s.me, s.opp]) ? 'Garbotoxin' : 'Bide Barricade'}: ${def.name} has no Abilities`;
+  if (effect.ability && garbotoxinStops(source, [s.me, s.opp], s.cards)) return `${source.effects?.noAbilities !== undefined ? 'Gastro Acid' : source.silentLab ? 'Silent Lab' : garbotoxinWorks(source, [s.me, s.opp]) ? 'Garbotoxin' : 'Bide Barricade'}: ${def.name} has no Abilities`;
   if (effect.ability) return effect.blocked?.(s) ??(effect.oncePerTurn && source.powerUsedTurn === s.turn ? `${def.name} has already used ${power.name} this turn` : null);
   // Powers that are used all stop working while their Pokémon has a Special Condition (Poisoned and Burned too, agreed),
   // unless they say otherwise (Unown B and Y).
@@ -1753,6 +1759,8 @@ export function cardPowerError(s: CardPowerSituation): string | null {
   const sides: Sides = [s.me, s.opp];
   if (allInPlay(sides).some((p) => !!pokemonPower(p)?.garbotoxin && (p.attached ?? []).some((a) => a.tool))) return `Garbotoxin: ${def.name} has no Abilities`;
   if (!hasType(def, 'psychic') && bideBarricaded(sides)) return `Bide Barricade: ${def.name} has no Abilities`;
+  // Silent Lab: a Basic Pokémon card (as printed) has no Abilities in a hand or discard pile either.
+  if (s.stadium && lookupCard(s.cards, s.stadium.defId).name === 'Silent Lab' && isBasicPokemon(def)) return `Silent Lab: ${def.name} has no Abilities`;
   if (effect.fromZone === 'discard' && discardsLocked(sides, s.cards)) return `Allergic Pollen: ${def.power.name} can't be used`;
   if ((s.me.powerTurns?.[cardPowerKey(def.power.name, s.card)] ?? -1) >= s.turn) return `${def.name} has already used ${def.power.name} this turn`;
   return effect.blockedFrom?.(s) ?? null;

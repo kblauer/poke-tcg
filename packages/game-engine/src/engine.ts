@@ -192,6 +192,10 @@ export interface PokemonEffects {
   exProof?: number;
   /** Steel Slash: until this turn, no damage to it from the attacks of Pokémon-EX (Black & White series), either player's. */
   pokemonEXProof?: number;
+  /** Resistance Desert: until this turn, attacks by the opponent's Pokémon-EX don't affect it. */
+  pokemonEXShield?: number;
+  /** Allergic Shock: damaged by an attack during this turn (the attacking player's next one), it's Knocked Out (attacks.ts' fortitude). */
+  allergicShock?: number;
   /** Pivot Throw: until this turn, attacks do 10 more damage to it, before Weakness and Resistance. */
   pivot?: number;
   /** Hustle Punch: the turn its base damage is 50 instead of 70. */
@@ -318,6 +322,8 @@ export interface InPlayPokemon {
   energy: CardInstance[];
   /** Turn this Pokémon was put into play or last evolved (0 = during setup). */
   playedTurn: number;
+  /** The last turn it became its player's Active Pokémon from the Bench (newActives; Surprise Strike). */
+  becameActiveTurn?: number;
   /** Special Condition; only the active Pokémon can have one. Missing in older games. */
   condition?: SpecialCondition | null;
   /** Turn Paralysis was applied; it wears off after its owner's next turn. */
@@ -392,6 +398,8 @@ export interface InPlayPokemon {
   sidneyGuard?: boolean;
   /** Steel Shelter is the Stadium in play and it's a Metal Pokémon: no Special Conditions (refreshHideout, conditionFree). */
   steelShelter?: boolean;
+  /** Silent Lab is the Stadium in play and it's a Basic Pokémon: no Abilities (refreshHideout, garbotoxinStops). */
+  silentLab?: boolean;
   /** An Imprison marker (Gardevoir ex δ): no Poké-Powers or Poké-Bodies until it leaves play (agreed), or Tropical Heal. */
   imprisoned?: boolean;
   /** A Shock-wave marker (Tyranitar ex δ): Shock-wave can Knock it Out; until it leaves play (agreed), or Tropical Heal. */
@@ -2776,7 +2784,7 @@ export function afflictionBlocked(state: GameState, owner: PlayerId, pokemon: In
 function expireEffects(pokemon: InPlayPokemon, turn: number) {
   const e = pokemon.effects;
   if (!e) return;
-  for (const key of ['preventDamage', 'preventAll', 'harden', 'destinyBond', 'sandAttack', 'smokescreen', 'minimize', 'noRetreat', 'swordsDance', 'energyBurn', 'lightScreen', 'mirrorShell', 'noAttack', 'noEnergy', 'fireWall', 'focusEnergy', 'crosscounter', 'screech', 'endure', 'pollenShield', 'counter', 'secretePoison', 'slime', 'pursuit', 'lockOn', 'triggeredPoison', 'effectProof', 'pulseGuard', 'dodge', 'reflectShield', 'armorUp', 'noEvolve', 'heavier', 'tailwind', 'noPokePowers', 'conditionProof', 'stockpile', 'silverWind', 'cometPunch', 'evolvedProof', 'exProof', 'pokemonEXProof', 'pivot', 'hustle', 'fizzle', 'crunch', 'sealed', 'hoverHit', 'pressure', 'jetShoot', 'lvxProof', 'graffiti', 'moonlightFang', 'headwind', 'timeCircle', 'noAbilities', 'excitingShake', 'afterimage'] as const) {
+  for (const key of ['preventDamage', 'preventAll', 'harden', 'destinyBond', 'sandAttack', 'smokescreen', 'minimize', 'noRetreat', 'swordsDance', 'energyBurn', 'lightScreen', 'mirrorShell', 'noAttack', 'noEnergy', 'fireWall', 'focusEnergy', 'crosscounter', 'screech', 'endure', 'pollenShield', 'counter', 'secretePoison', 'slime', 'pursuit', 'lockOn', 'triggeredPoison', 'effectProof', 'pulseGuard', 'dodge', 'reflectShield', 'armorUp', 'noEvolve', 'heavier', 'tailwind', 'noPokePowers', 'conditionProof', 'stockpile', 'silverWind', 'cometPunch', 'evolvedProof', 'exProof', 'pokemonEXProof', 'pokemonEXShield', 'allergicShock', 'pivot', 'hustle', 'fizzle', 'crunch', 'sealed', 'hoverHit', 'pressure', 'jetShoot', 'lvxProof', 'graffiti', 'moonlightFang', 'headwind', 'timeCircle', 'noAbilities', 'excitingShake', 'afterimage'] as const) {
     if (e[key] !== undefined && e[key] <= turn) delete e[key];
   }
   if (e.charm && e.charm.until <= turn) delete e.charm;
@@ -2809,6 +2817,7 @@ function newActives(state: GameState, duringTurn: boolean) {
     const changed = player.lastActive !== undefined && player.lastActive !== base;
     const benched = changed ? player.bench.find((p) => p && baseUid(p) === player.lastActive) : undefined;
     player.lastActive = base;
+    if (changed) active.becameActiveTurn = state.turn;
     // Magma Pool: the Active Pokémon that moved to the Bench gives a Fire Energy card to the new one.
     if (benched && pokemonPower(benched)?.magmaPool && powerActive(benched, state.cards, sides)) {
       const fire = benched.energy.filter((e) => isEnergyCardOf(e, state.cards, 'fire'));
@@ -3194,6 +3203,9 @@ function refreshHideout(state: GameState) {
           addLog(state, `Steel Shelter: ${pokemonName(state, p)} has no Special Conditions.`, player.id);
         }
       } else delete p.steelShelter;
+      // Silent Lab: Basic Pokémon, both players', have no Abilities (garbotoxinStops).
+      if (stadium === 'Silent Lab' && isBasicInPlay(d)) p.silentLab = true;
+      else delete p.silentLab;
       // Full Flame: evolving or devolving doesn't remove Burned (a Burned Active Pokémon whose top card changed is Burned again).
       if (stadium === 'Full Flame' && player.active === p) {
         if (!p.burned && p.flameBurned && p.flameBurned !== p.card.uid) {

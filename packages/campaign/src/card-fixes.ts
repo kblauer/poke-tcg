@@ -348,6 +348,9 @@ export function catalogCardDef(card: CatalogCard, length?: string): CardDef {
     if (card.name === 'Strong Energy') return { id: card.id, kind: 'energy', name: card.name, imageUrl, energyType: 'fighting', basic: false, holo: isHolo(card) };
     // Mystery Energy (Phantom Forces): 1 Psychic Energy, attached only to a Psychic Pokémon (as Herbal Energy).
     if (card.name === 'Mystery Energy') return { id: card.id, kind: 'energy', name: card.name, imageUrl, energyType: 'psychic', basic: false, holo: isHolo(card) };
+    // Shield Energy and Wonder Energy (Primal Clash): 1 Metal or Fairy Energy, attached only to a Pokémon of that type (as Herbal Energy).
+    if (card.name === 'Shield Energy') return { id: card.id, kind: 'energy', name: card.name, imageUrl, energyType: 'metal', basic: false, holo: isHolo(card) };
+    if (card.name === 'Wonder Energy') return { id: card.id, kind: 'energy', name: card.name, imageUrl, energyType: 'fairy', basic: false, holo: isHolo(card) };
     // Full Heal, Potion and Recycle Energy provide Colorless (their effects are the engine's); Darkness and Metal Energy 1 Energy of their type. Plasma Energy is a Team Plasma card.
     return { id: card.id, kind: 'energy', name: card.name, imageUrl, energyType: known ? named : 'colorless', basic: false, holo: isHolo(card), ...(isTeamPlasma(card.id) && { teamPlasma: true }) };
   }
