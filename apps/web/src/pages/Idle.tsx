@@ -1,5 +1,5 @@
 import { idleMusic } from '@poke-tcg/campaign';
-import { areas, cuts, dexSpecies, generation, inGeneration, mapView, showGeneration, starterSlots, tierOf, activeUpgrades, randomStarters, sampleStarters, toggledLevel, TICK_MS, type IdleAction, type IdleGen, type WalkArea } from '@poke-tcg/idle';
+import { areas, cuts, dexSpecies, generation, hourOf, inGeneration, mapView, showGeneration, starterSlots, tierOf, activeUpgrades, randomStarters, sampleStarters, toggledLevel, TICK_MS, type IdleAction, type IdleGen, type WalkArea } from '@poke-tcg/idle';
 import { useEffect, useMemo, useState } from 'react';
 import type { Dialogue } from '../components/DialogueBox';
 import { useMusicCue, useMusicSettings } from '../components/MusicPlayer';
@@ -113,7 +113,10 @@ export function IdlePage() {
     mapName = leg.maps[step[0]]!;
     surfing = (step[4][1] === 'w' || step[4][1] === 'p') && (generation().game === 'emerald' || !/^(Route23|VictoryRoad_|IndigoPlateau_)/.test(mapName));
   } else if (area && 'map' in area) mapName = area.map;
-  const mapMusic = mapName ? mapView(mapName).music : null;
+  // Diamond's maps have a song of their own by night (its 20:00 to 4:00, on the run's clock).
+  const hour = active ? hourOf(active.view) : null;
+  const night = hour !== null && (hour >= 20 || hour < 4);
+  const mapMusic = mapName ? ((night && mapView(mapName).nightMusic) || mapView(mapName).music) : null;
   const cycling = mapName === 'Route17';
   // A battle's song from its trainer's "!" (or a wild one's flash) on (`cue`, the user's), the same song into the battle.
   // Only while a run is under way: given up, the lab's song at once (the user's).

@@ -53,6 +53,18 @@ const LABS: Record<
     // On the clear ground above the player.
     slots: { x: 112, y: 184 },
   },
+  // Diamond gives the starter from Rowan's briefcase by Lake Verity: the case beside where its events have it
+  // (48, 43, against the cliff), the player before it, Rowan beside it (he has left by then in the game).
+  4: {
+    map: 'LakeVerity',
+    speaker: 'Professor Rowan',
+    professor: { sprite: 'dp/doctor', x: 51, y: 43, face: 'left' },
+    player: { x: 49, y: 45 },
+    balls: [],
+    props: [{ key: 'bag', sprite: 'dp/bag', x: 49, y: 43 }],
+    // On the clear ground up from the player, over the text box.
+    slots: { x: 848, y: 656 },
+  },
 };
 
 /**
@@ -85,6 +97,7 @@ export function StarterScene({ gender, busy, onPick, dialogue, slots = 1, picks 
       image={map.image}
       top={map.top}
       heights={map.heights}
+      margin={map.margin}
       width={map.width}
       height={map.height}
       tile={lab.player}

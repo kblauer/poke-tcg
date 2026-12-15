@@ -4,7 +4,7 @@ import { useEscape } from '../../hooks/useEscape';
 import { useDragSteps, useOutsideTap } from './martGestures';
 import { useIsPhone } from '../../hooks/useIsPhone';
 import type { ClientIdleRun } from '../../hooks/useIdle';
-import { gbaArt, playerSprites } from '../../utils/idleLook';
+import { gbaArt, isDs, playerSprites } from '../../utils/idleLook';
 import { DialogueBox, dialogueKey, type Dialogue } from '../DialogueBox';
 import { OverworldSprite } from '../run/RouteSprites';
 import { MapScene } from './AreaScene';
@@ -174,8 +174,8 @@ export function MartScene({
   const player = playerSprites(gender).walk;
   const [stage, setStage] = useState<'hello' | 'again' | 'buy' | 'tms' | 'sell' | 'bye'>('hello');
   const tms = tmShopOpen(run.view);
-  // Johto's: HeartGold's buy screen on the DS's two screens (HgssBuyScreen), its clerk's words HGSS's (msg_0040, msg_0435).
-  const hgss = generation().look === 'hgss';
+  // Johto's and Sinnoh's: HeartGold's buy screen on the DS's two screens (HgssBuyScreen), its clerk's words HGSS's (msg_0040, msg_0435).
+  const hgss = isDs();
   // Hoenn's: Emerald's (data/text/mart_clerk.inc, shop.c's QUIT and gText_AnythingElseICanHelp).
   const rse = generation().look === 'rse';
   const Buy = hgss ? HgssBuyScreen : BuyScreen;
@@ -193,7 +193,7 @@ export function MartScene({
       ? { text: 'Please come again!', answer: () => !busy && onLeave() }
       : { text: stage === 'hello' ? hello : again, choices, answer: (i) => setStage(choices[i] === 'BUY' ? 'buy' : choices[i] === 'BUY TM/HM' ? 'tms' : choices[i] === 'SELL' ? 'sell' : 'bye') };
   return (
-    <MapScene image={map.image} top={map.top} heights={map.heights} width={map.width} height={map.height} tile={{ x: mart.x, y: mart.y }} player={player} face={mart.face} moveMs={0} people={mart.people.map((p, i) => ({ key: String(i), ...p }))} dialogue={dialogue ?? clerk}>
+    <MapScene image={map.image} top={map.top} heights={map.heights} margin={map.margin} width={map.width} height={map.height} tile={{ x: mart.x, y: mart.y }} player={player} face={mart.face} moveMs={0} people={mart.people.map((p, i) => ({ key: String(i), ...p }))} dialogue={dialogue ?? clerk}>
       {children}
     </MapScene>
   );

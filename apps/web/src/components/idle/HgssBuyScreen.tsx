@@ -4,10 +4,11 @@ import { useEscape } from '../../hooks/useEscape';
 import { useIsPhone } from '../../hooks/useIsPhone';
 import { useDragSteps, useOutsideTap } from './martGestures';
 import type { ClientIdleRun } from '../../hooks/useIdle';
+import { dsArt } from '../../utils/idleLook';
 import { OverworldSprite } from '../run/RouteSprites';
 import { DS_HEIGHT, DS_WIDTH, useGameScale } from './GameScreen';
 
-/** The buy screen's pictures (tools/idle/hgss_menus.py). */
+/** The buy screen's pictures (tools/idle/hgss_menus.py), Sinnoh's too but for its items' (dsArt: Diamond's own buy screen isn't ported). */
 const SHOP = '/idle/gen2/shop';
 /** The panels a page (MartData_BuyMenu_PageLeft/Right: 2 columns by 3 rows). */
 const PAGE = 6;
@@ -203,7 +204,7 @@ export function HgssBuyScreen({ run, player, busy, onBuy, onClose, machines, sel
               <Text x={40} y={144} style={{ ...LABEL, whiteSpace: 'pre-wrap', width: 212 }}>
                 {generation().items[item]!.description}
               </Text>
-              <img src={`${SHOP}/items/${item}.png`} alt="" draggable={false} className="absolute" style={{ left: 6, top: 156 }} />
+              <img src={`${dsArt('shop/items')}/${item}.png`} alt="" draggable={false} className="absolute" style={{ left: 6, top: 156 }} />
             </>
           )}
         </>
@@ -235,7 +236,7 @@ export function HgssBuyScreen({ run, player, busy, onBuy, onClose, machines, sel
                     onClick={(e) => (e.stopPropagation(), listing && (setCursor(i), choose(it)))}
                     aria-label={`${itemName(it)}, ${owned(it) ? 'owned' : dollars(priceOf(it))}`}
                   >
-                    <img src={`${SHOP}/items/${it}.png`} alt="" draggable={false} className="pointer-events-none absolute" style={{ left: 6, top: [59, 100, 139][Math.floor(i / 2)]! - 16 - py }} />
+                    <img src={`${dsArt('shop/items')}/${it}.png`} alt="" draggable={false} className="pointer-events-none absolute" style={{ left: 6, top: [59, 100, 139][Math.floor(i / 2)]! - 16 - py }} />
                     <span className="pointer-events-none absolute" style={{ ...FONT, ...PANEL, left: 32, top: 8, maxWidth: 92, overflow: 'hidden' }}>
                       {itemName(it)}
                     </span>
@@ -263,7 +264,7 @@ export function HgssBuyScreen({ run, player, busy, onBuy, onClose, machines, sel
           {chosen && (
             <>
               {/* The item (its icon at 86,76, name at 96,56, price at 132,72) and In Bag (8,108; the count to 72,124). */}
-              <img src={`${SHOP}/items/${chosen}.png`} alt="" draggable={false} className="absolute" style={{ left: 70, top: 60 }} />
+              <img src={`${dsArt('shop/items')}/${chosen}.png`} alt="" draggable={false} className="absolute" style={{ left: 70, top: 60 }} />
               <Text x={96} y={56} style={PANEL}>
                 {itemName(chosen)}
               </Text>

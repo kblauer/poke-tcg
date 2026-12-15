@@ -1930,7 +1930,7 @@ function fishCast4(state: IdleState, rng: Rng, settings: PlaySettings, caught: S
   const w = pickWild4(rng, ROD_TABLES[rod]!, tables, lead, timeOfDayOf(state, out.durationMs) ?? 'day');
   if (!w) return null;
   const wild = opponentMon(createMon(rng, { species: w.species, level: w.level, ...(w.nature !== undefined && { nature: w.nature }), ...(w.gender && { gender: w.gender }), ...(int(rng, SHINY_ODDS) < shinyFactor(state.upgrades) && { shiny: true }) }));
-  return battle(state, rng, settings, caught, { kind: 'wild', foes: [wild], tile: '.w', scene: map.scene }, out);
+  return battle(state, rng, settings, caught, { kind: 'wild', foes: [wild], tile: '.w', scene: map.scene, weather: map.weather }, out);
 }
 
 /**
@@ -1952,7 +1952,7 @@ function wildStep4(state: IdleState, rng: Rng, settings: PlaySettings, caught: S
   if (!w) return null;
   Object.assign(enc, { steps: 0, buff: 0 });
   const wild = opponentMon(createMon(rng, { species: w.species, level: w.level, ...(w.nature !== undefined && { nature: w.nature }), ...(w.gender && { gender: w.gender }), ...(int(rng, SHINY_ODDS) < shinyFactor(state.upgrades) && { shiny: true }) }));
-  return battle(state, rng, settings, caught, { kind: 'wild', foes: [wild], tile, scene: map.scene }, out);
+  return battle(state, rng, settings, caught, { kind: 'wild', foes: [wild], tile, scene: map.scene, weather: map.weather }, out);
 }
 
 /** The way a step goes from one tile to the next (for HGSS's turns back), or undefined for none or a jump across maps. */
@@ -2167,7 +2167,7 @@ function simulateIn(from: IdleState, idleSettings: IdleSettings, caught: Set<num
     // HGSS's trainers there only at night or only by day (the user's: Policemen Keith and Dirk only at night), by the run's clock.
     const there = (t: (typeof a.trainers)[number]) => {
       const time = timeOfDayOf(state, out.durationMs);
-      return time === null || (!(t.night && time !== 'night') && !(t.day && time === 'night'));
+      return time === null || (!(t.night && time !== 'night') && !(t.day && time === 'night') && !(t.morning && time !== 'morning'));
     };
     const trainerHere = (i: number) => {
       const [m, x, y] = leg.track[i]!;

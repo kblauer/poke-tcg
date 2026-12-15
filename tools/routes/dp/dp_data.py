@@ -93,15 +93,15 @@ def land_chunk(data):
 
 
 def events(cache, n):
-    """A map's events: its people (`objects`: id, sprite, script, facing and tile) and warps (tile, where to)."""
+    """A map's events: its people (`objects`: id, sprite, script, facing, tile and height, `y`, in model units, 16 a tile) and warps (tile, where to)."""
     d = read(cache, EVENTS, n)
     o = 0
     nb = struct.unpack_from('<I', d, o)[0]; o += 4 + nb * 20
     no = struct.unpack_from('<I', d, o)[0]; o += 4
     objects = []
     for _ in range(no):
-        f = struct.unpack_from('<14H', d, o); o += 32
-        objects.append({'id': f[0], 'sprite': f[1], 'movement': f[2], 'type': f[3], 'flag': f[4], 'script': f[5], 'face': f[6], 'sight': f[7], 'x': f[12], 'z': f[13]})
+        f = struct.unpack_from('<14Hi', d, o); o += 32
+        objects.append({'id': f[0], 'sprite': f[1], 'movement': f[2], 'type': f[3], 'flag': f[4], 'script': f[5], 'face': f[6], 'sight': f[7], 'x': f[12], 'z': f[13], 'y': f[14] >> 12})
     nw = struct.unpack_from('<I', d, o)[0]; o += 4
     warps = []
     for _ in range(nw):

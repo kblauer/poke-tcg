@@ -9,6 +9,7 @@ export * from './areas.js';
 export * from './idle.js';
 export * from './battle-timing.js';
 export { JOHTO_PICS } from './data/gen2/pics.js';
+export { SINNOH_PICS } from './data/gen4/pics.js';
 export * from './town-map.js';
 export * from './tms.js';
 export * from './upgrades.js';

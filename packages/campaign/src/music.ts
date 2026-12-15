@@ -583,17 +583,39 @@ export const IDLE_HOENN_MUSIC: Record<Soundtrack, Record<string, Song>> = {
 };
 
 /**
+ * The same for Diamond's maps (each map header's SEQ_ constant, by day and, its `nightMusic`, by night), the Diamond, Pearl
+ * & Platinum album's in both soundtracks (no remake's is in the list). The Elite Four's and the Champion's rooms
+ * (SEQ_D_LEAGUE, a song of their own) play Decisive Battle! (Pokémon League), the marts the Poké Mart's.
+ */
+const SINNOH_DAY_NIGHT: Record<string, string> = {
+  ROAD_A: 'Route 201', ROAD_B: 'Route 203', ROAD_C: 'Route 205', ROAD_D: 'Route 206', ROAD_E: 'Route 209', ROAD_F: 'Route 210', ROAD_SNOW: 'Route 216',
+  TOWN02: 'Sandgem Town', TOWN03: 'Floaroma Town', TOWN07: 'Valor Lakefront', CITY01: 'Jubilife City', CITY02: 'Canalave City', CITY03: 'Oreburgh City', CITY04: 'Eterna City', CITY05: 'Hearthome City',
+  CITY06: 'Solaceon Town', CITY07: 'Veilstone City', CITY08: 'Sunyshore City', CITY09: 'Snowpoint City', CITY10: 'Pokémon League',
+};
+const SINNOH_IDLE_SONGS: Record<string, Song> = Object.fromEntries(
+  [
+    ...Object.entries(SINNOH_DAY_NIGHT).flatMap(([k, title]) => [[`SEQ_${k}_D`, `${title} (Day)`], [`SEQ_${k}_N`, `${title} (Night)`]] as const),
+    ...Object.entries({
+      SEQ_PC_01: 'Pokémon Center (Day)', SEQ_PC_02: 'Pokémon Center (Night)', SEQ_FS: 'Poké Mart', SEQ_GYM: 'Pokémon Gym', SEQ_D_LAKE: 'Lake', SEQ_D_LEAGUE: 'Decisive Battle! (Pokémon League)',
+      SEQ_D_01: 'Victory Road', SEQ_D_02: 'Eterna Forest', SEQ_D_04: 'Oreburgh Mine', SEQ_D_05: 'Oreburgh Gate',
+    }),
+  ].map(([k, title]) => [k, { game: 'Diamond, Pearl & Platinum', title }]),
+);
+export const IDLE_SINNOH_MUSIC: Record<Soundtrack, Record<string, Song>> = { original: SINNOH_IDLE_SONGS, remastered: SINNOH_IDLE_SONGS };
+
+/**
  * Each Idle Adventure region's map songs (by its generation, as the idle package's `IdleGen`), and the song a map with
- * none listed plays (the region's music's): Kanto's Route 4, Johto's Route 30, Hoenn's Route 110.
+ * none listed plays (the region's music's): Kanto's Route 4, Johto's Route 30, Hoenn's Route 110, Sinnoh's Route 203.
  */
 const IDLE_REGION_MUSIC: Record<number, { maps: Record<Soundtrack, Record<string, Song>>; fallback: (m: RegionMusic) => string }> = {
   1: { maps: IDLE_MAP_MUSIC, fallback: (m) => m.routes['Route 4']! },
   2: { maps: IDLE_JOHTO_MUSIC, fallback: () => 'Route 30' },
   3: { maps: IDLE_HOENN_MUSIC, fallback: () => 'Route 110' },
+  4: { maps: IDLE_SINNOH_MUSIC, fallback: () => 'Route 203 (Day)' },
 };
 
 /**
- * The Idle Adventure's music in a run's region (`gen`: Kanto's FireRed and Red albums, Johto's HeartGold and Gold, Hoenn's Omega Ruby and Ruby): a map's song (IDLE_REGION_MUSIC; Surfing on the water, the bike's on the Cycling Road, where the
+ * The Idle Adventure's music in a run's region (`gen`: Kanto's FireRed and Red albums, Johto's HeartGold and Gold, Hoenn's Omega Ruby and Ruby, Sinnoh's Diamond): a map's song (IDLE_REGION_MUSIC; Surfing on the water, the bike's on the Cycling Road, where the
  * page says FireRed plays them), or a battle's: the wild, trainer,
  * gym leader (and Elite Four) or Champion theme, from the start, or the Hall of Fame once the Champion is beaten.
  */

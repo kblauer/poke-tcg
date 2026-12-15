@@ -1,4 +1,4 @@
-import { IDLE_HOENN_MUSIC, IDLE_JOHTO_MUSIC, IDLE_MAP_MUSIC, SOUNDTRACKS } from '@poke-tcg/campaign';
+import { IDLE_HOENN_MUSIC, IDLE_JOHTO_MUSIC, IDLE_MAP_MUSIC, IDLE_SINNOH_MUSIC, SOUNDTRACKS } from '@poke-tcg/campaign';
 import { describe, expect, it } from 'vitest';
 import { areas, areaIndex, badgeList, isTown, mapView, type WalkArea } from './areas.js';
 import { ENCOUNTERS } from './data/gen1/encounters.js';
@@ -202,6 +202,17 @@ describe("the Idle Adventure's music", () => {
       // 123's, the Safari Zone's and Altering Cave's (FireRed's Sevii Islands cave song), off the main road.
       const missing = new Set(['MUS_ROUTE118', 'MUS_ROUTE122', 'MUS_SAFARI_ZONE', 'MUS_RG_SEVII_CAVE']);
       for (const map of maps) for (const soundtrack of SOUNDTRACKS) if (!missing.has(mapView(map).music)) expect(IDLE_HOENN_MUSIC[soundtrack][mapView(map).music], `${map} (${mapView(map).music}), ${soundtrack}`).toBeDefined();
+    });
+  });
+
+  it("has each Sinnoh map's own songs (its SEQ_ constants, by day and by night), its marts' and the starter's scene's too", () => {
+    inGeneration(4, () => {
+      const maps = new Set([generation().lab]);
+      for (const area of areas()) {
+        if ('legs' in area) for (const leg of area.legs) for (const map of leg.maps) maps.add(map);
+        if ('map' in area) maps.add(area.map), area.mart && maps.add(area.mart.map);
+      }
+      for (const map of maps) for (const soundtrack of SOUNDTRACKS) for (const song of [mapView(map).music, mapView(map).nightMusic]) if (song) expect(IDLE_SINNOH_MUSIC[soundtrack][song], `${map} (${song}), ${soundtrack}`).toBeDefined();
     });
   });
 });
