@@ -25,6 +25,10 @@ const YOU = 'you';
 const EXCLAIM = '!';
 /** Map pixels above the player's feet his middle is (where the cards are laid out from, as RouteView's tile middle). */
 const MIDDLE = 6;
+/** Touch (the user's, 2026-12-14): a second tap within this many ms puts the view back, over this long; a twist's radians a pixel of a drag (kalosScene's rotateBy, 0.008 a pixel). */
+const DOUBLE_TAP_MS = 300;
+const TAP_RESET_MS = 300;
+const TWIST_PER_PX = 0.008;
 
 /** A figure's key: RouteView's (its spot, option and title), so a step's change keeps every figure where it is. */
 const figureKey = (p: PlacedFigure) => `${key(p.spot)}|${p.figure.option ?? ''}|${p.figure.title}`;
@@ -372,17 +376,64 @@ export function KalosRouteView({
   }, [scene]);
 
   // ---- Dragging pans the camera (not on a phone's locked map); a middle-button drag turns and tilts it round its point
-  // instead, and a middle click without one puts it back (the user's, 2026-12-14). ----
+  // instead, and a middle click without one puts it back (the user's, 2026-12-14). On a touch screen (the user's,
+  // 2026-12-14): one finger pans, two pinch to zoom, twist to turn and drag together to turn and tilt, and a double tap
+  // of one finger puts the view back (its turn and tilt, and on the player). ----
   const drag = useRef<{ x: number; y: number; rotate: boolean; moved: number } | null>(null);
+  const touches = useRef(new Map<number, { x: number; y: number }>());
+  const pair = useRef<{ x: number; y: number; dist: number; angle: number } | null>(null);
+  const lastTap = useRef<{ x: number; y: number; at: number } | null>(null);
+  const pairOf = () => {
+    const [a, b] = [...touches.current.values()];
+    return { x: (a!.x + b!.x) / 2, y: (a!.y + b!.y) / 2, dist: Math.max(1, Math.hypot(b!.x - a!.x, b!.y - a!.y)), angle: Math.atan2(b!.y - a!.y, b!.x - a!.x) };
+  };
+  const resetView = () => {
+    const s = sceneRef.current;
+    if (!s) return;
+    s.resetRotation();
+    panned.current = false;
+    s.follow(goal.current, TAP_RESET_MS);
+    cameraMoved();
+  };
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (panLocked || (e.target as HTMLElement).closest('button, [data-no-pan]')) return;
     if (e.button !== 0 && e.button !== 1) return;
     // (The middle button's own scrolling mode off.)
     if (e.button === 1) e.preventDefault();
     e.currentTarget.setPointerCapture(e.pointerId);
+    if (e.pointerType === 'touch') {
+      touches.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (touches.current.size === 2) {
+        // A second finger: the pan stops, the pair turns, tilts and zooms.
+        drag.current = null;
+        pair.current = pairOf();
+        return;
+      }
+      if (touches.current.size > 2) return;
+    }
     drag.current = { x: e.clientX, y: e.clientY, rotate: e.button === 1, moved: 0 };
   };
   const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'touch' && touches.current.has(e.pointerId)) {
+      touches.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      const before = pair.current;
+      if (before && touches.current.size >= 2) {
+        const now = pairOf();
+        const s = sceneRef.current;
+        if (s) {
+          zoomRef.current = s.setZoom(zoomRef.current * (now.dist / before.dist));
+          saveZoom(zoomRef.current);
+          // The twist turns it (as the fingers turn), the pair's drag turns and tilts it as a middle-button drag does.
+          let twist = now.angle - before.angle;
+          if (twist > Math.PI) twist -= 2 * Math.PI;
+          if (twist < -Math.PI) twist += 2 * Math.PI;
+          s.rotateBy(now.x - before.x - twist / TWIST_PER_PX, now.y - before.y);
+          cameraMoved();
+        }
+        pair.current = now;
+        return;
+      }
+    }
     const d = drag.current;
     if (!d) return;
     const dx = e.clientX - d.x;
@@ -396,11 +447,34 @@ export function KalosRouteView({
     }
     drag.current = { ...d, x: e.clientX, y: e.clientY, moved: d.moved + Math.abs(dx) + Math.abs(dy) };
   };
-  const endDrag = () => {
+  /** Every drag and touch dropped (the map locked mid-drag). */
+  const stopDrags = () => {
+    drag.current = null;
+    pair.current = null;
+    touches.current.clear();
+  };
+  const endDrag = (e: ReactPointerEvent<HTMLDivElement>) => {
     const d = drag.current;
     if (d?.rotate && d.moved < 4) {
       sceneRef.current?.resetRotation();
       cameraMoved();
+    }
+    if (e.pointerType === 'touch') {
+      const wasPair = touches.current.size >= 2 || !!pair.current;
+      touches.current.delete(e.pointerId);
+      if (touches.current.size < 2) pair.current = null;
+      // A one-finger tap (not the end of a pinch), a second within DOUBLE_TAP_MS near the first: the view put back.
+      if (!wasPair && d && d.moved < 8 && e.type === 'pointerup') {
+        const t = lastTap.current;
+        const now = performance.now();
+        if (t && now - t.at < DOUBLE_TAP_MS && Math.hypot(e.clientX - t.x, e.clientY - t.y) < 30) {
+          lastTap.current = null;
+          resetView();
+        } else lastTap.current = { x: e.clientX, y: e.clientY, at: now };
+      }
+      // A finger left after a pinch doesn't pan until it's lifted and put down again.
+      drag.current = null;
+      return;
     }
     drag.current = null;
   };
@@ -414,7 +488,7 @@ export function KalosRouteView({
         ref={box}
         className={`relative isolate overflow-hidden rounded-lg bg-slate-950 ring-1 ring-slate-600 ${fill ? 'min-h-50 flex-1' : ''} ${panLocked ? 'touch-pan-y' : 'cursor-grab touch-none active:cursor-grabbing'}`}
         style={fill ? undefined : { height }}
-        aria-label={panLocked ? `${shown.name}. The map is locked.` : `${shown.name}. Drag to look around, middle-drag to turn the view.`}
+        aria-label={panLocked ? `${shown.name}. The map is locked.` : `${shown.name}. Drag to look around, middle-drag or two fingers to turn the view, pinch or the wheel to zoom.`}
         onPointerDown={onPointerDown}
         onMouseDown={(e) => e.button === 1 && e.preventDefault()}
         onPointerMove={onPointerMove}
@@ -508,7 +582,7 @@ export function KalosRouteView({
               onClick={() => {
                 setLocked(!locked);
                 saveLocked(!locked);
-                endDrag();
+                stopDrags();
               }}
               aria-pressed={locked}
               aria-label={locked ? 'Unlock the map' : 'Lock the map'}
