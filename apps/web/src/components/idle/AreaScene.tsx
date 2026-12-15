@@ -80,6 +80,7 @@ export function MapScene({
   overhead,
   top: topLayer,
   heights,
+  margin = [0, 0],
   onMap,
   children,
 }: {
@@ -105,6 +106,8 @@ export function MapScene({
   top?: string;
   /** The map's walking heights (IdleMap.heights: HGSS's maps that aren't flat), or nothing. */
   heights?: MapHeights;
+  /** The tiles its pictures go on past its top and bottom (IdleMap.margin: Diamond's), drawn out of the map's rows. */
+  margin?: [number, number];
   /** Drawn on the map in its own pixels, under its top layer (the new-run screen's starter slots). */
   onMap?: ReactNode;
   children?: ReactNode;
@@ -113,6 +116,9 @@ export function MapScene({
   // HGSS's tall grass is the map's own, hiding the legs of those in it (OverworldSprite's `grass`, as the card runs' Johto
   // maps have it), in place of FireRed's tufts drawn over their feet.
   const legsHidden = player.startsWith('hgss/');
+  // Diamond's is a billboard in front of the tile (the card runs' Sinnoh maps': TallGrass's 'dp'), raised with its tile.
+  const set = player.startsWith('dp/') ? ('dp' as const) : ('frlg' as const);
+  const pictured = { top: -margin[0] * 16, width: width * 16, height: (height + margin[0] + margin[1]) * 16 };
   /** The dialogue box's click (DialogueBox sets it while it's up), for a click anywhere on the scene. */
   const pressDialogue = useRef<(() => void) | null>(null);
   // The game screen's scale (CSS pixels a game pixel) and size.
@@ -158,8 +164,8 @@ export function MapScene({
             src={image}
             alt=""
             draggable={false}
-            className="absolute inset-0 max-w-none select-none"
-            style={{ width: width * 16, height: height * 16 }}
+            className="absolute left-0 max-w-none select-none"
+            style={pictured}
             onLoad={(e) => void e.currentTarget.decode().catch(() => {}).then(() => setLoaded(image))}
           />
           {people.map((p) => (
@@ -174,13 +180,13 @@ export function MapScene({
           {landed && (legsHidden || !landed.grass) && <JumpDust key={landed.stamp} tile={landed.tile} drop={-landed.lift} />}
           {fishing ? <FishingSprite {...fishing} tile={tile} face={face} lift={lift} /> : <OverworldSprite name={player} tile={tile} face={face} walkTick={moveMs ? walkTick : undefined} moveMs={moveMs} grass={legsHidden && grass} drop={-lift} {...(jump && { jump })} />}
           {/* The grass after the sprites, so it's over the feet of those on its row (FireRed's; HGSS's hides their legs instead). */}
-          {!legsHidden && people.map((p) => p.grass && <TallGrass key={p.key} tile={{ x: p.x, y: p.y }} />)}
-          {!legsHidden && <GrassTufts tile={tile} grass={grass} map={image} moveMs={moveMs} jump={jump} />}
+          {!legsHidden && people.map((p) => p.grass && <TallGrass key={p.key} tile={{ x: p.x, y: p.y }} set={set} drop={-mapLift(heights, p.x, p.y)} />)}
+          {!legsHidden && <GrassTufts tile={tile} grass={grass} map={image} moveMs={moveMs} jump={jump} set={set} dropAt={(t) => -mapLift(heights, t.x, t.y)} />}
           {onMap}
           {/* FireRed's top layer over everyone (treetops, counters' edges), as the run maps draw their Kanto routes' overheads. */}
-          {topLayer && <img src={topLayer} alt="" draggable={false} className="pointer-events-none absolute inset-0 max-w-none select-none" style={{ width: width * 16, height: height * 16, zIndex: 899 }} />}
+          {topLayer && <img src={topLayer} alt="" draggable={false} className="pointer-events-none absolute left-0 max-w-none select-none" style={{ ...pictured, zIndex: 899 }} />}
           {/* A bridge over the player walking under it: above every sprite (zIndex: their row). */}
-          {overhead && <img src={overhead} alt="" draggable={false} className="pointer-events-none absolute inset-0 max-w-none select-none" style={{ width: width * 16, height: height * 16, zIndex: 899 }} />}
+          {overhead && <img src={overhead} alt="" draggable={false} className="pointer-events-none absolute left-0 max-w-none select-none" style={{ ...pictured, zIndex: 899 }} />}
         </div>
       </div>
       <div className="pointer-events-none absolute inset-0 bg-black transition-opacity duration-300" style={{ opacity: fading ? 1 : 0 }} />
@@ -267,7 +273,8 @@ export function AreaScene({ playback, gender, bike = false, dialogue, children }
   // With the Bike upgrade (`bike`, the user's), ridden on routes and in dungeons, never in a gym or the League's rooms.
   const riding = bike && (area.kind === 'route' || area.kind === 'dungeon');
   const people = area.trainers
-    .filter((t) => t.leg === place.leg && t.map === m)
+    // (A map that's one state of a room has the room's people, whichever state's their track has them on: IdleMap.room.)
+    .filter((t) => t.leg === place.leg && (t.map === m || (!!map.room && mapView(leg.maps[t.map]!).room === map.room)))
     .map((t) => ({ key: t.key, sprite: WATER_SPRITES[t.sprite] && water ? WATER_SPRITES[t.sprite]! : t.sprite, x: t.x, y: t.y, face: t.face, grass: t.grass }));
   // A legendary Pokémon where it stands (WalkArea.legend), the player facing it once walked up to it (its battle next).
   const legend = area.legend && area.legend.map === m ? area.legend : null;
@@ -297,6 +304,7 @@ export function AreaScene({ playback, gender, bike = false, dialogue, children }
       overhead={map.overhead && flags & 8 ? map.overhead : null}
       top={map.top}
       heights={map.heights}
+      margin={map.margin}
     >
       {children}
     </MapScene>

@@ -11,14 +11,13 @@ import { DsText } from './dsFont';
 import { DIALOGUE_TEXT, DS_HEIGHT, DS_WIDTH, GAME_HEIGHT, GAME_WIDTH, gameSize, useGameScale } from './GameScreen';
 import { hgssBattleArt, HgssBattleScene, hgssMonSrc } from './HgssBattleScene';
 import { MonIcon } from './MonIcon';
-import { gbaArt, pokemonPics } from '../../utils/idleLook';
+import { dsArt, gbaArt, isDs, pokemonPics } from '../../utils/idleLook';
 
 /** One game pixel of the region's screen (FireRed's 240x160, HGSS's 256x192: gameSize), in the battle box's width (container query units). */
 const px = (n: number) => `${(n * 100) / gameSize().w}cqw`;
 const GEN1 = '/idle/gen1';
-const GEN2 = '/idle/gen2';
-/** Whether the battle is drawn as HeartGold's (Johto's: its screen: HgssBattleScene). */
-const isHgss = () => generation().look === 'hgss';
+/** Whether the battle is drawn on HeartGold's screen (Johto's, and Sinnoh's with Diamond's pictures: HgssBattleScene). */
+const isHgss = isDs;
 /** Whether the battle is drawn as Emerald's (Hoenn's, issue #226, step 5: FireRed's screen, Emerald's pictures). */
 const isRse = () => generation().look === 'rse';
 const GEN3 = '/idle/gen3';
@@ -79,11 +78,11 @@ export function preloadBattle(b: BattleSegment): Promise<void> {
 /** Johto's battle pictures (HgssBattleScene's): the background and platforms, the back pics, the healthboxes and their pieces, the trainer, every Pokémon sent out. */
 function hgssSources(b: BattleSegment): Set<string> {
   const art = hgssBattleArt(b);
-  const srcs = new Set<string>([art.bg, art.enemy, art.player, `${GEN2}/trainers/hero_back_sheet.png`, `${GEN2}/trainers/heroine_back_sheet.png`, `${GEN2}/battle/textbox/frame_0.png`, `${GEN2}/battle/balls/poke-ball.png`, `${GEN2}/battle/shadow.png`]);
-  for (const n of ['healthbox_player', 'healthbox_enemy', 'hp_bar', 'exp_bar', 'digits', 'status', 'font_healthbox', 'font_message', 'lv_male', 'lv_female', 'lv_none']) srcs.add(`${GEN2}/battle/${n}.png`);
+  const srcs = new Set<string>([art.bg, art.enemy, art.player, `${dsArt('trainers')}/hero_back_sheet.png`, `${dsArt('trainers')}/heroine_back_sheet.png`, `${dsArt('battle')}/textbox/frame_0.png`, `${dsArt('battle')}/balls/poke-ball.png`, `/idle/gen2/battle/shadow.png`]);
+  for (const n of ['healthbox_player', 'healthbox_enemy', 'hp_bar', 'exp_bar', 'digits', 'status', 'font_healthbox', 'font_message', 'lv_male', 'lv_female', 'lv_none']) srcs.add(`${dsArt('battle')}/${n}.png`);
   const pic = b.trainer ? generation().trainers[b.trainer]?.pic : null;
-  if (pic) srcs.add(`${GEN2}/trainers/${pic}.png`);
-  if (b.kind === 'trainer') srcs.add(`${GEN2}/battle/party_balls.png`);
+  if (pic) srcs.add(`${dsArt('trainers')}/${pic}.png`);
+  if (b.kind === 'trainer') srcs.add(`${dsArt('battle')}/party_balls.png`);
   for (const e of b.events) if (e.t === 'send') srcs.add(hgssMonSrc(e.mon, e.side));
   return srcs;
 }
@@ -133,7 +132,7 @@ function foeBalls(events: BattleEvent[], foes: number): BallLook[] {
  */
 function PartyBalls({ events, foes, hgss }: { events: BattleEvent[]; foes: number; hgss: boolean }) {
   const size = hgss ? 16 : 8;
-  const src = `${hgss ? `${GEN2}/battle` : gbaArt('battle')}/party_balls.png`;
+  const src = `${hgss ? `${dsArt('battle')}` : gbaArt('battle')}/party_balls.png`;
   return (
     <>
       {foeBalls(events, foes).map((look, i) => (
@@ -427,8 +426,8 @@ export function BattleScreen({
               {/* HGSS's text box (its frame at 0,144; the line at 16,152 in its message font, 216 wide, 2 lines). */}
               {!rewards.length && (
                 <>
-                  <img src={`${GEN2}/battle/textbox/frame_0.png`} alt="" className="absolute left-0" style={{ top: 144 }} draggable={false} />
-                  {said && <DsText text={said} x={16} y={152} font={`${GEN2}/battle/font_message.png`} wrap={216} />}
+                  <img src={`${dsArt('battle')}/textbox/frame_0.png`} alt="" className="absolute left-0" style={{ top: 144 }} draggable={false} />
+                  {said && <DsText text={said} x={16} y={152} font={`${dsArt('battle')}/font_message.png`} wrap={216} />}
                 </>
               )}
             </>

@@ -67,10 +67,10 @@ export const bobFrame = (name: string, face: Facing) => 12 + HGSS_FRAME[face];
 export const BOB_MS = 450;
 
 /**
- * Gen 3's players surfing (FireRed's and Emerald's): bobbing up and down on the water, still or moving, as the surf blob
+ * Gen 3's players surfing (FireRed's and Emerald's), and Diamond's: bobbing up and down on the water, still or moving, as the surf blob
  * carries them (the `surf-bob` animation, index.css), their bottom fading into the water (OverworldSprite's SURF_MASK).
  */
-const SURF_BOBBING = new Set(['red_surf', 'leaf_surf', 'rse/brendan_surf', 'rse/may_surf']);
+const SURF_BOBBING = new Set(['red_surf', 'leaf_surf', 'rse/brendan_surf', 'rse/may_surf', 'dp/swimhero', 'dp/swimheroine']);
 export const surfBobs = (name: string) => SURF_BOBBING.has(name);
 
 /** Frames in each strip. */
@@ -87,9 +87,9 @@ const HUGE = new Set(['rse/rayquaza']);
 export const spriteWidth = (name: string) => (HUGE.has(name) ? 64 : WIDE.has(name) || isHgss(name) ? 32 : 16);
 /**
  * A sprite's height in map pixels: 32, but Brendan's and May's surfing, 40, the surf blob's bottom below the rider (the
- * user's: the whole blob, as Emerald draws it; emerald_sprites.py's SURF_HEIGHT), drawn from the same top; Rayquaza's 64.
+ * user's: the whole blob, as Emerald draws it; emerald_sprites.py's SURF_HEIGHT), and Lucas's and Dawn's (sinnoh_people.py), drawn from the same top; Rayquaza's 64.
  */
-const TALL = new Set(['rse/brendan_surf', 'rse/may_surf']);
+const TALL = new Set(['rse/brendan_surf', 'rse/may_surf', 'dp/swimhero', 'dp/swimheroine']);
 export const spriteHeight = (name: string) => (HUGE.has(name) ? 64 : TALL.has(name) ? 40 : 32);
 /** How much higher than a 32px sprite's a sprite's top is drawn, its feet on its tile: Rayquaza's 32. */
 export const spriteRise = (name: string) => (HUGE.has(name) ? 32 : 0);

@@ -97,9 +97,9 @@ DIRS = {'DIR_NORTH': 0, 'DIR_SOUTH': 1, 'DIR_WEST': 2, 'DIR_EAST': 3}
 
 def events(cache, name):
     """A map's events (its folder's events.json): its people (`objects`: graphics, trainer, facing, 0-3 as Diamond's, and
-    tile) and warps (tile, where to: a MAP_* constant and the warp there, by its name)."""
+    tile) and warps (its own name, tile, where to: a MAP_* constant and the warp there, by its name)."""
     d = json.load(open(fetch(cache, f'res/field/maps/{name}/events.json'), encoding='utf-8'))
     objects = [{'gfx': o['graphics_id'], 'trainer': o['trainer']['id'] if o['trainer_type'] != 'TRAINER_TYPE_NONE' else None,
                 'face': DIRS.get(o['initial_dir'], o['initial_dir']), 'x': o['x'], 'z': o['z']} for o in d['object_events']]
-    warps = [{'x': w['x'], 'z': w['z'], 'to': w['dest_header_id'].replace('MAP_HEADER_', 'MAP_'), 'warp': w['dest_warp_id']} for w in d['warp_events']]
+    warps = [{'x': w['x'], 'z': w['z'], 'to': w['dest_header_id'].replace('MAP_HEADER_', 'MAP_'), 'warp': w['dest_warp_id'], 'id': w.get('id')} for w in d['warp_events']]
     return {'objects': objects, 'warps': warps}

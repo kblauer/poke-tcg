@@ -1,12 +1,12 @@
 import { species, type IdleAction, type Mon } from '@poke-tcg/idle';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { useEscape } from '../../hooks/useEscape';
-import { pokemonPics } from '../../utils/idleLook';
+import { dsArt, pokemonPics } from '../../utils/idleLook';
 import { DS_HEIGHT, DS_WIDTH, screenPx as px } from './GameScreen';
 import { MonPanel, moved, PANEL_W } from './PartyOverlay';
 
 /** The party menu's pictures (tools/idle/hgss_menus.py), and the message frame (the buy screen's, DrawFrameAndWindow2's). */
-const PARTY = '/idle/gen2/party';
+const PARTY = () => dsArt('party');
 const FRAME = '/idle/gen2/shop/window_msg.png';
 /** The six slots' panels' top left corners (_0210150C[0]: two columns, the right one 8 pixels lower), 128x48 each. */
 const SLOTS: [number, number][] = [
@@ -40,7 +40,7 @@ function Digits({ text, x, y }: { text: string; x: number; y: number }) {
   return (
     <>
       {[...text].map((c, i) => (
-        <span key={i} className="absolute" style={{ left: px(x + i * 8), top: px(y), width: px(8), height: px(8), backgroundImage: `url(${PARTY}/digits.png)`, backgroundSize: `${px(104)} ${px(8)}`, backgroundPosition: `-${px(Number(c) * 8)} 0` }} />
+        <span key={i} className="absolute" style={{ left: px(x + i * 8), top: px(y), width: px(8), height: px(8), backgroundImage: `url(${PARTY()}/digits.png)`, backgroundSize: `${px(104)} ${px(8)}`, backgroundPosition: `-${px(Number(c) * 8)} 0` }} />
       ))}
     </>
   );
@@ -137,9 +137,9 @@ export function HgssParty({
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden [container-type:inline-size] [image-rendering:pixelated]" onClick={(e) => e.stopPropagation()}>
       {open && (
-        <div ref={menu} className="pointer-events-auto absolute inset-0 [animation:idle-fade-in_200ms]" style={{ backgroundImage: `url(${PARTY}/bg.png)`, backgroundSize: '100% 100%' }} role="dialog" aria-label="Party">
+        <div ref={menu} className="pointer-events-auto absolute inset-0 [animation:idle-fade-in_200ms]" style={{ backgroundImage: `url(${PARTY()}/bg.png)`, backgroundSize: '100% 100%' }} role="dialog" aria-label="Party">
           {SLOTS.slice(party.length).map(([x, y], i) => (
-            <img key={i} src={`${PARTY}/slot_empty.png`} alt="" draggable={false} className="absolute" style={{ left: px(x), top: px(y), width: px(SLOT_W), height: px(SLOT_H) }} />
+            <img key={i} src={`${PARTY()}/slot_empty.png`} alt="" draggable={false} className="absolute" style={{ left: px(x), top: px(y), width: px(SLOT_W), height: px(SLOT_H) }} />
           ))}
           {party.map((m) => {
             const held = drag?.uid === m.uid;
@@ -165,13 +165,13 @@ export function HgssParty({
                 aria-pressed={m.uid === chosen}
                 title={replacing ? `${s.name}: click to replace it` : `${s.name}: drag to reorder, click for details`}
               >
-                <img src={`${PARTY}/${leadPanel ? 'slot_lead' : 'slot'}_${selected ? 'selected' : 'normal'}_nohp.png`} alt="" draggable={false} className="absolute inset-0 h-full w-full" />
+                <img src={`${PARTY()}/${leadPanel ? 'slot_lead' : 'slot'}_${selected ? 'selected' : 'normal'}_nohp.png`} alt="" draggable={false} className="absolute inset-0 h-full w-full" />
                 {/* Its Poké Ball (its point at 16,14), open when chosen; its icon (at 30,16), moved 2,2 and bouncing when chosen. */}
-                <span className="absolute" style={{ left: 0, top: px(-2), width: px(32), height: px(32), backgroundImage: `url(${PARTY}/pokeball.png)`, backgroundSize: `${px(32)} ${px(64)}`, backgroundPosition: `0 ${selected ? `-${px(32)}` : '0'}` }} />
+                <span className="absolute" style={{ left: 0, top: px(-2), width: px(32), height: px(32), backgroundImage: `url(${PARTY()}/pokeball.png)`, backgroundSize: `${px(32)} ${px(64)}`, backgroundPosition: `0 ${selected ? `-${px(32)}` : '0'}` }} />
                 <span className="absolute" style={{ left: px(selected ? 16 : 14), top: px(selected ? 2 : 0), width: px(32), height: px(32), animation: selected ? `idle-hgss-bounce ${ICON_MS * 2}ms steps(1) infinite` : undefined }}>
                   <span className="absolute inset-0 bg-no-repeat" style={{ backgroundImage: `url(${pokemonPics()}/icon/${m.species}.png)`, backgroundSize: `${px(32)} ${px(64)}`, animation: `idle-icon-cqw ${ICON_MS * 2}ms steps(1) infinite` }} />
                 </span>
-                {m.item && <img src={`${PARTY}/held_item.png`} alt="" draggable={false} className="absolute" style={{ left: px(30), top: px(24), width: px(8), height: px(8) }} />}
+                {m.item && <img src={`${PARTY()}/held_item.png`} alt="" draggable={false} className="absolute" style={{ left: px(30), top: px(24), width: px(8), height: px(8) }} />}
                 <span className="absolute" style={{ ...TEXT, left: px(48), top: px(8), fontSize: px(12) }}>
                   {m.shiny && <span style={{ color: '#ffd552' }}>★</span>}
                   {s.name}
@@ -182,9 +182,9 @@ export function HgssParty({
                   </span>
                 )}
                 {/* "Lv." (digits.png's 88–103) and the level from 21. */}
-                <span className="absolute" style={{ left: px(5), top: px(34), width: px(16), height: px(8), backgroundImage: `url(${PARTY}/digits.png)`, backgroundSize: `${px(104)} ${px(8)}`, backgroundPosition: `-${px(88)} 0` }} />
+                <span className="absolute" style={{ left: px(5), top: px(34), width: px(16), height: px(8), backgroundImage: `url(${PARTY()}/digits.png)`, backgroundSize: `${px(104)} ${px(8)}`, backgroundPosition: `-${px(88)} 0` }} />
                 <Digits text={String(m.level)} x={21} y={34} />
-                {m.uid === chosen && !held && <img src={`${PARTY}/${leadPanel ? 'cursor_lead' : 'cursor'}.png`} alt="" draggable={false} className="pointer-events-none absolute" style={{ left: 0, top: px(1), width: px(SLOT_W), height: px(SLOT_H) }} />}
+                {m.uid === chosen && !held && <img src={`${PARTY()}/${leadPanel ? 'cursor_lead' : 'cursor'}.png`} alt="" draggable={false} className="pointer-events-none absolute" style={{ left: 0, top: px(1), width: px(SLOT_W), height: px(SLOT_H) }} />}
               </button>
             );
           })}
@@ -198,7 +198,7 @@ export function HgssParty({
           <button
             type="button"
             className="absolute"
-            style={{ left: px(200), top: px(160), width: px(56), height: px(32), backgroundImage: `url(${PARTY}/cancel.png)`, backgroundSize: '100% 100%' }}
+            style={{ left: px(200), top: px(160), width: px(56), height: px(32), backgroundImage: `url(${PARTY()}/cancel.png)`, backgroundSize: '100% 100%' }}
             disabled={!!replacing && busy}
             onClick={() => (replacing ? onReplace?.() : close())}
             title={replacing ? `Release ${species(replacing.species).name}` : undefined}
