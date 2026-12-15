@@ -238,37 +238,7 @@ export const SM1: Record<string, Record<string, AttackEffect>> = {
   },
   // Umbreon-GX – Dark Call-GX: 2 Energy (an amount) discarded from the opponent's Pokémon, the player's pick.
   'smp-SM36': {
-    'Dark Call-GX': {
-      cpuGX: (s) => [s.defender, ...s.opponentBench].reduce((n, p) => n + (p ? energyPool(p, s.cards).length : 0), 0) >= 2,
-      choices(s, c): ChoiceSpec[] {
-        const options = withEnergy(s);
-        if (!options.length) return [];
-        const at = (t: Target) => (t === 'active' ? s.defender : s.opponentBench[t]!);
-        const specs: ChoiceSpec[] = [{ kind: 'opponentPokemon', options, prompt: "Dark Call-GX: discard an Energy from which of your opponent's Pokémon?" }];
-        if (c.oppTarget === undefined || !options.includes(c.oppTarget)) return specs;
-        const first = at(c.oppTarget);
-        specs.push({ kind: 'pokemonEnergy', options: first.energy.filter((e) => !e.provides), prompt: 'Dark Call-GX: choose the Energy to discard' });
-        const card = first.energy.find((e) => e.uid === c.oppEnergyUid);
-        // A card providing 2 or more Energy is all 2; otherwise 1 more from any of their Pokémon with an Energy card left.
-        if (!card || provided(s.cards, first, card) >= 2) return specs;
-        const second = options.filter((t) => t !== c.oppTarget || first.energy.filter((e) => !e.provides).length > 1);
-        return second.length ? [...specs, { kind: 'opponentPokemonTo', options: second, prompt: "Dark Call-GX: and the second Energy from which of your opponent's Pokémon?" }] : specs;
-      },
-      run(ctx) {
-        const t = ctx.choices.oppTarget;
-        const p = t === undefined ? null : theirs(ctx, t);
-        const card = p?.energy.find((e) => e.uid === ctx.choices.oppEnergyUid && !e.provides);
-        if (t === undefined || !p || !card) return ctx.log('Dark Call-GX did nothing.');
-        const amount = provided(ctx.state.cards, p, card);
-        if ((t === 'active' ? reachesDefender(ctx) : ctx.canAffect(ctx.opp, p)) && energyCanGo(ctx, p)) {
-          p.energy = p.energy.filter((e) => e !== card);
-          ctx.log(`Dark Call-GX: discarded ${lookupCard(ctx.state.cards, card.defId).name} from ${pokemonName(ctx.state, p)}.`, ctx.opp.id);
-          discardTheirEnergy(ctx.state, ctx.opp, [card]);
-        }
-        const to = ctx.choices.oppTo;
-        if (amount < 2 && to !== undefined && theirs(ctx, to)?.energy.some((e) => !e.provides)) discardFromEach(ctx, [to], 'Dark Call-GX');
-      },
-    },
+    'Dark Call-GX': darkCall('Dark Call-GX'),
   },
   // Krookodile – False Accusation: 20 more for each card in the opponent's hand.
   'sm1-85': { 'False Accusation': { run: (ctx) => void ctx.hit(20 + 20 * ctx.opp.hand.length) } },
@@ -355,3 +325,38 @@ export const SM1: Record<string, Record<string, AttackEffect>> = {
     },
   },
 };
+
+/** Dark Call-GX (Blaze Out-GX: Celestial Storm's Blaziken-GX): 2 Energy (an amount) discarded from the opponent's Pokémon, the player's pick. */
+export function darkCall(name: string): AttackEffect {
+  return {
+    cpuGX: (s) => [s.defender, ...s.opponentBench].reduce((n, p) => n + (p ? energyPool(p, s.cards).length : 0), 0) >= 2,
+    choices(s, c): ChoiceSpec[] {
+      const options = withEnergy(s);
+      if (!options.length) return [];
+      const at = (t: Target) => (t === 'active' ? s.defender : s.opponentBench[t]!);
+      const specs: ChoiceSpec[] = [{ kind: 'opponentPokemon', options, prompt: `${name}: discard an Energy from which of your opponent's Pokémon?` }];
+      if (c.oppTarget === undefined || !options.includes(c.oppTarget)) return specs;
+      const first = at(c.oppTarget);
+      specs.push({ kind: 'pokemonEnergy', options: first.energy.filter((e) => !e.provides), prompt: `${name}: choose the Energy to discard` });
+      const card = first.energy.find((e) => e.uid === c.oppEnergyUid);
+      // A card providing 2 or more Energy is all 2; otherwise 1 more from any of their Pokémon with an Energy card left.
+      if (!card || provided(s.cards, first, card) >= 2) return specs;
+      const second = options.filter((t) => t !== c.oppTarget || first.energy.filter((e) => !e.provides).length > 1);
+      return second.length ? [...specs, { kind: 'opponentPokemonTo', options: second, prompt: `${name}: and the second Energy from which of your opponent's Pokémon?` }] : specs;
+    },
+    run(ctx) {
+      const t = ctx.choices.oppTarget;
+      const p = t === undefined ? null : theirs(ctx, t);
+      const card = p?.energy.find((e) => e.uid === ctx.choices.oppEnergyUid && !e.provides);
+      if (t === undefined || !p || !card) return ctx.log(`${name} did nothing.`);
+      const amount = provided(ctx.state.cards, p, card);
+      if ((t === 'active' ? reachesDefender(ctx) : ctx.canAffect(ctx.opp, p)) && energyCanGo(ctx, p)) {
+        p.energy = p.energy.filter((e) => e !== card);
+        ctx.log(`${name}: discarded ${lookupCard(ctx.state.cards, card.defId).name} from ${pokemonName(ctx.state, p)}.`, ctx.opp.id);
+        discardTheirEnergy(ctx.state, ctx.opp, [card]);
+      }
+      const to = ctx.choices.oppTo;
+      if (amount < 2 && to !== undefined && theirs(ctx, to)?.energy.some((e) => !e.provides)) discardFromEach(ctx, [to], name);
+    },
+  };
+}

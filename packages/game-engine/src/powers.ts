@@ -797,6 +797,22 @@ export interface PowerEffect {
   evolutionMemories?: boolean;
   /** Space Virus: 1 more Prize card for a Pokémon its attack Knocks Out (engine.ts). */
   spaceVirus?: boolean;
+  /** Power of Nature: no damage from the opponent's Ultra Beasts' attacks to its player's Pokémon with Grass Energy attached (attacks.ts). */
+  powerOfNature?: boolean;
+  /** Ultra Wall: its player's Ultra Beasts take this much less from the opponent's attacks, after Weakness and Resistance, for each (attacks.ts). */
+  ultraWall?: number;
+  /** Electric Start: in the opening hand of the player going second, it may be put down face down, Active or Benched (startsActive). */
+  electricStart?: boolean;
+  /** With `magicNumbers` (Mr. Mime-GX's Magic Evens): up to this much (180 without), and only from the opponent's attacks. */
+  magicUpTo?: number;
+  /** Sol Shade: while its player has Solrock in play, Fire Pokémon in play (both players', not Pokémon-GX or -EX) have no Abilities (garbotoxinStops). */
+  solShade?: boolean;
+  /** Lazy (an Ability): as its player's Active Pokémon, the opponent's Pokémon in play have no Abilities but Lazy (garbotoxinStops). */
+  lazyAbilities?: boolean;
+  /** Extend: as its player's Active Pokémon, their turn doesn't end when they play Steven's Resolve. */
+  extend?: boolean;
+  /** Wish Upon a Star: taken as a face-down Prize card on its player's turn, it may go onto the Bench for 1 more Prize card (takePrizes). */
+  wishUponAStar?: boolean;
   /** With `retreatAidCost`: Pokémon-ex and Baby Pokémon too (Undaunted Dodrio). */
   retreatAidAll?: boolean;
   /** Pheromone Stamina: 20 more HP for each Nidoqueen its player has in play (refreshHideout). */
@@ -1189,7 +1205,7 @@ export const toxicGas = (sides: Sides) =>
  * itself excepted). Gastro Acid: it has no Abilities for a while (`noAbilities`). Silent Lab: a Basic Pokémon has none (refreshHideout).
  */
 export const garbotoxinStops = (pokemon: InPlayPokemon, sides: Sides, cards: CardLibrary) =>
-  pokemon.effects?.noAbilities !== undefined || !!pokemon.silentLab || hexManiac(sides) || stitched(pokemon, sides) || garbotoxinWorks(pokemon, thetaSides(pokemon, sides, cards)) || (!hasType(inPlayDef(cards, pokemon), 'psychic') && bideBarricaded(thetaSides(pokemon, sides, cards))) || devoured(pokemon, thetaSides(pokemon, sides, cards), cards) || alchemized(pokemon, thetaSides(pokemon, sides, cards), cards) || frozenGaze(pokemon, inPlayDef(cards, pokemon), sides, cards);
+  pokemon.effects?.noAbilities !== undefined || !!pokemon.silentLab || hexManiac(sides) || stitched(pokemon, sides) || garbotoxinWorks(pokemon, thetaSides(pokemon, sides, cards)) || (!hasType(inPlayDef(cards, pokemon), 'psychic') && bideBarricaded(thetaSides(pokemon, sides, cards))) || devoured(pokemon, thetaSides(pokemon, sides, cards), cards) || alchemized(pokemon, thetaSides(pokemon, sides, cards), cards) || frozenGaze(pokemon, inPlayDef(cards, pokemon), sides, cards) || solShaded(pokemon, thetaSides(pokemon, sides, cards), cards) || lazyStopped(pokemon, thetaSides(pokemon, sides, cards), cards);
 
 /**
  * Freezing Gaze: a Pokémon-GX or Pokémon-EX (`def`; never one with Freezing Gaze) while the Active Pokémon of the other player
@@ -1199,6 +1215,20 @@ function frozenGaze(pokemon: InPlayPokemon | null, def: CardDef, sides: Sides, c
   if (def.kind !== 'pokemon' || !(isPokemonGX(def) || def.pokemonEX) || powerEffect(def.id)?.freezingGaze) return false;
   return sides.some((s) => (pokemon ? s.active !== pokemon && !s.bench.includes(pokemon) : s !== owner) && !!s.active && !!pokemonPower(s.active)?.freezingGaze && powerActive(s.active, cards, sides));
 }
+
+/** Sol Shade: a Fire Pokémon (not a Pokémon-GX or -EX), with a working Sol Shade in play whose player has Solrock in play (never a Fire Pokémon itself, so it never waits on itself). */
+const solShaded = (pokemon: InPlayPokemon, sides: Sides, cards: CardLibrary) => {
+  const d = inPlayDef(cards, pokemon);
+  if (!hasType(d, 'fire') || d.pokemonGX || d.pokemonEX) return false;
+  return sides.some((s) => [s.active, ...s.bench].some((p) => !!p && p !== pokemon && !!pokemonPower(p)?.solShade && [s.active, ...s.bench].some((q) => !!q && namesMatch(inPlayDef(cards, q).name, 'Solrock')) && powerActive(p, cards, sides)));
+};
+
+/** Lazy (an Ability): the opponent's Active Pokémon has a working one; an Ability named Lazy keeps working. */
+const lazyStopped = (pokemon: InPlayPokemon, sides: Sides, cards: CardLibrary) => {
+  if (inPlayDef(cards, pokemon).power?.name === 'Lazy') return false;
+  const opponent = sides.find((s) => s.active !== pokemon && !s.bench.includes(pokemon));
+  return !!opponent?.active && opponent.active !== pokemon && !!pokemonPower(opponent.active)?.lazyAbilities && powerActive(opponent.active, cards, sides);
+};
 
 /** Power of Alchemy: a Basic Pokémon, with another Pokémon in play whose Power of Alchemy works (an Evolution Pokémon, so it never waits on itself). */
 const alchemized = (pokemon: InPlayPokemon, sides: Sides, cards: CardLibrary) =>
@@ -1708,7 +1738,7 @@ export function powerError(s: PowerSituation): string | null {
   const power = usedPower(source, s.cards);
   if (!power || !effect?.use) return `${def.name} has no power to use`;
   // An Ability: used whatever its Pokémon's Special Conditions, and none of the older powers' stoppers apply (agreed).
-  if (effect.ability && garbotoxinStops(source, [s.me, s.opp], s.cards)) return `${source.effects?.noAbilities !== undefined ? 'Gastro Acid' : source.silentLab ? 'Silent Lab' : hexManiac([s.me, s.opp]) ? 'Hex Maniac' : stitched(source, [s.me, s.opp]) ? 'Shadow Stitching' : garbotoxinWorks(source, [s.me, s.opp]) ? 'Garbotoxin' : alchemized(source, [s.me, s.opp], s.cards) ? 'Power of Alchemy' : 'Bide Barricade'}: ${def.name} has no Abilities`;
+  if (effect.ability && garbotoxinStops(source, [s.me, s.opp], s.cards)) return `${source.effects?.noAbilities !== undefined ? 'Gastro Acid' : source.silentLab ? 'Silent Lab' : hexManiac([s.me, s.opp]) ? 'Hex Maniac' : stitched(source, [s.me, s.opp]) ? 'Shadow Stitching' : garbotoxinWorks(source, [s.me, s.opp]) ? 'Garbotoxin' : alchemized(source, [s.me, s.opp], s.cards) ? 'Power of Alchemy' : solShaded(source, [s.me, s.opp], s.cards) ? 'Sol Shade' : lazyStopped(source, [s.me, s.opp], s.cards) ? 'Lazy' : 'Bide Barricade'}: ${def.name} has no Abilities`;
   if (effect.ability) return effect.blocked?.(s) ??(effect.oncePerTurn && source.powerUsedTurn === s.turn ? `${def.name} has already used ${power.name} this turn` : null);
   // Powers that are used all stop working while their Pokémon has a Special Condition (Poisoned and Burned too, agreed),
   // unless they say otherwise (Unown B and Y).

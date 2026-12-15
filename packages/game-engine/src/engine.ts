@@ -2107,6 +2107,9 @@ function nextQueued(state: GameState, afterAttack?: boolean) {
  */
 export const startsActive = (cards: CardLibrary, c: CardInstance) => isBasicPokemon(lookupCard(cards, c.defId)) || (lookupCard(cards, c.defId).kind === 'pokemon' && !!powerEffect(c.defId)?.galeWings);
 
+/** Electric Start (an Ability): in the opening hand of the player going second, the Pokémon may be put down face down, Active or Benched. */
+const electricStarts = (state: GameState, me: PlayerState, c: CardInstance) => lookupCard(state.cards, c.defId).kind === 'pokemon' && !!powerEffect(c.defId)?.electricStart && state.currentPlayer !== me.id;
+
 function setupAction(state: GameState, me: PlayerState, opp: PlayerState, action: GameAction): ActionResult {
   const isBasic = (c: CardInstance) => isBasicPokemon(lookupCard(state.cards, c.defId));
   if (me.ready) return fail('Waiting for your opponent to start the battle');
@@ -2114,7 +2117,7 @@ function setupAction(state: GameState, me: PlayerState, opp: PlayerState, action
     case 'SET_ACTIVE': {
       if (me.active) return fail('Active Pokémon already chosen');
       const chosen = takeFromHand(me, action.cardUid);
-      if (!chosen || !startsActive(state.cards, chosen)) return fail('Must choose a Basic Pokémon from your hand');
+      if (!chosen || !(startsActive(state.cards, chosen) || electricStarts(state, me, chosen))) return fail('Must choose a Basic Pokémon from your hand');
       me.active = newInPlay(chosen, 0);
       addLog(state, 'Chose an Active Pokémon.', me.id);
       return ok(state);
@@ -2124,7 +2127,7 @@ function setupAction(state: GameState, me: PlayerState, opp: PlayerState, action
       if (me.bench[action.slot]) return fail('That bench slot is occupied');
       const played = takeFromHand(me, action.cardUid);
       // Basic Pokémon cards only: not a Trainer played as one (Clefairy Doll).
-      if (!played || !isBasic(played)) return fail('Only Basic Pokémon can be put on the Bench before the battle');
+      if (!played || !(isBasic(played) || electricStarts(state, me, played))) return fail('Only Basic Pokémon can be put on the Bench before the battle');
       me.bench[action.slot] = newInPlay(played, 0);
       addLog(state, 'Put a Pokémon on the Bench.', me.id);
       return ok(state);
@@ -2944,6 +2947,16 @@ function betweenTurns(state: GameState) {
       }
     }
   }
+  // Shrine of Punishment: a damage counter on each Pokémon-GX and Pokémon-EX, both players'.
+  if (stadiumIs(state, 'Shrine of Punishment')) {
+    for (const player of sides) {
+      for (const p of [player.active, ...player.bench]) {
+        if (!p || !(isPokemonGX(inPlayDef(state.cards, p)) || inPlayDef(state.cards, p).pokemonEX)) continue;
+        p.damage += 10;
+        addLog(state, `Shrine of Punishment put a damage counter on ${pokemonName(state, p)}.`, player.id);
+      }
+    }
+  }
   // Rain Dish: a set amount of damage off between turns, wherever it is.
   for (const player of sides) {
     for (const p of [player.active, ...player.bench]) {
@@ -3283,6 +3296,8 @@ export function resolveKnockouts(state: GameState, favoured: PlayerId): PlayerId
           continue;
         }
         taker.hand.push(prize);
+        // Wish Upon a Star: taken face down on its player's turn, with room on the Bench, it may go there for 1 more Prize card (asked as the turn ends).
+        if (faceDown && taker.id === state.currentPlayer && powerEffect(prize.defId)?.wishUponAStar && lookupCard(state.cards, prize.defId).kind === 'pokemon') (state.queuedChoices ??= []).push({ player: taker.id, source: 'Wish Upon a Star', kind: 'wishUponAStar', cardUid: prize.uid, betweenTurns: true });
       }
       const took = left - taker.prizes.length;
       if (took) taker.prizesTaken = { turn: state.turn, count: (taker.prizesTaken?.turn === state.turn ? taker.prizesTaken.count : 0) + took };

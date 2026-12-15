@@ -1,6 +1,6 @@
 // Attack resolution: legality, the choices an attack asks for, damage (weakness, resistance,
 // prevention) and the helpers card effects use. Card-specific behaviour lives in effects/.
-import { isBasicInPlay, isBasicPokemon, isGXAttack, isPokemonGX, conditionProof, hasOwner, hasType, isBasicEnergy, lookupCard, namesMatch, typeName, typesOf, weaknessLabel, type Attack, type CardLibrary, type EnergyType, type PokemonCardDef } from './cards.js';
+import { isBasicInPlay, isBasicPokemon, isGXAttack, isPokemonGX, isUltraBeast, conditionProof, hasOwner, hasType, isBasicEnergy, lookupCard, namesMatch, typeName, typesOf, weaknessLabel, type Attack, type CardLibrary, type EnergyType, type PokemonCardDef } from './cards.js';
 import { attackEffect, powerEffect, trainerEffect } from './effects/index.js';
 import {
   afflictBetweenTurns,
@@ -1331,6 +1331,8 @@ function createContext(
     (owner.active !== p && !!benchShielded(owner, state.cards, sides, turn)) ||
     // Metal Fortress: the player's working Bronzong keeps the opponent's attacks off their Benched Pokémon.
     (owner === opp && owner.active !== p && [owner.active, ...owner.bench].some((q) => q && passive(q)?.metalFortress)) ||
+    // Sky Pillar (Stadium): the opponent's attacks do nothing to Benched Pokémon, either player's.
+    (owner === opp && owner.active !== p && stadiumIs(state, 'Sky Pillar')) ||
     // UNSEEN: the player's Unown U on the Bench keeps the opponent's attacks off their Benched Unown.
     (owner === opp && owner.active !== p && def(state.cards, p).name.startsWith('Unown') && owner.bench.some((q) => q && passive(q)?.unseen));
   /** Vermilion City Gym's 10 more damage, done once. */
@@ -1612,6 +1614,17 @@ function createContext(
     if (damage > 0 && (hasType(def(state.cards, p), 'grass') || hasType(def(state.cards, p), 'fire')) && [owner.active, ...owner.bench].some((q) => q && passive(q)?.cloudySky)) {
       damage = noted('Cloudy Sky', damage, Math.max(0, damage - 10));
       log(`Cloudy Sky reduced the damage to ${pokemonName(state, p)} by 10.`, owner.id);
+    }
+    // Power of Nature: no damage from the opponent's Ultra Beasts to its player's Pokémon with Grass Energy attached.
+    if (damage > 0 && owner !== me && isUltraBeast(attackerDef) && energyPool(p, state.cards).some((e) => counts(e, 'grass')) && [owner.active, ...owner.bench].some((q) => q && passive(q)?.powerOfNature)) {
+      damage = noted('Power of Nature', damage, 0);
+      log(`Power of Nature prevented the damage to ${pokemonName(state, p)}.`, owner.id);
+    }
+    // Ultra Wall: 10 less from the opponent's attacks to its player's Ultra Beasts, for each.
+    const ultraWall = owner !== me && isUltraBeast(def(state.cards, p)) ? [owner.active, ...owner.bench].reduce((n, q) => n + ((q && passive(q)?.ultraWall) || 0), 0) : 0;
+    if (damage > 0 && ultraWall) {
+      damage = noted('Ultra Wall', damage, Math.max(0, damage - ultraWall));
+      log(`Ultra Wall reduced the damage to ${pokemonName(state, p)} by ${ultraWall}.`, owner.id);
     }
     // Root Protector: a set amount less from the opponent's Pokémon that isn't an Evolved Pokémon.
     const root = passive(p)?.unevolvedGuard;
@@ -2004,7 +2017,10 @@ function createContext(
   /** Magic Odds, Magic Evens: an attack's final damage of an odd (or even) number of tens, 10 to 180, is prevented (agreed: the final damage). */
   const magicNumber = (p: InPlayPokemon, damage: number, owner: PlayerState) => {
     const magic = passive(p)?.magicNumbers;
-    if (!magic || damage <= 0 || damage > 180 || damage % 10 || (damage / 10) % 2 !== (magic === 'odd' ? 1 : 0)) return false;
+    // Mr. Mime-GX's Magic Evens: up to 260, from the opponent's attacks only.
+    const upTo = passive(p)?.magicUpTo;
+    if (upTo && owner !== opp) return false;
+    if (!magic || damage <= 0 || damage > (upTo ?? 180) || damage % 10 || (damage / 10) % 2 !== (magic === 'odd' ? 1 : 0)) return false;
     log(`${def(state.cards, p).power!.name} prevented the damage to ${pokemonName(state, p)}.`, owner.id);
     return true;
   };
@@ -2329,7 +2345,7 @@ function createContext(
     }
     // A Pokémon Tool's more damage (Crystal Edge), before Weakness and Resistance.
     for (const tool of toolsOf(state.cards, attacker)) {
-      const toolMore = trainerEffect(tool.tool.card.defId)?.toolMore?.(attackerDef, defenderDef) ?? 0;
+      const toolMore = trainerEffect(tool.tool.card.defId)?.toolMore?.(attackerDef, defenderDef, attacker) ?? 0;
       if (amount > 0 && toolMore) {
         amount = noted(tool.name, amount, amount + toolMore);
         log(`${tool.name}: ${toolMore} more damage.`);
