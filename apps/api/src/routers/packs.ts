@@ -44,9 +44,10 @@ const shown = (row: Card): ShownCard => ({
 
 /**
  * Whether a card is a plain basic Energy, the only kind a pack's Energy slot gives besides holo Energy (agreed with the
- * user): not a holo Energy, nor a reverse-holo print (EX sets' basic Energy has those; they never come from packs).
+ * user): not a holo Energy, nor a reverse-holo print (EX sets' basic Energy has those; they never come from packs), nor a
+ * secret rare one (the Sun & Moon series' gold basic Energy, Guardians Rising's on: those sets' packs get Sun & Moon's).
  */
-export const packBasicEnergy = (card: Pick<Card, 'kind' | 'data'>) => isBasicEnergyCard(card) && !holoEnergyStyle(card) && !isReverseHolo(card);
+export const packBasicEnergy = (card: Pick<Card, 'kind' | 'data'> & Partial<Pick<Card, 'rarity'>>) => isBasicEnergyCard(card) && !holoEnergyStyle(card) && !isReverseHolo(card) && card.rarity !== 'Secret Rare';
 
 /**
  * The basic Energy a set's packs give, and its holo versions: the set's own basic Energy, or the closest earlier
@@ -180,6 +181,8 @@ export const packsRouter = router({
           packCards: cards.length,
           locked: !packs.has(s.id),
           next: next.get(s.id) ?? null,
+          /** Locked, of a generation whose runs are still to come (Gen 7's, PACK_GENERATIONS' upcoming): open only with the debug switch to unlock everything. */
+          upcoming: !packs.has(s.id) && !Object.values(GENERATIONS).some((g) => g.packs.includes(s.id)),
         };
       }),
     };

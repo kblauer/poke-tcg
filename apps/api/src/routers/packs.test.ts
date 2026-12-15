@@ -12,13 +12,14 @@ describe("packs' Energy slot", () => {
     expect(packBasicEnergy(energy({ reverseHolo: true }))).toBe(false);
     expect(packBasicEnergy({ kind: 'ENERGY', data: { energyType: 'Special' } })).toBe(false);
     expect(packBasicEnergy({ kind: 'POKEMON', data: {} })).toBe(false);
+    expect(packBasicEnergy({ ...energy({}), rarity: 'Secret Rare' })).toBe(false);
   });
 });
 
 describe('holo Energy', () => {
   it("is made for every set with basic Energy of its own, or that set's packs (and the later sets' that use its Energy) never give one (#99, #204)", () => {
-    const { cards } = JSON.parse(readFileSync(new URL('../../../../packages/db/prisma/data/tcgdex-wotc.json', import.meta.url), 'utf8')) as { cards: { id: string; category: string; energyType?: string }[] };
-    const own = [...new Set(cards.filter((c) => c.category === 'Energy' && c.energyType === 'Normal').map((c) => c.id.split('-')[0]!))];
+    const { cards } = JSON.parse(readFileSync(new URL('../../../../packages/db/prisma/data/tcgdex-wotc.json', import.meta.url), 'utf8')) as { cards: { id: string; category: string; energyType?: string; rarity?: string }[] };
+    const own = [...new Set(cards.filter((c) => c.category === 'Energy' && c.energyType === 'Normal' && c.rarity !== 'Secret Rare').map((c) => c.id.split('-')[0]!))];
     expect(own.length).toBeGreaterThan(10);
     expect(own.filter((set) => !HOLO_ENERGY_SETS.includes(set))).toEqual([]);
   });

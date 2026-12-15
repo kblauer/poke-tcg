@@ -98,6 +98,18 @@ export interface PokemonCardDef {
   moreResistance?: EnergyType[];
   /** Its Ancient Trait (the XY series' Ancient Origins on: a kind of its own, never an Ability; ANCIENT_TRAITS). */
   trait?: AncientTrait;
+  /**
+   * A Pokémon-GX (Sun & Moon series, "Decidueye-GX"; TAG TEAM ones too). Marked only: their rules (2 Prize cards, one GX
+   * attack a game) come with Gen 7's shared rules (issue #311, step 2); until then a deck holding one can't be played
+   * (shared's deck rules, `notInTheGameYet`). Missing = not one.
+   */
+  pokemonGX?: boolean;
+  /** A TAG TEAM Pokémon-GX ("Pikachu & Zekrom-GX"; 3 Prize cards in step 2). Marked only, as `pokemonGX`. Missing = not one. */
+  tagTeam?: boolean;
+  /** A Prism Star (◇) card ("Lunala ◇"; one of a name a deck, to the Lost Zone in step 2). Marked only, as `pokemonGX`. Missing = not one. */
+  prismStar?: boolean;
+  /** An Ultra Beast (Nihilego, Buzzwole…: card-fixes' ULTRA_BEASTS), which later cards' text names. Marked only. Missing = not one. */
+  ultraBeast?: boolean;
 }
 
 /**
@@ -170,6 +182,8 @@ export interface EnergyCardDef {
   holo?: boolean;
   /** A Team Plasma card (Plasma Energy). Missing = not one. */
   teamPlasma?: boolean;
+  /** A Prism Star (◇) Energy card (Super Boost Energy ◇, Beast Energy ◇): marked only until Gen 7's shared rules (PokemonCardDef's `prismStar`). */
+  prismStar?: boolean;
 }
 
 export interface TrainerCardDef {
@@ -184,6 +198,8 @@ export interface TrainerCardDef {
   aceSpec?: boolean;
   /** A Team Plasma card (Colress Machine, Team Plasma Ball…). Missing = not one. */
   teamPlasma?: boolean;
+  /** A Prism Star (◇) Trainer card (Cyrus ◇, Thunder Mountain ◇…): marked only until Gen 7's shared rules (PokemonCardDef's `prismStar`). */
+  prismStar?: boolean;
 }
 
 export type CardDef = PokemonCardDef | EnergyCardDef | TrainerCardDef;

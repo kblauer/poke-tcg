@@ -22,3 +22,13 @@ describe('ACE SPEC cards', () => {
     expect(deckProblems([basics, energy, trainer('bw7-137', 'Computer Search'), trainer('bw8-128', 'Dowsing Machine')])).toContain('2 ACE SPEC cards: at most 1, whatever its name.');
   });
 });
+
+// Gen 7's Pokémon-GX and Prism Star cards (README: Generation 7): marked, and not playable until step 2's rules are in.
+describe('Pokémon-GX and Prism Star cards', () => {
+  it("make a deck unplayable until Gen 7's shared rules are in", () => {
+    const card = (name: string, kind: DeckRuleCard['kind'] = 'POKEMON') => ({ card: { name, kind, stage: kind === 'POKEMON' ? 'Basic' : null, basicEnergy: false }, quantity: 1 });
+    expect(deckProblems([basics, { ...energy, quantity: 55 }, card('Tapu Lele-GX')])).toEqual(["Tapu Lele-GX: Pokémon-GX and Prism Star cards aren't in the game yet."]);
+    expect(deckProblems([basics, { ...energy, quantity: 54 }, card('Pikachu & Zekrom-GX'), card('Cyrus ◇', 'TRAINER')])).toEqual(["Pikachu & Zekrom-GX, Cyrus ◇: Pokémon-GX and Prism Star cards aren't in the game yet."]);
+    expect(deckProblems([basics, { ...energy, quantity: 55 }, card('Mewtwo-EX')])).toEqual([]);
+  });
+});

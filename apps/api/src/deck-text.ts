@@ -42,6 +42,24 @@ const SET_CODES: Record<string, string[]> = {
   xy10: ['FCO'],
   xy11: ['STS'],
   xy12: ['EVO'],
+  // The Sun & Moon series (the online game's codes). Hidden Fates' Shiny Vault is HIF too, by its SV numbers (parseDeckText).
+  smp: ['SMP', 'PR-SM'],
+  sm1: ['SUM'],
+  sm2: ['GRI'],
+  sm3: ['BUS'],
+  'sm3.5': ['SLG'],
+  sm4: ['CIN'],
+  sm5: ['UPR'],
+  sm6: ['FLI'],
+  sm7: ['CES'],
+  'sm7.5': ['DRM'],
+  sm8: ['LOT'],
+  sm9: ['TEU'],
+  det1: ['DET'],
+  sm10: ['UNB'],
+  sm11: ['UNM'],
+  sm115: ['HIF'],
+  sm12: ['CEC'],
 };
 
 /**
@@ -84,7 +102,8 @@ export function parseDeckText(text: string): { lines: DeckTextLine[] } | { error
     const quantity = Number(copies);
     if (quantity < 1 || quantity > DECK_SIZE) return { error: `Not a card line: "${line}"` };
     const [, setName = '', code = '', number = ''] = SET_AND_NUMBER.exec(name) ?? [];
-    const setId = SET_IDS.get(code.toUpperCase());
+    // Hidden Fates' Shiny Vault: "HIF SV49" is the Shiny Vault's card (TCGdex's set sma).
+    const setId = SET_IDS.get(code.toUpperCase()) === 'sm115' && /^SV/i.test(number) ? 'sma' : SET_IDS.get(code.toUpperCase());
     lines.push(setId ? { line, quantity, name: setName, setId, number: number.toUpperCase() } : { line, quantity, name });
   }
   return lines.length ? { lines } : null;

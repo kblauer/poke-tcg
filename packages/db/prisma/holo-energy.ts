@@ -63,10 +63,11 @@ const gen5Reverse = (card: TcgdexCard, official: number) =>
 
 /**
  * Sets whose reverse holos are prints of their own: the EX sets, Gen 4's (DP, Platinum, HGSS, Call of Legends; agreed),
- * Gen 5's (by GEN5_REVERSE's rule) and Gen 6's (the XY series, Double Crisis, Generations: `variants.reverse`, which the
- * fetch sets from TCGdex's printings, markGen6Prints), not the WOTC-era ones.
+ * Gen 5's (by GEN5_REVERSE's rule), Gen 6's (the XY series, Double Crisis, Generations: `variants.reverse`, which the
+ * fetch sets from TCGdex's printings, markGen6Prints) and Gen 7's (the Sun & Moon series, by markGen7Prints the same way;
+ * none in the promos, Detective Pikachu or the Shiny Vault), not the WOTC-era ones.
  */
-const REVERSE_HOLO_SET = /^(ex|dp|pl|hgss|col|xy|dc|g)[0-9]+$/;
+const REVERSE_HOLO_SET = /^(ex|dp|pl|hgss|col|xy|dc|g|sm)[0-9]+$/;
 
 /**
  * The reverse-holo print of an EX or Gen 4 card (agreed with the user: collectible prints of their own): the card again,
@@ -89,10 +90,10 @@ export function reverseHoloCard(card: TcgdexCard, official: number): TcgdexCard 
  * The sets whose basic Energy packs give out: each pack set's own, or the closest earlier set's of its generation (the API
  * picks by release date, `packEnergy`). Base Set covers Jungle, Fossil and the promos; Base Set 2 Team Rocket; Gym Heroes
  * and Gym Challenge the later Gen 1 sets (Legendary Collection); Neo Genesis and Expedition Gen 2's; EX Ruby & Sapphire,
- * EX Emerald, EX Holon Phantoms and EX Power Keepers Gen 3's; Diamond & Pearl, HeartGold & SoulSilver and Call of Legends Gen 4's; Black & White Gen 5's; XY, Generations and Evolutions Gen 6's. Every set with its own basic Energy must be here, or its
+ * EX Emerald, EX Holon Phantoms and EX Power Keepers Gen 3's; Diamond & Pearl, HeartGold & SoulSilver and Call of Legends Gen 4's; Black & White Gen 5's; XY, Generations and Evolutions Gen 6's; Sun & Moon Gen 7's (the later sets' basic Energy is secret rare gold prints, never a pack's Energy: packBasicEnergy). Every set with its own basic Energy must be here, or its
  * packs' Energy is never holo. Add a set here when a pack set with its own basic Energy is added (and re-seed).
  */
-export const HOLO_ENERGY_SETS = ['base1', 'base4', 'gym1', 'gym2', 'neo1', 'ecard1', 'ex1', 'ex9', 'ex13', 'ex16', 'dp1', 'hgss1', 'col1', 'bw1', 'xy1', 'g1', 'xy12'];
+export const HOLO_ENERGY_SETS = ['base1', 'base4', 'gym1', 'gym2', 'neo1', 'ecard1', 'ex1', 'ex9', 'ex13', 'ex16', 'dp1', 'hgss1', 'col1', 'bw1', 'xy1', 'g1', 'xy12', 'sm1'];
 
 /** The holo versions of a basic Energy card: the same card in each style, marked with `holoEnergy` and as holo. */
 export function holoEnergyCards(card: TcgdexCard): TcgdexCard[] {
