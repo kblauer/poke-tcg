@@ -446,7 +446,7 @@ export interface PowerEffect {
   /** Primal Stare: as its owner's Active Pokémon, the opponent can't play Evolution cards from the hand onto their Active Pokémon (primalBlock). */
   primalStare?: boolean;
   /** Safeguard ('ex'), Wonder Guard ('evolvedOrEx'): attacks by the opponent's Pokémon-ex (and Evolved Pokémon) don't affect it (attacks.ts). Safeguard (Black & White series, 'pokemonEX'): nor Pokémon-EX. */
-  guardFrom?: 'ex' | 'evolvedOrEx' | 'dark' | 'pokemonEX' | /** Bright Down: Pokémon with Abilities. */ 'ability' | /** Renegade Pulse: Mega Evolution Pokémon. */ 'mega' | /** Luminous Barrier: Pokémon-GX and Pokémon-EX. */ 'gxOrEX';
+  guardFrom?: 'ex' | 'evolvedOrEx' | 'dark' | 'pokemonEX' | /** Bright Down: Pokémon with Abilities. */ 'ability' | /** Renegade Pulse: Mega Evolution Pokémon. */ 'mega' | /** Luminous Barrier: Pokémon-GX and Pokémon-EX. */ 'gxOrEX' | /** Iceberg Shield: Stage 2 Pokémon. */ 'stage2';
   /** Submerge: while it's on the Bench, the opponent's attacks do no damage to it (attacks.ts). */
   benchImmune?: boolean;
   /** Energy Guard: with a basic Energy card attached, the opponent's attack damage to it is this much less, after Weakness and Resistance. */
@@ -572,7 +572,7 @@ export interface PowerEffect {
   /** Stages of Evolution (Jynx): it has no Weakness. */
   noWeakness?: boolean;
   /** Thick Fat: attack damage to it from Pokémon of these types is `amount` less, after Weakness and Resistance. */
-  typeGuard?: { types: EnergyType[]; amount: number };
+  typeGuard?: { types: EnergyType[]; amount: number; /** Fluffy: from the opponent's Pokémon of none of these types instead. */ not?: boolean };
   /** Intimidating Ring: as its player's Active Pokémon, the opponent's Basic Pokémon can't attack or use Poké-Powers. */
   intimidatingRing?: boolean;
   /** Overpowering Fang: as its player's Active Pokémon, no Pokémon but Pokémon-ex (both players') can use Poké-Powers or Poké-Bodies. */
@@ -729,8 +729,8 @@ export interface PowerEffect {
   territoriality?: boolean;
   /** Sand Armor: with Energy of the type attached (any, without `type`: Ultra-Thick Skin), attack damage to it is this much less (attacks.ts). */
   damageReductionWith?: { amount: number; type?: EnergyType };
-  /** Energy Refresh: as the Active Pokémon, an Energy card attached from the hand takes 2 damage counters off its Pokémon (energyFromHand). */
-  energyRefresh?: boolean;
+  /** Energy Refresh: as the Active Pokémon, an Energy card attached from the hand takes 2 damage counters off its Pokémon (energyFromHand). Moomoo Malt: this much healed instead. */
+  energyRefresh?: boolean | number;
   /** Colorful Body: it's every type (refreshHideout). */
   colorfulBody?: boolean;
   /** Bad Sleeping Habits: while it's Asleep, the opponent's Active Pokémon can't retreat (guardedBy). */
@@ -933,6 +933,8 @@ export interface PowerEffect {
   powerOfAlchemy?: boolean;
   /** Toxic Spikes (an Ability): whenever the opponent's Active Pokémon retreats, their new Active Pokémon is Poisoned (RETREAT). */
   toxicSpikes?: boolean;
+  /** Gnawing Curse (an Ability): whenever the opponent attaches an Energy card from their hand to 1 of their Pokémon, this many damage counters on it (ATTACH_ENERGY). */
+  gnawingCurse?: number;
   /** Restored Barrier (an Ability): its player's Restored Pokémon have no Weakness (attacks.ts). */
   restoredBarrier?: boolean;
   /** Heavy Bumper (an Ability): the opponent's attack damage to it is 10 less for each Colorless in their Active Pokémon's Retreat Cost, after Weakness and Resistance (attacks.ts). */
@@ -1609,10 +1611,12 @@ export function energyFromHand(state: GameState, owner: PlayerState, target: Tar
     logTool(state, `Healing Scarf: ${pokemonName(state, pokemon)} healed ${healed} damage.`, owner.id, { uid: pokemon.card.uid, name: 'Healing Scarf', heal: healed });
   }
   // Energy Refresh: its player's working Active Leafeon takes 2 damage counters off the Pokémon the Energy card went to.
-  if (pokemon?.damage && owner.active && pokemonPower(owner.active)?.energyRefresh && powerActive(owner.active, state.cards, sides)) {
-    const healed = Math.min(20, pokemon.damage);
+  const refresh = owner.active ? pokemonPower(owner.active)?.energyRefresh : undefined;
+  if (pokemon?.damage && owner.active && refresh && powerActive(owner.active, state.cards, sides)) {
+    const healed = Math.min(refresh === true ? 20 : refresh, pokemon.damage);
     pokemon.damage -= healed;
-    addLog(state, `Energy Refresh removed ${healed / 10} damage counter${healed === 10 ? '' : 's'} from ${pokemonName(state, pokemon)}.`, owner.id);
+    if (refresh === true) addLog(state, `Energy Refresh removed ${healed / 10} damage counter${healed === 10 ? '' : 's'} from ${pokemonName(state, pokemon)}.`, owner.id);
+    else addLog(state, `${inPlayDef(state.cards, owner.active).power?.name ?? 'Its Ability'} healed ${healed} damage from ${pokemonName(state, pokemon)}.`, owner.id);
   }
   // Pokémon Park: the first time each turn a player attaches an Energy card from the hand to a Benched Pokémon, 1 damage counter off it.
   if (pokemon && target !== 'active' && stadiumIs(state, 'Pokémon Park') && owner.parkTurn !== state.turn) {

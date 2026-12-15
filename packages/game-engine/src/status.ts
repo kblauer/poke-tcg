@@ -1,6 +1,6 @@
 // Small state helpers shared by the reducer and attack effects (no imports of engine values,
 // so effect modules can use them without import cycles).
-import { isLegend, lookupCard, namesMatch, type CardLibrary, type PokemonCardDef } from './cards.js';
+import { isLegend, lookupCard, namesMatch, type CardLibrary, type EnergyType, type PokemonCardDef } from './cards.js';
 import type { CardInstance, GameState, InPlayPokemon, PlayerId, PlayerState, Target } from './engine.js';
 import { nextRandom } from './rng.js';
 import { powerEffect, trainerEffect } from './effects/index.js';
@@ -168,7 +168,13 @@ export function removeTopCard(pokemon: InPlayPokemon): CardInstance {
  * Removes the Pokémon's highest Stage Evolution card and returns it, for the effect to put where it says. A Pokémon LV.X's card
  * on it is discarded with it (agreed). An effect that removes "the top card" (Retro Energy) takes the LV.X card itself instead.
  */
+/** Sea of Nothingness: a Pokémon devolving keeps its Special Conditions (the next clearOnLeavingActive leaves them). Every devolving calls it. */
+export function seaKeeps(state: Pick<GameState, 'stadium' | 'turn' | 'wickedWindUntil' | 'cards'>, pokemon: InPlayPokemon) {
+  if (stadiumIs(state, 'Sea of Nothingness') && hasSpecialCondition(pokemon)) pokemon.seaKept = true;
+}
+
 export function removeTopEvolution(state: GameState, owner: PlayerState, pokemon: InPlayPokemon): CardInstance {
+  seaKeeps(state, pokemon);
   if (levelledUp(state.cards, pokemon)) {
     const lvx = removeTopCard(pokemon);
     toDiscard(owner, lvx);
@@ -352,6 +358,9 @@ export function previousLevel(cards: CardLibrary, pokemon: InPlayPokemon): Pokem
   return d.kind === 'pokemon' ? d : null;
 }
 
+/** The types a Memory card (Fighting Memory…) can make Silvally-GX. */
+const MEMORY_TYPES: readonly EnergyType[] = ['grass', 'fire', 'water', 'lightning', 'psychic', 'fighting', 'darkness', 'metal', 'dragon', 'fairy'];
+
 export function inPlayDef(cards: CardLibrary, pokemon: InPlayPokemon): PokemonCardDef {
   if (pokemon.faceDown) return FACE_DOWN;
   const own = lookupCard(cards, pokemon.card.defId) as PokemonCardDef;
@@ -377,6 +386,10 @@ export function inPlayDef(cards: CardLibrary, pokemon: InPlayPokemon): PokemonCa
   if (pokemon.submerged !== undefined) d = { ...d, type: 'water', types: undefined };
   // Crystal Shard: Colorless while it's attached.
   if (pokemon.attached?.some((a) => a.tool && lookupCard(cards, a.card.defId).name === 'Crystal Shard')) d = { ...d, type: 'colorless', types: undefined };
+  // The Memories (Fighting Memory, Psychic Memory…): the Silvally-GX it's attached to is its type.
+  const memory = namesMatch(d.name, 'Silvally-GX') ? pokemon.attached?.find((a) => a.tool && / Memory$/.test(lookupCard(cards, a.card.defId).name)) : undefined;
+  const remembered = memory && (lookupCard(cards, memory.card.defId).name.replace(/ Memory$/, '').toLowerCase() as EnergyType);
+  if (remembered && MEMORY_TYPES.includes(remembered)) d = { ...d, type: remembered, types: undefined };
   // Energy Variation (a Poké-Body): every type of basic Energy card attached, while it works (refreshHideout).
   const varied = pokemon.variedTypes;
   if (varied?.length) {
@@ -463,6 +476,13 @@ export const energyProtected = (cards: CardLibrary, pokemon: InPlayPokemon) =>
  * City Gym: a Pokémon with Giovanni in its name that just evolved has 2 damage counters removed (or 1).
  */
 export function evolvedHook(state: GameState, owner: PlayerId, pokemon: InPlayPokemon) {
+  // Sea of Nothingness: evolving doesn't remove Special Conditions (those clearOnLeavingActive just removed come back).
+  const kept = pokemon.clearedConditions;
+  delete pokemon.clearedConditions;
+  if (kept && stadiumIs(state, 'Sea of Nothingness')) {
+    Object.assign(pokemon, kept);
+    addLog(state, `Sea of Nothingness: ${pokemonName(state, pokemon)} keeps its Special Conditions.`, owner);
+  }
   if (pokemon.damage > 0 && traitOf(state.cards, pokemon) === 'thetaMax') {
     addLog(state, `θ Max: healed ${pokemon.damage} damage from ${pokemonName(state, pokemon)}.`, owner);
     pokemon.damage = 0;
@@ -548,7 +568,15 @@ export function clearOnLeavingActive(pokemon: InPlayPokemon) {
   }
   // Ion Coating ends when the Active Pokémon leaves the Active spot.
   for (const e of pokemon.energy) if (e.converted?.activeOnly) delete e.converted;
-  clearSpecialConditions(pokemon);
+  // Sea of Nothingness: a devolved Pokémon keeps its Special Conditions (removeTopEvolution's `seaKept`); an evolved one gets
+  // back those removed here (evolvedHook).
+  if (pokemon.seaKept) delete pokemon.seaKept;
+  else {
+    const { condition, poison, burned, burnDamage, paralyzedTurn } = pokemon;
+    if (hasSpecialCondition(pokemon)) pokemon.clearedConditions = { condition, poison, burned, ...(burnDamage !== undefined && { burnDamage }), ...(paralyzedTurn !== undefined && { paralyzedTurn }) };
+    else delete pokemon.clearedConditions;
+    clearSpecialConditions(pokemon);
+  }
   const { leekSlapUsed, usedOnce } = pokemon.effects ?? {};
   pokemon.effects = { ...(leekSlapUsed && { leekSlapUsed }), ...(usedOnce && { usedOnce }) };
 }
@@ -563,6 +591,7 @@ export function clearOnLeavingActive(pokemon: InPlayPokemon) {
 export const ATTACK_PLAYER_EFFECTS = [
   'noTrainersUntil', 'noSupportersUntil', 'noStadiumsUntil', 'noItemsUntil', 'noItemCardsUntil', 'noSpecialEnergyUntil', 'noToolsStadiumsUntil', 'tailsUntil', 'trainerFlipUntil',
   'freezeLockUntil', 'landShakeUntil', 'noDrawTurn', 'noHandEvolveTurn', 'stitchedUntil', 'powersOffUntil', 'benchProtectedUntil', 'icePillar', 'dragonDanceTurn',
+  'noHandCardsUntil', 'noAbilityPokemonUntil',
 ] as const satisfies readonly (keyof PlayerState)[];
 export type AttackPlayerEffect = (typeof ATTACK_PLAYER_EFFECTS)[number];
 

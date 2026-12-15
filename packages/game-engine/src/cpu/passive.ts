@@ -1,6 +1,6 @@
 import { hasType, isBasicPokemon, lookupCard } from '../cards.js';
 import { inPlayDef, openBenchSlot, activeStadium } from '../status.js';
-import { evolveError, megaEndsTurn, type GameAction, type GameState, type PlayerId, type PlayerState } from '../engine.js';
+import { evolveError, handLock, megaEndsTurn, type GameAction, type GameState, type PlayerId, type PlayerState } from '../engine.js';
 import { pendingChoiceView } from '../trainers.js';
 import { acceptsChallenge, chooseActive, controlledAnswer, isControlled, inPlay, lostWorldWin, optionalCost, pleadAnswer, rpsHand, turnOf } from './shared.js';
 
@@ -48,7 +48,7 @@ function finishSearch(state: GameState): GameAction {
   // Psychic Protector, Power Cancel, Charity Tail: only when it makes sense, as the other difficulties (agreed 2026-11-14).
   const cost = optionalCost(turnOf(state, choice.player));
   if (cost) return cost;
-  if (choice.kind === 'beforeAttack' && choice.question === 'plead') return { type: 'RESOLVE_CHOICE', count: pleadAnswer(state, choice.player) };
+  if (choice.kind === 'beforeAttack' && (choice.question === 'plead' || choice.question === 'amazingPlea')) return { type: 'RESOLVE_CHOICE', count: pleadAnswer(state, choice.player, choice.question === 'amazingPlea' ? 80 : 20) };
   if (view.kind === 'options') return { type: 'RESOLVE_CHOICE', count: (choice.kind === 'mayFlip' && choice.power === 'howl') || (choice.kind === 'mayUse' && choice.power === 'retroEnergy') ? 1 : 0 };
   // Attract Energy, Delta Switch ("any number"): its Energy stays where it is.
   if (choice.kind === 'moveAttached' || choice.kind === 'energyAnyWay' || (choice.kind === 'deltaSwitch' && !choice.cardUid)) return { type: 'RESOLVE_CHOICE' };
@@ -68,7 +68,8 @@ function turnAction(state: GameState, cpu: PlayerState): GameAction | null {
   if (won) return won;
   // Bench every Basic in hand while there's room.
   const emptySlot = openBenchSlot(cpu, state.cards, activeStadium(state)?.card);
-  const basic = cpu.hand.find((c) => isBasicPokemon(def(c.defId)));
+  // Heavy Rock-GX, Bell of Silence: not the cards its hand is locked out of.
+  const basic = cpu.hand.find((c) => isBasicPokemon(def(c.defId)) && !handLock(def(c.defId), cpu, state.turn));
   if (emptySlot >= 0 && basic) return { type: 'PLAY_BENCH', cardUid: basic.uid, slot: emptySlot };
 
   // Evolve anything that can evolve.
@@ -84,7 +85,7 @@ function turnAction(state: GameState, cpu: PlayerState): GameAction | null {
   if (!state.energyAttachedThisTurn) {
     for (const card of cpu.hand) {
       const energy = def(card.defId);
-      if (energy.kind !== 'energy') continue;
+      if (energy.kind !== 'energy' || handLock(energy, cpu, state.turn)) continue;
       const target = inPlay(cpu).find(([, p]) => hasType(inPlayDef(state.cards, p), energy.energyType));
       if (target) return { type: 'ATTACH_ENERGY', cardUid: card.uid, target: target[0] };
     }

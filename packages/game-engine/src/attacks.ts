@@ -364,7 +364,7 @@ export interface AttackEffect {
    * `answer`. 'switchFirst' (Cyclone Slash): the opponent switches their Active Pokémon with a Benched one of their pick
    * before the damage (Koga's Ninja Trick's question, `forced`).
    */
-  askOpponent?: 'discardTwo' | 'guessCoin' | 'plead' | 'switchFirst';
+  askOpponent?: 'discardTwo' | 'guessCoin' | 'plead' | 'amazingPlea' | 'switchFirst';
   /**
    * A GX attack whose worth isn't its damage (Sun & Moon series: healing, searching, discarding…): whether the CPUs, every
    * difficulty, want it now; then they use it unless another attack Knocks Out (gxWorthIt, bestAttack).
@@ -1293,6 +1293,8 @@ function createContext(
     if (from === 'mega') return theirs && attackerDef.stage === 'mega';
     // Luminous Barrier ('gxOrEX'): nor by Pokémon-GX or Pokémon-EX (never Pokémon-ex).
     if (from === 'gxOrEX') return theirs && (isPokemonGX(attackerDef) || !!attackerDef.pokemonEX);
+    // Iceberg Shield ('stage2', with its partner Regirock): nor by Stage 2 Pokémon.
+    if (from === 'stage2') return theirs && attackerDef.stage === 'stage2';
     if (theirs && !def(state.cards, p).pokemonEX && toolNamed(state.cards, p, 'Silver Mirror') && isPlasmaPokemon(state.cards, attacker)) return true;
     // Neutral Shield: the opponent's Evolved Pokémon only ("excluding your own"; the XY print's "your opponent's Evolution Pokémon").
     return (evolved && theirs && !!passive(p)?.neutralShield) || (!!from && theirs && (!!attackerDef.ex || (from === 'evolvedOrEx' && evolved)));
@@ -1717,7 +1719,7 @@ function createContext(
     const drake = stadiumName === "Drake's Stadium" && owner.active === p && hasType(def(state.cards, p), 'colorless') && theirs ? 10 : 0;
     // Aether Paradise Conservation Area: 30 less to a Basic Grass or Lightning Pokémon, from the opponent's attack.
     const aether = stadiumName === 'Aether Paradise Conservation Area' && theirs && isBasicInPlay(def(state.cards, p)) && (hasType(def(state.cards, p), 'grass') || hasType(def(state.cards, p), 'lightning')) ? 30 : 0;
-    const less = (fat && fat.types.some((t) => hasType(attackerDef, t)) ? fat.amount : 0) + (owner === opp && attackerDef.ex && holonWith(p, state.cards, 'GL', 'lightning') ? 10 : 0) + reversed + shelled + reactive + delta + rock + armor + synergized + drake + aether;
+    const less = (fat && (fat.not ? theirs && !fat.types.some((t) => hasType(attackerDef, t)) : fat.types.some((t) => hasType(attackerDef, t))) ? fat.amount : 0) + (owner === opp && attackerDef.ex && holonWith(p, state.cards, 'GL', 'lightning') ? 10 : 0) + reversed + shelled + reactive + delta + rock + armor + synergized + drake + aether;
     if (damage > 0 && less) {
       damage = Math.max(0, damage - less);
       log(`The damage to ${pokemonName(state, p)} was reduced by ${less}.`, owner.id);
@@ -2259,7 +2261,9 @@ function createContext(
     // Strong Energy: 20 more for each on a Fighting Pokémon. Fighting Stadium: 20 more from a Fighting Pokémon to a Pokémon-EX.
     const strong = hasType(attackerDef, 'fighting') ? 20 * energyCount(state.cards, attacker, 'Strong Energy') : 0;
     const arena = stadium === 'Fighting Stadium' && hasType(attackerDef, 'fighting') && defenderDef.pokemonEX ? 20 : 0;
-    for (const [label, more] of [['Power Connect', connect], [me.moreToActive?.source ?? 'Iris', iris], ['Silver Bangle', bangle], ['Strong Energy', strong], ['Fighting Stadium', arena]] as const) {
+    // Devoured Field: 10 more from a Darkness or Dragon Pokémon (either player's) to the opponent's Active Pokémon.
+    const devoured = stadium === 'Devoured Field' && (hasType(attackerDef, 'darkness') || hasType(attackerDef, 'dragon')) ? 10 : 0;
+    for (const [label, more] of [['Power Connect', connect], [me.moreToActive?.source ?? 'Iris', iris], ['Silver Bangle', bangle], ['Strong Energy', strong], ['Fighting Stadium', arena], ['Devoured Field', devoured]] as const) {
       if (amount <= 0 || !more) continue;
       amount = noted(label, amount, amount + more);
       log(`${label}: ${more} more damage.`);

@@ -4,7 +4,7 @@
 import { isBasicEnergy, isBasicPokemon, isBenchable, isPokemonCard, isTrainerCard, type CardLibrary, type PokemonCardDef } from '../cards.js';
 import { activeLock, discardTheirEnergy, newInPlay, type CardInstance, type GameState, type InPlayPokemon, type PlayerState, type Target } from '../engine.js';
 import { energyKept, evolutionBlocked, offerChainReaction, playedFromHand, pokemonAt, trainerProof } from '../powers.js';
-import { toDiscard, clearOnLeavingActive, clearSpecialConditions, devolvable, energyProtected, evolvedHook, hasSpecialCondition, inPlayDef, openBenchSlot, cardsOf, cleanCard, activeStadium } from '../status.js';
+import { toDiscard, clearOnLeavingActive, seaKeeps, clearSpecialConditions, devolvable, energyProtected, evolvedHook, hasSpecialCondition, inPlayDef, openBenchSlot, cardsOf, cleanCard, activeStadium } from '../status.js';
 import { def, otherHandCards, own, swapActive, targetsOf, theirs, type TrainerChoiceSpec, type TrainerEffect, type TrainerSituation } from '../trainers.js';
 
 const pokemonDef = (s: { cards: TrainerSituation['cards'] }, p: InPlayPokemon): PokemonCardDef => inPlayDef(s.cards, p);
@@ -74,7 +74,8 @@ export const BASE1_TRAINERS: Record<string, TrainerEffect> = {
       toDiscard(ctx.me, ...cards.filter((c) => !keep.includes(c)));
       p.card = keep.at(-1)!;
       p.evolvedFrom = keep.slice(0, -1);
-      // As if it had evolved: Special Conditions and attack effects end. A Knock Out is handled after.
+      // As if it had evolved: Special Conditions and attack effects end (Sea of Nothingness keeps the conditions). A Knock Out is handled after.
+      seaKeeps(ctx.state, p);
       clearOnLeavingActive(p);
       ctx.log(`${pokemonDef(ctx.state, p).name} was devolved.`);
     },

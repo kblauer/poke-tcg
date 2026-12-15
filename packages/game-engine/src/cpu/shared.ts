@@ -4,7 +4,7 @@
 // effects decide what an attack does.
 import { answerChoice, attackError, validOwnEnergy, attackSituation, performAttack, resolveChoices, situationAttacks, traceDamage, type AttackChoices, type AttackSituation, type ChoiceSpec } from '../attacks.js';
 import { evolutionName, evolvesFromName, hasType, isGXAttack, isBasicEnergy, isBasicPokemon, isLegend, namesMatch, isPokemonCard, isTrainerCard, lookupCard, type CardDef, type CardLibrary, type EnergyType, type PokemonCardDef } from '../cards.js';
-import { applyAction, cloneState, energyPool, megaEndsTurn, resolveKnockouts, energyProvided, payCost, retreatAmount, type PoolEnergy, evolveError, opponentOf, retreatCost, retreatError, type CardInstance, type GameAction, type GameState, type InPlayPokemon, type PlayerId, type PlayerState, type Target } from '../engine.js';
+import { applyAction, cloneState, energyPool, handLock, megaEndsTurn, resolveKnockouts, energyProvided, payCost, retreatAmount, type PoolEnergy, evolveError, opponentOf, retreatCost, retreatError, type CardInstance, type GameAction, type GameState, type InPlayPokemon, type PlayerId, type PlayerState, type Target } from '../engine.js';
 import { attackEffect, trainerEffect } from '../effects/index.js';
 import { pokemonPower } from '../powers.js';
 import { nextRandom } from '../rng.js';
@@ -857,7 +857,7 @@ export function resolveSearch(t: Turn): GameAction {
 function optionAnswer(t: Turn, count: number): number {
   const choice = t.state.pendingChoice!;
   if (choice.kind === 'treaty') return t.me.prizes.length > t.opp.prizes.length ? 1 : 0;
-  if (choice.kind === 'beforeAttack' && choice.question === 'plead') return pleadAnswer(t.state, t.id);
+  if (choice.kind === 'beforeAttack' && (choice.question === 'plead' || choice.question === 'amazingPlea')) return pleadAnswer(t.state, t.id, choice.question === 'amazingPlea' ? 80 : 20);
   if (choice.kind === 'benchGuard') {
     const rhydon = t.me.bench[choice.guard];
     return rhydon && hpLeft(t.state.cards, rhydon) > 10 ? 0 : 1;
@@ -880,6 +880,8 @@ function optionAnswer(t: Turn, count: number): number {
   if (choice.kind === 'stadiumFacing') return parallelFacing(t);
   // Gothic Fear: both Active Pokémon Confused, the opponent's first to suffer it; not when theirs is already Confused.
   if (choice.kind === 'mayUse' && choice.power === 'gothicFear') return t.opp.active && t.opp.active.condition !== 'confused' ? 0 : 1;
+  // Empty Light: both Active Pokémon Confused and Poisoned; only when the opponent's is neither yet (the user's, 2026-12-15).
+  if (choice.kind === 'mayUse' && choice.power === 'emptyLight') return t.opp.active && t.opp.active.condition !== 'confused' && !t.opp.active.poison ? 0 : 1;
   if (choice.kind === 'mayUse') return choice.power === 'retroEnergy' ? 1 : 0;
   // Trick Shovel: the top card of the opponent's deck goes; its own stays.
   if (choice.kind === 'trickShovel') return choice.deckOwner === t.id ? 1 : 0;
@@ -915,9 +917,10 @@ export function borrowedTrainerMove(state: GameState, cpuId: PlayerId, decide: (
 export function benchBasic(t: Turn): GameAction | null {
   const empty = openBenchSlot(t.me, t.state.cards, activeStadium(t.state)?.card);
   if (empty < 0) return null;
-  const basic = t.me.hand.find((c) => isBasicPokemon(t.def(c)));
+  // Heavy Rock-GX, Bell of Silence: not the cards its hand is locked out of.
+  const basic = t.me.hand.find((c) => isBasicPokemon(t.def(c)) && !handLock(t.def(c), t.me, t.state.turn));
   if (basic) return { type: 'PLAY_BENCH', cardUid: basic.uid, slot: empty };
-  const legend = t.me.hand.find((c) => isLegend(t.def(c)) && t.me.hand.some((d) => d.defId !== c.defId && t.def(d).name === t.def(c).name));
+  const legend = t.me.hand.find((c) => isLegend(t.def(c)) && !handLock(t.def(c), t.me, t.state.turn) && t.me.hand.some((d) => d.defId !== c.defId && t.def(d).name === t.def(c).name));
   return legend ? { type: 'PLAY_BENCH', cardUid: legend.uid, slot: empty } : null;
 }
 
@@ -928,10 +931,13 @@ export function lostWorldWin(state: GameState, cpuId: PlayerId): GameAction | nu
   return stadium === 'Lost World' && tryAction(state, cpuId, action) ? action : null;
 }
 
-/** Plead: yes (its opponent draws 2) only when the 20 damage would Knock Out its Active Pokémon (agreed 2026-10-25). */
-export function pleadAnswer(state: GameState, cpuId: PlayerId): number {
+/**
+ * Plead: yes (its opponent draws 2) only when the 20 damage would Knock Out its Active Pokémon (agreed 2026-10-25). Amazing
+ * Plea (`damage` 80): yes (the cards go into the opponent's hand) only when the 80 would Knock it Out (the user's, 2026-12-15).
+ */
+export function pleadAnswer(state: GameState, cpuId: PlayerId, damage = 20): number {
   const active = state.players[cpuId]?.active;
-  return active && hpLeft(state.cards, active) <= 20 ? 0 : 1;
+  return active && hpLeft(state.cards, active) <= damage ? 0 : 1;
 }
 
 /** Evolves whatever can evolve: the Active Pokémon first, then the Bench in order. Never a Mega Evolution that ends the turn (megaEvolution). */
