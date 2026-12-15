@@ -185,15 +185,15 @@ export function DeckFilters({
     <button
       key={t}
       // On a big screen they share one line (see the layout below): narrower, then just their icons, as it narrows (the
-      // widths for the pixel font's 18px: all nine named take about 64rem).
-      className={`${toggle} shrink-0 ${compact ? '' : '@max-[70rem]:px-1.5'} ${filter.types.includes(t) ? on : off}`}
+      // widths for the pixel font's 18px: all eleven named take about 78rem).
+      className={`${toggle} shrink-0 ${compact ? '' : '@max-[86rem]:px-1.5'} ${filter.types.includes(t) ? on : off}`}
       aria-pressed={filter.types.includes(t)}
       title={`${t} Pokémon and ${t} Energy${t === 'Colorless' ? ' (Double Colorless and other special Energy with no type of its own)' : ''}`}
       aria-label={t}
       onClick={() => set({ types: flip(filter.types, t) })}
     >
       <EnergyIcon type={t.toLowerCase() as EnergyType} size="panel" />
-      {!compact && <span className="hidden @[64rem]:inline">{t}</span>}
+      {!compact && <span className="hidden @[78rem]:inline">{t}</span>}
     </button>
   ));
   const stage = (

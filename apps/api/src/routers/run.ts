@@ -264,7 +264,7 @@ export const runRouter = router({
       // Consumables used between runs, waiting for the next one (item ids).
       pendingConsumables: user.pendingConsumables,
       items: items.flatMap((i) => (ITEMS[i.itemId] ? [{ ...item(i.itemId), quantity: i.quantity }] : [])),
-      equipment: Object.fromEntries(EQUIP_SLOTS.map((slot) => [slot, equipment.find((e) => e.slot === slot)?.itemId ?? null])) as Record<EquipSlot, string | null>,
+      equipment: Object.fromEntries(EQUIP_SLOTS.map((slot) => [slot, equipment.find((e) => e.slot === slot && ITEMS[e.itemId])?.itemId ?? null])) as Record<EquipSlot, string | null>, // (an item since removed, the Ace Visor: an empty slot)
       unlockedCards: { distinct: unlocks._count, total: unlocks._sum.quantity ?? 0 },
     };
   }),
