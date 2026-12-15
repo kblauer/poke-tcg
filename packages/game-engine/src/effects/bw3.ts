@@ -7,7 +7,7 @@
 import { pokemonOn, targetsIn, type AttackEffect, type ChoiceSpec } from '../attacks.js';
 import { hasType, isBasicEnergy, lookupCard, namesMatch, typesOf } from '../cards.js';
 import { counts, energyPool } from '../engine.js';
-import { countersMoved, inPlayDef, pokemonName } from '../status.js';
+import { toDiscard, countersMoved, inPlayDef, pokemonName } from '../status.js';
 import { benchedSlots, inPlay } from './common.js';
 import { nurture, snipeChosen } from './bw2.js';
 import { returnSelf } from './gym2.js';
@@ -129,7 +129,7 @@ export const BW3: Record<string, Record<string, AttackEffect>> = {
       run(ctx) {
         const n = inPlay(ctx.me).filter((p) => namesMatch(inPlayDef(ctx.state.cards, p).name, 'Durant')).length;
         const gone = ctx.opp.deck.splice(0, n);
-        ctx.opp.discard.push(...gone);
+        toDiscard(ctx.opp, ...gone);
         ctx.log(`Discarded ${gone.length} card${gone.length === 1 ? '' : 's'} from the top of the opponent's deck.`, ctx.opp.id);
       },
     },

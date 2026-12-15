@@ -5,6 +5,7 @@
 // every one of their Prize cards.
 import { lookupCard } from '../cards.js';
 import { otherHandCards, type EnergyEffect, type TrainerEffect, type TrainerSituation } from '../trainers.js';
+import { toDiscard } from '../status.js';
 
 /** More Prize cards left than the opponent (Black Belt, Twins). */
 const behind = (s: TrainerSituation) => (!s.prizes || s.prizes.me > s.prizes.opp ? null : 'You can play this card only with more Prize cards left than your opponent');
@@ -31,7 +32,7 @@ export const HGSS4_TRAINERS: Record<string, TrainerEffect> = {
           : 'You have no Trainer card (other than Junk Arm) in your discard pile',
     choices: (s) => [{ kind: 'cards', field: 'handUids', min: 2, max: 2, options: otherHandCards(s), prompt: 'Junk Arm: choose 2 cards to discard' }],
     play(ctx) {
-      ctx.me.discard.push(...ctx.fromHand(ctx.me, ctx.choices.handUids ?? []));
+      toDiscard(ctx.me, ...ctx.fromHand(ctx.me, ctx.choices.handUids ?? []));
       const fits = (c: (typeof ctx.me.discard)[number]) => lookupCard(ctx.state.cards, c.defId).kind === 'trainer' && lookupCard(ctx.state.cards, c.defId).name !== 'Junk Arm';
       if (ctx.me.discard.some(fits)) ctx.pend({ kind: 'discardToHand', source: 'Junk Arm', count: 1, filter: 'trainerAny', reveal: true, excludeName: 'Junk Arm', exact: true });
     },

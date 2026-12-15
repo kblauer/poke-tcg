@@ -11,7 +11,7 @@ import type { AttackContext, AttackEffect, ChoiceSpec } from '../attacks.js';
 import { hasType, isBasicEnergy, isBasicInPlay, lookupCard, namesMatch, type CardLibrary } from '../cards.js';
 import { retireStadium, counts, discardTool, energyPool, isEnergyCardOf, isSpecialEnergy, type CardInstance, type InPlayPokemon, type Target } from '../engine.js';
 import { shuffle } from '../rng.js';
-import { evolvedFromName, inPlayDef, pokemonName, isEvolved, stadiumInPlay } from '../status.js';
+import { toDiscard, evolvedFromName, inPlayDef, pokemonName, isEvolved, stadiumInPlay } from '../status.js';
 import { attachFromDiscard } from './neo3.js';
 import { benchedSlots, damageChosen, energyCards, headsUntilTails, inPlay, opponentBenchChoice, opponentTargets, same, targetOf } from './common.js';
 import { DP1, removeDefenderEnergy, shuffleIntoDeck } from './dp1.js';
@@ -224,7 +224,7 @@ export const DP2: Record<string, Record<string, AttackEffect>> = {
         ctx.hit(last ? 80 : 40);
         if (!last) return;
         const top = ctx.opp.deck.splice(0, 3);
-        ctx.opp.discard.push(...top);
+        toDiscard(ctx.opp, ...top);
         ctx.log(`Discarded the top ${top.length} cards of the deck.`, ctx.opp.id);
       },
     },
@@ -234,7 +234,7 @@ export const DP2: Record<string, Record<string, AttackEffect>> = {
         for (const player of [ctx.me, ctx.opp]) {
           const [top] = player.deck.splice(0, 1);
           if (!top) continue;
-          player.discard.push(top);
+          toDiscard(player, top);
           if (lookupCard(ctx.state.cards, top.defId).kind === 'energy') energy++;
           ctx.log(`Discarded ${lookupCard(ctx.state.cards, top.defId).name} from the top of the deck.`, player.id);
         }
@@ -650,7 +650,7 @@ export const DP2: Record<string, Record<string, AttackEffect>> = {
       run(ctx) {
         const [top] = ctx.choices.boost ? ctx.me.deck.splice(0, 1) : [];
         if (!top) return void ctx.hit(10);
-        ctx.me.discard.push(top);
+        toDiscard(ctx.me, top);
         ctx.log(`Discarded ${lookupCard(ctx.state.cards, top.defId).name} from the top of the deck.`);
         ctx.hit(20);
         ctx.sleepSelf();

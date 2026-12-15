@@ -36,7 +36,7 @@ import { type AttackContext, type AttackEffect, type ChoiceSpec } from '../attac
 import { isBasicEnergy, isTrainerCard, lookupCard, namesMatch, typesOf, type EnergyType } from '../cards.js';
 import { counts, discardTool, energyPool, heldTool, isSpecialEnergy, retreatCost } from '../engine.js';
 import { shuffle } from '../rng.js';
-import { hasSpecialCondition, inPlayDef, pokemonName, activeStadium } from '../status.js';
+import { toDiscard, hasSpecialCondition, inPlayDef, pokemonName, activeStadium } from '../status.js';
 import { benchedSlots, damageChosen, discardOwn, discardOwnEnergy, energyCanMove, energyCardOf, inPlay, opponentTargets, same } from './common.js';
 import { BW10 } from './bw10.js';
 import { shuffleSelf } from './bw5.js';
@@ -114,8 +114,8 @@ const revealHand = (ctx: AttackContext) => !ctx.handGuarded() && ctx.log(`Your o
 const millBoth = (ctx: AttackContext, n: number) => {
   const mine = ctx.me.deck.splice(0, n);
   const theirs = ctx.opp.deck.splice(0, n);
-  ctx.me.discard.push(...mine);
-  ctx.opp.discard.push(...theirs);
+  toDiscard(ctx.me, ...mine);
+  toDiscard(ctx.opp, ...theirs);
   ctx.log(`Discarded the top ${mine.length} cards of your deck and the top ${theirs.length} of your opponent's.`);
   return [...mine, ...theirs];
 };
@@ -265,7 +265,7 @@ export const XYP: Record<string, Record<string, AttackEffect>> = {
       run(ctx) {
         const [top] = ctx.opp.deck.splice(0, 1);
         if (top) {
-          ctx.opp.discard.push(top);
+          toDiscard(ctx.opp, top);
           ctx.log(`Discarded ${lookupCard(ctx.state.cards, top.defId).name} from the top of the opponent's deck.`, ctx.opp.id);
         }
         ctx.hit(top && isTrainerCard(lookupCard(ctx.state.cards, top.defId)) ? 160 : 80);

@@ -23,12 +23,20 @@ describe('ACE SPEC cards', () => {
   });
 });
 
-// Gen 7's Pokémon-GX and Prism Star cards (README: Generation 7): marked, and not playable until step 2's rules are in.
+// Gen 7's Pokémon-GX and Prism Star cards (README: Generation 7): playable since step 2's rules; 1 Prism Star card of a name a deck.
 describe('Pokémon-GX and Prism Star cards', () => {
-  it("make a deck unplayable until Gen 7's shared rules are in", () => {
-    const card = (name: string, kind: DeckRuleCard['kind'] = 'POKEMON') => ({ card: { name, kind, stage: kind === 'POKEMON' ? 'Basic' : null, basicEnergy: false }, quantity: 1 });
-    expect(deckProblems([basics, { ...energy, quantity: 55 }, card('Tapu Lele-GX')])).toEqual(["Tapu Lele-GX: Pokémon-GX and Prism Star cards aren't in the game yet."]);
-    expect(deckProblems([basics, { ...energy, quantity: 54 }, card('Pikachu & Zekrom-GX'), card('Cyrus ◇', 'TRAINER')])).toEqual(["Pikachu & Zekrom-GX, Cyrus ◇: Pokémon-GX and Prism Star cards aren't in the game yet."]);
-    expect(deckProblems([basics, { ...energy, quantity: 55 }, card('Mewtwo-EX')])).toEqual([]);
+  const card = (name: string, kind: DeckRuleCard['kind'] = 'POKEMON', quantity = 1) => ({ card: { name, kind, stage: kind === 'POKEMON' ? 'Basic' : null, basicEnergy: false }, quantity });
+
+  it('Pokémon-GX and TAG TEAMs play as any Pokémon, 4 of a name, beside the plain one', () => {
+    expect(deckProblems([basics, { ...energy, quantity: 54 }, card('Pikachu & Zekrom-GX'), card('Cyrus ◇', 'TRAINER')])).toEqual([]);
+    expect(deckProblems([basics, { ...energy, quantity: 48 }, card('Tapu Lele-GX', 'POKEMON', 4), card('Tapu Lele', 'POKEMON', 4)])).toEqual([]);
+  });
+
+  it('1 Prism Star card of a name, any kind, beside the plain cards of its Pokémon', () => {
+    expect(deckProblems([basics, { ...energy, quantity: 51 }, card('Lunala ◇'), card('Lunala', 'POKEMON', 4)])).toEqual([]);
+    expect(deckProblems([basics, { ...energy, quantity: 54 }, card('Lunala ◇', 'POKEMON', 2)])).toEqual(['2 cards named Lunala ◇: at most 1.']);
+    expect(deckProblems([basics, { ...energy, quantity: 54 }, card('Super Boost Energy ◇', 'ENERGY', 2)])).toEqual(['2 cards named Super Boost Energy ◇: at most 1.']);
+    // Two different Prism Star cards are fine.
+    expect(deckProblems([basics, { ...energy, quantity: 54 }, card('Cyrus ◇', 'TRAINER'), card('Lunala ◇')])).toEqual([]);
   });
 });

@@ -11,7 +11,7 @@ import { targetsIn, type AttackContext, type AttackEffect, type ChoiceSpec } fro
 import { hasType, isBasicEnergy, isTrainerCard, lookupCard, namesMatch } from '../cards.js';
 import { counts, energyPool, isEnergyCardOf, isSpecialEnergy, retreatCost, type CardInstance, type InPlayPokemon, type Target } from '../engine.js';
 import { nextRandom, shuffle } from '../rng.js';
-import { countersMoved, effectId, evolvedFromName, inPlayDef, pokemonName, isEvolved, activeStadium, stadiumInPlay } from '../status.js';
+import { toDiscard, countersMoved, effectId, evolvedFromName, inPlayDef, pokemonName, isEvolved, activeStadium, stadiumInPlay } from '../status.js';
 import { benchedSlots, damageChosen, energyCards, inPlay, opponentBenchChoice, opponentSwitches, opponentTargets, same } from './common.js';
 import { discardOwnEnergy } from './dp1.js';
 import { discardAtRandom, energyAmount, EX1, restNextTurn } from './ex1.js';
@@ -284,7 +284,7 @@ export const DP3: Record<string, Record<string, AttackEffect>> = {
       choices: (s): ChoiceSpec[] => [{ kind: 'ownPokemon', options: ownTargets(s), prompt: 'Choose one of your Pokémon to attach the Lightning Energy cards discarded to' }],
       run(ctx) {
         const top = ctx.me.deck.splice(0, 3);
-        ctx.me.discard.push(...top);
+        toDiscard(ctx.me, ...top);
         const lightning = top.filter((c) => lookupCard(ctx.state.cards, c.defId).kind === 'energy' && isEnergyCardOf(c, ctx.state.cards, 'lightning'));
         ctx.log(`Discarded the top ${top.length} cards of the deck.`);
         ctx.hit(50 + 10 * lightning.length);

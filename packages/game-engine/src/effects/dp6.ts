@@ -12,7 +12,7 @@ import type { AttackContext, AttackEffect, ChoiceSpec } from '../attacks.js';
 import { isBasicEnergy, lookupCard, namesMatch } from '../cards.js';
 import { counts, energyPool, type InPlayPokemon, type Target } from '../engine.js';
 import { shuffle } from '../rng.js';
-import { baseUid, countersMoved, devolvable, evolvedFromName, inPlayDef, pokemonName, removeTopEvolution, isEvolved, cardsOf, stadiumInPlay } from '../status.js';
+import { toDiscard, baseUid, countersMoved, devolvable, evolvedFromName, inPlayDef, pokemonName, removeTopEvolution, isEvolved, cardsOf, stadiumInPlay } from '../status.js';
 import { BASE1 } from './base1.js';
 import { benchedSlots, damageChosen, energyCards, inPlay, opponentBenchChoice, opponentSwitches, opponentTargets, same } from './common.js';
 import { discardOwnEnergy } from './dp1.js';
@@ -395,7 +395,7 @@ export const DP6: Record<string, Record<string, AttackEffect>> = {
         for (const side of [ctx.me, ctx.opp]) {
           const top = side.deck.shift();
           if (!top) continue;
-          side.discard.push(top);
+          toDiscard(side, top);
           ctx.log(`Discarded ${lookupCard(ctx.state.cards, top.defId).name} from the top of the deck.`, side.id);
           if (lookupCard(ctx.state.cards, top.defId).kind === 'energy') energy++;
         }
@@ -438,7 +438,7 @@ export const DP6: Record<string, Record<string, AttackEffect>> = {
           const gone = p.energy.filter((e) => ctx.choices.energyUids?.includes(e.uid) && !e.provides);
           if (!gone.length) continue;
           p.energy = p.energy.filter((e) => !gone.includes(e));
-          ctx.me.discard.push(...gone);
+          toDiscard(ctx.me, ...gone);
           n += gone.length;
         }
         if (n) ctx.log(`Discarded ${n} Energy card${n === 1 ? '' : 's'}.`);
@@ -515,7 +515,7 @@ export const DP6: Record<string, Record<string, AttackEffect>> = {
       run(ctx) {
         const gone = ctx.me.hand.filter((c) => energyCardOf(ctx.state.cards, c, 'water')).slice(0, ctx.choices.amount ?? 0);
         ctx.me.hand = ctx.me.hand.filter((c) => !gone.includes(c));
-        ctx.me.discard.push(...gone);
+        toDiscard(ctx.me, ...gone);
         if (gone.length) ctx.log(`Discarded ${gone.length} Water Energy card${gone.length === 1 ? '' : 's'} from the hand.`);
         ctx.hit(30 + 10 * gone.length);
       },
@@ -767,7 +767,7 @@ export const DP6: Record<string, Record<string, AttackEffect>> = {
     'Hard Crush': {
       run(ctx) {
         const top = ctx.me.deck.splice(0, 5);
-        ctx.me.discard.push(...top);
+        toDiscard(ctx.me, ...top);
         ctx.log(`Discarded the top ${top.length} cards of the deck.`);
         ctx.hit(50 * top.filter((c) => lookupCard(ctx.state.cards, c.defId).kind === 'energy').length);
       },

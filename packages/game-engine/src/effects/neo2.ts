@@ -15,7 +15,7 @@ import { evolvesFromName, lookupCard } from '../cards.js';
 import { counts, energyPool, type InPlayPokemon } from '../engine.js';
 import { powerActive, pokemonPower } from '../powers.js';
 import { shuffle } from '../rng.js';
-import { effectId, energyProtected, inPlayDef, pokemonName } from '../status.js';
+import { toDiscard, effectId, energyProtected, inPlayDef, pokemonName } from '../status.js';
 import { attackEffect, powerEffect } from './index.js';
 import { discardToUse, flipToInflict, flipToProtect, headsUntilTails, inflicts, opponentBenchChoice, opponentSwitches, perHeads, recoil, recover, tailsSelfDamage, extraEnergy } from './common.js';
 import { benchWhere } from './gym1.js';
@@ -60,7 +60,7 @@ const plunder = (damage: number): AttackEffect => ({
       const trainers = (defender.attached ?? []).filter((a) => lookupCard(ctx.state.cards, a.card.defId).kind === 'trainer');
       if (!trainers.length) return;
       defender.attached = defender.attached!.filter((a) => !trainers.includes(a));
-      ctx.opp.discard.push(...trainers.map((a) => a.card));
+      toDiscard(ctx.opp, ...trainers.map((a) => a.card));
       ctx.log(`Discarded ${trainers.map((a) => lookupCard(ctx.state.cards, a.card.defId).name).join(', ')} from ${ctx.defenderDef.name}.`, ctx.opp.id);
     });
     ctx.hit(damage);

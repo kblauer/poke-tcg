@@ -8,7 +8,7 @@
 import { isBasicEnergy, lookupCard, namesMatch, type PokemonCardDef } from '../cards.js';
 import { counts, energyPool, evolvesOnto } from '../engine.js';
 import { attachBlocked, discardsLocked, energyFromHand, ownTargets, pokemonAt, type PowerEffect, type PowerSituation } from '../powers.js';
-import { addLog, clearSpecialConditions, inPlayDef, pokemonName, removeTopCard, isEvolved } from '../status.js';
+import { toDiscard, addLog, clearSpecialConditions, inPlayDef, pokemonName, removeTopCard, isEvolved } from '../status.js';
 import { babyEvolution, freeRetreat, POKE_BODY } from './ex2-powers.js';
 import { EX7_POWERS } from './ex7-powers.js';
 import { EX11_POWERS } from './ex11-powers.js';
@@ -84,7 +84,7 @@ export const EX15_POWERS: Record<string, PowerEffect> = {
       const p = ctx.source;
       p.damage = Math.max(0, p.damage - 40);
       const top = removeTopCard(p);
-      ctx.me.discard.push(top);
+      toDiscard(ctx.me, top);
       ctx.log(`Removed 4 damage counters and discarded ${lookupCard(ctx.state.cards, top.defId).name}: it's ${pokemonName(ctx.state, p)} again.`);
       const current = lookupCard(ctx.state.cards, p.card.defId);
       const names = [...new Set(ctx.me.deck.map((c) => lookupCard(ctx.state.cards, c.defId)).filter((d): d is PokemonCardDef => d.kind === 'pokemon' && evolvesOnto(d, current) && ['Ninetales', 'Ninetales ex'].some((n) => namesMatch(d.name, n) || d.name === n)).map((d) => d.name))];

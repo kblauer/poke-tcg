@@ -889,7 +889,7 @@ export function Board({
                     <h3 className={`${MAT_LABEL} text-sm`}>You</h3>
                   </div>
                   <div className="mb-8">
-                    <DeckAndDiscard deckCount={self.deckCount} discard={self.discard} cards={view.cards} owner="Your" abilities={discardAbilities} />
+                    <DeckAndDiscard deckCount={self.deckCount} discard={self.discard} cards={view.cards} owner="Your" abilities={discardAbilities} lostZone={self.lostZone} gxUsed={self.gxUsed} />
                   </div>
                 </div>
               </section>

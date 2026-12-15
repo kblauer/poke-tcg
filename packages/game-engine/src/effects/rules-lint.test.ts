@@ -134,6 +134,24 @@ const RULES: Rule[] = [
     skip: /^engine\.ts$/,
     allowed: {},
   },
+  {
+    // Gen 7 (issue #311): a Prism Star card goes to the Lost Zone whenever it would be discarded, from anywhere.
+    name: 'A card put in a discard pile by hand: use toDiscard (status.ts: a Prism Star card goes to the Lost Zone instead)',
+    // Pushed onto (also as a branch of `(x ? a.discard : a.hand).push(…)`), spliced into, or assigned a new array.
+    pattern: /\.discard\.(?:push|unshift)\(|\.discard\b[^;]*\)\.(?:push|unshift)\(|\.discard\.splice\([^,)]+,[^,)]+,|\.discard = \[(?!\])/,
+    allowed: {
+      'status.ts > toDiscard': [1, 'the helper'],
+    },
+  },
+  {
+    // Gen 7 (issue #311, the user's, 2026-12-15): a copied GX attack is refused once the GX marker is turned, and turns it.
+    name: "An attack's effect looked up and run by hand: copy an attack with ctx.useAttack (or performCopiedAttack), which applies the GX attack rule (gxRefused, spendGX)",
+    pattern: /\battackEffect\([^;]*\)\??\.run\(|\beffect\??\.run\(ctx\)/,
+    allowed: {
+      // The attack context's useAttack, the helper (named by the one-parameter method above it: scopeOf's METHOD).
+      'attacks.ts > discardDefenderEnergy': [1, 'the helper: the attack context\'s useAttack'],
+    },
+  },
 ];
 
 /** A rule's hits today, as `file > scope` → how many. */

@@ -12,7 +12,7 @@
 // to the Pokémon clicked; Energy Salon takes up to 3 basic Energy cards, each of a type not taken yet (as Lady Outing).
 import type { AttackEffect, ChoiceSpec } from '../attacks.js';
 import { lookupCard } from '../cards.js';
-import { clearSpecialConditions, hasSpecialCondition, pokemonName } from '../status.js';
+import { toDiscard, clearSpecialConditions, hasSpecialCondition, pokemonName } from '../status.js';
 import { BW2 } from './bw2.js';
 import { BW6 } from './bw6.js';
 import { BW8 } from './bw8.js';
@@ -49,7 +49,7 @@ export const XY1: Record<string, Record<string, AttackEffect>> = {
       run(ctx) {
         const [card] = ctx.choices.boost ? ctx.me.deck.splice(0, 1) : [];
         if (card) {
-          ctx.me.discard.push(card);
+          toDiscard(ctx.me, card);
           ctx.log(`Magma Mantle: discarded ${lookupCard(ctx.state.cards, card.defId).name} from the top of the deck.`);
         }
         const fire = !!card && lookupCard(ctx.state.cards, card.defId).kind === 'energy' && energyCardOf(ctx.state.cards, card, 'fire');
@@ -122,7 +122,7 @@ export const XY1: Record<string, Record<string, AttackEffect>> = {
       run(ctx) {
         if (ctx.flips(2) < 2) return ctx.log('Mad Mountain did nothing.');
         const cards = ctx.opp.deck.splice(0, Math.floor(ctx.attacker.damage / 10));
-        ctx.opp.discard.push(...cards);
+        toDiscard(ctx.opp, ...cards);
         ctx.log(`Discarded the top ${cards.length} card${cards.length === 1 ? '' : 's'} of the opponent's deck.`, ctx.opp.id);
       },
     },
@@ -162,7 +162,7 @@ export const XY1: Record<string, Record<string, AttackEffect>> = {
         if (!tails || !ctx.opp.hand.length) return;
         if (tails >= ctx.opp.hand.length) {
           const gone = ctx.opp.hand.splice(0);
-          ctx.opp.discard.push(...gone);
+          toDiscard(ctx.opp, ...gone);
           return ctx.log(`Discarded ${gone.length} card${gone.length === 1 ? '' : 's'} from the hand.`, ctx.opp.id);
         }
         ctx.opponentChooses({ kind: 'discardFromHand', source: 'Mental Trash', count: tails });

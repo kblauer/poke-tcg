@@ -10,7 +10,7 @@ import { targetsIn } from '../attacks.js';
 import { lookupCard, type EnergyType } from '../cards.js';
 import { counts, energyPool, heldTool, type Target } from '../engine.js';
 import { powerActive } from '../powers.js';
-import { inPlayDef, isDelta, pokemonName } from '../status.js';
+import { toDiscard, inPlayDef, isDelta, pokemonName } from '../status.js';
 import { benchedSlots, charmFor, flipToInflict, guardNext, opponentBenchChoice } from './common.js';
 import { discardOwn, energyCardOf, inPlay } from './ex2.js';
 import { EX6 } from './ex6.js';
@@ -91,7 +91,7 @@ export const EX15: Record<string, Record<string, AttackEffect>> = {
         const card = ctx.choices.amount !== undefined && ctx.choices.amount >= 0 ? pokemonInHand(ctx.state, ctx.me.hand)[ctx.choices.amount] : undefined;
         if (!card) return;
         ctx.me.hand = ctx.me.hand.filter((c) => c !== card);
-        ctx.me.discard.push(card);
+        toDiscard(ctx.me, card);
         ctx.log(`Discarded ${lookupCard(ctx.state.cards, card.defId).name} from the hand.`);
         if (ctx.choices.benchSlot !== undefined) ctx.damageBenched(ctx.opp, ctx.choices.benchSlot, 20);
       },
@@ -324,7 +324,7 @@ export const EX15: Record<string, Record<string, AttackEffect>> = {
         ctx.hit(150);
         discardOwn(ctx, ctx.attacker.energy.filter((e) => !e.provides));
         const gone = ctx.opp.deck.splice(0, 3);
-        ctx.opp.discard.push(...gone);
+        toDiscard(ctx.opp, ...gone);
         ctx.log(`Discarded the top ${gone.length} card${gone.length === 1 ? '' : 's'} of the deck.`, ctx.opp.id);
       },
     },

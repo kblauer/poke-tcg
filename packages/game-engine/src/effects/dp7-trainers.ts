@@ -6,7 +6,7 @@
 // when there are several.
 import { isTrainerCard, lookupCard } from '../cards.js';
 import { activeLocked } from '../engine.js';
-import { clearSpecialConditions, hasSpecialCondition, openBenchSlot, pokemonName } from '../status.js';
+import { toDiscard, clearSpecialConditions, hasSpecialCondition, openBenchSlot, pokemonName } from '../status.js';
 import { energyLinked, swapActive, targetsOf, type EnergyEffect, type TrainerContext, type TrainerEffect, type TrainerSituation } from '../trainers.js';
 import { DP4_TRAINERS } from './dp4-trainers.js';
 import { ECARD2_TRAINERS } from './ecard2-trainers.js';
@@ -25,7 +25,7 @@ function playedTwo(ctx: TrainerContext) {
   const second = twin({ me: ctx.me, card: ctx.card, cards: ctx.state.cards });
   if (!second) return false;
   ctx.me.hand = ctx.me.hand.filter((c) => c !== second);
-  ctx.me.discard.push(second);
+  toDiscard(ctx.me, second);
   ctx.log('Played 2 at the same time.');
   return true;
 }

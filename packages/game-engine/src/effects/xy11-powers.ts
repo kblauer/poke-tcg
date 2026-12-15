@@ -20,7 +20,7 @@
 import { lookupCard } from '../cards.js';
 import { isSpecialEnergy, type Target } from '../engine.js';
 import { attachBlocked, energyFromHand, ownTargets, pokemonAt, type PowerEffect, type PowerSituation } from '../powers.js';
-import { cardsOf, inPlayDef, pokemonName, thetaStop, toolRoom } from '../status.js';
+import { toDiscard, cardsOf, inPlayDef, pokemonName, thetaStop, toolRoom } from '../status.js';
 import { BW10_POWERS } from './bw10-powers.js';
 import { ABILITY, energyCardOf, onlyBenched, targetOf } from './common.js';
 
@@ -67,7 +67,7 @@ export const XY11_POWERS: Record<string, PowerEffect> = {
       const card = ctx.me.hand.find((c) => c.uid === ctx.choices.cardUid);
       if (!card) return;
       ctx.me.hand = ctx.me.hand.filter((c) => c !== card);
-      ctx.me.discard.push(card);
+      toDiscard(ctx.me, card);
       const turn = ctx.state.turn;
       ctx.me.steamUp = { turn, count: ctx.me.steamUp?.turn === turn ? ctx.me.steamUp.count + 1 : 1 };
       ctx.log(`Steam Up: discarded ${lookupCard(ctx.state.cards, card.defId).name}; Basic Fire Pokémon's attacks do ${30 * ctx.me.steamUp.count} more damage this turn.`);
@@ -149,7 +149,7 @@ export const XY11_POWERS: Record<string, PowerEffect> = {
       const to = ctx.choices.to === undefined ? null : pokemonAt(ctx.me, ctx.choices.to);
       const klefki = ctx.source;
       if (!to || to === klefki || !toolRoom(ctx.state.cards, to) || !ctx.me.bench.includes(klefki)) return;
-      ctx.me.discard.push(...cardsOf(klefki).filter((c) => c.uid !== klefki.card.uid));
+      toDiscard(ctx.me, ...cardsOf(klefki).filter((c) => c.uid !== klefki.card.uid));
       ctx.me.bench = ctx.me.bench.map((p) => (p === klefki ? null : p));
       (to.attached ??= []).push({ card: klefki.card, until: ctx.state.turn + 1, tool: true, equip: true });
       ctx.log(`Wonder Lock: attached Klefki to ${pokemonName(ctx.state, to)} as a Pokémon Tool.`);

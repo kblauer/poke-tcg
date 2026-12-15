@@ -19,7 +19,7 @@
 import type { AttackEffect, ChoiceSpec } from '../attacks.js';
 import { hasType, isBasicEnergy, lookupCard, namesMatch } from '../cards.js';
 import { energyPool, isSpecialEnergy } from '../engine.js';
-import { inPlayDef, pokemonName, sameCards } from '../status.js';
+import { toDiscard, inPlayDef, pokemonName, sameCards } from '../status.js';
 import { isItemCard } from '../trainers.js';
 import { BW2, nurture } from './bw2.js';
 import { inPlay, same } from './common.js';
@@ -118,7 +118,7 @@ export const XY3: Record<string, Record<string, AttackEffect>> = {
         if (items.length === 1 || sameCards(ctx.state.cards, items)) {
           const card = items[0]!;
           ctx.me.hand = ctx.me.hand.filter((c) => c !== card);
-          ctx.me.discard.push(card);
+          toDiscard(ctx.me, card);
           ctx.log(`Discarded ${lookupCard(ctx.state.cards, card.defId).name} from the hand.`);
         } else ctx.pend({ kind: 'discardFromHand', source: 'Clobber', count: 1, only: 'item' });
       },

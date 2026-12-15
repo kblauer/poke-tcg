@@ -73,6 +73,8 @@ export interface PlayerView {
     discard: CardInstance[];
     /** Its Lost Zone (Lost Link), when it has cards. */
     lostZone?: CardInstance[];
+    /** Its GX marker is turned over: it has used its GX attack this game (PlayerState's `gxUsed`). */
+    gxUsed?: boolean;
     active: InPlayPokemon | null;
     /** Fixed slots; null = empty. */
     bench: (InPlayPokemon | null)[];
@@ -136,6 +138,8 @@ export interface PlayerView {
     discard: CardInstance[];
     /** Its Lost Zone (Lost Link), when it has cards. */
     lostZone?: CardInstance[];
+    /** Its GX marker is turned over: it has used its GX attack this game (PlayerState's `gxUsed`). */
+    gxUsed?: boolean;
     /** Last turn no Pokémon Powers work (Goop Gas Attack). */
     powersOffUntil?: number;
     /** Ancient Wind: every Poké-Body is ignored this turn. */
@@ -260,6 +264,7 @@ export function getPlayerView(state: GameState, playerId: PlayerId): PlayerView 
       ...(me.noItemsUntil !== undefined && { noItemsUntil: me.noItemsUntil }),
       ...(me.activeEnergyTurn !== undefined && { activeEnergyTurn: me.activeEnergyTurn }),
       ...(me.lostZone?.length && { lostZone: me.lostZone }),
+      ...(me.gxUsed && { gxUsed: true }),
       ...(me.ready && { ready: true }),
       ...(peek && { peek }),
       ...(recallsAttacks(state, me) && { recall: true }),
@@ -275,6 +280,7 @@ export function getPlayerView(state: GameState, playerId: PlayerId): PlayerView 
       ...(faceUp(opp).length && { faceUpPrizes: inOrder(opp) }),
       discard: opp.discard,
       ...(opp.lostZone?.length && { lostZone: opp.lostZone }),
+      ...(opp.gxUsed && { gxUsed: true }),
       ...(opp.powersOffUntil !== undefined && { powersOffUntil: opp.powersOffUntil }),
       ...(opp.bodiesOffTurn !== undefined && { bodiesOffTurn: opp.bodiesOffTurn }),
       ...(opp.hexManiacTurn !== undefined && { hexManiacTurn: opp.hexManiacTurn }),

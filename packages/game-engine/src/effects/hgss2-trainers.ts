@@ -12,6 +12,7 @@ import { EX2_TRAINERS } from './ex2-trainers.js';
 import { EX4_TRAINERS } from './ex4-trainers.js';
 import { NEO1_TRAINERS } from './neo1-trainers.js';
 import { PL1_TRAINERS } from './pl1-trainers.js';
+import { toDiscard } from '../status.js';
 
 export const HGSS2_TRAINERS: Record<string, TrainerEffect> = {
   // Cheerleader's Cheer (Supporter): 3 cards drawn; the opponent may draw a card.
@@ -37,7 +38,7 @@ export const HGSS2_TRAINERS: Record<string, TrainerEffect> = {
     blocked: (s) => (otherHandCards(s).some((c) => lookupCard(s.cards, c.defId).kind === 'energy') ? null : 'You have no Energy card in your hand to discard'),
     choices: (s) => [{ kind: 'cards', field: 'handUids', min: 1, max: 1, options: otherHandCards(s).filter((c) => lookupCard(s.cards, c.defId).kind === 'energy'), prompt: "Engineer's Adjustments: choose an Energy card to discard" }],
     play(ctx) {
-      ctx.me.discard.push(...ctx.fromHand(ctx.me, ctx.choices.handUids ?? []));
+      toDiscard(ctx.me, ...ctx.fromHand(ctx.me, ctx.choices.handUids ?? []));
       ctx.draw(ctx.me, 4);
     },
   },

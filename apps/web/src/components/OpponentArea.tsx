@@ -67,7 +67,7 @@ export function OpponentArea({
       {/* Top-aligned, with the side columns pushed down past the hand's strip (--opp-hand-strip) to line up with the bench. */}
       <div className="relative flex w-full items-start gap-3 pt-[var(--opp-hand-strip)]">
         <div>
-          <DeckAndDiscard deckCount={opponent.deckCount} discard={opponent.discard} cards={cards} owner="The CPU's" mirrored />
+          <DeckAndDiscard deckCount={opponent.deckCount} discard={opponent.discard} cards={cards} owner="The CPU's" mirrored lostZone={opponent.lostZone} gxUsed={opponent.gxUsed} />
         </div>
         <div className="min-w-0 flex-1">
           {/* The Bench and the Active, with the card the CPU played centred over them (`played`). */}

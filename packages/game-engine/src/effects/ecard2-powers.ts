@@ -12,7 +12,7 @@
 import { isBasicEnergy, lookupCard, namesMatch, type CardLibrary, type EnergyType } from '../cards.js';
 import { afflictionBlocked, counts, energyPool, isEnergyCardOf, type CardInstance, type InPlayPokemon, type PlayerState } from '../engine.js';
 import { attachBlocked, discardsLocked, energyFromHand, ownTargets, pokemonAt, powerActive, type PowerChoiceSpec, type PowerContext, type PowerEffect, type PowerSituation } from '../powers.js';
-import { addLog, effectId, inPlayDef, pokemonName, cardsOf } from '../status.js';
+import { toDiscard, addLog, effectId, inPlayDef, pokemonName, cardsOf } from '../status.js';
 import { swapActive } from '../trainers.js';
 import { powerEffect } from './index.js';
 import { energyCards, onlyActive, onlyBenched, POKE_BODY } from './common.js';
@@ -48,7 +48,7 @@ export const pureBody = (type: EnergyType): PowerEffect => ({
       return;
     }
     const discarded = pokemon.energy.pop()!;
-    owner.discard.push(discarded);
+    toDiscard(owner, discarded);
     addLog(state, `Pure Body: discarded ${lookupCard(state.cards, discarded.defId).name} from ${pokemonName(state, pokemon)}.`, owner.id);
   },
 });
@@ -311,7 +311,7 @@ export const ECARD2_POWERS: Record<string, PowerEffect> = {
       const gone = p.energy.find((e) => e.uid === ctx.choices.energyUid)!;
       p.energy = p.energy.filter((e) => e !== gone);
       const { converted: _c, windless: _w, ...plain } = gone;
-      ctx.me.discard.push(plain);
+      toDiscard(ctx.me, plain);
       const card = ctx.me.discard.find((c) => c.uid === ctx.choices.cardUid)!;
       ctx.me.discard = ctx.me.discard.filter((c) => c !== card);
       p.energy.push(card);

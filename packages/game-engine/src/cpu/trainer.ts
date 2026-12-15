@@ -16,6 +16,7 @@ import {
   play,
   professorOak,
   safe,
+  gxWorthIt,
   resolveSearch,
   borrowedTrainerMove,
   spareEnergy,
@@ -160,9 +161,9 @@ function retreat(t: Turn): GameAction | null {
   return ready.length ? switchOrRetreat(t, strongestOf(t.state.cards, ready).slot, bench) : null;
 }
 
-/** The most damage on average, whatever the attack costs, unless it could lose the game. With no damage to do, any attack beats passing. */
+/** The most damage on average, whatever the attack costs, unless it could lose the game; the GX attack only when it's worth it (gxWorthIt). With no damage to do, any attack beats passing. */
 function attack(t: Turn): GameAction | null {
-  const options = safe(attackOptions(t.state, t.id));
+  const options = gxWorthIt(safe(attackOptions(t.state, t.id)));
   if (!options.length) return null;
   return attackWith(options.reduce((a: AttackOption, b) => (b.expected > a.expected || (b.expected === a.expected && b.koChance > a.koChance) ? b : a)));
 }

@@ -12,7 +12,7 @@
 import { lookupCard } from '../cards.js';
 import { afflictBetweenTurns, isEnergyCardOf, type InPlayPokemon, type PlayerState, type Target } from '../engine.js';
 import { attachBlocked, discardsLocked, energyFromHand, ownTargets, pokemonAt, type PowerEffect, type PowerSituation } from '../powers.js';
-import { addLog, hasSpecialCondition, inPlayDef, pokemonName } from '../status.js';
+import { toDiscard, addLog, hasSpecialCondition, inPlayDef, pokemonName } from '../status.js';
 import { BASE1_POWERS } from './base1-powers.js';
 import { EX1_POWERS } from './ex1-powers.js';
 import { EX2_POWERS, freeRetreat, POKE_BODY } from './ex2-powers.js';
@@ -72,7 +72,8 @@ export const EX6_POWERS: Record<string, PowerEffect> = {
       const card = ctx.me.discard.find((c) => c.uid === ctx.choices.cardUid);
       if (!card) return;
       const ditto = ctx.source.card;
-      ctx.me.discard = [...ctx.me.discard.filter((c) => c !== card), ditto];
+      ctx.me.discard = ctx.me.discard.filter((c) => c !== card);
+      toDiscard(ctx.me, ditto);
       ctx.source.card = card;
       delete ctx.source.powerUsedTurn;
       ctx.log(`Form Variation: switched Ditto with ${lookupCard(ctx.state.cards, card.defId).name}, and discarded Ditto.`);

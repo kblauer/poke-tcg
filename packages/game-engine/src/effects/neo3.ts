@@ -17,7 +17,7 @@ import { isBasicInPlay, isBasicEnergy, lookupCard, namesMatch, type EnergyType }
 import { counts, discardTheirEnergy, energyPool, energyProvided, isEnergyCardOf, type CardInstance, type InPlayPokemon, type Target } from '../engine.js';
 import { energyKept, evolutionBlocked } from '../powers.js';
 import { shuffle } from '../rng.js';
-import { baseUid, energyProtected, inPlayDef, pokemonName } from '../status.js';
+import { toDiscard, baseUid, energyProtected, inPlayDef, pokemonName } from '../status.js';
 import { sporeTargets } from '../trainers.js';
 import { attackEffect } from './index.js';
 import { BASE1 } from './base1.js';
@@ -374,7 +374,7 @@ export const NEO3: Record<string, Record<string, AttackEffect>> = {
           const trainers = attachedTrainers(ctx.state.cards, p);
           if (!trainers.length || !(t === 'active' ? reachesDefender(ctx) : ctx.canAffect(ctx.opp, p))) continue;
           p.attached = p.attached!.filter((a) => !trainers.includes(a));
-          ctx.opp.discard.push(...trainers.map((a) => a.card));
+          toDiscard(ctx.opp, ...trainers.map((a) => a.card));
           ctx.log(`Discarded ${trainers.map((a) => lookupCard(ctx.state.cards, a.card.defId).name).join(', ')} from ${pokemonName(ctx.state, p)}.`, ctx.opp.id);
         }
       },

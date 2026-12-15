@@ -22,9 +22,13 @@ export const isBasicPokemonCard = (card: Pick<DeckRuleCard, 'kind' | 'stage'>) =
 
 /**
  * Printed on Shining Pokémon and Miracle Energy: "You can't have more than 1 [this card] in your deck" (by name, as the
- * 4-copy limit counts).
+ * 4-copy limit counts). The Sun & Moon series' Prism Star (◇) rule too, any kind of card: "You can't have more than 1 ◇
+ * card with the same name in your deck" ("Lunala ◇" is a name of its own, beside Lunala's 4).
  */
-export const onlyOnePerDeck = (card: Pick<DeckRuleCard, 'name' | 'kind'>) => (card.kind === 'POKEMON' && (card.name.startsWith('Shining ') || isStarCard(card))) || card.name === 'Miracle Energy';
+export const onlyOnePerDeck = (card: Pick<DeckRuleCard, 'name' | 'kind'>) => (card.kind === 'POKEMON' && (card.name.startsWith('Shining ') || isStarCard(card))) || card.name === 'Miracle Energy' || isPrismStarCard(card);
+
+/** A Prism Star (◇) card (Sun & Moon series: "Lunala ◇", "Cyrus ◇", "Super Boost Energy ◇"), by its printed name. */
+export const isPrismStarCard = (card: Pick<DeckRuleCard, 'name'>) => card.name.endsWith(' ◇');
 
 /** The most cards with this card's name a deck may hold. */
 export const maxCopiesOf = (card: Pick<DeckRuleCard, 'name' | 'kind'>) => (onlyOnePerDeck(card) ? 1 : MAX_COPIES);
@@ -61,13 +65,6 @@ export const starCount = (entries: { card: DeckRuleCard; quantity: number }[]) =
 /** Printed on every ACE SPEC card: "You can't have more than 1 ACE SPEC card in your deck." (one in all, any name). */
 export const aceSpecCount = (entries: { card: DeckRuleCard; quantity: number }[]) => entries.filter((e) => e.card.aceSpec).reduce((n, e) => n + e.quantity, 0);
 
-/**
- * The Sun & Moon series' Pokémon-GX (TAG TEAM ones too) and Prism Star (◇) cards, by their printed names: their rules come
- * with Gen 7's shared rules (issue #311, step 2), so until then a deck holding one can't be played (the engine marks them:
- * `pokemonGX`, `tagTeam`, `prismStar`).
- */
-export const notInTheGameYet = (card: Pick<DeckRuleCard, 'name' | 'kind'>) => (card.kind === 'POKEMON' && card.name.endsWith('-GX')) || card.name.endsWith(' ◇');
-
 /** Why the deck can't be played, in plain words; empty when it follows every rule. */
 export function deckProblems(entries: { card: DeckRuleCard; quantity: number }[]): string[] {
   const problems: string[] = [];
@@ -85,8 +82,6 @@ export function deckProblems(entries: { card: DeckRuleCard; quantity: number }[]
   if (stars > 1) problems.push(`${stars} Pokémon ☆: at most 1, whatever its name.`);
   const aceSpecs = aceSpecCount(entries);
   if (aceSpecs > 1) problems.push(`${aceSpecs} ACE SPEC cards: at most 1, whatever its name.`);
-  const notYet = [...new Set(entries.filter((e) => notInTheGameYet(e.card)).map((e) => e.card.name))];
-  if (notYet.length) problems.push(`${notYet.join(', ')}: Pokémon-GX and Prism Star cards aren't in the game yet.`);
   if (!entries.some((e) => isBasicPokemonCard(e.card))) problems.push('The deck needs at least one Basic Pokémon.');
   return problems;
 }

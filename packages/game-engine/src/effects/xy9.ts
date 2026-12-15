@@ -32,7 +32,7 @@
 import { type AttackContext, type AttackEffect, type AttackSituation, type ChoiceSpec } from '../attacks.js';
 import { isTrainerCard, lookupCard, namesMatch, type Attack } from '../cards.js';
 import { counts, discardTool, energyPool, isEnergyCardOf, isSpecialEnergy, retireStadium, retreatCost } from '../engine.js';
-import { baseUid, cleanCard, inPlayDef, pokemonName, activeStadium, stadiumInPlay, stadiumInPlayName } from '../status.js';
+import { toDiscard, baseUid, cleanCard, inPlayDef, pokemonName, activeStadium, stadiumInPlay, stadiumInPlayName } from '../status.js';
 import { benchedSlots, damageChosen, energyCardOf, headsUntilTails, inPlay, targetOf } from './common.js';
 import { putCounters } from './ex2.js';
 import { attackEffect } from './index.js';
@@ -49,7 +49,7 @@ const chosenBench = (ctx: AttackContext) => (ctx.choices.ownBenchSlot !== undefi
 /** The top `n` cards of `side`'s deck discarded (logged); the cards. */
 function discardTop(ctx: AttackContext, side: AttackContext['me'], n: number) {
   const top = side.deck.splice(0, n);
-  side.discard.push(...top);
+  toDiscard(side, ...top);
   if (top.length) ctx.log(`Discarded ${top.map((c) => lookupCard(ctx.state.cards, c.defId).name).join(', ')} from the top of the deck.`, side.id);
   else ctx.log('The deck is empty.', side.id);
   return top;

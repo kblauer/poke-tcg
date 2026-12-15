@@ -9,7 +9,7 @@ import { isBasicEnergy, lookupCard, namesMatch } from '../cards.js';
 import { afflictBetweenTurns, type InPlayPokemon } from '../engine.js';
 import { discardsLocked, ownTargets, pokemonAt, type PowerEffect, type PowerSituation } from '../powers.js';
 import { nextRandom } from '../rng.js';
-import { addLog, clearSpecialConditions, hasSpecialCondition, inPlayDef, openBenchSlot, pokemonName, cleanCard } from '../status.js';
+import { toDiscard, addLog, clearSpecialConditions, hasSpecialCondition, inPlayDef, openBenchSlot, pokemonName, cleanCard } from '../status.js';
 import { inPlay, onlyActive, onlyBenched, POKE_BODY, targetOf } from './common.js';
 import { ECARD1_POWERS } from './ecard1-powers.js';
 import { EX12_POWERS } from './ex12-powers.js';
@@ -39,7 +39,7 @@ export const DP4_POWERS: Record<string, PowerEffect> = {
       const d = card && lookupCard(ctx.state.cards, card.defId);
       if (!card || d?.kind !== 'energy') return;
       ctx.me.hand = ctx.me.hand.filter((c) => c !== card);
-      ctx.me.discard.push(card);
+      toDiscard(ctx.me, card);
       ctx.source.typesCopied = [d.energyType];
       ctx.log(`Discarded ${d.name}: Porygon-Z is ${d.energyType} type until the end of the turn.`);
     },
@@ -148,7 +148,7 @@ export const DP4_POWERS: Record<string, PowerEffect> = {
       const to = ctx.choices.to === undefined ? null : pokemonAt(ctx.me, ctx.choices.to);
       if (!to || to === ctx.source || (to.attached ?? []).some((a) => a.tool)) return;
       const unown = ctx.source;
-      ctx.me.discard.push(...unown.energy.map(cleanCard), ...(unown.attached ?? []).map((a) => a.card));
+      toDiscard(ctx.me, ...unown.energy.map(cleanCard), ...(unown.attached ?? []).map((a) => a.card));
       ctx.me.bench = ctx.me.bench.map((p) => (p === unown ? null : p));
       (to.attached ??= []).push({ card: unown.card, until: Number.MAX_SAFE_INTEGER, tool: true, equip: true });
       ctx.log(`Attached Unown G to ${pokemonName(ctx.state, to)} as a Pokémon Tool.`);
@@ -174,7 +174,7 @@ export const DP4_POWERS: Record<string, PowerEffect> = {
       const card = ctx.me.hand.find((c) => c.uid === ctx.choices.cardUid);
       if (!card) return;
       ctx.me.hand = ctx.me.hand.filter((c) => c !== card);
-      ctx.me.discard.push(card);
+      toDiscard(ctx.me, card);
       ctx.log(`Discarded ${lookupCard(ctx.state.cards, card.defId).name}.`);
       if (!hasInPlay({ me: ctx.me, cards: ctx.state.cards }, 'Solrock') || !ctx.me.deck.length) return;
       ctx.me.hand.push(ctx.me.deck.shift()!);

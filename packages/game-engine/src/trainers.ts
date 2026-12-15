@@ -8,7 +8,7 @@ import { powerEffect, trainerEffect } from './effects/index.js';
 import { activeLocked, afflictBetweenTurns, energyProvided, xyFirstTurn, conditionLabel, discardTheirEnergy, isEnergyCardOf, isSpecialEnergy, retireStadium, discardTool, evolvesOnto, newInPlay, opponentOf, PRIZE_COUNT, toolOf, heldTool, heldTools, toolsOf, type CardInstance, type GameState, type InPlayPokemon, type PlayerId, type PlayerState, type Target } from './engine.js';
 import { nextRandom, shuffle } from './rng.js';
 import { askChoice, conditionFree, stickyHold, discardsLocked, itemVeiled, offerChainReaction, powerActive, primalLocked, supportersVeiled, trainerProof, trainersBlocked, trainersDusted, pokemonPower, askPowerCancel, isPokePower, energyKept, type PowerChoices } from './powers.js';
-import { addLog, baseUid, benchRoom, markNotByAttack, toolLimit, toolRoom, omegaBarrier, clearOnLeavingActive, clearSpecialConditions, countersMoved, devolvable, effectId, energyProtected, evolvedHook, flipCoin, inPlayDef, isDelta, isDeltaCard, isPlasmaPokemon, legendPair, openBenchSlot, pokemonName, removeTopCard, removeTopEvolution, sameCards, shapeshiftCard, isEvolved, cardsOf, cleanCard, thetaStop, activeStadium, activeStadiumName, stadiumIs, stadiumInPlay, stadiumsMuted, stadiumInPlayName } from './status.js';
+import { toDiscard, addLog, baseUid, benchRoom, markNotByAttack, toolLimit, toolRoom, omegaBarrier, clearOnLeavingActive, clearSpecialConditions, countersMoved, devolvable, effectId, energyProtected, evolvedHook, flipCoin, inPlayDef, isDelta, isDeltaCard, isPlasmaPokemon, legendPair, openBenchSlot, pokemonName, removeTopCard, removeTopEvolution, sameCards, shapeshiftCard, isEvolved, cardsOf, cleanCard, thetaStop, activeStadium, activeStadiumName, stadiumIs, stadiumInPlay, stadiumsMuted, stadiumInPlayName } from './status.js';
 
 /** Answers to a Trainer's questions. Each question names the field it fills. */
 export interface TrainerChoices {
@@ -1669,12 +1669,12 @@ export function playTrainer(state: GameState, me: PlayerState, opp: PlayerState,
     addLog(state, `Dizzying Wind: ${name} had no effect.`, me.id);
     const borrowed = state.borrowed?.uid === card.uid ? state.borrowed : undefined;
     if (borrowed) delete state.borrowed;
-    state.players[borrowed?.owner ?? me.id]!.discard.push(card);
+    toDiscard(state.players[borrowed?.owner ?? me.id]!, card);
     return null;
   }
   if (removalTax(situation)) {
     const taxed = ctx.fromHand(me, resolved.choices.handUids!);
-    me.discard.push(...taxed);
+    toDiscard(me, ...taxed);
     ctx.log(`No Removal Gym: discarded ${taxed.map((c) => lookupCard(state.cards, c.defId).name).join(' and ')}.`);
   }
   // Wicked Wind: a Stadium played while it works does nothing when played either (Narrow Gym, Giant Stump).
@@ -1695,7 +1695,7 @@ export function playTrainer(state: GameState, me: PlayerState, opp: PlayerState,
   // A borrowed card (Psychic Control, Chaos Gym) goes to its owner's discard pile.
   const borrowed = state.borrowed?.uid === card.uid ? state.borrowed : undefined;
   if (borrowed) delete state.borrowed;
-  if (!attached) state.players[borrowed?.owner ?? me.id]!.discard.push(card);
+  if (!attached) toDiscard(state.players[borrowed?.owner ?? me.id]!, card);
   return null;
 }
 
@@ -1834,7 +1834,7 @@ export function playControlled(state: GameState, owner: PlayerState, other: Play
   const ctx = trainerContext(state, owner, other, card, resolved.choices, () => (attached = true));
   addLog(state, `Played ${lookupCard(state.cards, card.defId).name} (Hand Control: your opponent makes its decisions).`, owner.id);
   trainerEffect(card.defId)?.play?.(ctx);
-  if (!attached) owner.discard.push(card);
+  if (!attached) toDiscard(owner, card);
   return null;
 }
 
@@ -1932,7 +1932,7 @@ function supernaturalStep(state: GameState, me: PlayerState, opp: PlayerState, c
   // Recruit: the Supporter goes from the opponent's hand into their discard pile.
   if (choice.discardIt && opp.hand.includes(card)) {
     opp.hand = opp.hand.filter((c) => c !== card);
-    opp.discard.push(card);
+    toDiscard(opp, card);
     addLog(state, `${choice.source}: discarded ${lookupCard(state.cards, card.defId).name}.`, opp.id);
   }
   // A choice the effect asks (a search) is still the attack's: the turn ends once it's answered.
@@ -2954,7 +2954,7 @@ const deltaEnergy = (state: GameState, player: Pick<PlayerState, 'active' | 'ben
 function discardLooked(state: GameState, me: PlayerState, choice: { looked: string[]; source: string }) {
   const rest = me.deck.filter((c) => choice.looked.includes(c.uid));
   me.deck = me.deck.filter((c) => !rest.includes(c));
-  me.discard.push(...rest);
+  toDiscard(me, ...rest);
   if (rest.length) addLog(state, `${choice.source}: discarded the other ${rest.length} card${rest.length === 1 ? '' : 's'}.`, me.id);
 }
 
@@ -3382,7 +3382,7 @@ function resolveSkyridge(state: GameState, me: PlayerState, choice: SkyridgeChoi
       if (choice.power === 'excavate') {
         const top = me.deck.shift();
         if (top) {
-          me.discard.push(top);
+          toDiscard(me, top);
           addLog(state, `${choice.source}: discarded the top card of the deck (${name(top)}).`, me.id);
         }
         return null;
@@ -3443,7 +3443,7 @@ function resolveSkyridge(state: GameState, me: PlayerState, choice: SkyridgeChoi
           if (!q?.damage) continue;
           const energy = q.energy.filter((e) => !e.provides);
           q.energy = q.energy.filter((e) => e.provides);
-          me.discard.push(...energy);
+          toDiscard(me, ...energy);
           q.damage = 0;
           addLog(state, `${choice.source}: removed all damage counters from ${name(q.card)}${energy.length ? ` and discarded ${energy.length} Energy card${energy.length === 1 ? '' : 's'}` : ''}.`, me.id);
         }
@@ -3453,7 +3453,7 @@ function resolveSkyridge(state: GameState, me: PlayerState, choice: SkyridgeChoi
         const top = me.deck.splice(0, 5);
         const energy = top.filter((c) => lookupCard(state.cards, c.defId).kind === 'energy');
         p.energy.push(...energy);
-        me.discard.push(...top.filter((c) => !energy.includes(c)));
+        toDiscard(me, ...top.filter((c) => !energy.includes(c)));
         addLog(state, `${choice.source}: attached ${energy.length} Energy card${energy.length === 1 ? '' : 's'} to ${name(p.card)} and discarded ${top.length - energy.length} card${top.length - energy.length === 1 ? '' : 's'}.`, me.id);
         return null;
       }
@@ -3475,7 +3475,7 @@ function resolveSkyridge(state: GameState, me: PlayerState, choice: SkyridgeChoi
       if (choice.power === 'unrulyClaw') return opp.active?.energy.some((e) => !e.provides) ? again({ player: me.id, source: choice.source, kind: 'removeEach', targets: ['active'] }) : null;
       if (choice.power === 'topplingWind') {
         const top = opp.deck.splice(0, 3);
-        opp.discard.push(...top);
+        toDiscard(opp, ...top);
         addLog(state, `${choice.source}: discarded the top ${top.length} card${top.length === 1 ? '' : 's'} of the deck.`, opp.id);
         return null;
       }
@@ -3593,7 +3593,7 @@ function resolveSkyridge(state: GameState, me: PlayerState, choice: SkyridgeChoi
           const gone = q?.energy.filter((e) => isSpecialEnergy(state.cards, e)) ?? [];
           if (!q || !gone.length) continue;
           q.energy = q.energy.filter((e) => !gone.includes(e));
-          opp.discard.push(...gone.map(cleanCard));
+          toDiscard(opp, ...gone.map(cleanCard));
           addLog(state, `${choice.source}: discarded ${gone.length} Special Energy card${gone.length === 1 ? '' : 's'} from ${name(q.card)}.`, opp.id);
         }
         return null;
@@ -3667,7 +3667,7 @@ function resolveSkyridge(state: GameState, me: PlayerState, choice: SkyridgeChoi
         const heads = [flipCoin(state, choice.source, me.id), flipCoin(state, choice.source, me.id)].every(Boolean);
         const target = opp.active;
         if (!heads || !target) return null;
-        opp.discard.push(...cardsOf(target));
+        toDiscard(opp, ...cardsOf(target));
         opp.active = null;
         addLog(state, `${choice.source}: ${name(target.card)} and all cards attached to it were discarded.`, opp.id);
         return null;
@@ -3709,7 +3709,7 @@ function resolveSkyridge(state: GameState, me: PlayerState, choice: SkyridgeChoi
       }
       if (choice.power === 'earthFissure') {
         const top = opp.deck.splice(0, 3);
-        opp.discard.push(...top);
+        toDiscard(opp, ...top);
         addLog(state, `${choice.source}: discarded the top ${top.length} cards of the deck${top.length ? ` (${top.map(name).join(', ')})` : ''}.`, opp.id);
         return null;
       }
@@ -3802,7 +3802,7 @@ function resolveSkyridge(state: GameState, me: PlayerState, choice: SkyridgeChoi
         // Both decks lose their top 3 first (neither player's picks change the other's deck), then each player's basic Energy go back.
         for (const player of [me, opp]) {
           const top = player.deck.splice(0, 3);
-          player.discard.push(...top);
+          toDiscard(player, ...top);
           addLog(state, `${choice.source}: discarded the top ${top.length} cards of the deck.`, player.id);
         }
         mantleEnergy(state, [me, opp], choice.source);
@@ -3814,7 +3814,7 @@ function resolveSkyridge(state: GameState, me: PlayerState, choice: SkyridgeChoi
         const top = p.card;
         if (p.evolvedFrom.length) {
           removeTopCard(p);
-          me.discard.push(top);
+          toDiscard(me, top);
           clearOnLeavingActive(p);
         }
         addLog(state, `${choice.source}: removed ${healed / 10} damage counters and discarded ${name(top)}; it's ${name(p.card)} again.`, me.id);
@@ -4013,7 +4013,7 @@ function resolveSkyridge(state: GameState, me: PlayerState, choice: SkyridgeChoi
         p.card = picked;
         // Swoop! Teleporter: the old card is discarded, and the new Pokémon can use its Poké-Power this turn (agreed).
         if (choice.discardOld) {
-          me.discard.push(old);
+          toDiscard(me, old);
           delete p.powerUsedTurn;
         } else {
           me.deck.push(old);
@@ -4306,7 +4306,7 @@ function resolveSkyridge(state: GameState, me: PlayerState, choice: SkyridgeChoi
       if (!p) return retry(choice, 'Choose one of your highlighted Pokémon');
       const energy = p.energy.filter((e) => !e.provides);
       p.energy = p.energy.filter((e) => e.provides);
-      me.discard.push(...energy);
+      toDiscard(me, ...energy);
       p.damage = 0;
       addLog(state, `${choice.source}: discarded ${energy.length} Energy card${energy.length === 1 ? '' : 's'} from ${name(p.card)} and removed all its damage counters.`, me.id);
       return blissfulTargets(me).length ? again(choice) : null;
@@ -4329,7 +4329,7 @@ function resolveSkyridge(state: GameState, me: PlayerState, choice: SkyridgeChoi
       if (!picked) return view.kind === 'pickFromHand' && view.options.length && !choice.upTo ? retry(choice, 'Choose a card from your hand') : null;
       me.hand = me.hand.filter((c) => c !== picked);
       if (choice.toLostZone) (me.lostZone ??= []).push(picked);
-      else me.discard.push(picked);
+      else toDiscard(me, picked);
       addLog(state, `${choice.source}: ${choice.toLostZone ? 'put' : 'discarded'} ${name(picked)} from the hand${choice.toLostZone ? ' in the Lost Zone' : ''}.`, me.id);
       const countered = choice.countersOn === undefined ? null : atTarget(me, choice.countersOn);
       if (countered) {
@@ -4362,7 +4362,7 @@ function resolveSkyridge(state: GameState, me: PlayerState, choice: SkyridgeChoi
         // Download: the card is discarded, then its effect used from the discard pile.
         if (choice.ownHand) {
           me.hand = me.hand.filter((c) => c !== picked);
-          me.discard.push(picked);
+          toDiscard(me, picked);
           supernaturalStep(state, me, opp, { ...choice, ownHand: false, ownDiscard: true, cardUid: picked.uid, choices: {} });
           return null;
         }
@@ -4587,7 +4587,7 @@ function evolveBenched(state: GameState, owner: PlayerState, slot: number, card:
  */
 function howl(state: GameState, me: PlayerState, source: string) {
   const gone = me.deck.splice(0, 5);
-  me.discard.push(...gone);
+  toDiscard(me, ...gone);
   addLog(state, `${source}: discarded ${gone.map((c) => cardName(state, c)).join(', ') || 'nothing'} from the deck.`, me.id);
   const fire = gone.filter((c) => isBasicEnergyOf(state.cards, c, 'fire'));
   const choice = { player: me.id, source, kind: 'distributeEnergy', cards: fire, toType: 'fire', afterAttack: true } as const;
@@ -4760,7 +4760,7 @@ export function resolvePending(state: GameState, me: PlayerState, answer: { card
         opp.deck.push(card);
         addLog(state, `${choice.source}: put ${name(card)} on the bottom of the deck.`, opp.id);
       } else if (choice.place === 'discard') {
-        opp.discard.push(card);
+        toDiscard(opp, card);
         addLog(state, `${choice.source}: discarded ${name(card)}.`, opp.id);
       } else if (choice.place === 'lostZone') {
         (opp.lostZone ??= []).push(card);
@@ -4794,7 +4794,7 @@ export function resolvePending(state: GameState, me: PlayerState, answer: { card
     const energy = me.hand.find((c) => c.uid === answer.cardUid && isBasicEnergy(lookupCard(state.cards, c.defId)));
     if (!energy) return noBasicEnergy(state, me, choice.source, 'discard');
     me.hand = me.hand.filter((c) => c !== energy);
-    me.discard.push(energy);
+    toDiscard(me, energy);
     addLog(state, `${choice.source}: discarded ${name(energy)}.`, me.id);
     state.pendingChoice = { player: me.id, source: choice.source, kind: 'discardToHand', count: 1, filter: 'basicEnergy', reveal: true };
     return null;
@@ -4835,7 +4835,7 @@ export function resolvePending(state: GameState, me: PlayerState, answer: { card
       return null;
     }
     const top = removeTopEvolution(state, me, p);
-    me.discard.push(top);
+    toDiscard(me, top);
     // As if it had evolved: Special Conditions and attack effects end. A Knock Out is handled after.
     clearOnLeavingActive(p);
     addLog(state, `${choice.source}: discarded ${name(top)}; it's ${name(p.card)} again.`, me.id);
@@ -4861,7 +4861,7 @@ export function resolvePending(state: GameState, me: PlayerState, answer: { card
     if (card) {
       opp.hand = opp.hand.filter((c) => c !== card);
       // Flutter Trick: discarded instead. Push Aside: to the bottom of the deck.
-      if (choice.place === 'discard') opp.discard.push(card);
+      if (choice.place === 'discard') toDiscard(opp, card);
       else if (choice.place === 'bottom') opp.deck.push(card);
       else [opp.deck, state.rngState] = shuffle([...opp.deck, card], state.rngState);
       addLog(state, choice.place === 'discard' ? `Discarded ${name(card)} from the hand.` : choice.place === 'bottom' ? `Put ${name(card)} at the bottom of the deck.` : `Shuffled ${name(card)} into the deck.`, opp.id);
@@ -4918,7 +4918,7 @@ export function resolvePending(state: GameState, me: PlayerState, answer: { card
     if (target === 'active' && activeLocked(state, me.id)) return activeLocked(state, me.id)!;
     const p = atTarget(me, target)!;
     me.hand.push(...p.evolvedFrom, p.card);
-    me.discard.push(...p.energy.map(cleanCard), ...(p.attached ?? []).map((a) => a.card));
+    toDiscard(me, ...p.energy.map(cleanCard), ...(p.attached ?? []).map((a) => a.card));
     if (target === 'active') me.active = null;
     else me.bench[target] = null;
     addLog(state, `${name(p.card)} returned to the hand; its cards were discarded.`, me.id);
@@ -4938,7 +4938,7 @@ export function resolvePending(state: GameState, me: PlayerState, answer: { card
     const top = owner?.deck[0];
     if (answer.count === 0 && owner && top) {
       owner.deck.shift();
-      owner.discard.push(top);
+      toDiscard(owner, top);
       addLog(state, `${choice.source}: discarded ${name(top)} from the top of the deck.`, owner.id);
     } else addLog(state, `${choice.source}: the top card stays.`, me.id);
   } else if (choice.kind === 'cunning') {
@@ -5112,7 +5112,7 @@ export function resolvePending(state: GameState, me: PlayerState, answer: { card
       delete state.pendingChoice;
       return null;
     }
-    me.discard.push(energy);
+    toDiscard(me, energy);
     addLog(state, `Discarded ${name(energy)} from ${name(p.card)}.`, me.id);
     // More to discard: the same choice again (identical cards need no choice). `amount`: each card takes off the Energy it provides.
     const worth = (e: CardInstance) => (choice.amount ? energyProvided(e, state.cards).amount : 1);
@@ -5127,7 +5127,7 @@ export function resolvePending(state: GameState, me: PlayerState, answer: { card
       const gone: CardInstance[] = [];
       for (let i = fits.length - 1, need = left; i >= 0 && need > 0; i--) (gone.push(fits[i]!), (need -= worth(fits[i]!)));
       p.energy = p.energy.filter((e) => !gone.includes(e));
-      me.discard.push(...gone);
+      toDiscard(me, ...gone);
       addLog(state, `Discarded ${gone.length} more Energy from ${name(p.card)}.`, me.id);
     }
     if (choice.cure) cureConditions(state, me, p);
@@ -5222,7 +5222,7 @@ export function resolvePending(state: GameState, me: PlayerState, answer: { card
     if (choice.attachTo !== undefined && !choice.shuffleOthers) {
       const rest = me.deck.filter((c) => choice.looked.includes(c.uid));
       me.deck = me.deck.filter((c) => !rest.includes(c));
-      me.discard.push(...rest);
+      toDiscard(me, ...rest);
       if (rest.length) addLog(state, `${choice.source}: discarded the other ${rest.length} card${rest.length === 1 ? '' : 's'}.`, me.id);
       delete state.pendingChoice;
       return null;
@@ -5300,7 +5300,7 @@ export function resolvePending(state: GameState, me: PlayerState, answer: { card
       return null;
     }
     me.deck = me.deck.filter((c) => !rest.includes(c));
-    me.discard.push(...rest);
+    toDiscard(me, ...rest);
     if (rest.length) addLog(state, `Discarded ${rest.map(name).join(', ')}.`, me.id);
     if (choice.elseDraw && !picked && me.deck.length) {
       me.hand.push(...me.deck.splice(0, 1));
@@ -5357,7 +5357,7 @@ export function resolvePending(state: GameState, me: PlayerState, answer: { card
       const card = me.hand.find((c) => c.uid === answer.cardUid);
       if (!card) return 'Choose a card from your hand';
       me.hand = me.hand.filter((c) => c !== card);
-      me.discard.push(card);
+      toDiscard(me, card);
       addLog(state, `Discarded ${name(card)}.`, me.id);
       discarded++;
       if (me.hand.length && (choice.max === undefined || discarded < choice.max)) {
@@ -5401,7 +5401,8 @@ export function resolvePending(state: GameState, me: PlayerState, answer: { card
       // Fortunate Draw: the winner draws 3, the loser discards the top 3 cards of their deck.
       if (choice.fortunate) {
         const cards = p.deck.splice(0, 3);
-        (won ? p.hand : p.discard).push(...cards);
+        if (won) p.hand.push(...cards);
+        else toDiscard(p, ...cards);
         addLog(state, `${choice.source}: ${won ? `won, drew ${cards.length}` : `lost, discarded the top ${cards.length}`} card${cards.length === 1 ? '' : 's'}.`, p.id);
         continue;
       }
@@ -5413,7 +5414,7 @@ export function resolvePending(state: GameState, me: PlayerState, answer: { card
     const card = me.hand.find((c) => c.uid === answer.cardUid);
     if (card) {
       me.hand = me.hand.filter((c) => c !== card);
-      me.discard.push(card);
+      toDiscard(me, card);
       addLog(state, `${choice.source}: discarded ${name(card)}.`, me.id);
     } else if (me.active) afflictBetweenTurns(state, me.id, me.active, 'paralyzed');
   } else if (choice.kind === 'flee' || choice.kind === 'ninjaTrick' || choice.kind === 'protector' || choice.kind === 'beforeAttack' || choice.kind === 'powerCancel') {
@@ -5425,7 +5426,7 @@ export function resolvePending(state: GameState, me: PlayerState, answer: { card
     const card = borrowed && me.hand.find((c) => c.uid === borrowed.uid);
     if (borrowed && card) {
       me.hand = me.hand.filter((c) => c !== card);
-      state.players[borrowed.owner]!.discard.push(card);
+      toDiscard(state.players[borrowed.owner]!, card);
       addLog(state, `Didn't play ${name(card)}.`, me.id);
     }
     delete state.borrowed;
@@ -5642,7 +5643,8 @@ export function resolvePending(state: GameState, me: PlayerState, answer: { card
       return null;
     }
     if (!p) return 'Choose one of your benched Pokémon';
-    (choice.discard ? me.discard : me.hand).push(...cardsOf(p));
+    if (choice.discard) toDiscard(me, ...cardsOf(p));
+    else me.hand.push(...cardsOf(p));
     me.bench[answer.target as number] = null;
     addLog(state, `${name(p.card)} and all cards attached to it ${choice.discard ? 'were discarded' : 'returned to the hand'} (${choice.source}).`, me.id);
     // Giant Stump: again while there are more than its limit.
@@ -5802,7 +5804,7 @@ export function resolvePending(state: GameState, me: PlayerState, answer: { card
       }
       else if (choice.attachToActive && me.active) me.active.energy.push(picked);
       else if (choice.attachTo !== undefined && atTarget(me, choice.attachTo)) atTarget(me, choice.attachTo)!.energy.push(picked);
-      else if (choice.toDiscard) me.discard.push(picked);
+      else if (choice.toDiscard) toDiscard(me, picked);
       else if (choice.toLostZone) (me.lostZone ??= []).push(picked);
       else if (!choice.attach && !choice.toTop && !(choice.toolMayAttach && trainerEffect(picked.defId)?.tool && !trainerEffect(picked.defId)?.hyperGear)) me.hand.push(picked);
     }

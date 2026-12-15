@@ -13,7 +13,7 @@ import type { AttackContext, AttackEffect, ChoiceSpec } from '../attacks.js';
 import { targetsIn } from '../attacks.js';
 import { isBasicEnergy, lookupCard, type EnergyType } from '../cards.js';
 import { energyProvided, isEnergyCardOf, retreatCost, type CardInstance } from '../engine.js';
-import { benchRoom, inPlayDef, openBenchSlot, pokemonName, activeStadium } from '../status.js';
+import { toDiscard, benchRoom, inPlayDef, openBenchSlot, pokemonName, activeStadium } from '../status.js';
 import { benchedSlots, headsUntilTails, opponentBenchChoice, same } from './common.js';
 import { attachFromDiscard } from './neo3.js';
 import { typedCards } from './ecard1.js';
@@ -451,7 +451,7 @@ export const EX3: Record<string, Record<string, AttackEffect>> = {
           ctx.attacker.energy.push(top);
           ctx.log(`Attached ${lookupCard(ctx.state.cards, top.defId).name} from the top of the deck to ${ctx.attackerDef.name}.`);
         } else {
-          ctx.me.discard.push(top);
+          toDiscard(ctx.me, top);
           ctx.log(`Discarded ${lookupCard(ctx.state.cards, top.defId).name} from the top of the deck.`);
         }
       },

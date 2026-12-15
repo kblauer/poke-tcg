@@ -10,7 +10,7 @@
 import { lookupCard } from '../cards.js';
 import { retireStadium } from '../engine.js';
 import { type EnergyEffect, type TrainerEffect, type TrainerSituation } from '../trainers.js';
-import { pokemonName, stadiumInPlay } from '../status.js';
+import { toDiscard, pokemonName, stadiumInPlay } from '../status.js';
 import { ECARD2_TRAINERS } from './ecard2-trainers.js';
 import { ECARD3_TRAINERS } from './ecard3-trainers.js';
 import { EX1_TRAINERS } from './ex1-trainers.js';
@@ -81,7 +81,7 @@ export const EX14_TRAINERS: Record<string, TrainerEffect> = {
             const tool = p?.attached?.find((a) => a.card.uid === uid);
             if (!p || !tool) continue;
             p.attached = p.attached!.filter((a) => a !== tool);
-            player.discard.push(tool.card);
+            toDiscard(player, tool.card);
             ctx.log(`Discarded ${lookupCard(ctx.state.cards, tool.card.defId).name} from ${pokemonName(ctx.state, p)}.`, player.id);
           }
         }

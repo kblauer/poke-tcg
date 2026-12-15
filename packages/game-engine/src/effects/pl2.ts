@@ -10,7 +10,7 @@ import type { AttackContext, AttackEffect, ChoiceSpec } from '../attacks.js';
 import { hasType, isBasicEnergy, isPokemonCard, lookupCard, namesMatch } from '../cards.js';
 import { afflictBetweenTurns, isEnergyCardOf, retireStadium, type InPlayPokemon, type Target } from '../engine.js';
 import { shuffle } from '../rng.js';
-import { clearSpecialConditions, evolvedFromName, hasSpecialCondition, inPlayDef, pokemonName, isEvolved, cardsOf, stadiumInPlay, stadiumInPlayName } from '../status.js';
+import { toDiscard, clearSpecialConditions, evolvedFromName, hasSpecialCondition, inPlayDef, pokemonName, isEvolved, cardsOf, stadiumInPlay, stadiumInPlayName } from '../status.js';
 import { benchedSlots, damageChosen, energyCards, headsUntilTails, inPlay, opponentBenchChoice, opponentTargets, same } from './common.js';
 import { DP2 } from './dp2.js';
 import { DP4 } from './dp4.js';
@@ -177,7 +177,7 @@ export const PL2: Record<string, Record<string, AttackEffect>> = {
         ctx.hit(40);
         const top = ctx.choices.boost ? ctx.me.deck.shift() : undefined;
         if (!top) return;
-        ctx.me.discard.push(top);
+        toDiscard(ctx.me, top);
         ctx.log(`Discarded ${lookupCard(ctx.state.cards, top.defId).name} from the top of the deck.`);
         ctx.heal(20);
         clearSpecialConditions(ctx.attacker);

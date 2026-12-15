@@ -10,7 +10,7 @@ import { lookupCard } from '../cards.js';
 import { activeLock, afflictBetweenTurns, type Target } from '../engine.js';
 import { ownTargets, pokemonAt, type PowerEffect, type PowerSituation } from '../powers.js';
 import { nextRandom } from '../rng.js';
-import { pokemonName, cardsOf } from '../status.js';
+import { toDiscard, pokemonName, cardsOf } from '../status.js';
 import { onEvolveMay, onlyActive, POKE_BODY } from './common.js';
 import { onBench } from './dp5-powers.js';
 import { energyCardOf } from './ex2.js';
@@ -76,7 +76,7 @@ export const HGSS3_POWERS: Record<string, PowerEffect> = {
         ctx.source.energy.push(top);
         ctx.log(`Attached ${name} from the top of the deck to ${pokemonName(ctx.state, ctx.source)}.`);
       } else {
-        ctx.me.discard.push(top);
+        toDiscard(ctx.me, top);
         ctx.log(`Discarded ${name} from the top of the deck.`);
       }
     },

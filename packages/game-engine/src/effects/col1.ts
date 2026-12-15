@@ -9,7 +9,7 @@ import type { AttackContext, AttackEffect, ChoiceSpec } from '../attacks.js';
 import { isPokemonCard, lookupCard } from '../cards.js';
 import { energyPool } from '../engine.js';
 import { nextRandom, shuffle } from '../rng.js';
-import { sameCards } from '../status.js';
+import { toDiscard, sameCards } from '../status.js';
 import { benchedSlots, energyCards, flipToInflict, opponentSwitches, same } from './common.js';
 import { discardOwnEnergy, removeDefenderEnergy } from './dp1.js';
 import { DP7 } from './dp7.js';
@@ -46,7 +46,7 @@ const volcanoStomp: AttackEffect = {
     ctx.hit(80);
     const side = ctx.flip() ? ctx.opp : ctx.me;
     const top = side.deck.splice(0, 4);
-    side.discard.push(...top);
+    toDiscard(side, ...top);
     ctx.log(`Discarded the top ${top.length} cards of the deck.`, side.id);
   },
 };
@@ -230,7 +230,7 @@ export const COL1: Record<string, Record<string, AttackEffect>> = {
       run(ctx) {
         ctx.hit(70);
         const top = ctx.me.deck.splice(0, 3);
-        ctx.me.discard.push(...top);
+        toDiscard(ctx.me, ...top);
         ctx.log(`Discarded the top ${top.length} cards of the deck.`);
       },
     },

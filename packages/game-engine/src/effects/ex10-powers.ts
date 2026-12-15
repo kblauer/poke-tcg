@@ -11,7 +11,7 @@
 import { hasType, isBasicEnergy, lookupCard, type PokemonCardDef } from '../cards.js';
 import { counts, energyProvided, evolvesOnto, isEnergyCardOf, opponentOf, heldTool, type CardInstance } from '../engine.js';
 import { attachBlocked, discardsLocked, energyFromHand, ownTargets, pokemonAt, type PowerEffect, type PowerSituation } from '../powers.js';
-import { devolvable, evolvedFromHand, flipCoin, inPlayDef, pokemonName, cleanCard } from '../status.js';
+import { toDiscard, devolvable, evolvedFromHand, flipCoin, inPlayDef, pokemonName, cleanCard } from '../status.js';
 import { EX1_POWERS } from './ex1-powers.js';
 import { babyEvolution, EX2_POWERS, freeRetreat, POKE_BODY } from './ex2-powers.js';
 import { countersBetween, healBetween } from './ex6-powers.js';
@@ -138,7 +138,7 @@ export const EX10_POWERS: Record<string, PowerEffect> = {
       }
       const aipom = ctx.source;
       const attached: CardInstance[] = [...aipom.energy.map(cleanCard), ...(aipom.attached ?? []).map((a) => a.card), ...aipom.evolvedFrom];
-      ctx.me.discard.push(...attached);
+      toDiscard(ctx.me, ...attached);
       ctx.me.bench = ctx.me.bench.map((p) => (p === aipom ? null : p));
       ctx.me.deck.push(aipom.card);
       ctx.log(`Discarded ${attached.length} card${attached.length === 1 ? '' : 's'} attached to Aipom and put Aipom on the bottom of the deck.`);
@@ -174,7 +174,8 @@ export const EX10_POWERS: Record<string, PowerEffect> = {
       const card = ctx.me.discard.find((c) => c.uid === ctx.choices.cardUid);
       if (!p || !old || !card) return;
       p.energy = p.energy.filter((e) => e !== old);
-      ctx.me.discard = [...ctx.me.discard.filter((c) => c !== card), old];
+      ctx.me.discard = ctx.me.discard.filter((c) => c !== card);
+      toDiscard(ctx.me, old);
       p.energy.push(card);
       ctx.log(`Discarded ${lookupCard(ctx.state.cards, old.defId).name} from ${pokemonName(ctx.state, p)} and attached ${lookupCard(ctx.state.cards, card.defId).name} from the discard pile.`);
     },

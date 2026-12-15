@@ -13,7 +13,7 @@ import { hasType, lookupCard } from '../cards.js';
 import { afflictBetweenTurns, type InPlayPokemon, type Target } from '../engine.js';
 import { ownTargets, pokemonAt, type PowerEffect, type PowerSituation } from '../powers.js';
 import { shuffle } from '../rng.js';
-import { addLog, clearOnLeavingActive, countersMoved, devolvable, inPlayDef, pokemonName, removeTopEvolution, cleanCard, stadiumInPlay } from '../status.js';
+import { toDiscard, addLog, clearOnLeavingActive, countersMoved, devolvable, inPlayDef, pokemonName, removeTopEvolution, cleanCard, stadiumInPlay } from '../status.js';
 import { isPokemonSP } from '../trainers.js';
 import { POKE_BODY } from './common.js';
 import { DP1_POWERS } from './dp1-powers.js';
@@ -206,7 +206,7 @@ export const PL2_POWERS: Record<string, PowerEffect> = {
       if (owner.active !== pokemon) return;
       const top = opp.deck.shift();
       if (!top) return;
-      opp.discard.push(top);
+      toDiscard(opp, top);
       addLog(state, `Wind Erosion discarded ${lookupCard(state.cards, top.defId).name} from the top of the deck.`, opp.id);
     },
   },

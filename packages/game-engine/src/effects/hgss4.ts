@@ -13,7 +13,7 @@ import { hasType, isPokemonCard, lookupCard, namesMatch, typesOf, type EnergyTyp
 import { legendNames, takeLegend } from '../trainers.js';
 import { counts, energyPool, type CardInstance, type Target } from '../engine.js';
 import { nextRandom, shuffle } from '../rng.js';
-import { inPlayDef, cardsOf, stadiumInPlay } from '../status.js';
+import { toDiscard, inPlayDef, cardsOf, stadiumInPlay } from '../status.js';
 import { benchedSlots, damageChosen, energyCards, inPlay, opponentBenchChoice, opponentTargets, same } from './common.js';
 import { DP1, discardOwnEnergy, removeDefenderEnergy, shuffleIntoDeck } from './dp1.js';
 import { DP2 } from './dp2.js';
@@ -250,7 +250,7 @@ export const HGSS4: Record<string, Record<string, AttackEffect>> = {
       run(ctx) {
         const fire = energyPool(ctx.attacker, ctx.state.cards).filter((e) => counts(e, 'fire')).length;
         const top = ctx.opp.deck.splice(0, fire);
-        ctx.opp.discard.push(...top);
+        toDiscard(ctx.opp, ...top);
         if (top.length) ctx.log(`Discarded the top ${top.length} card${top.length === 1 ? '' : 's'} of the deck.`, ctx.opp.id);
         if (!ctx.flip()) discardOwn(ctx, energyCards(ctx.attacker).filter((e) => energyCardOf(ctx.state.cards, e, 'fire')));
       },
@@ -271,7 +271,7 @@ export const HGSS4: Record<string, Record<string, AttackEffect>> = {
       run(ctx) {
         ctx.hit(20);
         if (ctx.handGuarded() || ctx.flips(2) < 2 || !ctx.opp.hand.length) return;
-        ctx.opp.discard.push(...ctx.opp.hand);
+        toDiscard(ctx.opp, ...ctx.opp.hand);
         ctx.opp.hand = [];
         ctx.log('Discarded the whole hand.', ctx.opp.id);
       },
@@ -345,7 +345,7 @@ export const HGSS4: Record<string, Record<string, AttackEffect>> = {
         for (const player of [ctx.me, ctx.opp]) {
           const [top] = player.deck.splice(0, 1);
           if (!top) continue;
-          player.discard.push(top);
+          toDiscard(player, top);
           if (lookupCard(ctx.state.cards, top.defId).kind === 'energy') energy++;
           ctx.log(`Discarded ${name(ctx, top)} from the top of the deck.`, player.id);
         }
@@ -403,7 +403,7 @@ export const HGSS4: Record<string, Record<string, AttackEffect>> = {
       run(ctx) {
         const [top] = ctx.me.deck.splice(0, 1);
         if (top) {
-          ctx.me.discard.push(top);
+          toDiscard(ctx.me, top);
           ctx.log(`Discarded ${name(ctx, top)} from the top of the deck.`);
         }
         ctx.heal(20);

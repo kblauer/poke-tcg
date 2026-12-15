@@ -14,7 +14,7 @@
 import { isBasicEnergy, lookupCard } from '../cards.js';
 import { afflictBetweenTurns, type CardInstance, type Target } from '../engine.js';
 import { pokemonAt, type PowerEffect, type PowerSituation } from '../powers.js';
-import { energyProtected, pokemonName } from '../status.js';
+import { toDiscard, energyProtected, pokemonName } from '../status.js';
 import { targetsOf } from '../trainers.js';
 import { BW6_POWERS } from './bw6-powers.js';
 import { ABILITY, energyCardOf, onlyActive } from './common.js';
@@ -101,7 +101,7 @@ export const XY9_POWERS: Record<string, PowerEffect> = {
       const card = ctx.me.hand.find((c) => c.uid === ctx.choices.cardUid);
       if (!card) return;
       ctx.me.hand = ctx.me.hand.filter((c) => c !== card);
-      ctx.me.discard.push(card);
+      toDiscard(ctx.me, card);
       ctx.log(`Giant Water Shuriken: discarded ${lookupCard(ctx.state.cards, card.defId).name}.`);
       ctx.pend({ kind: 'placeCounters', source: 'Giant Water Shuriken', count: 6, active: true, together: true });
     },

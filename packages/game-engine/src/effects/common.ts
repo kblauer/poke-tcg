@@ -4,7 +4,7 @@ import type { PendingChoice, PendingChoiceInput } from '../trainers.js';
 import type { PowerEffect, PowerSituation } from '../powers.js';
 import { isBasicEnergy, lookupCard, type CardLibrary, type EnergyType } from '../cards.js';
 import { counts, energyPool, energyProvided, isEnergyCardOf, type Affliction, type CardInstance, type InPlayPokemon, type PlayerState, type PoolEnergy, type Target } from '../engine.js';
-import { energyProtected, evolvedFromHand, openBenchSlot, pokemonName, sameCards } from '../status.js';
+import { toDiscard, energyProtected, evolvedFromHand, openBenchSlot, pokemonName, sameCards } from '../status.js';
 
 /** Every Pokémon in play on a side. */
 export const inPlay = (side: Pick<PlayerState, 'active' | 'bench'>) => [side.active, ...side.bench].filter((p): p is InPlayPokemon => !!p);
@@ -28,7 +28,7 @@ export const energyCardOf = (cards: CardLibrary, e: CardInstance, type: EnergyTy
 export function discardOwn(ctx: AttackContext, cards: CardInstance[]) {
   if (!cards.length) return;
   ctx.attacker.energy = ctx.attacker.energy.filter((e) => !cards.includes(e));
-  ctx.me.discard.push(...cards);
+  toDiscard(ctx.me, ...cards);
   ctx.log(`Discarded ${cards.map((c) => lookupCard(ctx.state.cards, c.defId).name).join(', ')} from ${ctx.attackerDef.name}.`);
 }
 

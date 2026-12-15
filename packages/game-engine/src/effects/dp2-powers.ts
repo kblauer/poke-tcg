@@ -11,7 +11,7 @@
 import { lookupCard, typesOf } from '../cards.js';
 import { activeLocked, afflictBetweenTurns, energyPool, isEnergyCardOf } from '../engine.js';
 import { discardsLocked, ownTargets, pokemonAt, type PowerEffect, type PowerSituation } from '../powers.js';
-import { addLog, evolvedFromName, markNotByAttack, hasSpecialCondition, inPlayDef, pokemonName, cleanCard } from '../status.js';
+import { toDiscard, addLog, evolvedFromName, markNotByAttack, hasSpecialCondition, inPlayDef, pokemonName, cleanCard } from '../status.js';
 import { swapActive } from '../trainers.js';
 import { onEvolveMay, onlyActive, onlyBenched } from './common.js';
 import { EX1_POWERS } from './ex1-powers.js';
@@ -163,7 +163,7 @@ export const DP2_POWERS: Record<string, PowerEffect> = {
       const to = ctx.choices.to === undefined ? null : pokemonAt(ctx.me, ctx.choices.to);
       if (!to || to === ctx.source || (to.attached ?? []).some((a) => a.tool)) return;
       const unown = ctx.source;
-      ctx.me.discard.push(...unown.energy.map(cleanCard), ...(unown.attached ?? []).map((a) => a.card));
+      toDiscard(ctx.me, ...unown.energy.map(cleanCard), ...(unown.attached ?? []).map((a) => a.card));
       ctx.me.bench = ctx.me.bench.map((p) => (p === unown ? null : p));
       (to.attached ??= []).push({ card: unown.card, until: Number.MAX_SAFE_INTEGER, tool: true, equip: true });
       ctx.log(`Attached Unown E to ${pokemonName(ctx.state, to)} as a Pokémon Tool.`);
@@ -191,7 +191,7 @@ export const DP2_POWERS: Record<string, PowerEffect> = {
       const card = ctx.me.hand.find((c) => c.uid === ctx.choices.cardUid);
       if (!card) return;
       ctx.me.hand = ctx.me.hand.filter((c) => c !== card);
-      ctx.me.discard.push(card);
+      toDiscard(ctx.me, card);
       ctx.log(`Discarded ${lookupCard(ctx.state.cards, card.defId).name}.`);
       const p = typeof ctx.choices.oppTo === 'number' ? ctx.opp.bench[ctx.choices.oppTo] : null;
       if (!ctx.flip() || !p) return;

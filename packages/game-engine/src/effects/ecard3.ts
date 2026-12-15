@@ -16,7 +16,7 @@ import { isBasicEnergy, lookupCard, namesMatch } from '../cards.js';
 import { energyPool, isEnergyCardOf, retreatCost, type InPlayPokemon, type Target } from '../engine.js';
 import type { EnergyType } from '../cards.js';
 import { shuffle } from '../rng.js';
-import { devolvable, inPlayDef, pokemonName, removeTopEvolution, activeStadium } from '../status.js';
+import { toDiscard, devolvable, inPlayDef, pokemonName, removeTopEvolution, activeStadium } from '../status.js';
 import { benchedSlots, benchSearch, energyCanMove, extraEnergy, flipToInflict, flipToProtect, headsUntilTails, inflicts, inPlay, lure, opponentBenchChoice, opponentSwitches, perHeads, recoil, same, selfdestruct, whirlwind } from './common.js';
 import { ECARD1, basicEnergyOn, energyCards, plasma, putCounters, typedCards } from './ecard1.js';
 import { ECARD2 } from './ecard2.js';
@@ -266,7 +266,7 @@ export const ECARD3: Record<string, Record<string, AttackEffect>> = {
         for (const side of [ctx.me, ctx.opp]) {
           const top = side.deck.shift();
           if (!top) continue;
-          side.discard.push(top);
+          toDiscard(side, top);
           ctx.log(`Discarded ${lookupCard(ctx.state.cards, top.defId).name} from the top of the deck.`, side.id);
           if (isEnergyCardOf(top, ctx.state.cards, 'fire')) fire++;
         }

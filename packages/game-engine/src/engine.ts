@@ -3,8 +3,8 @@ import { applyWeaknessResistance, attackAsks, attackError, attackSituation, chec
 import { bodyguarded, hasPowerOrBody, attachBlocked, greenAroma, stickyHold, timeAura, discardsLocked, energyFromHand, evolutionBlocked, primalBlock, retreatBodies, guardedBy, spiraledBy, poisonBarred, bindingAura, conditionBarred, conditionFree, holonWith, miraculousWind, offerChainReaction, playedFromHand, pokemonAt, powerActive, refreshTransforms, retreatAid, deepSleep, hotPlate, stickyGoo, trainerProof, primalLocked, useCardPower, usePower, powerCanceller, zoomed, type PowerChoices, type PowerEffect, pokemonPower } from './powers.js';
 import { choiceAnswerer, stampControlled, evolvesFromEevee, isPokemonSP, evolveWith, swapActive, pendingChoiceView, playTrainer, resolvePending, stadiumError, trainerLockError, type PendingChoice, type TrainerChoices } from './trainers.js';
 import { energyEffect, powerEffect, trainerEffect } from './effects/index.js';
-import { evolvesFromName, isBasicInPlay, conditionProof, givesTwoPrizes, hasOwner, isLegend, hasType, holonEnergy, namesMatch, isBasicEnergy, isBasicPokemon, isBenchable, isTrainerCard, lookupCard, typesOf, type Attack, type CardDef, type CardLibrary, type EnergyType, type PokemonCardDef } from './cards.js';
-import { addLog, baseUid, cleanCard, traitOf, thetaStop, toolLimit, withThetaStop, legendPair, clearOnLeavingActive, logConditionDamage, clearSpecialConditions, effectId, evolvedFromName, isDelta, isPlasmaPokemon, evolvedHook, hasSpecialCondition, shapeshiftCard, flipCoin, inPlayDef, logTool, openBenchSlot, pokemonName, revealFaceDown, sameCards, type LogEntry, type AttackPlayerEffect, isEvolved, cardsOf, markNotByAttack, removePlayerAttackEffects, activeStadium, activeStadiumName, stadiumIs, stadiumInPlay, stadiumsMuted } from './status.js';
+import { evolvesFromName, isBasicInPlay, conditionProof, prizesFor, hasOwner, isLegend, hasType, holonEnergy, namesMatch, isBasicEnergy, isBasicPokemon, isBenchable, isTrainerCard, lookupCard, typesOf, type Attack, type CardDef, type CardLibrary, type EnergyType, type PokemonCardDef } from './cards.js';
+import { toDiscard, addLog, baseUid, cleanCard, traitOf, thetaStop, toolLimit, withThetaStop, legendPair, clearOnLeavingActive, logConditionDamage, clearSpecialConditions, effectId, evolvedFromName, isDelta, isPlasmaPokemon, evolvedHook, hasSpecialCondition, shapeshiftCard, flipCoin, inPlayDef, logTool, openBenchSlot, pokemonName, revealFaceDown, sameCards, type LogEntry, type AttackPlayerEffect, isEvolved, cardsOf, markNotByAttack, removePlayerAttackEffects, activeStadium, activeStadiumName, stadiumIs, stadiumInPlay, stadiumsMuted } from './status.js';
 import { shuffle } from './rng.js';
 import type { CpuDifficulty } from './cpu/index.js';
 
@@ -14,6 +14,11 @@ export interface CardInstance {
   /** Unique within a game, e.g. "p1-17". */
   uid: string;
   defId: string;
+  /**
+   * A Prism Star (◇) card (its def's `prismStar`), marked on the card itself as the game is made (createGame) so that
+   * `toDiscard` (status.ts) can put it in the Lost Zone wherever it would be discarded, with no card library at hand.
+   */
+  prismStar?: true;
   /** Set on a non-Energy card attached as Energy (Buzzap; Energy Shift: every type, 'any'): the energy it provides. */
   provides?: { type: EnergyType | 'any'; amount: number };
   /**
@@ -561,8 +566,13 @@ export interface PlayerState {
   landShakeUntil?: number;
   /** The last turn one of its Grass Pokémon was Knocked Out by damage from the opponent's attack (Revenge Seed). */
   grassKnockedOutTurn?: number;
-  /** Cards put in the Lost Zone (Darkness Lost): out of the game. */
+  /**
+   * Cards put in the Lost Zone (Darkness Lost; every Prism Star card that would be discarded, `toDiscard`): out of play for
+   * the rest of the game, face up for both players. Missing = empty.
+   */
   lostZone?: CardInstance[];
+  /** The GX marker turned over: this player has used their GX attack this game (Sun & Moon series: 1 a game, whichever Pokémon's; `isGXAttack`). */
+  gxUsed?: boolean;
   /** The Supporter card played on `supporterTurn` (Detour uses its effect while it's in play). */
   supporterUid?: string;
   /** The turn this player last attached an Energy card from their hand to their Active Pokémon (Harvest Bounty). */
@@ -772,7 +782,7 @@ export function createGame(p1: NewGamePlayer, p2: NewGamePlayer, seed: number, l
   const isBasic = (c: CardInstance) => isBasicPokemon(cards[c.defId]!);
 
   for (const [i, p] of [p1, p2].entries()) {
-    const instances = p.deck.map((defId, n) => ({ uid: `p${i + 1}-${n}`, defId }));
+    const instances = p.deck.map((defId, n): CardInstance => ({ uid: `p${i + 1}-${n}`, defId, ...(cards[defId]!.prismStar && { prismStar: true as const }) }));
     if (!instances.some(isBasic)) throw new Error(`Deck for ${p.id} has no Basic Pokémon`);
     if (instances.length <= HAND_SIZE + PRIZE_COUNT) {
       throw new Error(`Deck for ${p.id} needs more than ${HAND_SIZE + PRIZE_COUNT} cards (hand + prizes)`);
@@ -1221,7 +1231,7 @@ function act(prev: GameState, playerId: PlayerId, action: GameAction): ActionRes
       const source = pokemonAt(player, pending.target);
       if (spray && source) {
         other.hand = other.hand.filter((c) => c !== spray);
-        other.discard.push(spray);
+        toDiscard(other, spray);
         // It counts as that Pokémon using its Poké-Power.
         if (pokemonPower(source)?.oncePerTurn) source.powerUsedTurn = state.turn;
         addLog(state, `Played Power Spray: ${inPlayDef(state.cards, source).power?.name ?? 'the Poké-Power'} did nothing.`, other.id);
@@ -1249,7 +1259,7 @@ function act(prev: GameState, playerId: PlayerId, action: GameAction): ActionRes
       if (picked.length === 2 && source && alakazam) {
         const gone = other.hand.filter((c) => picked.includes(c.uid));
         other.hand = other.hand.filter((c) => !picked.includes(c.uid));
-        other.discard.push(...gone);
+        toDiscard(other, ...gone);
         alakazam.powerUsedTurn = state.turn;
         // It counts as that Pokémon using its Poké-Power.
         if (pokemonPower(source)?.oncePerTurn) source.powerUsedTurn = state.turn;
@@ -1300,7 +1310,7 @@ function act(prev: GameState, playerId: PlayerId, action: GameAction): ActionRes
           return ok(state);
         }
         me.hand = me.hand.filter((c) => c !== card);
-        me.discard.push(card);
+        toDiscard(me, card);
         addLog(state, `${pending.source}: discarded ${lookupCard(state.cards, card.defId).name}.`, me.id);
         if (me.active) (me.active.effects ??= {}).tentaclesPaid = state.turn;
         return preAttackQuestion(state, attacker, defending, pending.attackIndex, pending.choices) ?? attackAction(state, attacker, defending, pending.attackIndex, pending.choices);
@@ -1324,7 +1334,7 @@ function act(prev: GameState, playerId: PlayerId, action: GameAction): ActionRes
       if (discarded) {
         const gone = me.hand.filter((c) => picked.includes(c.uid));
         me.hand = me.hand.filter((c) => !picked.includes(c.uid));
-        me.discard.push(...gone);
+        toDiscard(me, ...gone);
       }
       addLog(state, discarded ? `${pending.source}: discarded 2 cards.` : `${pending.source}: discarded nothing.`, me.id);
       return attackAction(state, attacker, defending, pending.attackIndex, { ...pending.choices, answer: discarded ? 1 : 0 });
@@ -1678,7 +1688,7 @@ function act(prev: GameState, playerId: PlayerId, action: GameAction): ActionRes
         addLog(state, `Mirage Stadium: ${pokemonName(state, me.active)} can't retreat this turn.`, me.id);
         return afterOwnMove(state, me, opp);
       }
-      me.discard.push(...me.active.energy.filter((e) => uids.has(e.uid)));
+      toDiscard(me, ...me.active.energy.filter((e) => uids.has(e.uid)));
       me.active.energy = me.active.energy.filter((e) => !uids.has(e.uid));
       state.retreatedThisTurn = true;
       // Balloon Berry is discarded instead of Energy cards (its retreat cost is 0).
@@ -1714,7 +1724,7 @@ function act(prev: GameState, playerId: PlayerId, action: GameAction): ActionRes
       me.bench[action.slot] = retreated;
       me.active = benched;
       if (suction && retreated.energy.length) {
-        me.discard.push(...retreated.energy.map(cleanCard));
+        toDiscard(me, ...retreated.energy.map(cleanCard));
         retreated.energy = [];
         addLog(state, `Suction Cups: discarded every Energy card from ${pokemonName(state, retreated)}.`, me.id);
       }
@@ -1758,7 +1768,7 @@ function act(prev: GameState, playerId: PlayerId, action: GameAction): ActionRes
       const def = target && card(target.card);
       if (!target || def?.kind !== 'pokemon' || !def.trainerText) return fail('Choose a Clefairy Doll in play');
       if (!hasBenched(me)) return fail("You can't discard your only Pokémon in play");
-      me.discard.push(target.card, ...target.energy.map(cleanCard), ...(target.attached ?? []).map((a) => a.card));
+      toDiscard(me, target.card, ...target.energy.map(cleanCard), ...(target.attached ?? []).map((a) => a.card));
       if (action.target === 'active') me.active = null;
       else me.bench[action.target] = null;
       addLog(state, `Discarded ${def.name}.`, me.id);
@@ -1912,7 +1922,7 @@ function discardActiveOnly(state: GameState, owner: PlayerState, pokemon: InPlay
   const gone = (pokemon.attached ?? []).filter((a) => a.activeOnly);
   if (!gone.length) return;
   pokemon.attached = pokemon.attached!.filter((a) => !a.activeOnly);
-  owner.discard.push(...gone.map((a) => a.card));
+  toDiscard(owner, ...gone.map((a) => a.card));
   for (const a of gone) addLog(state, `${lookupCard(state.cards, a.card.defId).name} was discarded.`, owner.id);
 }
 
@@ -1921,7 +1931,7 @@ export function discardShapeshift(state: GameState, owner: PlayerState, pokemon:
   const card = shapeshiftCard(pokemon);
   if (!card) return;
   pokemon.attached = pokemon.attached!.filter((a) => !a.shapeshift);
-  owner.discard.push(card);
+  toDiscard(owner, card);
   addLog(state, `Discarded ${lookupCard(state.cards, card.defId).name} from ${lookupCard(state.cards, pokemon.card.defId).name}.`, owner.id);
 }
 
@@ -1976,7 +1986,8 @@ export function retireStadium(state: GameState) {
   const old = stadiumInPlay(state);
   if (!old) return;
   const pokemon = lookupCard(state.cards, old.card.defId).kind === 'pokemon';
-  (pokemon ? state.players[old.owner]!.hand : state.players[old.owner]!.discard).push(old.card);
+  if (pokemon) state.players[old.owner]!.hand.push(old.card);
+  else toDiscard(state.players[old.owner]!, old.card);
   addLog(state, `${lookupCard(state.cards, old.card.defId).name} ${pokemon ? 'went back into the hand' : 'was discarded'}.`, old.owner);
   state.stadium = null;
 }
@@ -2066,7 +2077,7 @@ function setupAction(state: GameState, me: PlayerState, opp: PlayerState, action
         delete holder.firstTicket;
         const ticket = holder.hand.find((c) => !!trainerEffect(c.defId)?.firstTicket)!;
         holder.hand = holder.hand.filter((c) => c !== ticket);
-        holder.discard.push(ticket);
+        toDiscard(holder, ticket);
         addLog(state, 'Played First Ticket.', id);
       }
       if (eager.length !== 1 && ticketed.length === 1) {
@@ -2414,6 +2425,15 @@ export function canPayCost(pokemon: InPlayPokemon, attack: Attack, cards: CardLi
 }
 
 /**
+ * The TAG TEAM GX attacks' bonus (Sun & Moon series): "If this Pokémon has at least N extra [type] Energy attached to it (in
+ * addition to this attack's cost)": whether its Energy pays `cost` and `extra` besides, each symbol of `extra` one more
+ * Energy of that type ('colorless': "N extra Energy", any type). Paid as a cost is (payCost: Rainbow, Double Colorless…),
+ * so no Energy counts twice. What the bonus does is each card's (its effect in effects/).
+ */
+export const hasExtraEnergy = (pokemon: InPlayPokemon, cost: EnergyType[], extra: EnergyType[], cards: CardLibrary) =>
+  payCost(energyPool(pokemon, cards), [...cost, ...extra]) === 0;
+
+/**
  * How many of `cost`'s symbols `pool` can't pay. Typed symbols take their own type first and Rainbow Energy ('any')
  * only after that; colorless symbols take whatever is left.
  */
@@ -2599,7 +2619,7 @@ function betweenTurns(state: GameState) {
     // Cacophony: it and all cards attached discarded (not a Knock Out: no Prize cards).
     if (delayed.discard) {
       const owner = state.players[id]!;
-      owner.discard.push(...cardsOf(active));
+      toDiscard(owner, ...cardsOf(active));
       owner.active = null;
       addLog(state, `Cacophony: ${pokemonName(state, active)} and all cards attached to it were discarded.`, id);
       continue;
@@ -2609,7 +2629,7 @@ function betweenTurns(state: GameState) {
     const dissolved = sameCards(state.cards, energy) ? energy[0] : undefined;
     if (dissolved) {
       active.energy = active.energy.filter((e) => e !== dissolved);
-      state.players[id]!.discard.push(dissolved);
+      toDiscard(state.players[id]!, dissolved);
       addLog(state, `Energy Dissolve: discarded ${lookupCard(state.cards, dissolved.defId).name} from ${pokemonName(state, active)}.`, id);
     }
   }
@@ -2766,7 +2786,7 @@ function betweenTurns(state: GameState) {
       const gone = p?.energy.filter((e) => !e.provides && lookupCard(state.cards, e.defId).name === special) ?? [];
       if (!p || !gone.length) continue;
       p.energy = p.energy.filter((e) => !gone.includes(e));
-      current.discard.push(...gone.map(cleanCard));
+      toDiscard(current, ...gone.map(cleanCard));
       addLog(state, `${special} on ${pokemonName(state, p)} was discarded.`, current.id);
     }
   }
@@ -2828,7 +2848,7 @@ function betweenTurns(state: GameState) {
     const held = borrowed?.player === id ? player.hand.find((c) => c.uid === borrowed.uid) : undefined;
     if (borrowed && held) {
       player.hand = player.hand.filter((c) => c !== held);
-      state.players[borrowed.owner]!.discard.push(held);
+      toDiscard(state.players[borrowed.owner]!, held);
       delete state.borrowed;
       addLog(state, `${lookupCard(state.cards, held.defId).name} went back to the opponent's discard pile.`, id);
     }
@@ -2864,7 +2884,8 @@ function betweenTurns(state: GameState) {
       pokemon.attached = pokemon.attached!.filter((a) => !expired.includes(a));
       // Charity goes back to the hand instead.
       for (const a of expired) {
-        (a.toHand ? player.hand : player.discard).push(a.card);
+        if (a.toHand) player.hand.push(a.card);
+        else toDiscard(player, a.card);
         addLog(state, `${lookupCard(state.cards, a.card.defId).name} on ${pokemonName(state, pokemon)} ${a.toHand ? 'returned to the hand' : 'was discarded'}.`, id);
       }
     }
@@ -2881,7 +2902,8 @@ export function discardTheirEnergy(state: GameState, owner: PlayerState, cards: 
     const d = lookupCard(state.cards, card.defId);
     // A Pokémon attached as Energy (Buzzap) isn't an Energy card.
     const back = ecogym && !provides && d.kind === 'energy' && (!!d.anyType || d.energyType !== 'colorless');
-    (back ? owner.hand : owner.discard).push(card);
+    if (back) owner.hand.push(card);
+    else toDiscard(owner, card);
     if (back) addLog(state, `Ecogym: ${d.name} went back to the hand.`, owner.id);
   }
 }
@@ -2914,7 +2936,7 @@ export function discardTool(state: Pick<GameState, 'cards'>, owner: PlayerState,
   const found = heldTools(state.cards, p).find((t) => which === undefined || t.name === which || t.tool.card.uid === which);
   if (!found) return;
   p.attached = p.attached!.filter((a) => a !== found.tool);
-  owner.discard.push(found.tool.card);
+  toDiscard(owner, found.tool.card);
 }
 
 /**
@@ -3096,7 +3118,7 @@ export function resolveKnockouts(state: GameState, favoured: PlayerId): PlayerId
       else owner.bench = owner.bench.map((q) => (q === p ? null : q));
       // Celebi ☆: the cards attached are discarded, and it goes on the bottom of the deck.
       if (bottom) {
-        owner.discard.push(...p.evolvedFrom, ...p.energy.map(cleanCard), ...(p.attached ?? []).map((a) => a.card));
+        toDiscard(owner, ...p.evolvedFrom, ...p.energy.map(cleanCard), ...(p.attached ?? []).map((a) => a.card));
         owner.deck.push(p.card);
         addLog(state, `Time Travel: ${pokemonName(state, p)} isn't Knocked Out; its cards were discarded and it went on the bottom of the deck.`, id);
         continue;
@@ -3105,7 +3127,7 @@ export function resolveKnockouts(state: GameState, favoured: PlayerId): PlayerId
       [owner.deck, state.rngState] = shuffle([...owner.deck, ...cards], state.rngState);
       addLog(state, `Time Travel: ${pokemonName(state, p)} isn't Knocked Out; it was shuffled into the deck.`, id);
     }
-    /** Prize cards for the opponent: 2 for a Pokémon-ex. */
+    /** Prize cards for the opponent: prizesFor (2 for a Pokémon-ex, -EX, -GX or LEGEND, 3 for a TAG TEAM). */
     const takePrizes = (pokemon: InPlayPokemon) => {
       const d = lookupCard(state.cards, pokemon.card.defId);
       // Moon Skip: 1 more for a Pokémon its attack Knocked Out this turn.
@@ -3120,16 +3142,16 @@ export function resolveKnockouts(state: GameState, favoured: PlayerId): PlayerId
       const virus = pokemon.knockedByAttack === state.turn && state.currentPlayer !== id && !!taker.active && !!pokemonPower(taker.active)?.spaceVirus && powerActive(taker.active, state.cards, sides) && !(pokemonPower(taker.active)?.ability && thetaStop(state.cards, pokemon)) ? 1 : 0;
       // Δ Plus (an Ancient Trait): 1 more for a Pokémon the attack of the Pokémon with it Knocked Out this turn.
       const plus = pokemon.knockedByAttack === state.turn && state.currentPlayer !== id && !!taker.active && traitOf(state.cards, taker.active) === 'deltaPlus' ? 1 : 0;
-      // A Pokémon-ex, a Pokémon-EX or a Pokémon LEGEND gives up 2 Prize cards.
+      // A Pokémon-ex, -EX, -GX or LEGEND gives up 2 Prize cards, a TAG TEAM 3 (prizesFor).
       // Life Dew: 1 fewer.
       const dew = toolNamed(state.cards, pokemon, 'Life Dew') ? 1 : 0;
-      for (let n = (givesTwoPrizes(d) ? 2 : 1) + skip + endgame + belt + fall + virus + plus - dew; n > 0; n--) {
+      for (let n = prizesFor(d) + skip + endgame + belt + fall + virus + plus - dew; n > 0; n--) {
         const prize = taker.prizes.pop();
         if (!prize) continue;
         // Greedy Dice, taken face down: played at once, while its player can play Item cards (heads, 1 more Prize card).
         const faceDown = !state.prizesFaceUp && !taker.faceUpPrizes?.includes(prize.uid);
         if (faceDown && trainerEffect(prize.defId)?.greedyDice && !trainerLockError({ me: taker, opp: owner, cards: state.cards, turn: state.turn, stadium: activeStadium(state)?.card ?? null }, {})) {
-          taker.discard.push(prize);
+          toDiscard(taker, prize);
           addLog(state, 'Played Greedy Dice, taken as a Prize card.', taker.id);
           if (flipCoin(state, 'Greedy Dice', taker.id)) n++;
           continue;
@@ -3165,7 +3187,7 @@ export function resolveKnockouts(state: GameState, favoured: PlayerId): PlayerId
       // Burning Coat: the opponent's Active Entei Knocked it Out with its attack's damage; the top 3 cards of its owner's deck are discarded.
       if (pokemon.knockedByAttack === state.turn && state.currentPlayer !== id && taker.active && pokemonPower(taker.active)?.burningCoat && powerActive(taker.active, state.cards, sides)) {
         const top = owner.deck.splice(0, 3);
-        owner.discard.push(...top);
+        toDiscard(owner, ...top);
         addLog(state, `Burning Coat: discarded the top ${top.length} cards of the deck.`, id);
       }
       // Aftermath, Final Wish, Spiteful Spirit, Destiny Burst: its own power reacting to the opponent's attack Knocking it Out.
@@ -3215,7 +3237,7 @@ export function resolveKnockouts(state: GameState, favoured: PlayerId): PlayerId
       const lost = !!taker.active && !!pokemonPower(taker.active)?.catastrophe && powerActive(taker.active, state.cards, sides);
       // Rebirth: the card goes back to the hand once it's discarded, unless its power isn't working (Asleep…).
       const reborn = !!pokemonPower(pokemon)?.rebirth && powerActive(pokemon, state.cards, sides) && !discardsLocked(sides, state.cards);
-      owner.discard.push(...cardsOf(pokemon));
+      toDiscard(owner, ...cardsOf(pokemon));
       // Leap Through Time: its owner flips; heads, it and every card attached to it are shuffled into the deck (no Prize card, below).
       const leap = !!pokemonPower(pokemon)?.leapThroughTime && powerActive(pokemon, state.cards, sides) && flipCoin(state, 'Leap Through Time', id);
       if (leap) {
@@ -3277,7 +3299,7 @@ export function resolveKnockouts(state: GameState, favoured: PlayerId): PlayerId
       owner.knockedOutTurn = state.turn;
       pokemon.damage = 0;
       clearOnLeavingActive(pokemon);
-      owner.discard.push(...(pokemon.attached ?? []).map((a) => a.card));
+      toDiscard(owner, ...(pokemon.attached ?? []).map((a) => a.card));
       pokemon.attached = [];
       takePrizes(pokemon);
       return true;
@@ -3525,7 +3547,7 @@ function refreshHideout(state: GameState) {
         const machine = !a.tool && trainerEffect(a.card.defId);
         if (!machine || !machine.technicalMachine || !machine.toolFor || machine.toolFor(d)) continue;
         p.attached = p.attached!.filter((x) => x !== a);
-        player.discard.push(a.card);
+        toDiscard(player, a.card);
         addLog(state, `${lookupCard(state.cards, a.card.defId).name} on ${pokemonName(state, p)} was discarded.`, player.id);
       }
       // Herbal Energy, Strong Energy: discarded from a Pokémon that isn't of their type.
@@ -3535,13 +3557,13 @@ function refreshHideout(state: GameState) {
         const onlyName = !e.provides && energyEffect(e.defId)?.onlyName;
         if (onlyName && !d.name.includes(onlyName)) {
           p.energy = p.energy.filter((x) => x !== e);
-          player.discard.push(cleanCard(e));
+          toDiscard(player, cleanCard(e));
           addLog(state, `${lookupCard(state.cards, e.defId).name} on ${pokemonName(state, p)} was discarded.`, player.id);
           continue;
         }
         if (!only || hasType(d, only)) continue;
         p.energy = p.energy.filter((x) => x !== e);
-        player.discard.push(cleanCard(e));
+        toDiscard(player, cleanCard(e));
         addLog(state, `${lookupCard(state.cards, e.defId).name} on ${pokemonName(state, p)} was discarded.`, player.id);
       }
       // Sparkling Robe: its Pokémon has no Special Conditions (conditionFree keeps new ones off).
@@ -3685,7 +3707,7 @@ function refreshHideout(state: GameState) {
         const machines = (p?.attached ?? []).filter((a) => !!trainerEffect(a.card.defId)?.technicalMachine);
         if (!p || !machines.length) continue;
         p.attached = p.attached!.filter((a) => !machines.includes(a));
-        player.discard.push(...machines.map((a) => a.card));
+        toDiscard(player, ...machines.map((a) => a.card));
         addLog(state, `Mystic Scale: discarded ${machines.map((a) => lookupCard(state.cards, a.card.defId).name).join(', ')}.`, player.id);
       }
     }
@@ -3747,7 +3769,7 @@ function discardLegendaryTrainers(state: GameState) {
     const trainers = active && trainerProof(player, sides, state.cards) ? (active.attached ?? []).filter((a) => lookupCard(state.cards, a.card.defId).kind === 'trainer') : [];
     if (!active || !trainers.length) continue;
     active.attached = active.attached!.filter((a) => !trainers.includes(a));
-    player.discard.push(...trainers.map((a) => a.card));
+    toDiscard(player, ...trainers.map((a) => a.card));
     addLog(state, `Legendary Body: discarded ${trainers.map((a) => lookupCard(state.cards, a.card.defId).name).join(', ')} from ${pokemonName(state, active)}.`, player.id);
   }
 }
@@ -3780,7 +3802,7 @@ function dropBoostEnergy(state: GameState) {
       const boost = p ? p.energy.filter((e) => !e.provides && ((!isEvolved(state.cards, p) && ['Boost Energy', 'Double Rainbow Energy', 'Scramble Energy'].includes(name(e))) || (ex && name(e) === 'Scramble Energy'))) : [];
       if (!p || !boost.length) continue;
       p.energy = p.energy.filter((e) => !boost.includes(e));
-      player.discard.push(...boost.map(cleanCard));
+      toDiscard(player, ...boost.map(cleanCard));
       addLog(state, `${boost.map((e) => lookupCard(state.cards, e.defId).name).join(' and ')} on ${pokemonName(state, p)} was discarded.`, player.id);
     }
   }
@@ -3805,7 +3827,7 @@ function returnHyperGear(state: GameState) {
         const card = cards?.find((c) => c?.uid === uid);
         if (!card || (player === owner && pile === 'discard')) continue;
         player[pile] = cards!.filter((c) => c !== card) as never;
-        owner.discard.push(card);
+        toDiscard(owner, card);
         addLog(state, `${lookupCard(state.cards, card.defId).name} went to its owner's discard pile.`, ownerId);
       }
     }

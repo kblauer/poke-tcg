@@ -19,7 +19,7 @@
 import { lookupCard } from '../cards.js';
 import { activeLocked, counts, energyPool, type InPlayPokemon } from '../engine.js';
 import { pokemonAt, type PowerEffect, type PowerSituation } from '../powers.js';
-import { cleanCard, evolvedFromHand, pokemonName } from '../status.js';
+import { toDiscard, cleanCard, evolvedFromHand, pokemonName } from '../status.js';
 import { swapActive } from '../trainers.js';
 import { ABILITY, inPlay, targetOf } from './common.js';
 import { energyCardOf } from './ex2.js';
@@ -75,7 +75,7 @@ export const XY4_POWERS: Record<string, PowerEffect> = {
       const card = fireOn(ctx.source, ctx.state.cards).find((e) => e.uid === ctx.choices.energyUid);
       if (!card) return;
       ctx.source.energy = ctx.source.energy.filter((e) => e !== card);
-      ctx.me.discard.push(cleanCard(card));
+      toDiscard(ctx.me, cleanCard(card));
       ctx.log(`Flare Command: discarded ${lookupCard(ctx.state.cards, card.defId).name}.`);
       const locked = activeLocked(ctx.state, ctx.opp.id);
       if (locked) return ctx.log(locked);

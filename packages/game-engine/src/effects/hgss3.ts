@@ -10,7 +10,7 @@ import type { AttackContext, AttackEffect, ChoiceSpec } from '../attacks.js';
 import { hasType, isBasicPokemon, lookupCard, namesMatch } from '../cards.js';
 import { energyPool, newInPlay, type Target } from '../engine.js';
 import { nextRandom, shuffle } from '../rng.js';
-import { clearSpecialConditions, inPlayDef, openBenchSlot, activeStadium } from '../status.js';
+import { toDiscard, clearSpecialConditions, inPlayDef, openBenchSlot, activeStadium } from '../status.js';
 import { benchedSlots, flipToProtect, headsUntilTails, inPlay, opponentBenchChoice, opponentSwitches, opponentTargets, same } from './common.js';
 import { DP4 } from './dp4.js';
 import { DP7 } from './dp7.js';
@@ -30,7 +30,7 @@ const fromEevee = (ctx: AttackContext, p: AttackContext['attacker']) => namesMat
 const megaTidalWave: AttackEffect = {
   run(ctx) {
     const top = ctx.opp.deck.splice(0, 5);
-    ctx.opp.discard.push(...top);
+    toDiscard(ctx.opp, ...top);
     const energy = top.filter((c) => lookupCard(ctx.state.cards, c.defId).kind === 'energy').length;
     ctx.log(`Discarded the top ${top.length} cards of the deck${top.length ? ` (${top.map((c) => lookupCard(ctx.state.cards, c.defId).name).join(', ')})` : ''}.`, ctx.opp.id);
     if (energy) for (const slot of benchedSlots(ctx.opp.bench)) ctx.damageBenched(ctx.opp, slot, 30 * energy);

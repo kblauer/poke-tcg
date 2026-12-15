@@ -10,7 +10,7 @@
 // Prize cards left; Holon Scientist counts the hands once its card is discarded.
 import { isBasicEnergy, lookupCard } from '../cards.js';
 import { def, otherHandCards, type EnergyEffect, type TrainerEffect, type TrainerSituation } from '../trainers.js';
-import { isDelta } from '../status.js';
+import { toDiscard, isDelta } from '../status.js';
 import { ECARD1_TRAINERS } from './ecard1-trainers.js';
 import { EX1_ENERGY, EX1_TRAINERS } from './ex1-trainers.js';
 import { EX4_TRAINERS } from './ex4-trainers.js';
@@ -23,7 +23,7 @@ export const holon = (then: NonNullable<TrainerEffect['play']>, blocked?: (s: Tr
   choices: (s) => [{ kind: 'cards', field: 'handUids', min: 1, max: 1, options: otherHandCards(s), prompt: 'Choose a card from your hand to discard' }],
   play(ctx) {
     const gone = ctx.fromHand(ctx.me, ctx.choices.handUids ?? []);
-    ctx.me.discard.push(...gone);
+    toDiscard(ctx.me, ...gone);
     if (gone.length) ctx.log(`Discarded ${gone.map((c) => lookupCard(ctx.state.cards, c.defId).name).join(', ')} from the hand.`);
     then(ctx);
   },

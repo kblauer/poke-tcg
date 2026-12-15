@@ -10,7 +10,7 @@ import { hasType, isBasicEnergy, isBasicPokemon, lookupCard, namesMatch, typesOf
 import type { PendingChoice } from '../trainers.js';
 import { retireStadium, counts, discardTool, energyPool, isSpecialEnergy, newInPlay, PRIZE_COUNT, retreatCost, type Affliction, type CardInstance, type InPlayPokemon, type Target } from '../engine.js';
 import { nextRandom, shuffle } from '../rng.js';
-import { clearSpecialConditions, devolvable, evolvedFromName, hasSpecialCondition, inPlayDef, openBenchSlot, pokemonName, isEvolved, activeStadium, stadiumInPlay } from '../status.js';
+import { toDiscard, clearSpecialConditions, devolvable, evolvedFromName, hasSpecialCondition, inPlayDef, openBenchSlot, pokemonName, isEvolved, activeStadium, stadiumInPlay } from '../status.js';
 import { askAfter, benchedSlots, benchSearch, benchTarget, charmFor, discardOwn, discardOwnEnergy, discardToUse, energyCardOf, energyCanMove, extraEnergy, flipToInflict, flipToProtect, guardNext, headsUntilTails, inflicts, inPlay, lure, opponentSwitches, perHeads, recoil, tailsSelfDamage } from './common.js';
 import { copyAttack, discardDefenderTrainers } from './ecard2.js';
 import { discardAtRandom, eachDefending, energyAmount, restNextTurn } from './ex1.js';
@@ -431,7 +431,7 @@ export const ATTACK_TEMPLATES: Record<string, AttackTemplate> = {
       thenDo(d, (ctx) => {
         const [card] = ctx.opp.deck.splice(0, 1);
         if (!card) return;
-        ctx.opp.discard.push(card);
+        toDiscard(ctx.opp, card);
         ctx.log(`Discarded ${lookupCard(ctx.state.cards, card.defId).name} from the top of the opponent's deck.`, ctx.opp.id);
       }),
   },
@@ -715,7 +715,7 @@ function discardAllTyped(ctx: AttackContext, type: EnergyType) {
   const gone = ctx.attacker.energy.filter((e) => !e.provides && energyCardOf(ctx.state.cards, e, type));
   if (!gone.length) return;
   ctx.attacker.energy = ctx.attacker.energy.filter((e) => !gone.includes(e));
-  ctx.me.discard.push(...gone);
+  toDiscard(ctx.me, ...gone);
   ctx.log(`Discarded ${gone.length} ${type} Energy from ${ctx.attackerDef.name}.`);
 }
 
@@ -781,7 +781,7 @@ const DP_TEMPLATES_2: Record<string, AttackTemplate> = {
     make: (_, [n, each]) => ({
       run(ctx) {
         const gone = ctx.me.deck.splice(0, num(n));
-        ctx.me.discard.push(...gone);
+        toDiscard(ctx.me, ...gone);
         ctx.log(`Discarded the top ${gone.length} cards of the deck.`);
         ctx.hit(num(each) * gone.filter((c) => lookupCard(ctx.state.cards, c.defId).kind === 'energy').length);
       },
@@ -1035,7 +1035,7 @@ const DP_TEMPLATES_3: Record<string, AttackTemplate> = {
       thenDo(d, (ctx) => {
         const [card] = ctx.opp.deck.splice(0, 1);
         if (!card) return;
-        ctx.opp.discard.push(card);
+        toDiscard(ctx.opp, card);
         ctx.log(`Discarded ${lookupCard(ctx.state.cards, card.defId).name} from the top of the opponent's deck.`, ctx.opp.id);
       }),
   },
@@ -1150,7 +1150,7 @@ const BW_TEMPLATES: Record<string, AttackTemplate> = {
     make: (d, [n]) =>
       thenDo(d, (ctx) => {
         const cards = ctx.me.deck.splice(0, num(n));
-        ctx.me.discard.push(...cards);
+        toDiscard(ctx.me, ...cards);
         ctx.log(`Discarded the top ${cards.length} card${cards.length === 1 ? '' : 's'} of the deck.`);
       }),
   },
@@ -1330,7 +1330,7 @@ const BW_TEMPLATES: Record<string, AttackTemplate> = {
         const card = ctx.attacker.energy.find((e) => lookupCard(ctx.state.cards, e.defId).name === 'Plasma Energy');
         if (!card) return ctx.log('The attack did nothing.');
         ctx.attacker.energy = ctx.attacker.energy.filter((e) => e !== card);
-        ctx.me.discard.push(card);
+        toDiscard(ctx.me, card);
         ctx.log(`Discarded Plasma Energy from ${ctx.attackerDef.name}.`);
         ctx.hit(d);
       },
@@ -1402,7 +1402,7 @@ const BW_TEMPLATES: Record<string, AttackTemplate> = {
     make: (d) =>
       thenDo(d, (ctx) => {
         const cards = ctx.opp.deck.splice(0, headsUntilTails(ctx));
-        ctx.opp.discard.push(...cards);
+        toDiscard(ctx.opp, ...cards);
         if (cards.length) ctx.log(`Discarded ${cards.map((c) => lookupCard(ctx.state.cards, c.defId).name).join(', ')} from the top of the opponent's deck.`, ctx.opp.id);
       }),
   },
@@ -1918,7 +1918,7 @@ const XY_TEMPLATES: Record<string, AttackTemplate> = {
     make: (d) =>
       thenDo(d, (ctx) => {
         const cards = ctx.me.deck.splice(0, 1);
-        ctx.me.discard.push(...cards);
+        toDiscard(ctx.me, ...cards);
         if (cards.length) ctx.log(`Discarded ${lookupCard(ctx.state.cards, cards[0]!.defId).name} from the top of the deck.`);
       }),
   },
@@ -1934,7 +1934,7 @@ const XY_TEMPLATES: Record<string, AttackTemplate> = {
           ctx.attacker.energy.push(card);
           ctx.log(`Discarded the top card of the deck: ${name}, attached to ${ctx.attackerDef.name}.`);
         } else {
-          ctx.me.discard.push(card);
+          toDiscard(ctx.me, card);
           ctx.log(`Discarded ${name} from the top of the deck.`);
         }
       }),
@@ -2191,7 +2191,7 @@ const discardTypedAny = (type: EnergyType, each: number, attack: string, perAmou
       if (perAmount) discarded += gone.reduce((n, e) => n + energyPool({ ...p, energy: [e] }, ctx.state.cards).filter((t) => counts(t, type)).length, 0);
       else discarded += gone.length;
       p.energy = p.energy.filter((e) => !gone.includes(e));
-      ctx.me.discard.push(...gone);
+      toDiscard(ctx.me, ...gone);
       ctx.log(`Discarded ${gone.length} Energy card${gone.length === 1 ? '' : 's'} from ${pokemonName(ctx.state, p)}.`);
     }
     ctx.hit(each * discarded);

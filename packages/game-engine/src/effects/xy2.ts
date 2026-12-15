@@ -14,7 +14,7 @@
 import type { AttackEffect, ChoiceSpec } from '../attacks.js';
 import { isPokemonCard, lookupCard, type CardLibrary } from '../cards.js';
 import { counts, energyPool, PRIZE_COUNT, type CardInstance } from '../engine.js';
-import { inPlayDef, sameCards } from '../status.js';
+import { toDiscard, inPlayDef, sameCards } from '../status.js';
 import { BW5 } from './bw5.js';
 import { energyCardOf, opponentTargets, same } from './common.js';
 import { discardAtRandom } from './ex1.js';
@@ -107,7 +107,7 @@ export const XY2: Record<string, Record<string, AttackEffect>> = {
         if (n === fighting.length || sameCards(ctx.state.cards, fighting)) {
           const gone = fighting.slice(0, n);
           ctx.me.hand = ctx.me.hand.filter((c) => !gone.includes(c));
-          ctx.me.discard.push(...gone);
+          toDiscard(ctx.me, ...gone);
           ctx.log(`Discarded ${gone.map((c) => lookupCard(ctx.state.cards, c.defId).name).join(', ')} from the hand.`);
         } else ctx.pend({ kind: 'discardFromHand', source: 'Rock Rush', count: n, energyOnly: true, energyType: 'fighting' });
       },

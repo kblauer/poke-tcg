@@ -10,7 +10,7 @@
 import type { AttackEffect, ChoiceSpec } from '../attacks.js';
 import { isBasicEnergy, lookupCard, namesMatch, typesOf, type CardLibrary } from '../cards.js';
 import { counts, energyPool, newInPlay, PRIZE_COUNT, type CardInstance } from '../engine.js';
-import { countersMoved, openBenchSlot, pokemonName, activeStadium } from '../status.js';
+import { toDiscard, countersMoved, openBenchSlot, pokemonName, activeStadium } from '../status.js';
 import { benchedSlots } from './common.js';
 import { removeDefenderEnergy } from './dp1.js';
 import { returnSelf } from './gym2.js';
@@ -92,7 +92,7 @@ export const BW11: Record<string, Record<string, AttackEffect>> = {
         if (!card) return;
         const d = lookupCard(ctx.state.cards, card.defId);
         ctx.log(`Dig Out: discarded ${d.name} from the top of the deck.`);
-        if (!isBasicEnergy(d)) return void ctx.me.discard.push(card);
+        if (!isBasicEnergy(d)) return void toDiscard(ctx.me, card);
         ctx.pend({ kind: 'attachCard', source: 'Dig Out', card });
       },
     },

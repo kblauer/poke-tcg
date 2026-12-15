@@ -9,7 +9,7 @@ import { conditionProof, isBasicPokemon, isPokemonCard, lookupCard, type CardLib
 import { applyWeaknessResistance } from '../attacks.js';
 import { afflictionBlocked, counts, energyPool, isEnergyCardOf, type CardInstance, type GameState, type InPlayPokemon, type PlayerState, type Target } from '../engine.js';
 import { discardsLocked, ownTargets, pokemonAt, powerActive, type PowerContext, type PowerEffect, type PowerSituation } from '../powers.js';
-import { addLog, effectId, flipCoin, inPlayDef, openBenchSlot, pokemonName, activeStadium } from '../status.js';
+import { toDiscard, addLog, effectId, flipCoin, inPlayDef, openBenchSlot, pokemonName, activeStadium } from '../status.js';
 import { pokemonTower, type PendingChoice, type PendingChoiceInput } from '../trainers.js';
 import { powerEffect } from './index.js';
 
@@ -112,7 +112,7 @@ export const ROCKET_POWERS: Record<string, PowerEffect> = {
     choices: (s) => [{ kind: 'handCard', field: 'cardUid', options: s.me.hand, prompt: 'Discard a card from your hand' }],
     use(ctx) {
       const [card] = ctx.me.hand.splice(ctx.me.hand.findIndex((c) => c.uid === ctx.choices.cardUid), 1);
-      ctx.me.discard.push(card!);
+      toDiscard(ctx.me, card!);
       ctx.me.hand.push(ctx.me.deck.shift()!);
       ctx.log(`Discarded ${lookupCard(ctx.state.cards, card!.defId).name} and drew a card.`);
     },

@@ -15,7 +15,7 @@ import { isTrainerCard, lookupCard } from '../cards.js';
 import { energyPool, retreatCost, type CardInstance } from '../engine.js';
 import { nextRandom, shuffle } from '../rng.js';
 import { isItemCard } from '../trainers.js';
-import { isPlasmaPokemon, activeStadium } from '../status.js';
+import { toDiscard, isPlasmaPokemon, activeStadium } from '../status.js';
 import { benchedSlots, inPlay, same } from './common.js';
 import { shuffleIntoDeck } from './dp1.js';
 import { discardOwn, energyCardOf } from './ex2.js';
@@ -105,7 +105,7 @@ export const BW8: Record<string, Record<string, AttackEffect>> = {
     'Fiery Licks': {
       run(ctx) {
         const top = ctx.me.deck.splice(0, 4);
-        ctx.me.discard.push(...top);
+        toDiscard(ctx.me, ...top);
         ctx.log(`Discarded the top ${top.length} cards of the deck: ${top.map((c) => name(ctx, c)).join(', ') || 'none'}.`);
         ctx.hit(50 * top.filter((c) => lookupCard(ctx.state.cards, c.defId).kind === 'energy' && energyCardOf(ctx.state.cards, c, 'fire')).length);
       },
@@ -272,7 +272,7 @@ export const BW8: Record<string, Record<string, AttackEffect>> = {
         reveal(ctx);
         const items = ctx.opp.hand.filter((c) => isItemCard(ctx.state.cards, c));
         ctx.opp.hand = ctx.opp.hand.filter((c) => !items.includes(c));
-        ctx.opp.discard.push(...items);
+        toDiscard(ctx.opp, ...items);
         if (items.length) ctx.log(`Discarded ${items.map((c) => name(ctx, c)).join(', ')}.`, ctx.opp.id);
       },
     },

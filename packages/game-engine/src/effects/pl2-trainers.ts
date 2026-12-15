@@ -8,7 +8,7 @@
 // into the deck before the shuffle.
 import { isBasicEnergy, lookupCard, namesMatch } from '../cards.js';
 import { energyFromHand } from '../powers.js';
-import { inPlayDef, openBenchSlot, pokemonName } from '../status.js';
+import { toDiscard, inPlayDef, openBenchSlot, pokemonName } from '../status.js';
 import { isPokemonSP, otherHandCards, targetsOf, type EnergyEffect, type TrainerEffect, type TrainerSituation } from '../trainers.js';
 import { DP2_ENERGY, DP2_TRAINERS } from './dp2-trainers.js';
 import { ECARD3_TRAINERS } from './ecard3-trainers.js';
@@ -121,7 +121,7 @@ export const PL2_TRAINERS: Record<string, TrainerEffect> = {
     choices: (s) => [{ kind: 'cards', field: 'handUids', min: 0, max: otherHandCards(s).length >= 6 ? 1 : Math.min(1, otherHandCards(s).length), options: otherHandCards(s), prompt: "Volkner's Philosophy: you may discard a card from your hand first" }],
     play(ctx) {
       const gone = ctx.fromHand(ctx.me, ctx.choices.handUids ?? []);
-      ctx.me.discard.push(...gone);
+      toDiscard(ctx.me, ...gone);
       if (gone.length) ctx.log(`Discarded ${lookupCard(ctx.state.cards, gone[0]!.defId).name}.`);
       ctx.draw(ctx.me, Math.max(0, 6 - ctx.me.hand.length));
     },

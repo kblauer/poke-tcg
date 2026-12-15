@@ -18,7 +18,7 @@
 import { hasType, isBasicPokemon, lookupCard, type CardDef } from '../cards.js';
 import { heldTool, opponentOf } from '../engine.js';
 import { ownTargets, pokemonAt, type PowerEffect, type PowerSituation } from '../powers.js';
-import { baseUid, inPlayDef, pokemonName, thetaStop } from '../status.js';
+import { toDiscard, baseUid, inPlayDef, pokemonName, thetaStop } from '../status.js';
 import { ABILITY, onlyActive, targetOf } from './common.js';
 
 /** Burning Road: basic Fire Energy cards on the player's other Pokémon. */
@@ -65,7 +65,7 @@ export const XY12_POWERS: Record<string, PowerEffect> = {
       const card = ctx.me.hand.find((c) => c.uid === ctx.choices.cardUid);
       if (!card) return;
       ctx.me.hand = ctx.me.hand.filter((c) => c !== card);
-      ctx.me.discard.push(card);
+      toDiscard(ctx.me, card);
       ctx.log(`Space Beacon: discarded ${lookupCard(ctx.state.cards, card.defId).name}.`);
       if (basicEnergyIn({ me: ctx.me, cards: ctx.state.cards }).some((c) => c !== card)) ctx.pend({ kind: 'discardToHand', source: 'Space Beacon', count: 2, filter: 'basicEnergy', exact: true, excludeUid: card.uid });
     },

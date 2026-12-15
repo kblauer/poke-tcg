@@ -10,7 +10,7 @@ import type { AttackContext, AttackEffect, ChoiceSpec } from '../attacks.js';
 import { isBasicEnergy, lookupCard, namesMatch, typesOf } from '../cards.js';
 import { energyPool, type InPlayPokemon, type Target } from '../engine.js';
 import { shuffle } from '../rng.js';
-import { devolvable, inPlayDef, pokemonName, removeTopEvolution, isEvolved, stadiumInPlay } from '../status.js';
+import { toDiscard, devolvable, inPlayDef, pokemonName, removeTopEvolution, isEvolved, stadiumInPlay } from '../status.js';
 import { FOSSIL_NAMES } from '../trainers.js';
 import { benchedSlots, damageChosen, energyCards, headsUntilTails, inPlay, opponentTargets, same } from './common.js';
 import { DP3 } from './dp3.js';
@@ -46,7 +46,7 @@ export const PL4: Record<string, Record<string, AttackEffect>> = {
     'Magma Mantle': {
       run(ctx) {
         const top = ctx.me.deck.splice(0, 3);
-        ctx.me.discard.push(...top);
+        toDiscard(ctx.me, ...top);
         if (top.length) ctx.log(`Discarded ${top.map((c) => lookupCard(ctx.state.cards, c.defId).name).join(', ')} from the top of the deck.`);
         ctx.hit(60 + 20 * top.filter((c) => energyCardOf(ctx.state.cards, c, 'fire') || energyCardOf(ctx.state.cards, c, 'metal')).length);
       },
@@ -72,7 +72,7 @@ export const PL4: Record<string, Record<string, AttackEffect>> = {
         const tool = ctx.choices.boost ? (ctx.attacker.attached ?? []).find((a) => a.tool) : undefined;
         if (!tool) return void ctx.hit(60);
         ctx.attacker.attached = ctx.attacker.attached!.filter((a) => a !== tool);
-        ctx.me.discard.push(tool.card);
+        toDiscard(ctx.me, tool.card);
         ctx.log(`Discarded ${lookupCard(ctx.state.cards, tool.card.defId).name}.`);
         ctx.hit(100);
       },

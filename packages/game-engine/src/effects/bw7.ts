@@ -11,7 +11,7 @@ import { isBasicEnergy, lookupCard } from '../cards.js';
 import { counts, energyPool, retireStadium, type CardInstance } from '../engine.js';
 import { attackEffect } from './index.js';
 import { nextRandom, shuffle } from '../rng.js';
-import { effectId, inPlayDef, stadiumInPlay } from '../status.js';
+import { toDiscard, effectId, inPlayDef, stadiumInPlay } from '../status.js';
 import { benchedSlots, inPlay, same } from './common.js';
 import { DP4 } from './dp4.js';
 import { energyCardOf, discardOwn, putCounters } from './ex2.js';
@@ -126,7 +126,7 @@ export const BW7: Record<string, Record<string, AttackEffect>> = {
     'Jet Woofer': {
       run(ctx) {
         const milled = ctx.opp.deck.splice(0, provided(ctx, 'psychic'));
-        ctx.opp.discard.push(...milled);
+        toDiscard(ctx.opp, ...milled);
         ctx.log(`Discarded ${milled.length} card${milled.length === 1 ? '' : 's'} from the top of the deck.`, ctx.opp.id);
       },
     },

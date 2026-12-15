@@ -99,16 +99,16 @@ export interface PokemonCardDef {
   /** Its Ancient Trait (the XY series' Ancient Origins on: a kind of its own, never an Ability; ANCIENT_TRAITS). */
   trait?: AncientTrait;
   /**
-   * A Pokémon-GX (Sun & Moon series, "Decidueye-GX"; TAG TEAM ones too). Marked only: their rules (2 Prize cards, one GX
-   * attack a game) come with Gen 7's shared rules (issue #311, step 2); until then a deck holding one can't be played
-   * (shared's deck rules, `notInTheGameYet`). Missing = not one.
+   * A Pokémon-GX (Sun & Moon series, "Decidueye-GX"; TAG TEAM ones too): 2 Prize cards when Knocked Out (`prizesFor`), and
+   * a kind of its own, neither a Pokémon-ex nor a Pokémon-EX. Its GX attack is one a game for its player (`isGXAttack`,
+   * PlayerState's `gxUsed`). Missing = not one.
    */
   pokemonGX?: boolean;
-  /** A TAG TEAM Pokémon-GX ("Pikachu & Zekrom-GX"; 3 Prize cards in step 2). Marked only, as `pokemonGX`. Missing = not one. */
+  /** A TAG TEAM Pokémon-GX ("Pikachu & Zekrom-GX"): 3 Prize cards when Knocked Out (`prizesFor`). Missing = not one. */
   tagTeam?: boolean;
-  /** A Prism Star (◇) card ("Lunala ◇"; one of a name a deck, to the Lost Zone in step 2). Marked only, as `pokemonGX`. Missing = not one. */
+  /** A Prism Star (◇) card ("Lunala ◇"): one of a name a deck, and to the Lost Zone whenever it would go to the discard pile (`toDiscard`). Missing = not one. */
   prismStar?: boolean;
-  /** An Ultra Beast (Nihilego, Buzzwole…: card-fixes' ULTRA_BEASTS), which later cards' text names. Marked only. Missing = not one. */
+  /** An Ultra Beast (Nihilego, Buzzwole…: card-fixes' ULTRA_BEASTS), which later cards' text names (`isUltraBeast`); no rules of its own. Missing = not one. */
   ultraBeast?: boolean;
 }
 
@@ -138,9 +138,9 @@ export const typesOf = (def: Pick<PokemonCardDef, 'type' | 'types'>): EnergyType
 
 /**
  * The prefixes and marks a card name may add to a Pokémon's name (agreed: every variant): an owner's (Team Aqua's Seviper,
- * Brock's Onix, Rocket's Scizor, Lt. Surge's Raichu), Dark, Light and Shining Pokémon, δ and Gold Star (☆) Pokémon.
+ * Brock's Onix, Rocket's Scizor, Lt. Surge's Raichu), Dark, Light and Shining Pokémon, δ and Gold Star (☆) Pokémon, and Prism Star (◇) Pokémon (the user's, 2026-12-15: "Lunala ◇" is a Lunala for effects; its deck limit stays its own).
  */
-const VARIANT_NAME = /^(?:[A-Z][\w.]*(?: [A-Z][\w.]*)?'s|Dark|Light|Shining) | (?:δ|☆|Star)$/g;
+const VARIANT_NAME = /^(?:[A-Z][\w.]*(?: [A-Z][\w.]*)?'s|Dark|Light|Shining) | (?:δ|☆|Star|◇)$/g;
 
 /**
  * "A Pokémon that has an owner in its name" (Ancient Tomb, the Ancient Technical Machines; agreed): Team Aqua's and Team
@@ -182,7 +182,7 @@ export interface EnergyCardDef {
   holo?: boolean;
   /** A Team Plasma card (Plasma Energy). Missing = not one. */
   teamPlasma?: boolean;
-  /** A Prism Star (◇) Energy card (Super Boost Energy ◇, Beast Energy ◇): marked only until Gen 7's shared rules (PokemonCardDef's `prismStar`). */
+  /** A Prism Star (◇) Energy card (Super Boost Energy ◇, Beast Energy ◇): as PokemonCardDef's `prismStar`. */
   prismStar?: boolean;
 }
 
@@ -198,7 +198,7 @@ export interface TrainerCardDef {
   aceSpec?: boolean;
   /** A Team Plasma card (Colress Machine, Team Plasma Ball…). Missing = not one. */
   teamPlasma?: boolean;
-  /** A Prism Star (◇) Trainer card (Cyrus ◇, Thunder Mountain ◇…): marked only until Gen 7's shared rules (PokemonCardDef's `prismStar`). */
+  /** A Prism Star (◇) Trainer card (Cyrus ◇, Thunder Mountain ◇…): as PokemonCardDef's `prismStar`. */
   prismStar?: boolean;
 }
 
@@ -227,8 +227,26 @@ export const isBasicPokemon = (def: CardDef): def is PokemonCardDef & { stage: '
  */
 export const isBasicInPlay = (def: PokemonCardDef) => def.stage === 'basic' && !isLegend(def) && !def.restored;
 
-/** A Pokémon worth 2 Prize cards when Knocked Out: a Pokémon-ex, a Pokémon-EX or a Pokémon LEGEND. */
-export const givesTwoPrizes = (def: CardDef) => def.kind === 'pokemon' && (!!def.ex || !!def.pokemonEX || isLegend(def));
+/**
+ * A Pokémon worth more than 1 Prize card when Knocked Out: a Pokémon-ex, a Pokémon-EX, a Pokémon LEGEND or a Pokémon-GX
+ * (2), a TAG TEAM Pokémon-GX (3: `prizesFor`).
+ */
+export const givesTwoPrizes = (def: CardDef) => def.kind === 'pokemon' && (!!def.ex || !!def.pokemonEX || !!def.pokemonGX || isLegend(def));
+
+/** The Prize cards a Pokémon gives up when Knocked Out, before any effect's more or fewer: 3 for a TAG TEAM, 2 for givesTwoPrizes, otherwise 1. */
+export const prizesFor = (def: CardDef) => (def.kind === 'pokemon' && def.tagTeam ? 3 : givesTwoPrizes(def) ? 2 : 1);
+
+/** A GX attack (Sun & Moon series' Pokémon-GX, "Tri Hazard-GX"): its player can use only 1 GX attack a game, whichever Pokémon's (PlayerState's `gxUsed`). Dragonium Z: Dragon Claw's (a Tool's attack) is "Destructive Drake GX" in the TCGdex snapshot, with no hyphen (the seed's TCGDEX_FIXES prints it "Destructive Drake-GX"). */
+export const isGXAttack = (attack: Pick<Attack, 'name'>) => /[- ]GX$/.test(attack.name);
+
+/** A Pokémon-GX (TAG TEAM ones too): never a Pokémon-EX or a Pokémon-ex, nor they one (each a kind of its own). */
+export const isPokemonGX = (def: CardDef) => def.kind === 'pokemon' && !!def.pokemonGX;
+
+/** A Prism Star (◇) card, whatever its kind. */
+export const isPrismStar = (def: CardDef) => !!def.prismStar;
+
+/** An Ultra Beast (Sun & Moon series): only a mark that other cards' text reads. */
+export const isUltraBeast = (def: CardDef) => def.kind === 'pokemon' && !!def.ultraBeast;
 
 /**
  * A Pokémon LEGEND half (its name ends in LEGEND): no Basic Pokémon (not for setup or for searches for Basic Pokémon), put

@@ -12,7 +12,7 @@ import { applyWeaknessResistance } from '../attacks.js';
 import { isBasicEnergy, lookupCard, type CardLibrary } from '../cards.js';
 import type { CardInstance, GameState, PlayerState } from '../engine.js';
 import { discardsLocked, ownTargets, pokemonAt, type PowerEffect, type PowerSituation } from '../powers.js';
-import { addLog, flipCoin, inPlayDef, pokemonName } from '../status.js';
+import { toDiscard, addLog, flipCoin, inPlayDef, pokemonName } from '../status.js';
 import type { PendingChoice, PendingChoiceInput } from '../trainers.js';
 
 const isBasicOf = (cards: CardLibrary, c: CardInstance, type: 'fire' | 'water') => {
@@ -27,7 +27,7 @@ const pend = (state: GameState, owner: PlayerState, choice: PendingChoiceInput) 
 /** Discards the top `n` cards of `player`'s deck. */
 function discardTop(state: GameState, player: PlayerState, n: number) {
   const gone = player.deck.splice(0, n);
-  player.discard.push(...gone);
+  toDiscard(player, ...gone);
   addLog(state, `Berserk: discarded the top ${gone.length} card${gone.length === 1 ? '' : 's'} of the deck.`, player.id);
 }
 
@@ -51,7 +51,7 @@ export const NEO1_POWERS: Record<string, PowerEffect> = {
     use(ctx) {
       const card = ctx.me.hand.find((c) => c.uid === ctx.choices.cardUid)!;
       ctx.me.hand = ctx.me.hand.filter((c) => c !== card);
-      ctx.me.discard.push(card);
+      toDiscard(ctx.me, card);
       ctx.log(`Discarded ${lookupCard(ctx.state.cards, card.defId).name}.`);
     },
   },

@@ -3,7 +3,7 @@
 // cards are useful. Everything here is generic over cards: no card ids, and only the rules engine's own
 // effects decide what an attack does.
 import { answerChoice, attackError, validOwnEnergy, attackSituation, performAttack, resolveChoices, situationAttacks, traceDamage, type AttackChoices, type AttackSituation, type ChoiceSpec } from '../attacks.js';
-import { evolutionName, evolvesFromName, hasType, isBasicEnergy, isBasicPokemon, isLegend, namesMatch, isPokemonCard, isTrainerCard, lookupCard, type CardDef, type CardLibrary, type EnergyType, type PokemonCardDef } from '../cards.js';
+import { evolutionName, evolvesFromName, hasType, isGXAttack, isBasicEnergy, isBasicPokemon, isLegend, namesMatch, isPokemonCard, isTrainerCard, lookupCard, type CardDef, type CardLibrary, type EnergyType, type PokemonCardDef } from '../cards.js';
 import { applyAction, cloneState, energyPool, megaEndsTurn, resolveKnockouts, energyProvided, payCost, retreatAmount, type PoolEnergy, evolveError, opponentOf, retreatCost, retreatError, type CardInstance, type GameAction, type GameState, type InPlayPokemon, type PlayerId, type PlayerState, type Target } from '../engine.js';
 import { trainerEffect } from '../effects/index.js';
 import { pokemonPower } from '../powers.js';
@@ -193,6 +193,8 @@ export interface AttackOption {
   keeps: number;
   /** Share of coin-flip outcomes in which the attack loses the attacker the game (its own Knock Out with no Bench left, or the opponent's last Prize cards). */
   loseChance: number;
+  /** A GX attack (isGXAttack): its player's one of the game, kept for a Knock Out or for when it's the best attack (gxWorthIt). */
+  gx?: boolean;
 }
 
 /** It Knocks Out often enough to count on: in at least half the outcomes. */
@@ -328,6 +330,7 @@ function simulateAttacks(state: GameState, attackerId: PlayerId, nextTurn: boole
     let best: AttackOption | null = null;
     for (const choices of choiceSets(situation, attackIndex)) {
       const option = simulate(base, attackerId, attackIndex, choices, attack.cost.length);
+      if (option && isGXAttack(attack)) option.gx = true;
       if (option && (!best || compareOptions(option, best) > 0)) best = option;
     }
     if (best) options.push(best);
@@ -472,7 +475,7 @@ function compareOptions(a: AttackOption, b: AttackOption): number {
  * the game (`safe`, the user's): not losing comes before any damage, so with only those it doesn't attack.
  */
 export function bestAttack(all: AttackOption[]): AttackOption | null {
-  const options = safe(all);
+  const options = gxWorthIt(safe(all));
   const ko = options.filter(knocksOut);
   if (ko.length) return ko.reduce((a, b) => (compareOptions(b, a) > 0 ? b : a));
   const pick = (list: AttackOption[]) => (list.length ? list.reduce((a, b) => (compareOptions(b, a) > 0 ? b : a)) : null);
@@ -482,6 +485,17 @@ export function bestAttack(all: AttackOption[]): AttackOption | null {
     pick(options.filter((o) => !o.costly))
   );
 }
+
+/**
+ * The GX attack only when it's worth the player's one GX attack of the game (every difficulty; Sun & Moon series): when it
+ * Knocks Out and no other attack does, or does more damage than any other attack. Never for its effect alone, nor as the
+ * last resort with no damage.
+ */
+export const gxWorthIt = (options: AttackOption[]) => {
+  const others = options.filter((o) => !o.gx);
+  const most = Math.max(0, ...others.map((o) => o.expected));
+  return options.filter((o) => !o.gx || (knocksOut(o) ? !others.some(knocksOut) : o.expected > most));
+};
 
 /** The attacks that can't lose the game, in any coin-flip outcome. */
 export const safe = (options: AttackOption[]) => options.filter((o) => o.loseChance === 0);

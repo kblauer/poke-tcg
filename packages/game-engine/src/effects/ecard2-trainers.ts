@@ -15,7 +15,7 @@ import { isBasicEnergy, isPokemonCard, lookupCard, type Attack, type EnergyType 
 import { discardTheirEnergy, type InPlayPokemon, type PlayerState, type Target } from '../engine.js';
 import { energyKept, pokemonAt, powerActive, trainerProof, pokemonPower } from '../powers.js';
 import { shuffle } from '../rng.js';
-import { benchRoom, effectId, energyProtected, inPlayDef, openBenchSlot, pokemonName, isEvolved, activeStadium } from '../status.js';
+import { toDiscard, benchRoom, effectId, energyProtected, inPlayDef, openBenchSlot, pokemonName, isEvolved, activeStadium } from '../status.js';
 import { powerEffect } from './index.js';
 import { swapActive, targetsOf, type EnergyEffect, type TrainerChoiceSpec, type TrainerEffect, type TrainerSituation } from '../trainers.js';
 import { tool } from './neo1-trainers.js';
@@ -116,7 +116,7 @@ export const ECARD2_TRAINERS: Record<string, TrainerEffect> = {
     choices: (s) => [{ kind: 'cards', field: 'handUids', min: 1, max: 2, options: s.me.hand.filter((c) => c.uid !== s.card.uid && isBasicCard(s, c)), prompt: 'Discard 1 basic Energy card (draw 3) or 2 (draw 5)' }],
     play(ctx) {
       const gone = ctx.fromHand(ctx.me, ctx.choices.handUids!);
-      ctx.me.discard.push(...gone);
+      toDiscard(ctx.me, ...gone);
       ctx.log(`Discarded ${gone.length} basic Energy card${gone.length === 1 ? '' : 's'}.`);
       ctx.draw(ctx.me, gone.length === 2 ? 5 : 3);
     },
@@ -169,7 +169,7 @@ export const ECARD2_TRAINERS: Record<string, TrainerEffect> = {
       const own = ctx.me.active!;
       const gone = own.energy.filter((e) => !e.provides);
       own.energy = own.energy.filter((e) => e.provides);
-      ctx.me.discard.push(...gone.map(({ converted: _c, windless: _w, ...c }) => c));
+      toDiscard(ctx.me, ...gone.map(({ converted: _c, windless: _w, ...c }) => c));
       ctx.log(`Discarded ${gone.length} Energy card${gone.length === 1 ? '' : 's'} from ${pokemonName(ctx.state, own)}.`);
     },
   },

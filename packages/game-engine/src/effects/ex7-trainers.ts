@@ -11,7 +11,7 @@
 import { lookupCard } from '../cards.js';
 import { activeLocked, evolvesOnto, type Target } from '../engine.js';
 import { trainerProof } from '../powers.js';
-import { clearOnLeavingActive, devolvable, energyProtected, inPlayDef, pokemonName, removeTopEvolution } from '../status.js';
+import { toDiscard, clearOnLeavingActive, devolvable, energyProtected, inPlayDef, pokemonName, removeTopEvolution } from '../status.js';
 import { def, otherHandCards, own, swapActive, targetsOf, type EnergyEffect, type TrainerEffect, type TrainerSituation } from '../trainers.js';
 import { ECARD1_TRAINERS } from './ecard1-trainers.js';
 import { ROCKET_TRAINERS } from './rocket-trainers.js';
@@ -129,7 +129,7 @@ export const EX7_TRAINERS: Record<string, TrainerEffect> = {
     play(ctx) {
       const [card] = ctx.fromHand(ctx.me, ctx.choices.handUids!);
       if (!card) return;
-      ctx.me.discard.push(card);
+      toDiscard(ctx.me, card);
       const d = lookupCard(ctx.state.cards, card.defId);
       ctx.log(`Discarded ${d.name}.`);
       ctx.draw(ctx.me, d.kind === 'pokemon' && darkOrRockets(d.name) ? 4 : 3);

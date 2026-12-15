@@ -12,7 +12,7 @@ import { isBasicInPlay, lookupCard, type Attack, type CardLibrary, type EnergyTy
 import { canPayCost, energyPool, heldTool, type CardInstance } from '../engine.js';
 import { powerActive } from '../powers.js';
 import { shuffle } from '../rng.js';
-import { inPlayDef, pokemonName, stadiumInPlay } from '../status.js';
+import { toDiscard, inPlayDef, pokemonName, stadiumInPlay } from '../status.js';
 import { attackEffect } from './index.js';
 import { opponentBenchChoice } from './common.js';
 import { discardOwn, energyCardOf, inPlay } from './ex2.js';
@@ -257,7 +257,7 @@ export const EX14: Record<string, Record<string, AttackEffect>> = {
         const picked = ctx.choices.amount !== undefined ? handAttacks(ctx.state.cards, ctx.me.hand, 'Skill Copy')[ctx.choices.amount] : undefined;
         if (!picked) return ctx.log('Skill Copy had nothing to copy.');
         ctx.me.hand = ctx.me.hand.filter((c) => c !== picked.card);
-        ctx.me.discard.push(picked.card);
+        toDiscard(ctx.me, picked.card);
         ctx.log(`Discarded ${lookupCard(ctx.state.cards, picked.card.defId).name} from the hand.`);
         if (!canPayCost(ctx.attacker, picked.attack, ctx.state.cards)) return ctx.log(`Skill Copy did nothing: ${ctx.attackerDef.name} doesn't have the Energy for ${picked.attack.name}.`);
         const discard = attackEffect(picked.card.defId, picked.attack.name)?.discard;

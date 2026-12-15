@@ -9,7 +9,7 @@
 import { isPokemonCard, lookupCard } from '../cards.js';
 import { discardShapeshift, isEnergyCardOf, type CardInstance, type Target } from '../engine.js';
 import { energyKept, evolutionBlocked, ownTargets, pokemonAt, type PowerEffect, type PowerSituation } from '../powers.js';
-import { addLog, flipCoin, pokemonName } from '../status.js';
+import { toDiscard, addLog, flipCoin, pokemonName } from '../status.js';
 
 const at = (s: PowerSituation, t: Target) => pokemonAt(s.me, t)!;
 
@@ -77,7 +77,7 @@ export const GYM2_POWERS: Record<string, PowerEffect> = {
         return;
       }
       ctx.attacker.energy = ctx.attacker.energy.filter((e) => e !== energy[0]);
-      ctx.me.discard.push(energy[0]!);
+      toDiscard(ctx.me, energy[0]!);
       addLog(ctx.state, `Energy Drain (${pokemonName(ctx.state, muk)}): discarded ${lookupCard(ctx.state.cards, energy[0]!.defId).name} from ${ctx.attackerDef.name}.`, ctx.me.id);
     },
   },

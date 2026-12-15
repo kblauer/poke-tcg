@@ -10,7 +10,7 @@
 import type { AttackEffect, ChoiceSpec } from '../attacks.js';
 import { lookupCard, namesMatch } from '../cards.js';
 import { counts, discardTool, energyPool, isSpecialEnergy, retireStadium, retreatCost, heldTool, type CardInstance } from '../engine.js';
-import { inPlayDef, isPlasmaPokemon, openBenchSlot, pokemonName, cleanCard, activeStadium } from '../status.js';
+import { toDiscard, inPlayDef, isPlasmaPokemon, openBenchSlot, pokemonName, cleanCard, activeStadium } from '../status.js';
 import { isItemCard } from '../trainers.js';
 import { benchedSlots, energyCanMove, energyCards, inPlay, opponentBenchChoice } from './common.js';
 import { energyCardOf } from './ex2.js';
@@ -79,7 +79,7 @@ export const BW10: Record<string, Record<string, AttackEffect>> = {
         const top = ctx.me.deck.splice(0, 5);
         const plasma = top.filter((c) => !!lookupCard(ctx.state.cards, c.defId).teamPlasma);
         ctx.me.hand.push(...plasma);
-        ctx.me.discard.push(...top.filter((c) => !plasma.includes(c)));
+        toDiscard(ctx.me, ...top.filter((c) => !plasma.includes(c)));
         ctx.log(`Solar Transporter: ${plasma.length ? `took ${plasma.map((c) => lookupCard(ctx.state.cards, c.defId).name).join(', ')}` : 'no Team Plasma cards'}; discarded ${top.length - plasma.length}.`);
       },
     },
@@ -138,7 +138,7 @@ export const BW10: Record<string, Record<string, AttackEffect>> = {
         const card = i >= 0 ? ctx.me.hand.filter((c) => fossilItem(ctx.state.cards, c))[i] : undefined;
         if (card) {
           ctx.me.hand = ctx.me.hand.filter((c) => c !== card);
-          ctx.me.discard.push(card);
+          toDiscard(ctx.me, card);
           ctx.log(`Discarded ${lookupCard(ctx.state.cards, card.defId).name} from the hand.`);
         }
         ctx.hit(card ? 100 : 50);
@@ -159,7 +159,7 @@ export const BW10: Record<string, Record<string, AttackEffect>> = {
           const gone = energyCards(p).filter((e) => uids.has(e.uid));
           if (!gone.length) continue;
           p.energy = p.energy.filter((e) => !gone.includes(e));
-          ctx.me.discard.push(...gone);
+          toDiscard(ctx.me, ...gone);
           ctx.log(`Discarded ${gone.length} Energy card${gone.length === 1 ? '' : 's'} from ${pokemonName(ctx.state, p)}.`);
           discarded += gone.length;
         }
@@ -245,7 +245,7 @@ export const BW10: Record<string, Record<string, AttackEffect>> = {
       run(ctx) {
         ctx.hit(90);
         const top = ctx.opp.deck.splice(0, plasmaEnergy(ctx.state.cards, ctx.attacker));
-        ctx.opp.discard.push(...top);
+        toDiscard(ctx.opp, ...top);
         if (top.length) ctx.log(`Fast Forward: discarded the top ${top.length} card${top.length === 1 ? '' : 's'} of the deck.`, ctx.opp.id);
       },
     },

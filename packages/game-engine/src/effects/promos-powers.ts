@@ -9,7 +9,7 @@ import { isBasicEnergy, lookupCard } from '../cards.js';
 import type { InPlayPokemon } from '../engine.js';
 import { type PowerEffect } from '../powers.js';
 import { shuffle } from '../rng.js';
-import { addLog, flipCoin, inPlayDef, pokemonName, cardsOf } from '../status.js';
+import { toDiscard, addLog, flipCoin, inPlayDef, pokemonName, cardsOf } from '../status.js';
 
 /** Special Conditions Solar Power removes (not Burned). */
 const solarCured = (p: InPlayPokemon | null) => !!p && (!!p.condition || !!p.poison);
@@ -95,7 +95,7 @@ export const PROMO_POWERS: Record<string, PowerEffect> = {
         return;
       }
       const discarded = suicune.energy.pop()!;
-      owner.discard.push(discarded);
+      toDiscard(owner, discarded);
       addLog(state, `Pure Body: discarded ${lookupCard(state.cards, discarded.defId).name} from ${pokemonName(state, suicune)}.`, owner.id);
     },
   },

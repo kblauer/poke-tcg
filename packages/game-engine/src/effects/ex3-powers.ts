@@ -8,7 +8,7 @@
 import { isBasicEnergy, lookupCard } from '../cards.js';
 import { activeLocked, type Target } from '../engine.js';
 import { discardsLocked, ownTargets, pokemonAt, type PowerEffect, type PowerSituation } from '../powers.js';
-import { benchRoom, pokemonName, activeStadium } from '../status.js';
+import { toDiscard, benchRoom, pokemonName, activeStadium } from '../status.js';
 import { swapActive } from '../trainers.js';
 import { freeRetreat, POKE_BODY } from './ex2-powers.js';
 
@@ -51,7 +51,7 @@ export const EX3_POWERS: Record<string, PowerEffect> = {
       const card = ctx.me.hand.find((c) => c.uid === ctx.choices.cardUid);
       if (!card) return;
       ctx.me.hand = ctx.me.hand.filter((c) => c !== card);
-      ctx.me.discard.push(card);
+      toDiscard(ctx.me, card);
       ctx.log(`Discarded ${lookupCard(ctx.state.cards, card.defId).name} from the hand.`);
       ctx.pend({ kind: 'discardToHand', source: 'Magnetic Field', count: 2, filter: 'basicEnergy', reveal: true, excludeUid: card.uid });
     },

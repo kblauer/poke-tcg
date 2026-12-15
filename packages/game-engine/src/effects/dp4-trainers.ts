@@ -5,6 +5,7 @@ import { hasType } from '../cards.js';
 import { otherHandCards, type TrainerEffect } from '../trainers.js';
 import { EX2_TRAINERS } from './ex2-trainers.js';
 import { tool } from './neo1-trainers.js';
+import { toDiscard } from '../status.js';
 
 export const DP4_TRAINERS: Record<string, TrainerEffect> = {
   // Amulet Coin, Leftovers: Pokémon Tools (betweenTurns).
@@ -19,7 +20,7 @@ export const DP4_TRAINERS: Record<string, TrainerEffect> = {
       const gone = ctx.me.hand.filter((c) => ctx.choices.handUids?.includes(c.uid));
       if (!gone.length) return;
       ctx.me.hand = ctx.me.hand.filter((c) => !gone.includes(c));
-      ctx.me.discard.push(...gone);
+      toDiscard(ctx.me, ...gone);
       ctx.log(`Discarded ${gone.length} card${gone.length === 1 ? '' : 's'}.`);
       ctx.draw(ctx.me, gone.length + 2);
     },

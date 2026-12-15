@@ -154,6 +154,8 @@ export function PhoneBoard({
                   <PhonePiles
                     deckCount={opponent.deckCount}
                     discard={opponent.discard}
+                    lostZone={opponent.lostZone}
+                    gxUsed={opponent.gxUsed}
                     cards={view.cards}
                     owner="The CPU's"
                     prizes={<PhonePrizes count={opponent.prizeCount} owner="The CPU's" faceUp={opponent.prizes && { prizes: opponent.prizes, cards: view.cards }} />}
@@ -203,6 +205,8 @@ export function PhoneBoard({
                   <PhonePiles
                     deckCount={self.deckCount}
                     discard={self.discard}
+                    lostZone={self.lostZone}
+                    gxUsed={self.gxUsed}
                     cards={view.cards}
                     owner="Your"
                     abilities={discardAbilities}

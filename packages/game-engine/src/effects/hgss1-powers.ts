@@ -18,6 +18,7 @@ import { EX3_POWERS } from './ex3-powers.js';
 import { EX8_POWERS } from './ex8-powers.js';
 import { EX9_POWERS } from './ex9-powers.js';
 import { PL2_POWERS } from './pl2-powers.js';
+import { toDiscard } from '../status.js';
 
 const sleepingFace: PowerEffect = { ...POKE_BODY, sleepingFace: true };
 
@@ -31,7 +32,7 @@ export const HGSS1_POWERS: Record<string, PowerEffect> = {
       const card = ctx.me.hand.find((c) => c.uid === ctx.choices.cardUid);
       if (!card) return;
       ctx.me.hand = ctx.me.hand.filter((c) => c !== card);
-      ctx.me.discard.push(card);
+      toDiscard(ctx.me, card);
       const drawn = ctx.me.deck.splice(0, 3);
       ctx.me.hand.push(...drawn);
       ctx.log(`Discarded ${lookupCard(ctx.state.cards, card.defId).name}; drew ${drawn.length} card${drawn.length === 1 ? '' : 's'}.`);

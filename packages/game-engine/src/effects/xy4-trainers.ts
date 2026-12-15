@@ -21,7 +21,7 @@ import { isBasicPokemon, lookupCard } from '../cards.js';
 import { activeLock, discardTheirEnergy, discardTool, isSpecialEnergy, newInPlay, type InPlayPokemon, type PlayerState } from '../engine.js';
 import { energyKept, pokemonAt, trainerProof } from '../powers.js';
 import { shuffle } from '../rng.js';
-import { cardsOf, cleanCard, energyProtected, inPlayDef, omegaBarrier, openBenchSlot, pokemonName, activeStadium } from '../status.js';
+import { toDiscard, cardsOf, cleanCard, energyProtected, inPlayDef, omegaBarrier, openBenchSlot, pokemonName, activeStadium } from '../status.js';
 import { targetsOf, type EnergyEffect, type TrainerEffect, type TrainerSituation } from '../trainers.js';
 import { EX6_TRAINERS } from './ex6-trainers.js';
 import { tool } from './neo1-trainers.js';
@@ -89,7 +89,7 @@ export const XY4_TRAINERS: Record<string, TrainerEffect> = {
       if (target === 'active') ctx.me.active = null;
       else ctx.me.bench[target] = null;
       ctx.me.hand.push(...pokemonCards);
-      ctx.me.discard.push(...all.filter((c) => !pokemonCards.some((q) => q.uid === c.uid)).map(cleanCard));
+      toDiscard(ctx.me, ...all.filter((c) => !pokemonCards.some((q) => q.uid === c.uid)).map(cleanCard));
       ctx.log(`Put ${pokemonName(ctx.state, p)} into the hand and discarded the cards attached to it.`);
     },
   },
@@ -160,7 +160,7 @@ export const XY4_TRAINERS: Record<string, TrainerEffect> = {
           if (!energy) continue;
           p.energy = p.energy.filter((e) => e !== energy);
           if (side === ctx.opp) discardTheirEnergy(ctx.state, side, [energy]);
-          else side.discard.push(cleanCard(energy));
+          else toDiscard(side, cleanCard(energy));
           return ctx.log(`Discarded ${lookupCard(ctx.state.cards, energy.defId).name} from ${pokemonName(ctx.state, p)}.`, side.id);
         }
       }

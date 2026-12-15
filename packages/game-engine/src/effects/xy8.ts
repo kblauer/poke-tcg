@@ -30,7 +30,7 @@ import type { AttackContext, AttackEffect, ChoiceSpec } from '../attacks.js';
 import { hasType, lookupCard, typesOf, type EnergyType } from '../cards.js';
 import { retreatCost } from '../engine.js';
 import { isItemCard } from '../trainers.js';
-import { countersMoved, inPlayDef, pokemonName, activeStadium, stadiumInPlay } from '../status.js';
+import { toDiscard, countersMoved, inPlayDef, pokemonName, activeStadium, stadiumInPlay } from '../status.js';
 import { BW7 } from './bw7.js';
 import { BW8 } from './bw8.js';
 import { benchedSlots, damageChosen, inPlay, opponentBenchChoice, opponentTargets, same } from './common.js';
@@ -49,7 +49,7 @@ function discardTopEnergy(ctx: AttackContext, n: number): number {
     ctx.log('The deck is empty.');
     return 0;
   }
-  ctx.me.discard.push(...top);
+  toDiscard(ctx.me, ...top);
   ctx.log(`Discarded ${top.map((c) => lookupCard(ctx.state.cards, c.defId).name).join(', ')} from the top of the deck.`);
   return top.filter((c) => lookupCard(ctx.state.cards, c.defId).kind === 'energy').length;
 }
@@ -90,7 +90,7 @@ export const XY8: Record<string, Record<string, AttackEffect>> = {
     'Melting Horn': {
       run(ctx) {
         const top = ctx.opp.deck.splice(0, 2);
-        ctx.opp.discard.push(...top);
+        toDiscard(ctx.opp, ...top);
         ctx.log(`Melting Horn: discarded the top ${top.length} card${top.length === 1 ? '' : 's'} of the deck.`, ctx.opp.id);
       },
     },

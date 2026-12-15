@@ -14,7 +14,7 @@ import { isBasicEnergy, lookupCard, type EnergyType } from '../cards.js';
 import { counts, energyPool, isSpecialEnergy, type InPlayPokemon } from '../engine.js';
 import { shuffle } from '../rng.js';
 import { pokemonAt } from '../powers.js';
-import { clearSpecialConditions, pokemonName } from '../status.js';
+import { toDiscard, clearSpecialConditions, pokemonName } from '../status.js';
 import { benchedSlots, basicEnergyOn, energyCanMove, lure, opponentSwitches, opponentTargets } from './common.js';
 import { discardOwn, putCounters } from './ex2.js';
 import { notNextTurn } from './neo3.js';
@@ -222,7 +222,7 @@ export const BW6: Record<string, Record<string, AttackEffect>> = {
       run(ctx) {
         const top = ctx.me.deck.splice(0, 3);
         const energy = top.filter((c) => lookupCard(ctx.state.cards, c.defId).kind === 'energy');
-        ctx.me.discard.push(...top.filter((c) => !energy.includes(c)));
+        toDiscard(ctx.me, ...top.filter((c) => !energy.includes(c)));
         ctx.attacker.energy.push(...energy);
         ctx.log(`Discarded the top ${top.length} card${top.length === 1 ? '' : 's'} of the deck${energy.length ? ` and attached ${energy.map((c) => lookupCard(ctx.state.cards, c.defId).name).join(', ')} to ${ctx.attackerDef.name}` : ''}.`);
       },

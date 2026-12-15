@@ -28,7 +28,7 @@ import { type AttackContext, type AttackEffect, type AttackSituation, type Choic
 import { hasType, isBasicEnergy, lookupCard, namesMatch, type CardLibrary, type EnergyType } from '../cards.js';
 import { afflictBetweenTurns, counts, discardTool, energyPool, heldTools, isSpecialEnergy, type CardInstance, type InPlayPokemon, type Target } from '../engine.js';
 import { pokemonPower } from '../powers.js';
-import { countersMoved, inPlayDef, pokemonName } from '../status.js';
+import { toDiscard, countersMoved, inPlayDef, pokemonName } from '../status.js';
 import { benchedSlots, discardOwn, energyCardOf, inPlay, lure } from './common.js';
 import { putCounters } from './ex2.js';
 import { trainerEffect } from './index.js';
@@ -180,7 +180,7 @@ export const XY10: Record<string, Record<string, AttackEffect>> = {
         const heads = ctx.flips(2);
         if (!heads) return ctx.log('Balloon Bomb did nothing.');
         const top = ctx.opp.deck.splice(0, 2 * heads);
-        ctx.opp.discard.push(...top);
+        toDiscard(ctx.opp, ...top);
         ctx.log(top.length ? `Discarded ${top.map((c) => lookupCard(ctx.state.cards, c.defId).name).join(', ')} from the top of the deck.` : 'The deck is empty.', ctx.opp.id);
       },
     },
@@ -257,7 +257,7 @@ export const XY10: Record<string, Record<string, AttackEffect>> = {
     'Dark Mountain': {
       run(ctx) {
         const top = ctx.me.deck.splice(0, 2);
-        ctx.me.discard.push(...top);
+        toDiscard(ctx.me, ...top);
         if (top.length) ctx.log(`Discarded ${top.map((c) => lookupCard(ctx.state.cards, c.defId).name).join(', ')} from the top of the deck.`);
         const supporters = top.filter((c) => lookupCard(ctx.state.cards, c.defId).kind === 'trainer' && !!trainerEffect(c.defId)?.supporter).length;
         ctx.hit(150 + 50 * supporters);

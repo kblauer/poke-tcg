@@ -25,7 +25,7 @@ import type { AttackContext, AttackEffect, ChoiceSpec } from '../attacks.js';
 import { isPokemonCard, lookupCard, namesMatch } from '../cards.js';
 import { isSpecialEnergy, retreatCost, type InPlayPokemon } from '../engine.js';
 import { shuffle } from '../rng.js';
-import { clearSpecialConditions, countersMoved, devolvable, hasSpecialCondition, pokemonName, activeStadium } from '../status.js';
+import { toDiscard, clearSpecialConditions, countersMoved, devolvable, hasSpecialCondition, pokemonName, activeStadium } from '../status.js';
 import { BW5, randomHandToDeck } from './bw5.js';
 import { benchedSlots, damageChosen, energyCardOf, energyCards, inPlay, opponentBenchChoice, opponentTargets, same } from './common.js';
 import { discardOwnEnergy, removeDefenderEnergy } from './dp1.js';
@@ -82,7 +82,7 @@ export const XY7: Record<string, Record<string, AttackEffect>> = {
         const top = ctx.me.deck.splice(0, 4);
         if (!top.length) return ctx.log('The deck is empty.');
         const fire = top.filter((c) => energyCardOf(ctx.state.cards, c, 'fire'));
-        ctx.me.discard.push(...top.filter((c) => !fire.includes(c)));
+        toDiscard(ctx.me, ...top.filter((c) => !fire.includes(c)));
         ctx.log(`Discarded ${top.map((c) => lookupCard(ctx.state.cards, c.defId).name).join(', ')} from the top of the deck.`);
         if (fire.length) ctx.pend({ kind: 'distributeEnergy', source: 'Burning Roar', cards: fire, any: true });
       },

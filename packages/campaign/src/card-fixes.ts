@@ -299,7 +299,7 @@ export function catalogCardDef(card: CatalogCard, length?: string): CardDef {
     const pokemonEX = data.suffix === 'EX';
     const restored = card.stage === 'RESTORED';
     const teamPlasma = isTeamPlasma(card.id);
-    // The Sun & Moon series' kinds (TCGdex's suffixes "GX" and "TAG TEAM-GX"): marked only until Gen 7's shared rules (issue #311, step 2).
+    // The Sun & Moon series' kinds (TCGdex's suffixes "GX" and "TAG TEAM-GX"): their rules are the engine's (prizesFor, isGXAttack, toDiscard; README: Generation 7).
     const pokemonGX = /GX$/.test(data.suffix ?? '');
     const tagTeam = data.suffix === 'TAG TEAM-GX';
     const prismStar = isPrismStar(card.name);

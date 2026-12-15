@@ -10,7 +10,7 @@ import type { AttackContext, AttackEffect, ChoiceSpec } from '../attacks.js';
 import { pokemonOn, targetsIn } from '../attacks.js';
 import { lookupCard, type EnergyType } from '../cards.js';
 import { counts, discardTheirEnergy, energyPool, type Target } from '../engine.js';
-import { inPlayDef, pokemonName } from '../status.js';
+import { toDiscard, inPlayDef, pokemonName } from '../status.js';
 import { ATTACK_TEMPLATES } from './ex-templates.js';
 import { DP3 } from './dp3.js';
 import { benchedSlots, damageChosen, damageOpponent, energyCards, opponentTargets, same } from './common.js';
@@ -200,7 +200,7 @@ export const BW2: Record<string, Record<string, AttackEffect>> = {
       run(ctx) {
         const top = ctx.me.deck.splice(0, 5);
         const fighting = top.filter((c) => lookupCard(ctx.state.cards, c.defId).kind === 'energy' && energyCardOf(ctx.state.cards, c, 'fighting'));
-        ctx.me.discard.push(...top.filter((c) => !fighting.includes(c)));
+        toDiscard(ctx.me, ...top.filter((c) => !fighting.includes(c)));
         ctx.attacker.energy.push(...fighting);
         ctx.log(`Discarded ${top.length - fighting.length} card${top.length - fighting.length === 1 ? '' : 's'} from the top of the deck and attached ${fighting.length} Fighting Energy to ${ctx.attackerDef.name}.`);
       },

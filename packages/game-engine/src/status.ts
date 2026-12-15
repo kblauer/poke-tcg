@@ -170,7 +170,7 @@ export function removeTopCard(pokemon: InPlayPokemon): CardInstance {
 export function removeTopEvolution(state: GameState, owner: PlayerState, pokemon: InPlayPokemon): CardInstance {
   if (levelledUp(state.cards, pokemon)) {
     const lvx = removeTopCard(pokemon);
-    owner.discard.push(lvx);
+    toDiscard(owner, lvx);
     addLog(state, `${lookupCard(state.cards, lvx.defId).name} LV.X was discarded with the card under it.`, owner.id);
   }
   return removeTopCard(pokemon);
@@ -188,6 +188,19 @@ export function legendPair(cards: CardLibrary, half: CardInstance, pile: readonl
 
 /** A card leaving play as the card it is: an Electrode attached as Energy (Buzzap) is a Pokémon card again, a converted or windless Energy card its own. */
 export const cleanCard = ({ provides: _, converted: _c, windless: _w, ...card }: CardInstance): CardInstance => card;
+
+/**
+ * Puts cards in `player`'s discard pile, as any effect or rule discards them: a Prism Star (◇) card goes to their Lost Zone
+ * instead (printed on every one: "If this card would be put into the discard pile, put it in the Lost Zone instead."), from
+ * anywhere (Knocked Out, discarded from the hand, the deck or a Pokémon, a Stadium replaced). The one way into a discard pile:
+ * never `discard.push` (rules-lint fails).
+ */
+export function toDiscard(player: Pick<PlayerState, 'discard' | 'lostZone'>, ...cards: CardInstance[]): void {
+  for (const card of cards) {
+    if (card.prismStar) (player.lostZone ??= []).push(cleanCard(card));
+    else player.discard.push(card);
+  }
+}
 
 /**
  * Every card of a Pokémon in play, as they leave it: the cards under it, its own, the Energy cards (cleanCard) and everything
@@ -397,7 +410,7 @@ export function revealFaceDown(state: GameState, owner: PlayerId, pokemon: InPla
   const def = lookupCard(state.cards, pokemon.card.defId);
   addLog(state, `The face-down card is ${def.name}.`, owner);
   if (def.kind === 'pokemon' && def.stage === 'basic' && !def.trainerText) return true;
-  player.discard.push(pokemon.card, ...pokemon.energy.map(cleanCard), ...(pokemon.attached ?? []).map((a) => a.card));
+  toDiscard(player, pokemon.card, ...pokemon.energy.map(cleanCard), ...(pokemon.attached ?? []).map((a) => a.card));
   if (player.active === pokemon) player.active = null;
   else player.bench = player.bench.map((p) => (p === pokemon ? null : p));
   addLog(state, `It isn't a Basic Pokémon, so it was discarded with every card attached.`, owner);

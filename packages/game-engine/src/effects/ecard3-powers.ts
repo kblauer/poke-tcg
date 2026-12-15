@@ -14,7 +14,7 @@
 import { isBasicEnergy, lookupCard, type EnergyType } from '../cards.js';
 import { afflictionBlocked, evolvesOnto, isEnergyCardOf, type InPlayPokemon, type PlayerState, type Target } from '../engine.js';
 import { discardsLocked, ownTargets, pokemonAt, powerActive, type PowerChoiceSpec, type PowerContext, type PowerEffect } from '../powers.js';
-import { addLog, clearSpecialConditions, effectId, hasSpecialCondition, inPlayDef, openBenchSlot, pokemonName, isEvolved, activeStadium } from '../status.js';
+import { toDiscard, addLog, clearSpecialConditions, effectId, hasSpecialCondition, inPlayDef, openBenchSlot, pokemonName, isEvolved, activeStadium } from '../status.js';
 import { isPokemonCard, type PokemonCardDef } from '../cards.js';
 import type { GameState } from '../engine.js';
 import { energyCards, onlyActive, onlyBenched, POKE_BODY } from './common.js';
@@ -232,7 +232,7 @@ export const ECARD3_POWERS: Record<string, PowerEffect> = {
     use(ctx) {
       const energy = ctx.source.energy.find((e) => e.uid === ctx.choices.energyUid)!;
       ctx.source.energy = ctx.source.energy.filter((e) => e !== energy);
-      ctx.me.discard.push(energy);
+      toDiscard(ctx.me, energy);
       ctx.log(`Discarded ${lookupCard(ctx.state.cards, energy.defId).name} from Poliwrath.`);
       inflictOn(ctx.state, ctx.opp, ctx.opp.active!, 'confused');
     },

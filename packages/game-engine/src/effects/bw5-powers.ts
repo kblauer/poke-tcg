@@ -8,7 +8,7 @@
 // the Active Pokémon has damage counters, and Diving Draw only with a card in the hand to discard.
 import { lookupCard } from '../cards.js';
 import type { PowerEffect } from '../powers.js';
-import { inPlayDef, pokemonName } from '../status.js';
+import { toDiscard, inPlayDef, pokemonName } from '../status.js';
 import { ABILITY } from './common.js';
 
 export const BW5_POWERS: Record<string, PowerEffect> = {
@@ -39,7 +39,7 @@ export const BW5_POWERS: Record<string, PowerEffect> = {
       const card = ctx.me.hand.find((c) => c.uid === ctx.choices.cardUid);
       if (!card) return;
       ctx.me.hand = ctx.me.hand.filter((c) => c !== card);
-      ctx.me.discard.push(card);
+      toDiscard(ctx.me, card);
       const drawn = ctx.me.deck.splice(0, 2);
       ctx.me.hand.push(...drawn);
       ctx.log(`Discarded ${lookupCard(ctx.state.cards, card.defId).name} and drew ${drawn.length} card${drawn.length === 1 ? '' : 's'}.`);

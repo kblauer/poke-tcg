@@ -14,7 +14,7 @@ import { isBasicEnergy, isPokemonCard, lookupCard } from '../cards.js';
 import { activeLock, type CardInstance, type InPlayPokemon } from '../engine.js';
 import { pokemonAt, trainerProof } from '../powers.js';
 import { shuffle } from '../rng.js';
-import { openBenchSlot, pokemonName, cardsOf, toolRoom, activeStadium } from '../status.js';
+import { toDiscard, openBenchSlot, pokemonName, cardsOf, toolRoom, activeStadium } from '../status.js';
 import { def, otherHandCards, swapActive, targetsOf, timeCapsuleCards, type EnergyEffect, type PendingChoice, type TrainerContext, type TrainerEffect, type TrainerSituation } from '../trainers.js';
 
 const at = (side: { active: InPlayPokemon | null; bench: (InPlayPokemon | null)[] }, t: 'active' | number) => pokemonAt(side, t)!;
@@ -129,7 +129,7 @@ export const NEO1_TRAINERS: Record<string, TrainerEffect> = {
     play(ctx) {
       const taken = ctx.me.discard.filter((c) => ctx.choices.discardUids!.includes(c.uid));
       ctx.me.discard = ctx.me.discard.filter((c) => !taken.includes(c));
-      ctx.me.discard.push(...ctx.fromHand(ctx.me, ctx.choices.handUids!));
+      toDiscard(ctx.me, ...ctx.fromHand(ctx.me, ctx.choices.handUids!));
       ctx.me.hand.push(...taken);
       ctx.log(`Took ${taken.length} Energy from the discard pile.`);
     },

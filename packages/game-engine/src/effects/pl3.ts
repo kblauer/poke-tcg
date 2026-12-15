@@ -10,7 +10,7 @@ import type { AttackContext, AttackEffect, ChoiceSpec } from '../attacks.js';
 import { hasType, isPokemonCard, isTrainerCard, lookupCard, namesMatch, type EnergyType } from '../cards.js';
 import { energyPool, isSpecialEnergy, retireStadium, type InPlayPokemon, type Target } from '../engine.js';
 import { shuffle } from '../rng.js';
-import { inPlayDef, pokemonName, isEvolved, cardsOf, stadiumInPlay } from '../status.js';
+import { toDiscard, inPlayDef, pokemonName, isEvolved, cardsOf, stadiumInPlay } from '../status.js';
 import { isPokemonSP } from '../trainers.js';
 import { benchedSlots, damageChosen, energyCards, inPlay, opponentBenchChoice, opponentTargets, same } from './common.js';
 import { discardOwnEnergy, removeDefenderEnergy } from './dp1.js';
@@ -147,7 +147,7 @@ export const PL3: Record<string, Record<string, AttackEffect>> = {
         ctx.hit(60);
         if (ctx.defender.damage < ctx.defenderDef.hp) return;
         const top = ctx.opp.deck.splice(0, 3);
-        ctx.opp.discard.push(...top);
+        toDiscard(ctx.opp, ...top);
         if (top.length) ctx.log(`Discarded the top ${top.length} cards of the deck.`, ctx.opp.id);
       },
     },
@@ -224,7 +224,7 @@ export const PL3: Record<string, Record<string, AttackEffect>> = {
         if (inPlay(ctx.opp).some((p) => hasType(inPlayDef(ctx.state.cards, p), 'water'))) return;
         const tails = 3 - ctx.flips(3);
         const top = ctx.me.deck.splice(0, tails);
-        ctx.me.discard.push(...top);
+        toDiscard(ctx.me, ...top);
         if (top.length) ctx.log(`Discarded the top ${top.length} card${top.length === 1 ? '' : 's'} of the deck.`);
       },
     },
@@ -330,7 +330,7 @@ export const PL3: Record<string, Record<string, AttackEffect>> = {
       run(ctx) {
         const top = ctx.opp.deck.shift();
         if (!top) return ctx.log("Your opponent's deck is empty.");
-        ctx.opp.discard.push(top);
+        toDiscard(ctx.opp, top);
         const d = lookupCard(ctx.state.cards, top.defId);
         ctx.log(`Discarded ${d.name} from the top of the deck.`, ctx.opp.id);
         if (isPokemonCard(d) && d.kind === 'pokemon') ctx.hit(d.hp);

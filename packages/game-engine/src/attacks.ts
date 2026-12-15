@@ -1,6 +1,6 @@
 // Attack resolution: legality, the choices an attack asks for, damage (weakness, resistance,
 // prevention) and the helpers card effects use. Card-specific behaviour lives in effects/.
-import { isBasicInPlay, conditionProof, hasOwner, hasType, isBasicEnergy, lookupCard, namesMatch, typeName, typesOf, weaknessLabel, type Attack, type CardLibrary, type EnergyType, type PokemonCardDef } from './cards.js';
+import { isBasicInPlay, isGXAttack, conditionProof, hasOwner, hasType, isBasicEnergy, lookupCard, namesMatch, typeName, typesOf, weaknessLabel, type Attack, type CardLibrary, type EnergyType, type PokemonCardDef } from './cards.js';
 import { attackEffect, powerEffect, trainerEffect } from './effects/index.js';
 import {
   afflictBetweenTurns,
@@ -29,7 +29,7 @@ import {
 } from './engine.js';
 import { askChoice, bodyguarded, hasPowerOrBody, greenAroma, stickyHold, conditionBarred, conditionFree, hasReact, holonWith, reactCount, energyKept, enervatingPollen, powerActive, prehistoricMemory, scaredBy, type Sides, pokemonPower } from './powers.js';
 import { shuffle } from './rng.js';
-import { addLog, baseUid, breakBase, traitOf, thetaStop, withThetaStop, clearOnLeavingActive, hasSpecialCondition, effectId, evolvedFromName, isDelta, isPlasmaPokemon, energyProtected, flipCoin, inPlayDef, lakeTrio, pokemonName, previousLevel, revealFaceDown, sameCards, shapeshiftCard, isEvolved, cardsOf, ATTACK_PLAYER_EFFECTS, activeStadium, activeStadiumName, stadiumIs, stadiumInPlay, stadiumInPlayName } from './status.js';
+import { toDiscard, addLog, baseUid, breakBase, traitOf, thetaStop, withThetaStop, clearOnLeavingActive, hasSpecialCondition, effectId, evolvedFromName, isDelta, isPlasmaPokemon, energyProtected, flipCoin, inPlayDef, lakeTrio, pokemonName, previousLevel, revealFaceDown, sameCards, shapeshiftCard, isEvolved, cardsOf, ATTACK_PLAYER_EFFECTS, activeStadium, activeStadiumName, stadiumIs, stadiumInPlay, stadiumInPlayName } from './status.js';
 import { isPokemonSP, swapActive, type PendingChoice, type PendingChoiceInput } from './trainers.js';
 
 /** Answers to an attack's questions. Each field belongs to one kind of ChoiceSpec. */
@@ -176,6 +176,8 @@ export interface AttackSituation {
   opponentLastAttack?: { attack: Attack; source: string; turn: number };
   /** The attack the attacking player's Pokémon last used, by name and card, and when (Barrier). */
   ownLastAttack?: { attack: Attack; source: string; turn: number };
+  /** The attacking player has used their GX attack this game (PlayerState's `gxUsed`): no other GX attack. */
+  gxUsed?: boolean;
 }
 
 /** An attack the Pokémon can use, and the card it's printed on (its effect's card id). */
@@ -519,6 +521,19 @@ export function traceDamage(run: () => void): DamageStep[] {
 }
 
 /**
+ * The GX attack rule (Sun & Moon series): 1 GX attack a game for each player, whichever of their Pokémon uses it, copied
+ * or borrowed too (the user's, 2026-12-15). Why `attack` can't be used once the player's GX marker is turned (`gxUsed`), or
+ * null. The one check, shared by attackError (the player's own attacks, and those usableAttacks borrows) and the attack
+ * context's useAttack (every attack copied while another is under way: Metronome, Skill Hack…).
+ */
+export const gxRefused = (gxUsed: boolean | undefined, attack: Pick<Attack, 'name'>) => (gxUsed && isGXAttack(attack) ? "You've already used a GX attack this game" : null);
+
+/** Turns the player's GX marker over as a GX attack is used (gxRefused: own, borrowed or copied). */
+export const spendGX = (player: Pick<PlayerState, 'gxUsed'>, attack: Pick<Attack, 'name'>) => {
+  if (isGXAttack(attack)) player.gxUsed = true;
+};
+
+/**
  * Why the attack can't be used now, or null if it can (given the right choices). View-safe.
  * The first-turn rule and the presence of a defender are checked by the caller.
  */
@@ -547,6 +562,8 @@ export function attackError(s: AttackSituation, attackIndex: number): string | n
     const scare = scaredBy(sides[0]!, sides, s.cards);
     if (scare) return `${scare}: ${attackerDef.name} can't attack`;
   }
+  const gx = gxRefused(s.gxUsed, attack);
+  if (gx) return gx;
   if (s.attacker.effects?.usedOnce?.includes(attack.name)) return `${attackerDef.name} can't use ${attack.name} again while it stays in play`;
   const blockedTarget = s.attacker.effects?.cantAttack;
   if (blockedTarget && blockedTarget.target === baseUid(s.defender) && active(blockedTarget.until, s.turn)) {
@@ -943,6 +960,8 @@ export function performAttack(
   const { attack, source: attackSource } = attackAt(situation, attackIndex)!;
 
   addLog(state, `${attackerDef.name} used ${attack.name}.`, me.id);
+  // The GX marker turns over as a GX attack is used, whatever it then does (a Confused tails, a Baby's flip: it was used).
+  spendGX(me, attack);
   // Lt. Surge's Secret Plan: a face-down Defending Pokémon is turned over; if it's discarded, there's nothing to attack.
   if (!revealFaceDown(state, opp.id, defender)) return null;
   // Rebellion (it works even while Confused): 2 tails and the attack does nothing; Misty's Gyarados is shuffled into the deck.
@@ -1014,7 +1033,7 @@ export function performAttack(
   const effect = attackEffect(attackSource, attack.name);
   if (effect?.discard) {
     const uids = new Set(effect.discard.count === 'all' ? attacker.energy.map((e) => e.uid) : choices.energyUids);
-    me.discard.push(...attacker.energy.filter((e) => uids.has(e.uid)));
+    toDiscard(me, ...attacker.energy.filter((e) => uids.has(e.uid)));
     attacker.energy = attacker.energy.filter((e) => !uids.has(e.uid));
     addLog(state, `${attackerDef.name} discarded ${uids.size} Energy.`, me.id);
   }
@@ -1057,6 +1076,7 @@ export const attackSituation = (state: GameState, me: PlayerState, opp: PlayerSt
   ownPrizes: me.prizes.length,
   ...(opp.attackedWith && { opponentLastAttack: opp.attackedWith }),
   ...(me.attackedWith && { ownLastAttack: me.attackedWith }),
+  ...(me.gxUsed && { gxUsed: true }),
 });
 
 /** Whether the attack can be used with these answers: the complete choices, or why not. */
@@ -1115,7 +1135,7 @@ export function performCopiedAttack(state: GameState, attack: Attack, source: st
     const first = discard.count === 'all' ? [] : firstOwnEnergy({ kind: 'ownEnergy', count: discard.count, options, amounts, prompt: '' });
     const gone = discard.count === 'all' ? [...me.active.energy] : options.filter((e) => first.includes(e.uid));
     me.active.energy = me.active.energy.filter((e) => !gone.includes(e));
-    me.discard.push(...gone);
+    toDiscard(me, ...gone);
     addLog(state, `${pokemonName(state, me.active)} discarded ${gone.length} Energy.`, me.id);
   }
   const later: (() => void)[] = [];
@@ -1640,7 +1660,7 @@ function createContext(
     if (damage > 0 && owner === opp && protector?.length && passive(p)?.psychicProtector) {
       const gone = owner.hand.filter((c) => protector.includes(c.uid));
       owner.hand = owner.hand.filter((c) => !gone.includes(c));
-      owner.discard.push(...gone);
+      toDiscard(owner, ...gone);
       delete state.psychicProtector;
       damage = Math.max(0, damage - 10 * gone.length);
       log(`Psychic Protector: discarded ${gone.length} card${gone.length === 1 ? '' : 's'}; the damage to ${pokemonName(state, p)} was reduced by ${10 * gone.length}.`, owner.id);
@@ -2716,6 +2736,12 @@ function createContext(
       swapActive(state, opp, slot, `${pokemonName(state, benched)} was switched in for ${pokemonName(state, opp.active!)}.`);
     },
     useAttack(attack, sourceDefId) {
+      // Another attack used as part of this one (copied: Metronome, Skill Hack…), not the attack itself: the GX marker's rule too.
+      if (attack.name !== attackName || sourceDefId !== attackSource) {
+        const gx = gxRefused(me.gxUsed, attack);
+        if (gx) return log(`${attack.name} did nothing: ${gx.charAt(0).toLowerCase()}${gx.slice(1)}.`);
+        spendGX(me, attack);
+      }
       const effect = attackEffect(sourceDefId, attack.name);
       if (effect) effect.run(ctx);
       else ctx.hit(attack.damage);

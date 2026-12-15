@@ -12,7 +12,7 @@
 import { isBasicEnergy, lookupCard } from '../cards.js';
 import { afflictBetweenTurns, counts, energyPool, type Target } from '../engine.js';
 import { discardsLocked, ownTargets, pokemonAt, type PowerEffect, type PowerSituation } from '../powers.js';
-import { addLog, inPlayDef, markNotByAttack, pokemonName } from '../status.js';
+import { toDiscard, addLog, inPlayDef, markNotByAttack, pokemonName } from '../status.js';
 import { isPokemonSP } from '../trainers.js';
 import { POKE_BODY } from './common.js';
 import { DP3_POWERS } from './dp3-powers.js';
@@ -119,7 +119,7 @@ export const PL1_POWERS: Record<string, PowerEffect> = {
       if (!card || !to) return;
       ctx.me.powerTurns = { ...ctx.me.powerTurns, 'Nurse Call': ctx.state.turn };
       ctx.me.hand = ctx.me.hand.filter((c) => c !== card);
-      ctx.me.discard.push(card);
+      toDiscard(ctx.me, card);
       const healed = Math.min(20, to.damage);
       to.damage -= healed;
       ctx.log(`Discarded ${lookupCard(ctx.state.cards, card.defId).name}; removed ${healed / 10} damage counter${healed === 10 ? '' : 's'} from ${pokemonName(ctx.state, to)}.`);
