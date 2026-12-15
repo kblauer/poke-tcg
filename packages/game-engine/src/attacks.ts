@@ -357,6 +357,11 @@ export interface AttackEffect {
    * before the damage (Koga's Ninja Trick's question, `forced`).
    */
   askOpponent?: 'discardTwo' | 'guessCoin' | 'plead' | 'switchFirst';
+  /**
+   * A GX attack whose worth isn't its damage (Sun & Moon series: healing, searching, discarding…): whether the CPUs, every
+   * difficulty, want it now; then they use it unless another attack Knocks Out (gxWorthIt, bestAttack).
+   */
+  cpuGX?: (s: AttackSituation) => boolean;
   /** Questions besides the discard. May depend on earlier answers (Metronome). */
   choices?: (s: AttackSituation, c: AttackChoices) => ChoiceSpec[];
   run: (ctx: AttackContext) => void;
@@ -1521,6 +1526,12 @@ function createContext(
       damage = noted('Poison Enzyme', damage, 0);
       log(`Poison Enzyme prevented the damage to ${pokemonName(state, p)}.`, owner.id);
     }
+    // Water Bubble: no damage from the opponent's Pokémon of a type (the attack's effects still happen).
+    const proofType = passive(p)?.typeDamageProof;
+    if (damage > 0 && owner === opp && proofType && hasType(attackerDef, proofType)) {
+      damage = noted(def(state.cards, p).power?.name ?? 'Prevented', damage, 0);
+      log(`${def(state.cards, p).power?.name ?? 'An Ability'} prevented the damage to ${pokemonName(state, p)}.`, owner.id);
+    }
     // Wonder Lock: Klefki attached as a Pokémon Tool, no damage from the opponent's Mega Evolution Pokémon.
     if (damage > 0 && owner === opp && attackerDef.stage === 'mega' && toolNamed(state.cards, p, 'Klefki')) {
       damage = noted('Wonder Lock', damage, 0);
@@ -2518,6 +2529,8 @@ function createContext(
       attacker.damage += 20;
       log(`Rocky Helmet put 2 damage counters on ${pokemonName(state, attacker)}.`, opp.id);
     }
+    // Poison Barb: on the defending player's Active Pokémon it damages (even if it's Knocked Out), the attacker is Poisoned.
+    if (damage > 0 && me.active === attacker && opp.active === defender && toolNamed(state.cards, defender, 'Poison Barb')) afflictBetweenTurns(state, me.id, attacker, 'poisoned');
     // Dangerous Energy: on the defending player's Active (Darkness) Pokémon an attack by a Pokémon-EX damages, 2 damage counters
     // on the attacker for each (onlyType keeps it on Darkness Pokémon).
     const dangerous = energyCount(state.cards, defender, 'Dangerous Energy');

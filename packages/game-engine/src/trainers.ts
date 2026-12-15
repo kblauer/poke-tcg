@@ -5871,7 +5871,9 @@ export function resolvePending(state: GameState, me: PlayerState, answer: { card
     if (picked && choice.attach) {
       // Colorful Spores: each card another type (`distinct`), and to another Pokémon (`attachApart`), while there's one left.
       const kind = choice.distinct === 'type' ? lookupCard(state.cards, picked.defId) : undefined;
-      const more = { ...choice, count: left, ...(kind?.kind === 'energy' && { taken: [...(choice.taken ?? []), kind.energyType] }) };
+      // Strong Charge: the next another name.
+      const named = choice.distinct === 'name' ? lookupCard(state.cards, picked.defId).name : undefined;
+      const more = { ...choice, count: left, ...(kind?.kind === 'energy' && { taken: [...(choice.taken ?? []), kind.energyType] }), ...(named && { taken: [...(choice.taken ?? []), named] }) };
       const room = !choice.attachApart || targetsOf(me).length - (choice.attachedTo?.length ?? 0) > 1;
       const next = left > 0 && room && me.deck.some((c) => deckFilter(state.cards, more, c, !!state.players[choice.player]?.holonVeil)) ? more : undefined;
       state.pendingChoice = { player: me.id, source: choice.source, afterAttack: choice.afterAttack, kind: 'attachCard', card: picked, ...(choice.attachOnly && { only: choice.attachOnly }), ...(choice.attachApart && { notOn: choice.attachedTo ?? [] }), ...(next && { next }), ...(choice.counters && { counters: choice.counters }) };

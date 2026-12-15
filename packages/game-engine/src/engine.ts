@@ -286,6 +286,8 @@ export interface PokemonEffects {
   noAbilities?: number;
   /** Afterimage Strike: through this turn, damage to it from the opponent's attacks is prevented on its owner's heads (attacks.ts). */
   afterimage?: number;
+  /** Moongeist Beam: it can't be healed through this turn (healBlocked, as Heal Block). */
+  noHeal?: number;
   /** Exciting Shake: its Prickly Needles flips 6 coins instead of 2 through this turn. */
   excitingShake?: number;
   /** Cheerful Voice: its attacks do 60 more to the Defending Pokémon during this turn. */
@@ -585,6 +587,8 @@ export interface PlayerState {
   schemeTurn?: number;
   /** Steam Up: on `turn`, this player's Basic Fire Pokémon's attacks do 30 more to the opponent's Active Pokémon for each use (`count`), before Weakness and Resistance. */
   steamUp?: { turn: number; count: number };
+  /** Dragon's Wish: the turn this player may attach any number of Energy cards from the hand (ATTACH_ENERGY). */
+  dragonsWishTurn?: number;
   /** Heart Wink: the turn at whose beginning this player draws no card. */
   noDrawTurn?: number;
   /** Evolution Jammer: the turn this player can't play Pokémon from their hand to evolve their Pokémon (evolveError). */
@@ -926,9 +930,14 @@ function crowdedBench(state: GameState) {
   if (crowded) state.pendingChoice = { player: crowded.id, source: crowded.bench.length > MAX_BENCH ? 'Sky Field' : parallel ? 'Parallel City' : 'Dittobolic', kind: 'narrowGym', limit: crowded.benchLimit, discard: true };
 }
 
-/** Heal Block works: a working Solrock with it, its player having Lunatone in play; or a working Bronzong's (Next Destinies), alone. */
+/**
+ * Heal Block works: a working Solrock with it, its player having Lunatone in play; or a working Bronzong's (Next Destinies), alone.
+ * Moongeist Beam: the one Pokémon (or, with no `target`, any in play) can't be healed this turn (`noHeal`).
+ */
 function healBlocked(state: GameState, target?: { pokemon: InPlayPokemon; owner: PlayerId }) {
   const sides = state.playerOrder.map((id) => state.players[id]!);
+  const unhealable = (p: InPlayPokemon | null) => (p?.effects?.noHeal ?? -1) >= state.turn;
+  if (target ? unhealable(target.pokemon) : sides.some((side) => [side.active, ...side.bench].some(unhealable))) return true;
   return sides.some((side) => {
     // θ Stop: the other player's Heal Block Ability doesn't keep it from being healed (an older Poké-Body still does).
     const reaches = (p: InPlayPokemon) => !target || side.id === target.owner || !pokemonPower(p)?.ability || !thetaStop(state.cards, target.pokemon);
@@ -1568,7 +1577,8 @@ function act(prev: GameState, playerId: PlayerId, action: GameAction): ActionRes
       if (notHere) return fail(notHere);
       target.energy.push(energy);
       target.fromHand = { turn: state.turn, defIds: [...(target.fromHand?.turn === state.turn ? target.fromHand.defIds : []), energy.defId] };
-      state.energyAttachedThisTurn = true;
+      // Dragon's Wish: any number of Energy cards from the hand this turn.
+      state.energyAttachedThisTurn = me.dragonsWishTurn !== state.turn;
       if (action.target === 'active') me.activeEnergyTurn = state.turn;
       addLog(state, `Attached ${card(energy).name} to ${pokemonName(state, target)}.`, me.id);
       // Miraculous Wind stops a Special Energy card's other effects (Rainbow Energy's damage counter…).
@@ -1743,6 +1753,8 @@ function act(prev: GameState, playerId: PlayerId, action: GameAction): ActionRes
         retreated.damage += 20;
         addLog(state, `Sinkhole put 2 damage counters on ${pokemonName(state, retreated)}.`, opp.id);
       }
+      // Toxic Spikes: with one working on the other side, the new Active Pokémon is Poisoned (θ Stop: not by the opponent's Ability).
+      if (me.active && !thetaStop(state.cards, me.active) && [opp.active, ...opp.bench].some((p) => p && pokemonPower(p)?.toxicSpikes && powerActive(p, state.cards, [opp, me]))) afflictBetweenTurns(state, me.id, me.active, 'poisoned');
       return afterOwnMove(state, me, opp);
     }
 

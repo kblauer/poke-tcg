@@ -543,4 +543,631 @@ export const BW_REPRINTS: Record<string, string> = {
   'xy12-106': 'xy12-72', // Dragonite-EX
   'xy12-107': 'xy12-74', // Brock's Grit
   'xy12-108': 'xy9-104', // Misty's Determination
+  'smp-SM123': 'smp-SM106', // Dawn Wings Necrozma
+  'smp-SM124': 'smp-SM107', // Dusk Mane Necrozma
+  'smp-SM148': 'xyp-XY27', // Champions Festival
+  'smp-SM175': 'smp-SM174', // Eevee-GX
+  'smp-SM176': 'smp-SM174', // Eevee-GX
+  'smp-SM31': 'smp-SM30', // Tapu Koko
+  'smp-SM50': 'smp-SM33', // Tapu Koko-GX
+  'smp-SM76': 'smp-SM04', // Pikachu
+  'smp-SM78': 'xyp-XY27', // Champions Festival
+  'smp-SM80': 'smp-SM57', // Ho-Oh-GX
+  'smp-SM81': 'smp-SM04', // Pikachu
+  'sm1-11': 'smp-SM55', // Decidueye
+  'sm1-12': 'smp-SM37', // Decidueye-GX
+  'sm1-17': 'smp-SM10', // Shiinotic
+  'sm1-20': 'smp-SM26', // Tsareena
+  'sm1-27': 'smp-SM38', // Incineroar-GX
+  'sm1-42': 'smp-SM39', // Primarina-GX
+  'sm1-48': 'smp-SM11', // Bruxish
+  'sm1-52': 'smp-SM28', // Vikavolt
+  'sm1-53': 'smp-SM09', // Togedemaru
+  'sm1-61': 'smp-SM35', // Espeon-GX
+  'sm1-64': 'smp-SM42', // Cosmog
+  'sm1-66': 'smp-SM17', // Lunala-GX
+  'sm1-73': 'smp-SM12', // Passimian
+  'sm1-80': 'smp-SM36', // Umbreon-GX
+  'sm1-89': 'smp-SM16', // Solgaleo-GX
+  'sm1-113': 'smp-SM13', // Oranguru
+  'sm1-116': 'bw1-92', // Energy Retrieval
+  'sm1-117': 'bw1-94', // Energy Switch
+  'sm1-119': 'bw2-93', // Great Ball
+  'sm1-120': 'bw2-91', // Hau
+  'sm1-127': 'bw1-100', // Potion
+  'sm1-132': 'bw1-104', // Switch
+  'sm1-136': 'bw4-92', // Double Colorless Energy
+  'sm1-137': 'xy1-131', // Rainbow Energy
+  'sm1-138': 'sm1-15', // Lurantis-GX
+  'sm1-139': 'sm1-35', // Lapras-GX
+  'sm1-140': 'smp-SM35', // Espeon-GX
+  'sm1-141': 'smp-SM17', // Lunala-GX
+  'sm1-142': 'smp-SM36', // Umbreon-GX
+  'sm1-143': 'smp-SM16', // Solgaleo-GX
+  'sm1-144': 'sm1-100', // Tauros-GX
+  'sm1-145': 'sm1-110', // Gumshoos-GX
+  'sm1-146': 'sm1-121', // Ilima
+  'sm1-147': 'sm1-122', // Lillie
+  'sm1-148': 'sm1-128', // Professor Kukui
+  'sm1-149': 'sm1-133', // Team Skull Grunt
+  'sm1-150': 'sm1-15', // Lurantis-GX
+  'sm1-151': 'sm1-35', // Lapras-GX
+  'sm1-152': 'smp-SM35', // Espeon-GX
+  'sm1-153': 'smp-SM17', // Lunala-GX
+  'sm1-154': 'smp-SM36', // Umbreon-GX
+  'sm1-155': 'smp-SM16', // Solgaleo-GX
+  'sm1-156': 'sm1-100', // Tauros-GX
+  'sm1-157': 'sm1-110', // Gumshoos-GX
+  'sm1-158': 'sm1-123', // Nest Ball
+  'sm1-159': 'sm1-131', // Rotom Dex
+  'sm1-160': 'bw1-104', // Switch
+  'sm1-161': 'sm1-135', // Ultra Ball
+  'sm2-9': 'smp-SM52', // Golisopod
+  'sm2-20': 'smp-SM18', // Alolan Sandslash
+  'sm2-47': 'smp-SM33', // Tapu Koko-GX
+  'sm2-56': 'smp-SM19', // Oricorio
+  'sm2-58': 'smp-SM99', // Mimikyu
+  'sm2-59': 'smp-SM53', // Dhelmise
+  'sm2-76': 'smp-SM20', // Mudsdale
+  'sm2-97': 'smp-SM21', // Drampa
+  'sm2-100': 'smp-SM71', // Kommo-o-GX
+  'sm2-114': 'smp-SM41', // Komala
+  'sm2-123': 'xy7-72', // Energy Recycler
+  'sm2-131': 'sm2-18', // Turtonator-GX
+  'sm2-132': 'sm2-22', // Alolan Ninetales-GX
+  'sm2-133': 'sm2-38', // Wishiwashi-GX
+  'sm2-134': 'sm2-45', // Vikavolt-GX
+  'sm2-135': 'smp-SM33', // Tapu Koko-GX
+  'sm2-136': 'sm2-57', // Toxapex-GX
+  'sm2-137': 'sm2-60', // Tapu Lele-GX
+  'sm2-138': 'sm2-74', // Lycanroc-GX
+  'sm2-139': 'sm2-85', // Metagross-GX
+  'sm2-140': 'sm2-92', // Sylveon-GX
+  'sm2-141': 'smp-SM71', // Kommo-o-GX
+  'sm2-142': 'sm2-115', // Drampa-GX
+  'sm2-144': 'bw2-91', // Hau
+  'sm2-145': 'sm2-127', // Mallow
+  'sm2-146': 'smp-SM37', // Decidueye-GX
+  'sm2-147': 'smp-SM38', // Incineroar-GX
+  'sm2-148': 'sm2-18', // Turtonator-GX
+  'sm2-149': 'smp-SM39', // Primarina-GX
+  'sm2-150': 'sm2-22', // Alolan Ninetales-GX
+  'sm2-151': 'sm2-38', // Wishiwashi-GX
+  'sm2-152': 'sm2-45', // Vikavolt-GX
+  'sm2-153': 'smp-SM33', // Tapu Koko-GX
+  'sm2-154': 'sm2-57', // Toxapex-GX
+  'sm2-155': 'sm2-60', // Tapu Lele-GX
+  'sm2-156': 'sm2-74', // Lycanroc-GX
+  'sm2-157': 'sm2-85', // Metagross-GX
+  'sm2-158': 'sm2-92', // Sylveon-GX
+  'sm2-159': 'smp-SM71', // Kommo-o-GX
+  'sm2-160': 'sm2-115', // Drampa-GX
+  'sm2-161': 'sm2-119', // Aqua Patch
+  'sm2-162': 'sm2-124', // Enhanced Hammer
+  'sm2-163': 'sm2-125', // Field Blower
+  'sm2-164': 'sm2-128', // Max Potion
+  'sm2-165': 'sm1-129', // Rare Candy
+  'sm2-166': 'bw4-92', // Double Colorless Energy
+  'sm3-17': 'smp-SM62', // Golisopod-GX
+  'sm3-20': 'smp-SM60', // Charizard-GX
+  'sm3-21': 'smp-SM57', // Ho-Oh-GX
+  'sm3-25': 'smp-SM63', // Salazzle-GX
+  'sm3-26': 'smp-SM27', // Turtonator
+  'sm3-40': 'smp-SM98', // Pikachu
+  'sm3-50': 'smp-SM46', // Seviper
+  'sm3-63': 'smp-SM58', // Necrozma-GX
+  'sm3-71': 'smp-SM54', // Lucario
+  'sm3-74': 'smp-SM47', // Crabominable
+  'sm3-80': 'smp-SM59', // Marshadow-GX
+  'sm3-100': 'smp-SM48', // Zygarde
+  'sm3-111': 'smp-SM49', // Bewear
+  'sm3-124': 'bw1-103', // Super Scoop Up
+  'sm3-126': 'xy5-142', // Weakness Policy
+  'sm3-129': 'smp-SM62', // Golisopod-GX
+  'sm3-130': 'smp-SM32', // Tapu Bulu-GX
+  'sm3-131': 'smp-SM57', // Ho-Oh-GX
+  'sm3-132': 'smp-SM63', // Salazzle-GX
+  'sm3-133': 'sm3-39', // Tapu Fini-GX
+  'sm3-134': 'smp-SM58', // Necrozma-GX
+  'sm3-135': 'sm3-64', // Machamp-GX
+  'sm3-136': 'smp-SM14', // Lycanroc-GX
+  'sm3-137': 'smp-SM59', // Marshadow-GX
+  'sm3-138': 'sm3-84', // Alolan Muk-GX
+  'sm3-139': 'sm3-88', // Darkrai-GX
+  'sm3-140': 'sm3-93', // Gardevoir-GX
+  'sm3-141': 'sm3-99', // Noivern-GX
+  'sm3-142': 'sm3-112', // Acerola
+  'sm3-143': 'sm3-115', // Guzma
+  'sm3-144': 'sm3-116', // Kiawe
+  'sm3-145': 'sm3-120', // Plumeria
+  'sm3-146': 'sm3-123', // Sophocles
+  'sm3-147': 'sm3-127', // Wicke
+  'sm3-148': 'smp-SM62', // Golisopod-GX
+  'sm3-149': 'smp-SM32', // Tapu Bulu-GX
+  'sm3-150': 'smp-SM60', // Charizard-GX
+  'sm3-151': 'smp-SM63', // Salazzle-GX
+  'sm3-152': 'sm3-39', // Tapu Fini-GX
+  'sm3-153': 'smp-SM58', // Necrozma-GX
+  'sm3-154': 'sm3-64', // Machamp-GX
+  'sm3-155': 'smp-SM14', // Lycanroc-GX
+  'sm3-156': 'smp-SM59', // Marshadow-GX
+  'sm3-157': 'sm3-84', // Alolan Muk-GX
+  'sm3-158': 'sm3-88', // Darkrai-GX
+  'sm3-159': 'sm3-93', // Gardevoir-GX
+  'sm3-160': 'sm3-99', // Noivern-GX
+  'sm3-161': 'sm3-113', // Bodybuilding Dumbbells
+  'sm3-162': 'sm2-121', // Choice Band
+  'sm3-163': 'sm3-114', // Escape Rope
+  'sm3-164': 'sm2-129', // Multi Switch
+  'sm3-165': 'sm2-130', // Rescue Stretcher
+  'sm3-166': 'bw1-103', // Super Scoop Up
+  'sm4-31': 'smp-SM72', // Alolan Raichu
+  'sm4-47': 'smp-SM73', // Salazzle
+  'sm4-53': 'smp-SM74', // Regirock
+  'sm4-57': 'smp-SM69', // Buzzwole-GX
+  'sm4-63a': 'sm4-63', // Guzzlord-GX
+  'sm4-68': 'smp-SM75', // Registeel
+  'sm4-90': 'smp-SM91', // Silvally-GX
+  'sm4-101': 'sm4-18', // Gyarados-GX
+  'sm4-102': 'sm4-34', // Alolan Golem-GX
+  'sm4-103': 'sm4-49', // Nihilego-GX
+  'sm4-104': 'smp-SM69', // Buzzwole-GX
+  'sm4-105': 'sm4-63', // Guzzlord-GX
+  'sm4-106': 'sm4-70', // Kartana-GX
+  'sm4-107': 'sm4-74', // Alolan Exeggutor-GX
+  'sm4-108': 'smp-SM91', // Silvally-GX
+  'sm4-109': 'sm4-95', // Gladion
+  'sm4-110': 'sm4-96', // Lusamine
+  'sm4-111': 'sm3-119', // Olivia
+  'sm4-112': 'sm4-18', // Gyarados-GX
+  'sm4-113': 'sm4-34', // Alolan Golem-GX
+  'sm4-114': 'sm4-49', // Nihilego-GX
+  'sm4-115': 'smp-SM69', // Buzzwole-GX
+  'sm4-116': 'sm4-63', // Guzzlord-GX
+  'sm4-117': 'sm4-70', // Kartana-GX
+  'sm4-118': 'sm4-74', // Alolan Exeggutor-GX
+  'sm4-119': 'smp-SM91', // Silvally-GX
+  'sm4-121': 'sm3-128', // Wishful Baton
+  'sm4-122': 'sm4-100', // Counter Energy
+  'sm5-40': 'smp-SM94', // Wash Rotom
+  'sm5-61': 'sm1-65', // Cosmoem
+  'sm5-63': 'smp-SM101', // Dawn Wings Necrozma-GX
+  'sm5-67': 'smp-SM95', // Lucario
+  'sm5-88': 'smp-SM96', // Heatran
+  'sm5-90': 'smp-SM102', // Dusk Mane Necrozma-GX
+  'sm5-113': 'smp-SM97', // Gumshoos
+  'sm5-116': 'smp-SM91', // Silvally-GX
+  'sm5-125': 'sm1-122', // Lillie
+  'sm5-132': 'xy2-92', // Pal Pad
+  'sm5-139': 'sm5-13', // Leafeon-GX
+  'sm5-140': 'smp-SM66', // Pheromosa-GX
+  'sm5-141': 'sm5-39', // Glaceon-GX
+  'sm5-142': 'smp-SM68', // Xurkitree-GX
+  'sm5-143': 'smp-SM101', // Dawn Wings Necrozma-GX
+  'sm5-144': 'smp-SM67', // Celesteela-GX
+  'sm5-145': 'smp-SM102', // Dusk Mane Necrozma-GX
+  'sm5-146': 'sm5-100', // Dialga-GX
+  'sm5-147': 'sm5-101', // Palkia-GX
+  'sm5-148': 'sm5-119', // Cynthia
+  'sm5-149': 'sm5-124', // Gardenia
+  'sm5-150': 'sm3-117', // Lana
+  'sm5-151': 'sm1-122', // Lillie
+  'sm5-152': 'sm5-126', // Looker
+  'sm5-153': 'sm4-96', // Lusamine
+  'sm5-154': 'sm5-128', // Mars
+  'sm5-155': 'sm5-133', // Pokémon Fan Club
+  'sm5-156': 'sm5-135', // Volkner
+  'sm5-157': 'sm5-13', // Leafeon-GX
+  'sm5-158': 'smp-SM66', // Pheromosa-GX
+  'sm5-159': 'sm5-39', // Glaceon-GX
+  'sm5-160': 'smp-SM68', // Xurkitree-GX
+  'sm5-161': 'smp-SM101', // Dawn Wings Necrozma-GX
+  'sm5-162': 'smp-SM67', // Celesteela-GX
+  'sm5-163': 'smp-SM102', // Dusk Mane Necrozma-GX
+  'sm5-164': 'sm5-100', // Dialga-GX
+  'sm5-165': 'sm5-101', // Palkia-GX
+  'sm5-166': 'sm1-115', // Crushing Hammer
+  'sm5-167': 'sm5-122', // Escape Board
+  'sm5-168': 'sm5-129', // Missing Clover
+  'sm5-169': 'sm4-97', // Peeking Red Card
+  'sm5-170': 'sm5-137', // Unit Energy GrassFireWater
+  'sm5-171': 'sm5-138', // Unit Energy LightningPsychicMetal
+  'sm5-172': 'smp-SM17', // Lunala-GX
+  'sm5-173': 'smp-SM16', // Solgaleo-GX
+  'sm6-11': 'smp-SM115', // Pheromosa
+  'sm6-20': 'sm5-101', // Palkia-GX
+  'sm6-39': 'smp-SM116', // Xurkitree
+  'sm6-51': 'smp-SM117', // Malamar
+  'sm6-60': 'sm5-96', // Gible
+  'sm6-61': 'sm5-98', // Gabite
+  'sm6-62': 'sm5-99', // Garchomp
+  'sm6-76': 'smp-SM118', // Lycanroc
+  'sm6-95': 'smp-SM126', // Ultra Necrozma-GX
+  'sm6-116': 'sm5-134', // Unidentified Fossil
+  'sm6-119': 'sm5-101', // Palkia-GX
+  'sm6-120': 'sm6-24', // Greninja-GX
+  'sm6-121': 'sm6-56', // Naganadel-GX
+  'sm6-123': 'sm6-73', // Zygarde-GX
+  'sm6-124': 'sm6-79', // Yveltal-GX
+  'sm6-125': 'sm5-100', // Dialga-GX
+  'sm6-127': 'smp-SM126', // Ultra Necrozma-GX
+  'sm6-128': 'sm6-103', // Bonnie
+  'sm6-129': 'sm6-104', // Crasher Wake
+  'sm6-130': 'sm6-105', // Diantha
+  'sm6-131': 'sm6-114', // Ultra Recon Squad
+  'sm6-132': 'sm5-101', // Palkia-GX
+  'sm6-133': 'sm6-24', // Greninja-GX
+  'sm6-135': 'smp-SM100', // Lucario-GX
+  'sm6-136': 'sm6-73', // Zygarde-GX
+  'sm6-137': 'sm6-79', // Yveltal-GX
+  'sm6-138': 'sm5-100', // Dialga-GX
+  'sm6-141': 'sm6-102', // Beast Ring
+  'sm6-142': 'sm6-106', // Eneporter
+  'sm6-143': 'xy7-72', // Energy Recycler
+  'sm6-144': 'sm6-112', // Metal Frying Pan
+  'sm6-145': 'sm6-113', // Mysterious Treasure
+  'sm6-146': 'sm6-118', // Unit Energy FightingDarknessFairy
+  'sm7-46': 'smp-SM129', // Kyogre
+  'sm7-52': 'smp-SM130', // Manectric
+  'sm7-100': 'smp-SM131', // Celesteela
+  'sm7-106': 'smp-SM140', // Salamence
+  'sm7-121': 'smp-SM132', // Delcatty
+  'sm7-123': 'xy5-122', // Acro Bike
+  'sm7-129': 'bw1-94', // Energy Switch
+  'sm7-130': 'xy8-136', // Fisherman
+  'sm7-132': 'bw2-91', // Hau
+  'sm7-142': 'sm1-129', // Rare Candy
+  'sm7-146': 'bw1-103', // Super Scoop Up
+  'sm7-147': 'bw1-104', // Switch
+  'sm7-151': 'xy1-131', // Rainbow Energy
+  'sm7-152': 'sm7-14', // Shiftry-GX
+  'sm7-153': 'sm7-28', // Blaziken-GX
+  'sm7-154': 'sm7-31', // Articuno-GX
+  'sm7-155': 'sm7-48', // Electrode-GX
+  'sm7-156': 'sm7-56', // Mr. Mime-GX
+  'sm7-157': 'sm7-66', // Banette-GX
+  'sm7-158': 'sm7-90', // Scizor-GX
+  'sm7-159': 'sm7-102', // Stakataka-GX
+  'sm7-160': 'sm7-109', // Rayquaza-GX
+  'sm7-161': 'sm7-124', // Apricorn Maker
+  'sm7-162': 'sm7-126', // Bill’s Maintenance
+  'sm7-163': 'sm7-127', // Copycat
+  'sm7-164': 'sm7-137', // Lisia
+  'sm7-165': 'sm7-145', // Steven’s Resolve
+  'sm7-166': 'sm7-148', // Tate & Liza
+  'sm7-167': 'sm7-149', // TV Reporter
+  'sm7-168': 'sm7-150', // Underground Expedition
+  'sm7-169': 'sm7-14', // Shiftry-GX
+  'sm7-170': 'sm7-28', // Blaziken-GX
+  'sm7-171': 'sm7-31', // Articuno-GX
+  'sm7-172': 'sm7-48', // Electrode-GX
+  'sm7-173': 'sm7-56', // Mr. Mime-GX
+  'sm7-174': 'sm7-66', // Banette-GX
+  'sm7-175': 'sm7-90', // Scizor-GX
+  'sm7-176': 'sm7-102', // Stakataka-GX
+  'sm7-177': 'sm7-109', // Rayquaza-GX
+  'sm7-178': 'xy5-122', // Acro Bike
+  'sm7-179': 'sm7-134', // Hustle Belt
+  'sm7-180': 'sm7-136', // Life Herb
+  'sm7-181': 'sm7-140', // PokéNav
+  'sm7-182': 'sm7-141', // Rainbow Brush
+  'sm7-183': 'xy1-131', // Rainbow Energy
+  'sm8-59': 'smp-SM149', // Suicune
+  'sm8-79': 'smp-SM150', // Raikou
+  'sm8-97': 'smp-SM151', // Giratina
+  'sm8-150': 'smp-SM152', // Tapu Lele
+  'sm8-195': 'sm8-17', // Shuckle-GX
+  'sm8-196': 'sm8-22', // Sceptile-GX
+  'sm8-197': 'sm8-34', // Virizion-GX
+  'sm8-198': 'sm8-44', // Magcargo-GX
+  'sm8-199': 'sm8-52', // Blacephalon-GX
+  'sm8-200': 'sm8-60', // Suicune-GX
+  'sm8-201': 'sm8-86', // Zeraora-GX
+  'sm8-202': 'sm8-98', // Sigilyph-GX
+  'sm8-203': 'sm8-121', // Tyranitar-GX
+  'sm8-204': 'sm8-130', // Genesect-GX
+  'sm8-205': 'sm8-132', // Alolan Ninetales-GX
+  'sm8-206': 'sm8-149', // Mimikyu-GX
+  'sm8-207': 'sm8-159', // Lugia-GX
+  'sm8-208': 'sm8-173', // Faba
+  'sm8-209': 'sm6-108', // Judge
+  'sm8-210': 'sm8-179', // Kahili
+  'sm8-211': 'sm8-183', // Mina
+  'sm8-212': 'sm8-186', // Morty
+  'sm8-213': 'sm8-188', // Professor Elm’s Lecture
+  'sm8-214': 'sm8-193', // Whitney
+  'sm8-215': 'sm8-17', // Shuckle-GX
+  'sm8-216': 'sm8-22', // Sceptile-GX
+  'sm8-217': 'sm8-34', // Virizion-GX
+  'sm8-218': 'sm8-44', // Magcargo-GX
+  'sm8-219': 'sm8-52', // Blacephalon-GX
+  'sm8-220': 'sm8-60', // Suicune-GX
+  'sm8-221': 'sm8-86', // Zeraora-GX
+  'sm8-222': 'sm8-98', // Sigilyph-GX
+  'sm8-223': 'sm8-121', // Tyranitar-GX
+  'sm8-224': 'sm8-130', // Genesect-GX
+  'sm8-225': 'sm8-132', // Alolan Ninetales-GX
+  'sm8-226': 'sm8-149', // Mimikyu-GX
+  'sm8-227': 'sm8-159', // Lugia-GX
+  'sm8-228': 'sm8-167', // Adventure Bag
+  'sm8-229': 'sm8-169', // Choice Helmet
+  'sm8-230': 'sm8-170', // Counter Gain
+  'sm8-231': 'sm8-171', // Custom Catcher
+  'sm8-232': 'sm8-172', // Electropower
+  'sm8-233': 'sm8-181', // Lost Blender
+  'sm8-234': 'sm8-187', // Net Ball
+  'sm8-235': 'sm8-190', // Spell Tag
+  'sm8-236': 'sm8-192', // Wait and See Hammer
+  'sm9-14': 'smp-SM158', // Charizard
+  'sm9-40': 'smp-SM159', // Zapdos
+  'sm9-56': 'smp-SM160', // Nidoqueen
+  'sm9-64': 'sm6-12', // Alolan Marowak
+  'sm9-99': 'smp-SM161', // Jirachi
+  'sm9-114': 'sm6-2', // Alolan Exeggutor
+  'sm9-135': 'xy12-74', // Brock’s Grit
+  'sm9-155': 'sm5-134', // Unidentified Fossil
+  'sm9-159': 'sm9-1', // Celebi & Venusaur-GX
+  'sm9-160': 'smp-SM166', // Magikarp & Wailord-GX
+  'sm9-161': 'smp-SM166', // Magikarp & Wailord-GX
+  'sm9-162': 'sm9-33', // Pikachu & Zekrom-GX
+  'sm9-163': 'sm9-43', // Ampharos-GX
+  'sm9-164': 'sm9-53', // Gengar & Mimikyu-GX
+  'sm9-165': 'sm9-53', // Gengar & Mimikyu-GX
+  'sm9-166': 'sm9-96', // Hoopa-GX
+  'sm9-167': 'sm9-97', // Incineroar-GX
+  'sm9-168': 'sm9-106', // Cobalion-GX
+  'sm9-169': 'sm9-113', // Latias & Latios-GX
+  'sm9-170': 'sm9-113', // Latias & Latios-GX
+  'sm9-171': 'sm9-120', // Eevee & Snorlax-GX
+  'sm9-172': 'xy12-74', // Brock’s Grit
+  'sm9-173': 'sm9-137', // Dana
+  'sm9-174': 'sm9-140', // Erika’s Hospitality
+  'sm9-175': 'sm9-141', // Evelyn
+  'sm9-176': 'sm9-144', // Ingo & Emmet
+  'sm9-177': 'sm9-145', // Jasmine
+  'sm9-178': 'sm9-149', // Morgan
+  'sm9-179': 'sm9-150', // Nanu
+  'sm9-180': 'sm9-151', // Nita
+  'sm9-181': 'sm9-154', // Sabrina’s Suggestion
+  'sm9-182': 'sm9-1', // Celebi & Venusaur-GX
+  'sm9-183': 'smp-SM166', // Magikarp & Wailord-GX
+  'sm9-184': 'sm9-33', // Pikachu & Zekrom-GX
+  'sm9-185': 'sm9-43', // Ampharos-GX
+  'sm9-186': 'sm9-53', // Gengar & Mimikyu-GX
+  'sm9-187': 'sm9-96', // Hoopa-GX
+  'sm9-188': 'sm9-97', // Incineroar-GX
+  'sm9-189': 'sm9-106', // Cobalion-GX
+  'sm9-190': 'sm9-113', // Latias & Latios-GX
+  'sm9-191': 'sm9-120', // Eevee & Snorlax-GX
+  'sm9-192': 'sm9-138', // Dangerous Drill
+  'sm9-193': 'sm9-139', // Electrocharger
+  'sm9-194': 'sm9-146', // Judge Whistle
+  'sm9-195': 'sm9-148', // Metal Goggles
+  'sm9-196': 'sm9-152', // Pokémon Communication
+  'sm10-20': 'smp-SM201', // Reshiram & Charizard-GX
+  'sm10-59': 'smp-SM208', // Vikavolt
+  'sm10-75': 'smp-SM214', // Mewtwo
+  'sm10-76': 'smp-SM215', // Mew
+  'sm10-106': 'smp-SM209', // Stakataka
+  'sm10-191': 'sm10-1', // Pheromosa & Buzzwole-GX
+  'sm10-192': 'sm10-1', // Pheromosa & Buzzwole-GX
+  'sm10-193': 'sm10-12', // Venomoth-GX
+  'sm10-194': 'smp-SM201', // Reshiram & Charizard-GX
+  'sm10-195': 'sm10-57', // Dedenne-GX
+  'sm10-196': 'sm10-61', // Muk & Alolan Muk-GX
+  'sm10-197': 'sm10-61', // Muk & Alolan Muk-GX
+  'sm10-198': 'sm10-82', // Marshadow & Machamp-GX
+  'sm10-199': 'sm10-82', // Marshadow & Machamp-GX
+  'sm10-200': 'sm10-107', // Greninja & Zoroark-GX
+  'sm10-201': 'sm10-107', // Greninja & Zoroark-GX
+  'sm10-202': 'sm10-109', // Honchkrow-GX
+  'sm10-203': 'sm10-120', // Lucario & Melmetal-GX
+  'sm10-204': 'sm10-130', // Gardevoir & Sylveon-GX
+  'sm10-205': 'sm10-130', // Gardevoir & Sylveon-GX
+  'sm10-206': 'sm10-140', // Whimsicott-GX
+  'sm10-207': 'sm10-149', // Persian-GX
+  'sm10-208': 'sm10-163', // Celesteela-GX
+  'sm10-209': 'sm10-175', // Green’s Exploration
+  'sm10-210': 'sm10-176', // Janine
+  'sm10-211': 'sm10-177', // Koga’s Trap
+  'sm10-212': 'sm10-181', // Molayne
+  'sm10-213': 'sm10-184', // Red’s Challenge
+  'sm10-214': 'sm10-189', // Welder
+  'sm10-215': 'sm10-1', // Pheromosa & Buzzwole-GX
+  'sm10-216': 'sm10-12', // Venomoth-GX
+  'sm10-217': 'smp-SM201', // Reshiram & Charizard-GX
+  'sm10-218': 'sm10-35', // Blastoise-GX
+  'sm10-219': 'sm10-57', // Dedenne-GX
+  'sm10-220': 'sm10-61', // Muk & Alolan Muk-GX
+  'sm10-221': 'sm10-82', // Marshadow & Machamp-GX
+  'sm10-222': 'sm10-107', // Greninja & Zoroark-GX
+  'sm10-223': 'sm10-109', // Honchkrow-GX
+  'sm10-224': 'sm10-120', // Lucario & Melmetal-GX
+  'sm10-225': 'sm10-130', // Gardevoir & Sylveon-GX
+  'sm10-226': 'sm10-140', // Whimsicott-GX
+  'sm10-227': 'sm10-149', // Persian-GX
+  'sm10-228': 'sm10-163', // Celesteela-GX
+  'sm10-229': 'sm10-164', // Beast Bringer
+  'sm10-230': 'sm10-169', // Electromagnetic Radar
+  'sm10-231': 'sm10-173', // Fire Crystal
+  'sm10-232': 'sm10-180', // Metal Core Barrier
+  'sm10-233': 'sm10-182', // Pokégear 3.0
+  'sm10-234': 'sm10-190', // Triple Acceleration Energy
+  'sm11-14': 'smp-SM202', // Amoonguss
+  'sm11-28': 'sm11-27', // Litwick
+  'sm11-53': 'smp-SM203', // Tapu Fini
+  'sm11-101': 'smp-SM204', // Necrozma
+  'sm11-122': 'smp-SM205', // Terrakion
+  'sm11-128': 'sm10-108', // Murkrow
+  'sm11-149': 'sm9-118', // Dragonair
+  'sm11-210': 'sm5-134', // Unidentified Fossil
+  'sm11-214': 'sm11-1', // Rowlet & Alolan Exeggutor-GX
+  'sm11-215': 'sm11-1', // Rowlet & Alolan Exeggutor-GX
+  'sm11-216': 'sm11-25', // Heatran-GX
+  'sm11-217': 'sm11-35', // Slowpoke & Psyduck-GX
+  'sm11-218': 'sm11-35', // Slowpoke & Psyduck-GX
+  'sm11-219': 'sm11-47', // Keldeo-GX
+  'sm11-220': 'sm11-54', // Raichu & Alolan Raichu-GX
+  'sm11-221': 'sm11-54', // Raichu & Alolan Raichu-GX
+  'sm11-222': 'sm11-71', // Mewtwo & Mew-GX
+  'sm11-223': 'sm11-78', // Latios-GX
+  'sm11-224': 'sm11-106', // Aerodactyl-GX
+  'sm11-225': 'sm11-126', // Mega Sableye & Tyranitar-GX
+  'sm11-226': 'sm11-126', // Mega Sableye & Tyranitar-GX
+  'sm11-227': 'sm11-141', // Mawile-GX
+  'sm11-228': 'sm11-146', // Garchomp & Giratina-GX
+  'sm11-229': 'sm11-152', // Dragonite-GX
+  'sm11-230': 'sm11-160', // Naganadel-GX
+  'sm11-231': 'sm11-188', // Blue’s Tactics
+  'sm11-232': 'sm11-190', // Channeler
+  'sm11-233': 'sm11-192', // Coach Trainer
+  'sm11-234': 'sm11-199', // Grimsley
+  'sm11-235': 'sm11-202', // Misty’s Favor
+  'sm11-236': 'sm11-204', // Poké Maniac
+  'sm11-237': 'sm11-1', // Rowlet & Alolan Exeggutor-GX
+  'sm11-238': 'sm11-25', // Heatran-GX
+  'sm11-239': 'sm11-35', // Slowpoke & Psyduck-GX
+  'sm11-240': 'sm11-47', // Keldeo-GX
+  'sm11-241': 'sm11-54', // Raichu & Alolan Raichu-GX
+  'sm11-242': 'sm11-71', // Mewtwo & Mew-GX
+  'sm11-243': 'sm11-78', // Latios-GX
+  'sm11-244': 'sm11-106', // Aerodactyl-GX
+  'sm11-245': 'sm11-126', // Mega Sableye & Tyranitar-GX
+  'sm11-246': 'sm11-141', // Mawile-GX
+  'sm11-247': 'sm11-146', // Garchomp & Giratina-GX
+  'sm11-248': 'sm11-152', // Dragonite-GX
+  'sm11-249': 'sm11-160', // Naganadel-GX
+  'sm11-250': 'sm11-191', // Cherish Ball
+  'sm11-251': 'sm11-196', // Giant Bomb
+  'sm11-252': 'sm11-201', // Karate Belt
+  'sm11-253': 'sm11-206', // Reset Stamp
+  'sm11-254': 'sm11-209', // Tag Switch
+  'sm11-255': 'sm11-211', // U-Turn Board
+  'sm11-256': 'sm9-156', // Viridian Forest
+  'sm11-257': 'sm11-212', // Recycle Energy
+  'sm11-258': 'sm11-213', // Weakness Guard Energy
+  'sm115-9': 'smp-SM211', // Charizard-GX
+  'sm115-12': 'sm8-54', // Slowpoke
+  'sm115-13': 'sm9-28', // Staryu
+  'sm115-16': 'smp-SM212', // Gyarados-GX
+  'sm115-20': 'smp-SM213', // Raichu-GX
+  'sm115-51': 'sm9-133', // Bill’s Analysis
+  'sm115-53': 'xy12-74', // Brock’s Grit
+  'sm115-56': 'sm9-140', // Erika’s Hospitality
+  'sm115-57': 'sm10-174', // Giovanni’s Exile
+  'sm115-59': 'sm10-177', // Koga’s Trap
+  'sm115-60': 'sm10-178', // Lt. Surge’s Strategy
+  'sm115-62': 'xy9-104', // Misty’s Determination
+  'sm115-64': 'xy2-93', // Pokémon Center Lady
+  'sm115-65': 'sm9-154', // Sabrina’s Suggestion
+  'sm115-66': 'sm115-44', // Moltres & Zapdos & Articuno-GX
+  'sm115-67': 'sm10-174', // Giovanni’s Exile
+  'sm115-68': 'sm115-58', // Jessie & James
+  'sm115-69': 'sm115-44', // Moltres & Zapdos & Articuno-GX
+  'sma-SV1': 'sm7-4', // Scyther
+  'sma-SV11': 'sm6-21', // Froakie
+  'sma-SV12': 'sm6-23', // Frogadier
+  'sma-SV13': 'sm7-47', // Voltorb
+  'sma-SV14': 'smp-SM116', // Xurkitree
+  'sma-SV15': 'smp-SM46', // Seviper
+  'sma-SV17': 'sm6-50', // Inkay
+  'sma-SV18': 'smp-SM117', // Malamar
+  'sma-SV19': 'sm6-55', // Poipole
+  'sma-SV20': 'sm2-66', // Sudowoodo
+  'sma-SV21': 'sm5-66', // Riolu
+  'sma-SV22': 'smp-SM95', // Lucario
+  'sma-SV23': 'sm6-75', // Rockruff
+  'sma-SV27': 'sm5-80', // Magnemite
+  'sma-SV28': 'sm5-82', // Magneton
+  'sma-SV29': 'sm5-83', // Magnezone
+  'sma-SV30': 'sm2-83', // Beldum
+  'sma-SV31': 'sm2-84', // Metang
+  'sma-SV32': 'smp-SM131', // Celesteela
+  'sma-SV34': 'sm3-91', // Ralts
+  'sma-SV36': 'sm3-94', // Diancie
+  'sma-SV38': 'sm5-96', // Gible
+  'sma-SV39': 'sm5-98', // Gabite
+  'sma-SV4': 'sm3-16', // Wimpod
+  'sma-SV43': 'sm3-109', // Noibat
+  'sma-SV45': 'sm4-89', // Type: Null
+  'sma-SV46': 'sm5-13', // Leafeon-GX
+  'sma-SV47': 'smp-SM37', // Decidueye-GX
+  'sma-SV49': 'smp-SM60', // Charizard-GX
+  'sma-SV50': 'smp-SM57', // Ho-Oh-GX
+  'sma-SV51': 'smp-SM137', // Reshiram-GX
+  'sma-SV52': 'sm2-18', // Turtonator-GX
+  'sma-SV53': 'sm2-22', // Alolan Ninetales-GX
+  'sma-SV54': 'sm7-31', // Articuno-GX
+  'sma-SV56': 'sm6-24', // Greninja-GX
+  'sma-SV58': 'smp-SM68', // Xurkitree-GX
+  'sma-SV62': 'sm4-49', // Nihilego-GX
+  'sma-SV69': 'smp-SM36', // Umbreon-GX
+  'sma-SV70': 'sm3-88', // Darkrai-GX
+  'sma-SV71': 'sm4-63', // Guzzlord-GX
+  'sma-SV73': 'sm4-70', // Kartana-GX
+  'sma-SV76': 'sm2-92', // Sylveon-GX
+  'sma-SV8': 'sm2-21', // Alolan Vulpix
+  'sma-SV92': 'sm3-39', // Tapu Fini-GX
+  'sm12-207': 'sm5-134', // Unidentified Fossil
+  'sm12-210': 'sm12-1', // Venusaur & Snivy-GX
+  'sm12-212': 'sm12-22', // Charizard & Braixen-GX
+  'sm12-213': 'sm12-35', // Volcarona-GX
+  'sm12-214': 'sm12-38', // Blastoise & Piplup-GX
+  'sm12-215': 'sm12-38', // Blastoise & Piplup-GX
+  'sm12-216': 'sm12-75', // Solgaleo & Lunala-GX
+  'sm12-217': 'sm12-95', // Oricorio-GX
+  'sm12-218': 'sm12-110', // Flygon-GX
+  'sm12-219': 'sm12-129', // Alolan Persian-GX
+  'sm12-220': 'sm12-156', // Arceus & Dialga & Palkia-GX
+  'sm12-221': 'sm12-156', // Arceus & Dialga & Palkia-GX
+  'sm12-222': 'sm12-157', // Reshiram & Zekrom-GX
+  'sm12-223': 'sm12-158', // Naganadel & Guzzlord-GX
+  'sm12-224': 'sm12-158', // Naganadel & Guzzlord-GX
+  'sm12-225': 'sm12-165', // Mega Lopunny & Jigglypuff-GX
+  'sm12-226': 'sm12-165', // Mega Lopunny & Jigglypuff-GX
+  'sm12-227': 'sm12-184', // Silvally-GX
+  'sm12-228': 'sm12-189', // Cynthia & Caitlin
+  'sm12-229': 'sm12-193', // Guzma & Hala
+  'sm12-230': 'sm12-196', // Lillie’s Full Force
+  'sm12-231': 'sm12-198', // Mallow & Lana
+  'sm12-232': 'sm12-200', // N’s Resolve
+  'sm12-233': 'sm12-201', // Professor Oak’s Setup
+  'sm12-234': 'sm12-202', // Red & Blue
+  'sm12-235': 'sm12-203', // Roller Skater
+  'sm12-236': 'sm12-204', // Rosa
+  'sm12-237': 'sm12-29', // Torkoal
+  'sm12-238': 'sm12-44', // Weavile
+  'sm12-239': 'sm12-54', // Piplup
+  'sm12-240': 'sm12-62', // Wishiwashi
+  'sm12-241': 'sm12-66', // Pikachu
+  'sm12-242': 'sm12-68', // Magnemite
+  'sm12-243': 'sm12-76', // Koffing
+  'sm12-244': 'sm12-82', // Gallade
+  'sm12-245': 'sm12-96', // Mimikyu
+  'sm12-246': 'sm12-115', // Excadrill
+  'sm12-247': 'sm12-139', // Steelix
+  'sm12-248': 'sm12-176', // Stoutland
+  'sm12-249': 'sm12-1', // Venusaur & Snivy-GX
+  'sm12-250': 'sm12-211', // Vileplume-GX
+  'sm12-251': 'sm12-22', // Charizard & Braixen-GX
+  'sm12-252': 'sm12-35', // Volcarona-GX
+  'sm12-253': 'sm12-38', // Blastoise & Piplup-GX
+  'sm12-254': 'sm12-75', // Solgaleo & Lunala-GX
+  'sm12-255': 'sm12-95', // Oricorio-GX
+  'sm12-256': 'sm12-110', // Flygon-GX
+  'sm12-257': 'sm12-129', // Alolan Persian-GX
+  'sm12-258': 'sm12-156', // Arceus & Dialga & Palkia-GX
+  'sm12-259': 'sm12-157', // Reshiram & Zekrom-GX
+  'sm12-260': 'sm12-158', // Naganadel & Guzzlord-GX
+  'sm12-261': 'sm12-165', // Mega Lopunny & Jigglypuff-GX
+  'sm12-262': 'sm12-184', // Silvally-GX
+  'sm12-263': 'sm11-197', // Giant Hearth
+  'sm12-264': 'sm12-192', // Great Catcher
+  'sm12-265': 'sm12-194', // Island Challenge Amulet
+  'sm12-266': 'sm12-195', // Lana’s Fishing Rod
+  'sm12-267': 'sm12-197', // Lillie’s Poké Doll
+  'sm12-268': 'sm10-179', // Martial Arts Dojo
+  'sm12-269': 'sm10-183', // Power Plant
+  'sm12-270': 'sm12-206', // Tag Call
+  'sm12-271': 'sm12-209', // Draw Energy
 };

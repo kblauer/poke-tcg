@@ -5,7 +5,7 @@
 import { answerChoice, attackError, validOwnEnergy, attackSituation, performAttack, resolveChoices, situationAttacks, traceDamage, type AttackChoices, type AttackSituation, type ChoiceSpec } from '../attacks.js';
 import { evolutionName, evolvesFromName, hasType, isGXAttack, isBasicEnergy, isBasicPokemon, isLegend, namesMatch, isPokemonCard, isTrainerCard, lookupCard, type CardDef, type CardLibrary, type EnergyType, type PokemonCardDef } from '../cards.js';
 import { applyAction, cloneState, energyPool, megaEndsTurn, resolveKnockouts, energyProvided, payCost, retreatAmount, type PoolEnergy, evolveError, opponentOf, retreatCost, retreatError, type CardInstance, type GameAction, type GameState, type InPlayPokemon, type PlayerId, type PlayerState, type Target } from '../engine.js';
-import { trainerEffect } from '../effects/index.js';
+import { attackEffect, trainerEffect } from '../effects/index.js';
 import { pokemonPower } from '../powers.js';
 import { nextRandom } from '../rng.js';
 import { inPlayDef, openBenchSlot, activeStadium, activeStadiumName, stadiumIs } from '../status.js';
@@ -195,6 +195,8 @@ export interface AttackOption {
   loseChance: number;
   /** A GX attack (isGXAttack): its player's one of the game, kept for a Knock Out or for when it's the best attack (gxWorthIt). */
   gx?: boolean;
+  /** A GX attack whose own CPU rule wants it now (AttackEffect's `cpuGX`): used unless another attack Knocks Out. */
+  gxWanted?: boolean;
 }
 
 /** It Knocks Out often enough to count on: in at least half the outcomes. */
@@ -325,12 +327,15 @@ function simulateAttacks(state: GameState, attackerId: PlayerId, nextTurn: boole
 
   const options: AttackOption[] = [];
   // Every attack it can use: its own, and Technical Machines', Recall's, Psymimic's…
-  situationAttacks(situation).forEach(({ attack }, attackIndex) => {
+  situationAttacks(situation).forEach(({ attack, source }, attackIndex) => {
     if (attackError(situation, attackIndex)) return;
     let best: AttackOption | null = null;
     for (const choices of choiceSets(situation, attackIndex)) {
       const option = simulate(base, attackerId, attackIndex, choices, attack.cost.length);
-      if (option && isGXAttack(attack)) option.gx = true;
+      if (option && isGXAttack(attack)) {
+        option.gx = true;
+        if (attackEffect(source, attack.name)?.cpuGX?.(situation)) option.gxWanted = true;
+      }
       if (option && (!best || compareOptions(option, best) > 0)) best = option;
     }
     if (best) options.push(best);
@@ -472,7 +477,8 @@ function compareOptions(a: AttackOption, b: AttackOption): number {
  * The attack to use: the cheapest one that Knocks Out, otherwise the most damage. Attacks that hurt the
  * attacker or discard its Energy only when they Knock Out or nothing else does damage. Attacking ends the
  * turn anyway, so with no damage to do, any attack that costs nothing (Sing, Withdraw) beats passing. Never one that could lose
- * the game (`safe`, the user's): not losing comes before any damage, so with only those it doesn't attack.
+ * the game (`safe`, the user's): not losing comes before any damage, so with only those it doesn't attack. A GX attack its own CPU rule wants
+ * (`gxWanted`) comes before any attack that doesn't Knock Out.
  */
 export function bestAttack(all: AttackOption[]): AttackOption | null {
   const options = gxWorthIt(safe(all));
@@ -480,6 +486,7 @@ export function bestAttack(all: AttackOption[]): AttackOption | null {
   if (ko.length) return ko.reduce((a, b) => (compareOptions(b, a) > 0 ? b : a));
   const pick = (list: AttackOption[]) => (list.length ? list.reduce((a, b) => (compareOptions(b, a) > 0 ? b : a)) : null);
   return (
+    pick(options.filter((o) => o.gxWanted)) ??
     pick(options.filter((o) => !o.costly && o.expected > 0)) ??
     pick(options.filter((o) => o.costly && o.expected > 0)) ??
     pick(options.filter((o) => !o.costly))
@@ -488,13 +495,13 @@ export function bestAttack(all: AttackOption[]): AttackOption | null {
 
 /**
  * The GX attack only when it's worth the player's one GX attack of the game (every difficulty; Sun & Moon series): when it
- * Knocks Out and no other attack does, or does more damage than any other attack. Never for its effect alone, nor as the
- * last resort with no damage.
+ * Knocks Out and no other attack does, or does more damage than any other attack; or when its own CPU rule wants it now
+ * (`gxWanted`, AttackEffect's `cpuGX`, step 3). Otherwise never for its effect alone, nor as the last resort with no damage.
  */
 export const gxWorthIt = (options: AttackOption[]) => {
   const others = options.filter((o) => !o.gx);
   const most = Math.max(0, ...others.map((o) => o.expected));
-  return options.filter((o) => !o.gx || (knocksOut(o) ? !others.some(knocksOut) : o.expected > most));
+  return options.filter((o) => !o.gx || o.gxWanted || (knocksOut(o) ? !others.some(knocksOut) : o.expected > most));
 };
 
 /** The attacks that can't lose the game, in any coin-flip outcome. */

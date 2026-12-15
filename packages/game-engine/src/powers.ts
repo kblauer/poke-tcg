@@ -910,6 +910,12 @@ export interface PowerEffect {
   sonicVision?: boolean;
   /** Poison Enzyme (Steam Siege's, an Ability): no damage to it from the opponent's Poisoned Pokémon's attacks, their effects still happen (attacks.ts). */
   poisonedDamageProof?: boolean;
+  /** Water Bubble (an Ability): no damage to it from the opponent's Pokémon of this type's attacks, their effects still happen (attacks.ts). */
+  typeDamageProof?: EnergyType;
+  /** Power of Alchemy (an Ability): every Basic Pokémon, in play and in each player's hand and discard pile, has no Abilities (garbotoxinStops, cardPowerError). */
+  powerOfAlchemy?: boolean;
+  /** Toxic Spikes (an Ability): whenever the opponent's Active Pokémon retreats, their new Active Pokémon is Poisoned (RETREAT). */
+  toxicSpikes?: boolean;
   /** Restored Barrier (an Ability): its player's Restored Pokémon have no Weakness (attacks.ts). */
   restoredBarrier?: boolean;
   /** Heavy Bumper (an Ability): the opponent's attack damage to it is 10 less for each Colorless in their Active Pokémon's Retreat Cost, after Weakness and Resistance (attacks.ts). */
@@ -1141,7 +1147,11 @@ export const toxicGas = (sides: Sides) =>
  * itself excepted). Gastro Acid: it has no Abilities for a while (`noAbilities`). Silent Lab: a Basic Pokémon has none (refreshHideout).
  */
 export const garbotoxinStops = (pokemon: InPlayPokemon, sides: Sides, cards: CardLibrary) =>
-  pokemon.effects?.noAbilities !== undefined || !!pokemon.silentLab || hexManiac(sides) || stitched(pokemon, sides) || garbotoxinWorks(pokemon, thetaSides(pokemon, sides, cards)) || (!hasType(inPlayDef(cards, pokemon), 'psychic') && bideBarricaded(thetaSides(pokemon, sides, cards))) || devoured(pokemon, thetaSides(pokemon, sides, cards), cards);
+  pokemon.effects?.noAbilities !== undefined || !!pokemon.silentLab || hexManiac(sides) || stitched(pokemon, sides) || garbotoxinWorks(pokemon, thetaSides(pokemon, sides, cards)) || (!hasType(inPlayDef(cards, pokemon), 'psychic') && bideBarricaded(thetaSides(pokemon, sides, cards))) || devoured(pokemon, thetaSides(pokemon, sides, cards), cards) || alchemized(pokemon, thetaSides(pokemon, sides, cards), cards);
+
+/** Power of Alchemy: a Basic Pokémon, with another Pokémon in play whose Power of Alchemy works (an Evolution Pokémon, so it never waits on itself). */
+const alchemized = (pokemon: InPlayPokemon, sides: Sides, cards: CardLibrary) =>
+  isBasicInPlay(inPlayDef(cards, pokemon)) && allInPlay(sides).some((p) => p !== pokemon && !!pokemonPower(p)?.powerOfAlchemy && powerActive(p, cards, sides));
 
 /** Devour Light: a Pokémon BREAK, with a Pokémon in play whose Devour Light works (never a Pokémon BREAK itself, so it never waits on itself). */
 const devoured = (pokemon: InPlayPokemon, sides: Sides, cards: CardLibrary) =>
@@ -1645,7 +1655,7 @@ export function powerError(s: PowerSituation): string | null {
   const power = usedPower(source, s.cards);
   if (!power || !effect?.use) return `${def.name} has no power to use`;
   // An Ability: used whatever its Pokémon's Special Conditions, and none of the older powers' stoppers apply (agreed).
-  if (effect.ability && garbotoxinStops(source, [s.me, s.opp], s.cards)) return `${source.effects?.noAbilities !== undefined ? 'Gastro Acid' : source.silentLab ? 'Silent Lab' : hexManiac([s.me, s.opp]) ? 'Hex Maniac' : stitched(source, [s.me, s.opp]) ? 'Shadow Stitching' : garbotoxinWorks(source, [s.me, s.opp]) ? 'Garbotoxin' : 'Bide Barricade'}: ${def.name} has no Abilities`;
+  if (effect.ability && garbotoxinStops(source, [s.me, s.opp], s.cards)) return `${source.effects?.noAbilities !== undefined ? 'Gastro Acid' : source.silentLab ? 'Silent Lab' : hexManiac([s.me, s.opp]) ? 'Hex Maniac' : stitched(source, [s.me, s.opp]) ? 'Shadow Stitching' : garbotoxinWorks(source, [s.me, s.opp]) ? 'Garbotoxin' : alchemized(source, [s.me, s.opp], s.cards) ? 'Power of Alchemy' : 'Bide Barricade'}: ${def.name} has no Abilities`;
   if (effect.ability) return effect.blocked?.(s) ??(effect.oncePerTurn && source.powerUsedTurn === s.turn ? `${def.name} has already used ${power.name} this turn` : null);
   // Powers that are used all stop working while their Pokémon has a Special Condition (Poisoned and Burned too, agreed),
   // unless they say otherwise (Unown B and Y).
@@ -1891,6 +1901,7 @@ export function cardPowerError(s: CardPowerSituation): string | null {
   if (hexManiac(sides)) return `Hex Maniac: ${def.name} has no Abilities`;
   if (s.me.stitchedUntil !== undefined) return `Shadow Stitching: ${def.name} has no Abilities`;
   if (!hasType(def, 'psychic') && bideBarricaded(sides)) return `Bide Barricade: ${def.name} has no Abilities`;
+  if (isBasicPokemon(def) && allInPlay(sides).some((p) => !!pokemonPower(p)?.powerOfAlchemy && powerActive(p, s.cards, sides))) return `Power of Alchemy: ${def.name} has no Abilities`;
   // Silent Lab: a Basic Pokémon card (as printed) has no Abilities in a hand or discard pile either.
   if (s.stadium && lookupCard(s.cards, s.stadium.defId).name === 'Silent Lab' && isBasicPokemon(def)) return `Silent Lab: ${def.name} has no Abilities`;
   if (effect.fromZone === 'discard' && discardsLocked(sides, s.cards)) return `Allergic Pollen: ${def.power.name} can't be used`;

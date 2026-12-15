@@ -2275,11 +2275,38 @@ const xyWording = (t: string, damage: number) =>
   ).replace(/^this attack does (\d+) damage\b/, 'does $1 damage');
 
 /**
- * The template an attack's wording matches, if any (for the generator): its key and arguments, or why the wording didn't fit.
- * `xy`: an XY series card, read in the older words by xyWording.
+ * The Sun & Moon series' wordings in the XY series' words, so the XY wordings and, through xyWording, the older ones read
+ * them: the opponent's "their" is "his or her" (and "they" "he or she"); "Then, shuffle your deck" is "Shuffle your deck
+ * afterward"; "N damage for each heads" is "N damage times the number of heads"; Energy discarded "from" a Pokémon is
+ * discarded "attached to" it; "N more damage times the amount of [type] Energy" is "N more damage for each [type] Energy";
+ * "this Pokémon's attacks do N more damage" next turn is "each of this Pokémon's attacks does N more damage". A GX attack's
+ * reminder ("You can't use more than 1 GX attack in a game.") is left out: the GX rule is the attack name's (isGXAttack).
  */
-export function matchTemplate(text: string, name: string, damage: number, cost: string[], xy = false): TemplateUse | { misfit: string } | null {
-  const printed = normText(text, name);
+const smWording = (t: string) =>
+  t
+    .replace(/\.? ?\(you can't use more than 1 gx attack in a game\.\)$/, '')
+    .replace(/\btheir\b/g, 'his or her')
+    .replace(/^during your next turn, @'s attacks do (\d+) more damage to\b/, "during your next turn, each of @'s attacks does $1 more damage to")
+    .replace(/\bthey\b/g, 'he or she')
+    .replace(/\. then, shuffle your deck(?=\.|$)/g, '. shuffle your deck afterward')
+    .replace(/\bthis attack does (\d+) damage for each heads\b/g, 'this attack does $1 damage times the number of heads')
+    .replace(/\b(discard (?:an?|all|\d+) (?:[a-z]+ )?energy(?: and an? [a-z]+ energy)?) from\b/g, '$1 attached to')
+    .replace(/\b(\d+) more damage times the amount of ((?:[a-z]+ )?energy)\b/g, '$1 more damage for each $2')
+    // Spelunk's "put them back in any order" is on top of the deck; Gnaw Through's and Obsidian Fang's Tools "from" the
+    // Active Pokémon are those attached to it (with no damage, before or after it is the same).
+    .replace(/^look at the top (\d+) cards of your deck and put them back in any order$/, 'look at the top $1 cards of your deck and put them back on top of your deck in any order')
+    .replace(/^(?:before doing damage, )?discard all pokemon tool cards from your opponent's active pokemon$/, "before doing damage, discard all pokemon tool cards attached to your opponent's active pokemon")
+    // Guard Press's "takes 20 less damage from attacks" and Ferocious Bellow's "attacks do 50 less damage" next turn are the older reductions.
+    .replace(/^during your opponent's next turn, @ takes (\d+) less damage from attacks \(after applying weakness and resistance\)$/, "during your opponent's next turn, any damage done to @ by attacks is reduced by $1 (after applying weakness and resistance)")
+    .replace(/^during your opponent's next turn, the defending pokemon's attacks do (\d+) less damage \(before applying weakness and resistance\)$/, "during your opponent's next turn, any damage done by attacks from the defending pokemon is reduced by $1 (before applying weakness and resistance)");
+
+/**
+ * The template an attack's wording matches, if any (for the generator): its key and arguments, or why the wording didn't fit.
+ * `xy`: an XY series card, read in the older words by xyWording; `sm`: a Sun & Moon series card (also `xy`), read in the XY
+ * series' words first by smWording.
+ */
+export function matchTemplate(text: string, name: string, damage: number, cost: string[], xy = false, sm = false): TemplateUse | { misfit: string } | null {
+  const printed = sm ? smWording(normText(text, name)) : normText(text, name);
   const older = xy ? xyWording(printed, damage) : olderWording(printed, damage);
   for (const [key, template] of Object.entries(ATTACK_TEMPLATES)) {
     if (template.xy ? !xy : template.notXy && xy) continue;
