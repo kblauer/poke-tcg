@@ -3,7 +3,7 @@ import { publicProcedure, router } from '../trpc.js';
 import { holoTwins } from '../unlocks.js';
 import { craftCost } from './packs.js';
 
-const TYPES = new Set(['Grass', 'Fire', 'Water', 'Lightning', 'Psychic', 'Fighting', 'Darkness', 'Metal', 'Colorless']);
+const TYPES = new Set(['Grass', 'Fire', 'Water', 'Lightning', 'Psychic', 'Fighting', 'Darkness', 'Metal', 'Dragon', 'Fairy', 'Colorless']);
 
 export const cardsRouter = router({
   /**

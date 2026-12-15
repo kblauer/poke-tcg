@@ -16,7 +16,7 @@ export const cardTitle = (card: Pick<CatalogCard, 'name' | 'holoEnergy'> & { rev
  */
 export const isVersion = (card: Pick<CatalogCard, 'holoEnergy' | 'reverseHolo'>) => !!card.holoEnergy || card.reverseHolo;
 
-export const CARD_TYPES = ['Grass', 'Fire', 'Water', 'Lightning', 'Psychic', 'Fighting', 'Darkness', 'Metal', 'Colorless'];
+export const CARD_TYPES = ['Grass', 'Fire', 'Water', 'Lightning', 'Psychic', 'Fighting', 'Darkness', 'Metal', 'Dragon', 'Fairy', 'Colorless'];
 
 /** Stage labels. Trainers and Energy have no stage, so they get their own entries. */
 export const STAGES = [
