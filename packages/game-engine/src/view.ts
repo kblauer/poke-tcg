@@ -1,4 +1,4 @@
-import type { Attack, CardLibrary } from './cards.js';
+import type { Attack, CardLibrary, EnergyType } from './cards.js';
 import { DEFAULT_CPU_DIFFICULTY, type CpuDifficulty } from './cpu/index.js';
 import { recallsAttacks } from './attacks.js';
 import { attackDamageRanges, type DamageRange } from './cpu/shared.js';
@@ -100,6 +100,8 @@ export interface PlayerView {
     powerTurns?: Record<string, number>;
     /** The last turn one of their Pokémon was Knocked Out (Minus Charge). */
     knockedOutTurn?: number;
+    /** The types of their Pokémon Knocked Out lately (Diantha). */
+    knockedOutTypes?: { turn: number; types: EnergyType[] };
     /** A search this player must finish, with the cards it reveals to them. */
     pendingChoice: PendingChoiceView | null;
     /** Last turn this player can't play Trainer cards (Headache). */
@@ -255,6 +257,7 @@ export function getPlayerView(state: GameState, playerId: PlayerId): PlayerView 
       ...(me.happyDanceTurn !== undefined && { happyDanceTurn: me.happyDanceTurn }),
       ...(me.powerTurns && { powerTurns: me.powerTurns }),
       ...(me.knockedOutTurn !== undefined && { knockedOutTurn: me.knockedOutTurn }),
+      ...(me.knockedOutTypes && { knockedOutTypes: me.knockedOutTypes }),
       pendingChoice: pending,
       noTrainersUntil: me.noTrainersUntil,
       ...(me.supporterTurn !== undefined && { supporterTurn: me.supporterTurn }),

@@ -163,6 +163,14 @@ export interface PokemonEffects {
   gluttonPrizes?: number;
   /** Crystal Ray: no damage to it from the attacks of Evolved Pokémon, through this turn (attacks.ts). */
   evolvedDamageProof?: number;
+  /** Verdict-GX: no damage to it from the attacks of Pokémon-GX and Pokémon-EX, through this turn (attacks.ts). */
+  gxOrEXDamageProof?: number;
+  /** Mist Guard: no damage to it from the attacks of Dragon Pokémon, through this turn (attacks.ts). */
+  dragonDamageProof?: number;
+  /** Ticking Knock Out: damaged by an attack during this turn, it's Knocked Out (attacks.ts' ko). */
+  tickingKnockOut?: number;
+  /** Knockout Reviver: Knocked Out through this turn, the opponent takes no Prize cards for it (resolveKnockouts). */
+  noPrizesUntil?: number;
   /** Attack damage to it is `amount` less, before Weakness and Resistance, through turn `until` (Delta Reduction). */
   reduceBefore?: { amount: number; until: number };
   /** It has no Weakness through this turn (Aqua Flower). */
@@ -464,6 +472,8 @@ export interface InPlayPokemon {
   silentLab?: boolean;
   /** Tool Concealment works (refreshHideout): its Pokémon Tool has no effect (toolOf), though it's still attached (heldTool). */
   toolsMuted?: boolean;
+  /** Unnerve works (refreshHideout): the opponent's Item and Supporter cards do nothing to it, as Ω Barrier (omegaBarrier). */
+  unnerved?: boolean;
   /** An Imprison marker (Gardevoir ex δ): no Poké-Powers or Poké-Bodies until it leaves play (agreed), or Tropical Heal. */
   imprisoned?: boolean;
   /** A Shock-wave marker (Tyranitar ex δ): Shock-wave can Knock it Out; until it leaves play (agreed), or Tropical Heal. */
@@ -596,6 +606,10 @@ export interface PlayerState {
   grassKnockedOutTurn?: number;
   /** Timeless-GX: the turn it was used; this player takes the next turn too, with no between-turns step (endTurn, beginNextTurn). */
   extraTurn?: number;
+  /** The types of its Pokémon Knocked Out during turn `turn`, by anything (Diantha; by the opponent's attack's damage: `knockedOutByAttackTypes`). */
+  knockedOutTypes?: { turn: number; types: EnergyType[] };
+  /** Bonnie: the turn its Zygarde-GX may use its GX attack even with the GX marker turned (attackSituation). */
+  bonnieTurn?: number;
   /**
    * Cards put in the Lost Zone (Darkness Lost; every Prism Star card that would be discarded, `toDiscard`): out of play for
    * the rest of the game, face up for both players. Missing = empty.
@@ -2473,6 +2487,8 @@ export function cardEnergy(pokemon: InPlayPokemon, e: CardInstance, cards: CardL
   if (!e.provides && !e.windless && lookupCard(cards, e.defId).name === 'δ Rainbow Energy' && isDelta(cards, pokemon)) return ['any'] as PoolEnergy[];
   // Prism Energy: every type, 1 at a time, on a Basic Pokémon; Colorless otherwise.
   if (!e.provides && !e.windless && lookupCard(cards, e.defId).name === 'Prism Energy' && isBasicInPlay(inPlayDef(cards, pokemon))) return ['any'] as PoolEnergy[];
+  // Beast Energy ◇: every type, 1 at a time, on an Ultra Beast; Colorless otherwise.
+  if (!e.provides && !e.windless && lookupCard(cards, e.defId).name === 'Beast Energy ◇' && inPlayDef(cards, pokemon).ultraBeast) return ['any'] as PoolEnergy[];
   return Array<PoolEnergy>(amount).fill(isCrystalEnergy(cards, e) ? crystalProvides(pokemon, cards) : type);
 }
 
@@ -2483,6 +2499,8 @@ const TEAM_ENERGY: Record<string, CrystalEnergy> = { 'Aqua Energy': 'crystal:wat
 const BLEND_ENERGY: Record<string, CrystalEnergy> = {
   'Blend Energy Grass Fire Psychic Darkness': 'crystal:grass,fire,psychic,darkness',
   'Blend Energy Water Lightning Fighting Metal': 'crystal:water,lightning,fighting,metal',
+  // Forbidden Light's Unit Energy: as Blend Energy, 1 Energy of one of its 3 types.
+  'Unit Energy FightingDarknessFairy': 'crystal:fighting,darkness,fairy',
 };
 
 /** A Crystal Energy card (its effect not stopped by Miraculous Wind). */
@@ -3276,6 +3294,8 @@ export function resolveKnockouts(state: GameState, favoured: PlayerId): PlayerId
     const knockOut = (pokemon: InPlayPokemon) => {
       addLog(state, `${pokemonName(state, pokemon)} was Knocked Out.`, id);
       owner.knockedOutTurn = state.turn;
+      // Diantha: the types of the Pokémon Knocked Out this turn, by anything.
+      owner.knockedOutTypes = { turn: state.turn, types: [...(owner.knockedOutTypes?.turn === state.turn ? owner.knockedOutTypes.types : []), ...typesOf(inPlayDef(state.cards, pokemon))] };
       // Resent: 4 damage counters on the Attacking Pokémon and on each of the opponent's Pokémon with its name.
       if (attackKo(pokemon, 'resent') && taker.active) {
         const name = inPlayDef(state.cards, taker.active).name;
@@ -3398,6 +3418,8 @@ export function resolveKnockouts(state: GameState, favoured: PlayerId): PlayerId
       // Empty Shell: the opponent takes no Prize cards for Shedinja, while the body works (Ancient Wind, Imprison and Stadiums turn it off).
       if (pokemonPower(pokemon)?.noPrizes && powerActive(pokemon, state.cards, sides)) return addLog(state, `Empty Shell: no Prize cards for ${pokemonName(state, pokemon)}.`, id);
       if (leap) return addLog(state, `Leap Through Time: no Prize cards for ${pokemonName(state, pokemon)}.`, id);
+      // Knockout Reviver: Knocked Out during the opponent's turn after it was used, no Prize cards.
+      if ((pokemon.effects?.noPrizesUntil ?? -1) >= state.turn) return addLog(state, `Knockout Reviver: no Prize cards for ${pokemonName(state, pokemon)}.`, id);
       // Camouflage Gas: Knocked Out while Confused, no Prize card.
       if (pokemonPower(pokemon)?.camouflageGas && pokemon.condition === 'confused' && powerActive(pokemon, state.cards, sides)) return addLog(state, `Camouflage Gas: no Prize cards for ${pokemonName(state, pokemon)}.`, id);
       // A Pokémon-ex gives up 2 Prize cards.
@@ -3564,7 +3586,14 @@ function refreshHideout(state: GameState) {
   }
   // Tool Concealment: while one works, every Pokémon Tool in play has no effect (toolOf). Wicked Wind: the same, for a while.
   for (const p of sides.flatMap((side) => [side.active, ...side.bench])) if (p) delete p.toolsMuted;
-  if (stadiumsMuted(state)) for (const p of sides.flatMap((side) => [side.active, ...side.bench])) if (p) p.toolsMuted = true;
+  // Lysandre Labs: every Pokémon Tool card in play has no effect, both players'.
+  if (stadiumsMuted(state) || stadium === 'Lysandre Labs') for (const p of sides.flatMap((side) => [side.active, ...side.bench])) if (p) p.toolsMuted = true;
+  // Unnerve: while it works, the opponent's Item and Supporter cards do nothing to its Pokémon (omegaBarrier).
+  for (const p of sides.flatMap((side) => [side.active, ...side.bench])) {
+    if (!p) continue;
+    if (pokemonPower(p)?.unnerve && powerActive(p, state.cards, sides)) p.unnerved = true;
+    else delete p.unnerved;
+  }
   // θ Stop: only its own player's Tool Concealment (an Ability) mutes its Pokémon Tools. Fright Night: the same, from its
   // player's Active Pokémon.
   const concealing = sides.filter((side) => [side.active, ...side.bench].some((q) => q && pokemonPower(q)?.toolConcealment && powerActive(q, state.cards, sides)) || (!!side.active && !!pokemonPower(side.active)?.frightNight && powerActive(side.active, state.cards, sides)));

@@ -965,6 +965,14 @@ export interface PowerEffect {
    * put damage counters on a Pokémon (Destiny Burst), so the Knock Outs are checked again.
    */
   onKnockedOutByAttack?: (state: GameState, owner: PlayerState, pokemon: InPlayPokemon, taker: PlayerState) => boolean | void;
+  /** Unnerve (an Ability): the opponent's Item and Supporter cards do nothing to it, as Ω Barrier (refreshHideout's `unnerved`, omegaBarrier). */
+  unnerve?: boolean;
+  /** Silent Waves (an Ability): with its player's Azelf in play, the opponent's Pokémon have no Resistance (attacks.ts). */
+  silentWaves?: boolean;
+  /** Sticky Membrane (an Ability): as its player's Active Pokémon, the opponent's Pokémon's attacks cost 1 Colorless more (attackError). */
+  stickyMembrane?: boolean;
+  /** Tyrannical Heart (an Ability): while its player has no more Pokémon in play than the opponent, its attacks do `more` more to the opponent's Active Pokémon (before Weakness and Resistance) and it takes `less` less from attacks (after) (attacks.ts). */
+  tyrannicalHeart?: { more: number; less: number };
 }
 
 /** Bright Veil: `side`'s working Active Pokémon keeps the opponent's Item cards' effects off their Pokémon (why), or null. `sides`: both players'. */

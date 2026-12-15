@@ -345,9 +345,10 @@ export const toolRoom = (cards: CardLibrary, pokemon: InPlayPokemon) => (pokemon
 /**
  * Ω Barrier (an Ancient Trait): the opponent's Trainer cards but Pokémon Tools and Stadiums do nothing to it (the user's,
  * 2026-12-13: Lysandre can't switch it either). Trainer choices skip it (trainers.ts' withoutProof); a Trainer reaching the
- * opponent's Pokémon with no choice checks this.
+ * opponent's Pokémon with no choice checks this. Unnerve (Forbidden Light's Pyroar, an Ability: the opponent's Item and
+ * Supporter cards, the same cards) too, while it works (refreshHideout's `unnerved`).
  */
-export const omegaBarrier = (cards: CardLibrary, pokemon: InPlayPokemon | null | undefined) => !!pokemon && traitOf(cards, pokemon) === 'omegaBarrier';
+export const omegaBarrier = (cards: CardLibrary, pokemon: InPlayPokemon | null | undefined) => !!pokemon && (traitOf(cards, pokemon) === 'omegaBarrier' || !!pokemon.unnerved);
 
 /** A Pokémon LV.X's previous level: the card it was put onto (null for any other Pokémon). */
 export function previousLevel(cards: CardLibrary, pokemon: InPlayPokemon): PokemonCardDef | null {

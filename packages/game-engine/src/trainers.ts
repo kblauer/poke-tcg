@@ -49,7 +49,7 @@ type Side = Pick<PlayerState, 'active' | 'bench' | 'discard'>;
 export interface TrainerSituation {
   /** The Trainer card being played. */
   card: CardInstance;
-  me: Side & Pick<PlayerState, 'hand' | 'noTrainersUntil' | 'supporterTurn' | 'noSupportersUntil' | 'noItemsUntil' | 'noItemCardsUntil' | 'secondSupporterTurn' | 'knockedOutTurn' | 'noToolsStadiumsUntil' | 'noStadiumsUntil' | 'attackEffects'> & Partial<Pick<PlayerState, 'noHandCardsUntil'>>;
+  me: Side & Pick<PlayerState, 'hand' | 'noTrainersUntil' | 'supporterTurn' | 'noSupportersUntil' | 'noItemsUntil' | 'noItemCardsUntil' | 'secondSupporterTurn' | 'knockedOutTurn' | 'noToolsStadiumsUntil' | 'noStadiumsUntil' | 'attackEffects'> & Partial<Pick<PlayerState, 'noHandCardsUntil' | 'knockedOutTypes'>>;
   opp: Side & Pick<PlayerState, 'attackEffects'>;
   deckCount: number;
   cards: CardLibrary;
@@ -191,7 +191,10 @@ export type PendingChoice = {
         /** Restoring Beam: a Restored Pokémon. */
         | 'restored'
         /** Olivia: a Pokémon-GX. */
-        | 'pokemonGX';
+        | 'pokemonGX'
+        /** Ultra Space: an Ultra Beast. Mysterious Treasure: a Pokémon of any of `types`. */
+        | 'ultraBeast'
+        | 'pokemonTypes';
       /** 'basicMaxHp': the most HP the Basic Pokémon may have (Holon Mentor; 'pokemonMaxHp': any Pokémon, Level Ball). */
       maxHp?: number;
       /** 'minRetreat': the least printed Retreat Cost the Pokémon may have (Heavy Ball). */
@@ -2676,6 +2679,10 @@ export function pendingChoiceView(state: GameState, choice: PendingChoice): Pend
         ? 'a Restored Pokémon'
       : choice.filter === 'pokemonGX'
         ? 'a Pokémon-GX'
+      : choice.filter === 'ultraBeast'
+        ? 'an Ultra Beast'
+      : choice.filter === 'pokemonTypes'
+        ? `a ${(choice.types ?? []).map(typeName).join(' or ')} Pokémon`
       : choice.filter === 'pokemonEXExcept'
         ? `a Pokémon-EX (not ${choice.name})`
       : choice.filter === 'typedEnergy'
@@ -2798,6 +2805,8 @@ const deckFilter = (cards: CardLibrary, choice: Extract<PendingChoice, { kind: '
   if (choice.filter === 'basicNotEX') return isBasicPokemon(d) && d.kind === 'pokemon' && !d.pokemonEX;
   if (choice.filter === 'restored') return d.kind === 'pokemon' && !d.trainerText && !!d.restored;
   if (choice.filter === 'pokemonGX') return d.kind === 'pokemon' && !d.trainerText && !!d.pokemonGX;
+  if (choice.filter === 'ultraBeast') return d.kind === 'pokemon' && !d.trainerText && !!d.ultraBeast;
+  if (choice.filter === 'pokemonTypes') return d.kind === 'pokemon' && !d.trainerText && (choice.types ?? []).some((t) => hasType(d, t));
   // "A Lightning Energy card": basic or Special of the type (as energyCardOf, agreed for the EX sets). A Stadium card (Spacial Rend).
   if (choice.filter === 'typedEnergy') return d.kind === 'energy' && !d.anyType && d.energyType === choice.type;
   if (choice.filter === 'stadium') return d.kind === 'trainer' && !!trainerEffect(c.defId)?.stadium;
