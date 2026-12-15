@@ -671,7 +671,9 @@ export function attackError(s: AttackSituation, attackIndex: number): string | n
   // Victory Piece (a Tool's `freeAttacks`): none either, for Victini-EX. Sonic Vision: none, with exactly 4 cards in the hand.
   // Roto Motor: none either, with 9 or more Pokémon Tool cards in the player's discard pile.
   const roto = !!working(s.attacker)?.rotoMotor && s.ownDiscard.filter((c) => !!trainerEffect(c.defId)?.tool).length >= 9;
-  const cold = roto || (working(s.attacker)?.coldFeet && hasSpecialCondition(s.attacker)) || (working(s.attacker)?.sonicVision && s.ownHand?.length === 4) ||(working(s.attacker)?.insight && s.ownHand !== undefined && s.ownHand.length === s.opponentHandCount) || toolsOf(s.cards, s.attacker).some((t) => !!trainerEffect(t.tool.card.defId)?.freeAttacks?.(def(s.cards, s.attacker)));
+  // Gathering of Cats (any of the player's working ones): none for a Pokémon with the Caturday attack printed.
+  const cats = attackerDef.attacks.some((a) => a.name === 'Caturday') && [s.attacker, ...s.ownBench].some((p) => p && working(p)?.gatheringOfCats);
+  const cold = roto || cats || (working(s.attacker)?.coldFeet && hasSpecialCondition(s.attacker)) || (working(s.attacker)?.sonicVision && s.ownHand?.length === 4) ||(working(s.attacker)?.insight && s.ownHand !== undefined && s.ownHand.length === s.opponentHandCount) || toolsOf(s.cards, s.attacker).some((t) => !!trainerEffect(t.tool.card.defId)?.freeAttacks?.(def(s.cards, s.attacker)));
   if (!cold && !canPayCost(s.attacker, { ...attack, cost: fewer([...cost, ...more]) }, s.cards)) return more.length ? `Not enough energy (${[pulled && 'Primal Pull', liquid && 'Extra Liquid'].filter(Boolean).join(', ')}: ${more.length} more Colorless Energy)` : 'Not enough energy';
   const discard = effect?.discard;
   if (discard && discard.count !== 'all' && (discard.amount ? discardAmounts(s, discard.type).reduce((n, a) => n + a, 0) : discardOptions(s, discard.type).length) < discard.count) {
@@ -1345,6 +1347,8 @@ function createContext(
     (owner === opp && owner.active !== p && [owner.active, ...owner.bench].some((q) => q && passive(q)?.metalFortress)) ||
     // Sky Pillar (Stadium): the opponent's attacks do nothing to Benched Pokémon, either player's.
     (owner === opp && owner.active !== p && stadiumIs(state, 'Sky Pillar')) ||
+    // Force Canceler: the player's working Active Pokémon with it keeps every effect of the opponent's GX attacks off their Pokémon.
+    (owner === opp && !!attackName && isGXAttack({ name: attackName }) && !!owner.active && !!passive(owner.active)?.forceCanceler) ||
     // UNSEEN: the player's Unown U on the Bench keeps the opponent's attacks off their Benched Unown.
     (owner === opp && owner.active !== p && def(state.cards, p).name.startsWith('Unown') && owner.bench.some((q) => q && passive(q)?.unseen));
   /** Vermilion City Gym's 10 more damage, done once. */
@@ -1395,6 +1399,8 @@ function createContext(
     active(opp.active?.effects?.preventAll, turn) ||
     (!!opp.active &&
       (opp.active === fled ||
+        // Force Canceler: nothing from the opponent's GX attacks while it's the Active Pokémon.
+        (!!attackName && isGXAttack({ name: attackName }) && !!passive(opp.active)?.forceCanceler) ||
         neutral(opp.active) ||
         quickened(opp.active, opp) ||
         transparent(opp.active, opp) ||
@@ -1668,6 +1674,27 @@ function createContext(
     if (damage > 0 && ultraWall) {
       damage = noted('Ultra Wall', damage, Math.max(0, damage - ultraWall));
       log(`Ultra Wall reduced the damage to ${pokemonName(state, p)} by ${ultraWall}.`, owner.id);
+    }
+    // Hair Wall: less from the opponent's attacks to its player's Pokémon of its type, for each. Full Metal Wall-GX: 30 less to
+    // its player's Metal Pokémon for the rest of the game.
+    const pDef = def(state.cards, p);
+    const typeWall = owner !== me ? [owner.active, ...owner.bench].reduce((n, q) => { const w = q ? passive(q)?.typeWall : undefined; return n + (w && hasType(pDef, w.type) ? w.amount : 0); }, 0) : 0;
+    const metalWall = owner !== me && hasType(pDef, 'metal') ? (owner.fullMetalWall ?? 0) : 0;
+    for (const [label, less] of [['Hair Wall', typeWall], ['Full Metal Wall-GX', metalWall]] as const) {
+      if (damage <= 0 || !less) continue;
+      damage = noted(label, damage, Math.max(0, damage - less));
+      log(`${label} reduced the damage to ${pokemonName(state, p)} by ${less}.`, owner.id);
+    }
+    // Metal Core Barrier: 70 less to its Metal Pokémon from the opponent's attacks. Fairy Charm Ability: no damage to its Fairy
+    // Pokémon from the opponent's Pokémon-GX and -EX that have Abilities (the typed Fairy Charms, Lightning too, are charmGuards').
+    if (damage > 0 && owner !== me && hasType(pDef, 'metal') && toolNamed(state.cards, p, 'Metal Core Barrier')) {
+      damage = noted('Metal Core Barrier', damage, Math.max(0, damage - 70));
+      log(`Metal Core Barrier reduced the damage to ${pokemonName(state, p)} by 70.`, owner.id);
+    }
+    const abilityCharm = owner !== me && hasType(pDef, 'fairy') && (isPokemonGX(attackerDef) || !!attackerDef.pokemonEX) && toolNamed(state.cards, p, 'Fairy Charm Ability') && !!attackerDef.power && !!pokemonPower(attacker)?.ability;
+    if (damage > 0 && abilityCharm) {
+      damage = noted('Fairy Charm Ability', damage, 0);
+      log(`Fairy Charm Ability prevented the damage to ${pokemonName(state, p)}.`, owner.id);
     }
     // Root Protector: a set amount less from the opponent's Pokémon that isn't an Evolved Pokémon.
     const root = passive(p)?.unevolvedGuard;
@@ -2225,7 +2252,8 @@ function createContext(
     if (amount <= 0) return 0;
     // Zap Zone: a Lightning Pokémon's damage isn't changed by effects on the Defending Pokémon (as Shred: Weakness and Resistance stay).
     // Despotic Fang: the same for its own attacks.
-    if (!swift && ((hasType(attackerDef, 'lightning') && [me.active, ...me.bench].some((q) => q && passive(q)?.zapZone)) || passive(attacker)?.despoticFang)) {
+    // Ultra Forest Kartenvoy: the same for the player's Ultra Beasts, this turn.
+    if (!swift && ((hasType(attackerDef, 'lightning') && [me.active, ...me.bench].some((q) => q && passive(q)?.zapZone)) || passive(attacker)?.despoticFang || (me.kartenvoyTurn === turn && isUltraBeast(attackerDef)))) {
       swift = true;
       keepWeakness = true;
       keepResistance = true;
@@ -2288,7 +2316,8 @@ function createContext(
     const shrouded = [opp.active, ...opp.bench].some((q) => q && passive(q)?.noWeaknessWhen?.(opp, state.cards));
     const ancientProtected = [opp.active, ...opp.bench].some((q) => q && passive(q)?.ancientProtection?.some((n) => namesMatch(defenderDef.name, n))) || shrouded;
     const hydroBarred = hasType(defenderDef, 'water') && [opp.active, ...opp.bench].some((q) => q && passive(q)?.hydroBarrier && q.energy.some((e) => !e.provides && !e.windless && lookupCard(state.cards, e.defId).name.startsWith('Holon Energy')));
-    const weaknessOff = shining || defender.effects?.noWeaknessTurn === turn || (stadium === 'Cinnabar City Gym' && hasType(attackerDef, 'water') && defenderDef.name.includes('Blaine')) || attachedCount(state.cards, defender, 'Weakness Guard') > 0 || tomb || veiled || conditioned || !!passive(defender)?.noWeakness || ([opp.active, ...opp.bench].some((q) => q && passive(q)?.moonlightVeil) && evolvedFromName(state.cards, defender, 'Eevee')) || ['Protective Orb', 'Bubble Coat', 'Weakness Policy'].some((n) => toolNamed(state.cards, defender, n)) || (hasType(defenderDef, 'metal') && toolNamed(state.cards, defender, 'Metal Frying Pan')) || (hasType(defenderDef, 'psychic') && [opp.active, ...opp.bench].some((q) => q && passive(q)?.psychicAura)) || holonWith(defender, state.cards, 'FF', 'fire') || ancientProtected || hydroBarred || active(defender.effects?.weaknessOffUntil, turn) || (stadium === "Glacia's Stadium" && hasType(defenderDef, 'water') && !defenderDef.ex) || (stadium === 'Holon Legacy' && isDelta(state.cards, defender)) || (stadium === 'Sunyshore City Gym' && hasType(defenderDef, 'lightning')) || (stadium === 'Altar of the Sunne' && (hasType(defenderDef, 'fire') || hasType(defenderDef, 'metal'))) ||(stadium === 'Shadow Circle' && energyPool(defender, state.cards).some((e) => counts(e, 'darkness'))) || [opp.active, ...opp.bench].some((q) => q && passive(q)?.erasingSound) || (!!passive(defender)?.starBarrier && defender.energy.length > 0) || (defender.energy.length > 0 && [opp.active, ...opp.bench].some((q) => q && passive(q)?.leafTailor)) || (hasType(defenderDef, 'grass') && [opp.active, ...opp.bench].some((q) => q && passive(q)?.greenShield)) || [opp.active, ...opp.bench].some((q) => { const type = q && passive(q)?.noWeaknessType; return !!type && hasType(defenderDef, type); }) || (stadium === 'Plasma Frigate' && defender.energy.some((e) => !e.provides && lookupCard(state.cards, e.defId).name === 'Plasma Energy')) || energyCount(state.cards, defender, 'Flash Energy') > 0 || (!!defenderDef.restored && [opp.active, ...opp.bench].some((q) => q && passive(q)?.restoredBarrier));
+    // Stealthy Body: no Weakness while any Stadium card is in play.
+    const weaknessOff = shining || (!!passive(defender)?.stealthyBody && !!stadiumInPlay(state)) || defender.effects?.noWeaknessTurn === turn || (stadium === 'Cinnabar City Gym' && hasType(attackerDef, 'water') && defenderDef.name.includes('Blaine')) || attachedCount(state.cards, defender, 'Weakness Guard') > 0 || tomb || veiled || conditioned || !!passive(defender)?.noWeakness || ([opp.active, ...opp.bench].some((q) => q && passive(q)?.moonlightVeil) && evolvedFromName(state.cards, defender, 'Eevee')) || ['Protective Orb', 'Bubble Coat', 'Weakness Policy'].some((n) => toolNamed(state.cards, defender, n)) || (hasType(defenderDef, 'metal') && toolNamed(state.cards, defender, 'Metal Frying Pan')) || (hasType(defenderDef, 'psychic') && [opp.active, ...opp.bench].some((q) => q && passive(q)?.psychicAura)) || holonWith(defender, state.cards, 'FF', 'fire') || ancientProtected || hydroBarred || active(defender.effects?.weaknessOffUntil, turn) || (stadium === "Glacia's Stadium" && hasType(defenderDef, 'water') && !defenderDef.ex) || (stadium === 'Holon Legacy' && isDelta(state.cards, defender)) || (stadium === 'Sunyshore City Gym' && hasType(defenderDef, 'lightning')) || (stadium === 'Altar of the Sunne' && (hasType(defenderDef, 'fire') || hasType(defenderDef, 'metal'))) ||(stadium === 'Shadow Circle' && energyPool(defender, state.cards).some((e) => counts(e, 'darkness'))) || [opp.active, ...opp.bench].some((q) => q && passive(q)?.erasingSound) || (!!passive(defender)?.starBarrier && defender.energy.length > 0) || (defender.energy.length > 0 && [opp.active, ...opp.bench].some((q) => q && passive(q)?.leafTailor)) || (hasType(defenderDef, 'grass') && [opp.active, ...opp.bench].some((q) => q && passive(q)?.greenShield)) || [opp.active, ...opp.bench].some((q) => { const type = q && passive(q)?.noWeaknessType; return !!type && hasType(defenderDef, type); }) || (stadium === 'Plasma Frigate' && defender.energy.some((e) => !e.provides && lookupCard(state.cards, e.defId).name === 'Plasma Energy')) || energyCount(state.cards, defender, 'Flash Energy') > 0 || (!!defenderDef.restored && [opp.active, ...opp.bench].some((q) => q && passive(q)?.restoredBarrier));
     // Charm: the attacker's damage is less, before Weakness and Resistance.
     const before = amount;
     amount = noted('Charm', amount, charmed(amount));
@@ -2364,7 +2393,9 @@ function createContext(
     const buck = me.supporterTurn === turn && me.supporterUid && me.discard.concat(me.hand).some((c) => c.uid === me.supporterUid && lookupCard(state.cards, c.defId).name === "Buck's Training") ? 10 : 0;
     // Echoed Voice, Leaf Wallop: more for the attack named, the turn after.
     const echo = attacker.effects?.attackMore?.turn === turn && attacker.effects.attackMore.attack === attackName ? attacker.effects.attackMore.amount : 0;
-    const boost = (low && attackerDef.hp - attacker.damage <= low.hpLeft ? low.more : 0) + echo + aura + pivot + (fromAttacker(defender)?.attackMore ?? 0) + rage + reversal + conditional + reactor + laser + allies + dna + scale + fury + rivalry + revenge + enthused + buck + sunny + dignity + noGuard;
+    // Strong Cheer: 30 more from any of the attacking player's Pokémon while one has it working (only 1 Strong Cheer).
+    const cheer = Math.max(0, ...mine.map((q) => (q ? (passive(q)?.strongCheer ?? 0) : 0)));
+    const boost = cheer + (low && attackerDef.hp - attacker.damage <= low.hpLeft ? low.more : 0) + echo + aura + pivot + (fromAttacker(defender)?.attackMore ?? 0) + rage + reversal + conditional + reactor + laser + allies + dna + scale + fury + rivalry + revenge + enthused + buck + sunny + dignity + noGuard;
     if (amount > 0 && boost) {
       amount = noted(attackerDef.power?.name ?? 'More damage', amount, amount + boost);
       log(`${boost} more damage.`);
@@ -2400,7 +2431,9 @@ function createContext(
     const beast = attackerDef.ultraBeast ? 30 * energyCount(state.cards, attacker, 'Beast Energy ◇') : 0;
     // Electropower: 30 more from a Lightning Pokémon for each played this turn.
     const electro = me.electropower?.turn === turn && hasType(attackerDef, 'lightning') ? 30 * me.electropower.count : 0;
-    for (const [label, more] of [['Electropower', electro], ['Power Connect', connect], [me.moreToActive?.source ?? 'Iris', iris], ['Silver Bangle', bangle], ['Strong Energy', strong], ['Fighting Stadium', arena], ['Devoured Field', devoured], ['Beast Energy ◇', beast]] as const) {
+    // Martial Arts Dojo: 10 more from a Pokémon (not an Ultra Beast) with basic Fighting Energy attached, either player's; 40 with more Prize cards left.
+    const dojo = stadium === 'Martial Arts Dojo' && !isUltraBeast(attackerDef) && attacker.energy.some((e) => isEnergyCardOf(e, state.cards, 'fighting') && isBasicEnergy(lookupCard(state.cards, e.defId))) ? (me.prizes.length > opp.prizes.length ? 40 : 10) : 0;
+    for (const [label, more] of [['Electropower', electro], ['Power Connect', connect], [me.moreToActive?.source ?? 'Iris', iris], ['Silver Bangle', bangle], ['Strong Energy', strong], ['Fighting Stadium', arena], ['Devoured Field', devoured], ['Beast Energy ◇', beast], ['Martial Arts Dojo', dojo]] as const) {
       if (amount <= 0 || !more) continue;
       amount = noted(label, amount, amount + more);
       log(`${label}: ${more} more damage.`);

@@ -59,7 +59,7 @@ export type PeekTarget = 'deck' | 'oppDeck' | 'oppHand' | 'prize' | 'oppPrize';
 
 /** What a power can see before it's used. View-safe: the UI builds it from a PlayerView. */
 export interface PowerSituation {
-  me: Pick<PlayerState, 'active' | 'bench' | 'hand' | 'discard' | 'powersOffUntil' | 'quickenTurn' | 'activeEnergyTurn' | 'goodNeighborTurn' | 'healDanceTurn' | 'weatherTurn' | 'quickSearchTurn' | 'formChangeTurn' | 'happyDanceTurn' | 'powerTurns' | 'supporterTurn' | 'supporterUid' | 'knockedOutTurn' | 'hexManiacTurn' | 'stitchedUntil'>;
+  me: Pick<PlayerState, 'active' | 'bench' | 'hand' | 'discard' | 'powersOffUntil' | 'quickenTurn' | 'activeEnergyTurn' | 'goodNeighborTurn' | 'healDanceTurn' | 'weatherTurn' | 'quickSearchTurn' | 'formChangeTurn' | 'happyDanceTurn' | 'powerTurns' | 'supporterTurn' | 'supporterUid' | 'knockedOutTurn' | 'hexManiacTurn' | 'stitchedUntil' | 'gxKnockedOutTurn'>;
   opp: Pick<PlayerState, 'active' | 'bench' | 'powersOffUntil' | 'discard' | 'hexManiacTurn' | 'stitchedUntil'> & Partial<Pick<PlayerState, 'lostZone'>>;
   /** Sizes of the hidden piles (Peek). */
   counts: { deck: number; prizes: number; oppDeck: number; oppHand: number; oppPrizes: number; /** Of `prizes`, how many are face up (Prize Shift). */ faceUpPrizes?: number };
@@ -831,6 +831,26 @@ export interface PowerEffect {
   extend?: boolean;
   /** Wish Upon a Star: taken as a face-down Prize card on its player's turn, it may go onto the Bench for 1 more Prize card (takePrizes). */
   wishUponAStar?: boolean;
+  /** Swelling Spite: Knocked Out, however it happens, with it working (resolveKnockouts; it's still in its place). May queue a choice. */
+  onKnockedOut?: (state: GameState, owner: PlayerState, pokemon: InPlayPokemon) => void;
+  /** Hypnotic Pendulum: the opponent's Active Pokémon Knocked Out, its player flips; heads, they pick the opponent's new Active Pokémon (resolveKnockouts). */
+  hypnoticPendulum?: boolean;
+  /** Detention Gas: as its player's Active Pokémon, a damage counter on each of the opponent's Basic Pokémon between turns (betweenTurns). */
+  detentionGas?: boolean;
+  /** Hair Wall: its player's Pokémon of `type` take `amount` less from the opponent's attacks, after Weakness and Resistance, for each (attacks.ts). */
+  typeWall?: { type: EnergyType; amount: number };
+  /** Force Canceler: as its player's Active Pokémon, the opponent's GX attacks do nothing to their Pokémon (attacks.ts' immune). */
+  forceCanceler?: boolean;
+  /** Gathering of Cats: its player's Pokémon in play that have the Caturday attack printed pay no Energy for their attacks (attackError). */
+  gatheringOfCats?: boolean;
+  /** Strong Cheer: its player's Pokémon's attacks do this much more to the opponent's Active Pokémon, before Weakness and Resistance (only 1: attacks.ts). */
+  strongCheer?: number;
+  /** Ruler of the Night: as its player's Active Pokémon, the opponent can't play Pokémon Tool, Special Energy or Stadium cards from their hand. */
+  rulerOfTheNight?: boolean;
+  /** Stealthy Body: no Weakness while any Stadium card is in play (attacks.ts). */
+  stealthyBody?: boolean;
+  /** Underground Work: discarded by Giovanni's Exile, the top card of the opponent's deck is discarded (sm10-trainers.ts). */
+  undergroundWork?: boolean;
   /** With `retreatAidCost`: Pokémon-ex and Baby Pokémon too (Undaunted Dodrio). */
   retreatAidAll?: boolean;
   /** Pheromone Stamina: 20 more HP for each Nidoqueen its player has in play (refreshHideout). */
@@ -1791,7 +1811,7 @@ export function powerError(s: PowerSituation): string | null {
   const power = usedPower(source, s.cards);
   if (!power || !effect?.use) return `${def.name} has no power to use`;
   // An Ability: used whatever its Pokémon's Special Conditions, and none of the older powers' stoppers apply (agreed).
-  if (effect.ability && garbotoxinStops(source, [s.me, s.opp], s.cards)) return `${source.effects?.noAbilities !== undefined ? 'Gastro Acid' : source.silentLab ? 'Silent Lab' : hexManiac([s.me, s.opp]) ? 'Hex Maniac' : stitched(source, [s.me, s.opp]) ? 'Shadow Stitching' : garbotoxinWorks(source, [s.me, s.opp]) ? 'Garbotoxin' : alchemized(source, [s.me, s.opp], s.cards) ? 'Power of Alchemy' : solShaded(source, [s.me, s.opp], s.cards) ? 'Sol Shade' : lazyStopped(source, [s.me, s.opp], s.cards) ? 'Lazy' : 'Bide Barricade'}: ${def.name} has no Abilities`;
+  if (effect.ability && garbotoxinStops(source, [s.me, s.opp], s.cards)) return `${source.effects?.noAbilities !== undefined ? 'Gastro Acid' : source.silentLab ? (s.stadium ? lookupCard(s.cards, s.stadium.defId).name : 'Silent Lab') : hexManiac([s.me, s.opp]) ? 'Hex Maniac' : stitched(source, [s.me, s.opp]) ? 'Shadow Stitching' : garbotoxinWorks(source, [s.me, s.opp]) ? 'Garbotoxin' : alchemized(source, [s.me, s.opp], s.cards) ? 'Power of Alchemy' : solShaded(source, [s.me, s.opp], s.cards) ? 'Sol Shade' : lazyStopped(source, [s.me, s.opp], s.cards) ? 'Lazy' : 'Bide Barricade'}: ${def.name} has no Abilities`;
   if (effect.ability) return effect.blocked?.(s) ??(effect.oncePerTurn && source.powerUsedTurn === s.turn ? `${def.name} has already used ${power.name} this turn` : null);
   // Powers that are used all stop working while their Pokémon has a Special Condition (Poisoned and Burned too, agreed),
   // unless they say otherwise (Unown B and Y).

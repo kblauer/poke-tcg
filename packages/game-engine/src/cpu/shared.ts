@@ -882,6 +882,8 @@ function optionAnswer(t: Turn, count: number): number {
   if (choice.kind === 'mayUse' && choice.power === 'gothicFear') return t.opp.active && t.opp.active.condition !== 'confused' ? 0 : 1;
   // Empty Light: both Active Pokémon Confused and Poisoned; only when the opponent's is neither yet (the user's, 2026-12-15).
   if (choice.kind === 'mayUse' && choice.power === 'emptyLight') return t.opp.active && t.opp.active.condition !== 'confused' && !t.opp.active.poison ? 0 : 1;
+  // Dedechange: a new hand of 6 only for a hand of 3 cards or fewer (mine, to confirm with the user).
+  if (choice.kind === 'mayUse' && choice.power === 'dedechange') return t.me.hand.length <= 3 && t.me.deck.length > 6 ? 0 : 1;
   if (choice.kind === 'mayUse') return choice.power === 'retroEnergy' ? 1 : 0;
   // Trick Shovel: the top card of the opponent's deck goes; its own stays.
   if (choice.kind === 'trickShovel') return choice.deckOwner === t.id ? 1 : 0;

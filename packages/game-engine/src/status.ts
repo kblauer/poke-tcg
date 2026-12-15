@@ -243,8 +243,12 @@ export function breakBase(cards: CardLibrary, pokemon: InPlayPokemon): PokemonCa
 /** Its Ancient Trait (cards.ts' ANCIENT_TRAITS), as the card in play has it: never stopped (the user's, 2026-12-13). */
 export const traitOf = (cards: CardLibrary, pokemon: InPlayPokemon) => (pokemon.faceDown ? undefined : inPlayDef(cards, pokemon).trait);
 
-/** θ Stop (an Ancient Trait): no effect of the opponent's Pokémon's Abilities on it (withThetaStop; attacks.ts' fromAttacker). */
-export const thetaStop = (cards: CardLibrary, pokemon: InPlayPokemon) => traitOf(cards, pokemon) === 'thetaStop';
+/**
+ * θ Stop (an Ancient Trait): no effect of the opponent's Pokémon's Abilities on it (withThetaStop; attacks.ts' fromAttacker).
+ * Stealthy Hood (a Pokémon Tool) works the same on the Pokémon it's attached to.
+ */
+export const thetaStop = (cards: CardLibrary, pokemon: InPlayPokemon) =>
+  traitOf(cards, pokemon) === 'thetaStop' || (!pokemon.toolsMuted && (pokemon.attached ?? []).some((a) => a.tool && lookupCard(cards, a.card.defId).name === 'Stealthy Hood'));
 
 /**
  * θ Stop: an Ability of `owner`'s Pokémon does nothing to their opponent's Pokémon with θ Stop (the user's, 2026-12-13: every

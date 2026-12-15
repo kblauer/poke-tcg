@@ -102,6 +102,11 @@ export interface PlayerView {
     knockedOutTurn?: number;
     /** The types of their Pokémon Knocked Out lately (Diantha). */
     knockedOutTypes?: { turn: number; types: EnergyType[] };
+    /** The last turn one of their Pokémon-GX or Pokémon-EX was Knocked Out (Cat Walk). */
+    gxKnockedOutTurn?: number;
+    /** The Supporter cards they played from the hand this turn (Shinobi Mastery), and Lt. Surge's Strategy's turn. */
+    supportersPlayed?: { turn: number; names: string[] };
+    surgeTurn?: number;
     /** A search this player must finish, with the cards it reveals to them. */
     pendingChoice: PendingChoiceView | null;
     /** Last turn this player can't play Trainer cards (Headache). */
@@ -258,6 +263,9 @@ export function getPlayerView(state: GameState, playerId: PlayerId): PlayerView 
       ...(me.powerTurns && { powerTurns: me.powerTurns }),
       ...(me.knockedOutTurn !== undefined && { knockedOutTurn: me.knockedOutTurn }),
       ...(me.knockedOutTypes && { knockedOutTypes: me.knockedOutTypes }),
+      ...(me.gxKnockedOutTurn !== undefined && { gxKnockedOutTurn: me.gxKnockedOutTurn }),
+      ...(me.supportersPlayed && { supportersPlayed: me.supportersPlayed }),
+      ...(me.surgeTurn !== undefined && { surgeTurn: me.surgeTurn }),
       pendingChoice: pending,
       noTrainersUntil: me.noTrainersUntil,
       ...(me.supporterTurn !== undefined && { supporterTurn: me.supporterTurn }),
