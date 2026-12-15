@@ -197,8 +197,12 @@ const DIRS = { down: [0, 1, 0], up: [0, -1, 1], left: [-1, 0, 2], right: [1, 0, 
 
 const ray = new THREE.Raycaster();
 const heights = {};
+// The floor X's collision gives a tile (xy_live.floor_heights), else the drawn ground's top.
+const floors = map.heights ? new Int16Array(bin, map.heights.offset, map.size[0] * map.size[1]) : null;
 function groundY(tx, ty) {
   const key = `${tx},${ty}`;
+  const floor = floors && tx >= 0 && ty >= 0 && tx < map.size[0] && ty < map.size[1] ? floors[ty * map.size[0] + tx] : map.heights?.none;
+  if (heights[key] === undefined && floor !== map.heights?.none) heights[key] = floor / map.heights.scale;
   if (heights[key] === undefined) {
     ray.set(new THREE.Vector3((tx + 0.5) * T, 5000, (ty + 0.5) * T), new THREE.Vector3(0, -1, 0));
     const hit = ray.intersectObjects(ground, false)[0];

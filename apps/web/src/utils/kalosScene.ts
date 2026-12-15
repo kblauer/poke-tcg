@@ -30,6 +30,8 @@ interface SceneFile {
   size: [number, number];
   materials: PicaMaterial[];
   meshes: SceneMesh[];
+  /** Each tile's floor height from X's collision (xy_live.floor_heights): int16 at `offset` in map.bin, row by row, `scale` to a unit, `none` where there's no floor. */
+  heights?: { offset: number; scale: number; none: number };
 }
 
 /** A tile of the walk grid. */
@@ -245,9 +247,16 @@ export async function createKalosScene(container: HTMLElement, folder: string, t
   const ray = new THREE.Raycaster();
   const heights = new Map<string, number>();
   const down = new THREE.Vector3(0, -1, 0);
+  // The floor the game's collision gives a tile (not a roof over it: Santalune Gym's tent), else the drawn ground's top.
+  const floors = map.heights ? new Int16Array(bin, map.heights.offset, map.size[0] * map.size[1]) : null;
   const groundY = (tx: number, ty: number) => {
     const key = `${tx},${ty}`;
     let y = heights.get(key);
+    const floor = floors && tx >= 0 && ty >= 0 && tx < map.size[0] && ty < map.size[1] ? floors[ty * map.size[0] + tx]! : undefined;
+    if (y === undefined && floor !== undefined && floor !== map.heights!.none) {
+      y = floor / map.heights!.scale;
+      heights.set(key, y);
+    }
     if (y === undefined) {
       ray.set(new THREE.Vector3((tx + 0.5) * T, 5000, (ty + 0.5) * T), down);
       y = ray.intersectObjects(ground, false)[0]?.point.y ?? 0;

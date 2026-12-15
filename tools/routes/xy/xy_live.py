@@ -44,6 +44,52 @@ def bleed(img, passes=8):
     return out
 
 
+HEIGHT_SCALE, NO_HEIGHT = 4, -32768  # floor heights in quarter units, as int16; none where the collision has no floor
+
+
+def floor_heights(pieces, extent, shift, tops=None, rows=None):
+    """Each tile's floor height (int16, HEIGHT_SCALE to a unit, row by row from the scene's top left; NO_HEIGHT where
+    there's none): the highest of the pieces' collision floors (xy_data.collision) under its middle. It's what the
+    characters stand on: the drawn model's top would put them on roofs (Santalune Gym's tent) and treetops. With the
+    drawn tops (`tops`, a map with bridges) a walkable tile drawn well above its floor has none: a bridge's deck, which
+    the collision leaves out (Frost Cavern's, its river's floor under it), is found by the map's own look-down instead."""
+    x0, y0, x1, y1 = extent
+    T, side = xy_data.TILE, xy_data.PIECE * xy_data.TILE
+    h = np.full((y1 - y0, x1 - x0), np.nan)
+    for col, row, p in pieces:
+        if not p['collision'] or p['collision'][:4] != b'coll':
+            continue
+        tris = np.array(xy_data.collision(p['collision']), float).reshape(-1, 3, 3)
+        if not len(tris):
+            continue
+        tris = tris + (np.array([col * side + side / 2, 0, row * side + side / 2]) + shift)
+        for t in tris:
+            (ax, ay, az), (bx, by, bz), (cx, cy, cz) = t
+            det = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz)
+            if abs(det) < 1e-9:
+                continue
+            i0 = max(0, int(np.floor(min(ax, bx, cx) / T - 0.5)))
+            i1 = min(x1 - x0 - 1, int(np.ceil(max(ax, bx, cx) / T - 0.5)))
+            j0 = max(0, int(np.floor(min(az, bz, cz) / T - 0.5)))
+            j1 = min(y1 - y0 - 1, int(np.ceil(max(az, bz, cz) / T - 0.5)))
+            if i0 > i1 or j0 > j1:
+                continue
+            px, pz = np.meshgrid((np.arange(i0, i1 + 1) + 0.5) * T, (np.arange(j0, j1 + 1) + 0.5) * T)
+            w0 = ((bz - cz) * (px - cx) + (cx - bx) * (pz - cz)) / det
+            w1 = ((cz - az) * (px - cx) + (ax - cx) * (pz - cz)) / det
+            w2 = 1 - w0 - w1
+            inside = (w0 >= -1e-6) & (w1 >= -1e-6) & (w2 >= -1e-6)
+            if not inside.any():
+                continue
+            y = w0 * ay + w1 * by + w2 * cy
+            sub = h[j0:j1 + 1, i0:i1 + 1]
+            sub[inside] = np.fmax(sub[inside], y[inside])
+    if tops is not None and rows is not None:
+        walk = np.array([[c == '.' for c in r] for r in rows])
+        h[walk & (tops - np.nan_to_num(h, nan=np.inf) > T / 2)] = np.nan
+    return np.where(np.isnan(h), NO_HEIGHT, np.round(np.nan_to_num(h) * HEIGHT_SCALE)).astype('<i2')
+
+
 def scene(zone, outdir, game=None, bridges=False):
     """Writes one zone's 3D scene into `outdir` (map.json, map.bin, tex/*.png) and returns its walk grid
     (xy_map.walk_grid's, in tiles from the scene's top left corner, which is world (0, 0); with `bridges`, its bridges
@@ -54,7 +100,8 @@ def scene(zone, outdir, game=None, bridges=False):
     test, blending, depth and wrap settings, as bch.py reads them) and the meshes; each mesh's corners are shared through
     an index list: its offsets in map.bin of its positions (float32 x3), colours (uint8 x4), fragment lighting (uint8
     x4, xy_render.light's made-up light), one uv set (float32 x2, the material's own scale and offset applied) for each
-    texture unit with a texture, and its indices (uint16, or uint32 where `wide`)."""
+    texture unit with a texture, and its indices (uint16, or uint32 where `wide`); `heights`: where in map.bin each tile's floor
+    height is (`floor_heights`)."""
     g = game or xy_data.Game()
     z = g.zone(zone)
     m = g.matrix(z['matrix'])
@@ -151,8 +198,10 @@ def scene(zone, outdir, game=None, bridges=False):
                         add(mesh, model['materials'][mesh['material']], ptex, shift, prop)
     tops = xy_map.drawn_tops(np.concatenate(drawn).reshape(-1, 3, 3) + np.array([x0 * T, 0, y0 * T]), (x0, y0, x1, y1)) if bridges else None
     grid = xy_map.walk_grid(z, pieces, (x0, y0, x1, y1), 0, tops)
+    heights = put(floor_heights(pieces, (x0, y0, x1, y1), shift, tops, grid['rows']))
     open(os.path.join(outdir, 'map.bin'), 'wb').write(b''.join(chunks))
-    json.dump({'version': 2, 'zone': zone, 'tile': T, 'size': [x1 - x0, y1 - y0], 'materials': materials, 'meshes': meshes},
+    json.dump({'version': 2, 'zone': zone, 'tile': T, 'size': [x1 - x0, y1 - y0], 'materials': materials, 'meshes': meshes,
+               'heights': {'offset': heights, 'scale': HEIGHT_SCALE, 'none': NO_HEIGHT}},
               open(os.path.join(outdir, 'map.json'), 'w'), separators=(',', ':'))
     tex_bytes = sum(os.path.getsize(os.path.join(outdir, 'tex', n + '.png')) for n in used)
     print(f'zone {zone}: {len(meshes)} meshes, {len(materials)} materials, {len(used)} textures; map.bin {size / 1e6:.1f} MB, textures {tex_bytes / 1e6:.1f} MB')
