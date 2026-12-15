@@ -528,6 +528,8 @@ export type PendingChoice = {
       kind: 'narrowGym';
       limit?: number;
       discard?: boolean;
+      /** Cyrus ◇ (with `limit` 2): shuffled into the deck instead, until 2 are left. */
+      toDeck?: boolean;
       /** Just one returned, whatever the Bench holds (Seeker). */
       returnOne?: boolean;
     }
@@ -579,7 +581,7 @@ export type PendingChoice = {
       /** Exactly `count` cards, none drawn after (Pick On: until the opponent has 5 cards left). */
       exact?: boolean;
       /** Where the card goes instead of into the deck: their discard pile (Flutter Trick), the bottom of their deck (Push Aside) or the Lost Zone (Hurl into Darkness); then no cards are drawn. */
-      place?: 'discard' | 'bottom' | 'lostZone';
+      place?: 'discard' | 'bottom' | 'lostZone' | /** Lighting-GX: on top of their Prize cards, face down (the count-less question). */ 'prize';
     }
   | {
       /** Apricorn Forest: a basic Energy card from the player's hand to show; then a Basic Pokémon of its type from the deck onto the Bench. */
@@ -919,6 +921,10 @@ export type PendingChoice = {
       card?: CardInstance;
       /** One evolution only (Evolution Song). */
       once?: boolean;
+      /** Only the player's Benched Pokémon (Grand Bloom-GX, Exeggutor's Paradise). */
+      benchOnly?: boolean;
+      /** Only cards of these names (Exeggutor's Paradise: Alolan Exeggutor or Alolan Exeggutor-GX). */
+      into?: string[];
       /** A Pokémon LV.X levelling up one of the player's Pokémon instead (Learning). */
       levelUp?: boolean;
       /** The usual limits for evolving apply (Make a Wish, agreed); 'power': all but the first turn's (Moon Guidance, as the EX sets' Poké-Powers). */
@@ -1369,6 +1375,8 @@ export interface TrainerEffect {
     power?: { name: string; text: string };
     /** In play it's a Trainer card as well as a Pokémon (EX Legend Maker's Fossils on; EX Sandstorm's are a Pokémon instead). */
     alsoTrainer?: boolean;
+    /** It gives Prize cards when Knocked Out and Special Conditions affect it (the def's `fullPokemon`: Unidentified Fossil). */
+    full?: boolean;
   };
   /** A Supporter card: only one can be played each turn (PlayerState.supporterTurn). */
   supporter?: boolean;
@@ -2201,7 +2209,7 @@ export function pendingChoiceView(state: GameState, choice: PendingChoice): Pend
     const options = hand.filter((c) => oppHandFits(state.cards, choice, c));
     const what = choice.any ? 'a card' : choice.filter === 'pokemon' ? 'a Baby, Basic or Evolution card' : choice.filter === 'energy' ? 'an Energy card' : choice.filter === 'item' ? 'an Item card' : 'a Trainer card';
     const none = choice.any ? 'cards' : choice.filter === 'pokemon' ? 'Pokémon cards' : choice.filter === 'energy' ? 'Energy cards' : choice.filter === 'item' ? 'Item cards' : 'Trainer cards';
-    const prompt = options.length ? `${choice.source}: choose ${what} ${choice.place === 'discard' ? 'to discard from your opponent\'s hand' : 'for your opponent to shuffle into their deck'}` : `${choice.source}: your opponent has no ${none}`;
+    const prompt = options.length ? `${choice.source}: choose ${what} ${choice.place === 'discard' ? 'to discard from your opponent\'s hand' : choice.place === 'prize' ? "to add to your opponent's Prize cards face down" : 'for your opponent to shuffle into their deck'}` : `${choice.source}: your opponent has no ${none}`;
     return { kind: 'oppHand', prompt, cards: hand, options };
   }
   if (choice.kind === 'stadiumFromDiscard') {
@@ -2550,6 +2558,7 @@ export function pendingChoiceView(state: GameState, choice: PendingChoice): Pend
   if (choice.kind === 'narrowGym') {
     const options = player.bench.flatMap((p, i) => (p ? [i] : []));
     if (choice.discard) return { kind: 'ownPokemon', purpose: 'return', prompt: `${choice.source}: no more than ${choice.limit} benched Pokémon. Click one to discard it and its cards`, options };
+    if (choice.toDeck) return { kind: 'ownPokemon', purpose: 'return', prompt: `${choice.source}: keep ${choice.limit} Benched Pokémon. Click one to shuffle it and its cards into your deck`, options };
     if (choice.returnOne) return { kind: 'ownPokemon', purpose: 'return', prompt: `${choice.source}: click one of your Benched Pokémon to return it and its cards to your hand`, options };
     return { kind: 'ownPokemon', purpose: 'return', prompt: `${choice.source}: no more than 4 benched Pokémon. Click one to return it and its cards to your hand`, options };
   }
@@ -4602,8 +4611,9 @@ const masterFits = (cards: CardLibrary, choice: Extract<PendingChoice, { kind: '
 export function sporeTargets(state: Pick<GameState, 'players' | 'cards' | 'turn'>, choice: Extract<PendingChoice, { kind: 'evolveMany' }>, c: CardInstance): Target[] {
   const d = lookupCard(state.cards, c.defId);
   const player = state.players[choice.player]!;
-  if (!isPokemonCard(d) || d.stage === 'basic' || !!choice.levelUp !== (d.stage === 'levelUp')) return [];
+  if (!isPokemonCard(d) || d.stage === 'basic' || !!choice.levelUp !== (d.stage === 'levelUp') || (choice.into && !choice.into.includes(d.name))) return [];
   return targetsOf(player).filter((t) => {
+    if (choice.benchOnly && t === 'active') return false;
     const p = atTarget(player, t)!;
     const from = lookupCard(state.cards, p.card.defId);
     if (choice.levelUp) return !p.faceDown && from.kind === 'pokemon' && from.stage !== 'levelUp' && !p.levelUpFrom && evolvesOnto(d, from) && state.turn > 2 && p.playedTurn !== state.turn;
@@ -5008,8 +5018,10 @@ export function resolvePending(state: GameState, me: PlayerState, answer: { card
       // Flutter Trick: discarded instead. Push Aside: to the bottom of the deck.
       if (choice.place === 'discard') toDiscard(opp, card);
       else if (choice.place === 'bottom') opp.deck.push(card);
+      // Lighting-GX: on top of the Prize cards, face down.
+      else if (choice.place === 'prize') opp.prizes.push(card);
       else [opp.deck, state.rngState] = shuffle([...opp.deck, card], state.rngState);
-      addLog(state, choice.place === 'discard' ? `Discarded ${name(card)} from the hand.` : choice.place === 'bottom' ? `Put ${name(card)} at the bottom of the deck.` : `Shuffled ${name(card)} into the deck.`, opp.id);
+      addLog(state, choice.place === 'discard' ? `Discarded ${name(card)} from the hand.` : choice.place === 'bottom' ? `Put ${name(card)} at the bottom of the deck.` : choice.place === 'prize' ? `${choice.source}: added ${name(card)} to the Prize cards face down.` : `Shuffled ${name(card)} into the deck.`, opp.id);
     } else addLog(state, `Looked at the opponent's hand: no ${choice.any ? 'cards' : choice.filter === 'pokemon' ? 'Pokémon cards' : choice.filter === 'energy' ? 'Energy cards' : 'Trainer cards'}.`, me.id);
   } else if (choice.kind === 'powerDamage') {
     if (answer.target !== undefined) {
@@ -5812,9 +5824,10 @@ export function resolvePending(state: GameState, me: PlayerState, answer: { card
     }
     if (!p) return 'Choose one of your benched Pokémon';
     if (choice.discard) toDiscard(me, ...cardsOf(p));
+    else if (choice.toDeck) [me.deck, state.rngState] = shuffle([...me.deck, ...cardsOf(p)], state.rngState);
     else me.hand.push(...cardsOf(p));
     me.bench[answer.target as number] = null;
-    addLog(state, `${name(p.card)} and all cards attached to it ${choice.discard ? 'were discarded' : 'returned to the hand'} (${choice.source}).`, me.id);
+    addLog(state, `${name(p.card)} and all cards attached to it ${choice.discard ? 'were discarded' : choice.toDeck ? 'were shuffled into the deck' : 'returned to the hand'} (${choice.source}).`, me.id);
     // Giant Stump: again while there are more than its limit.
     if (choice.limit !== undefined && me.bench.filter(Boolean).length > choice.limit) {
       state.pendingChoice = choice;

@@ -409,6 +409,7 @@ export function catalogCardDef(card: CatalogCard, length?: string): CardDef {
       retreatCost: 0,
       trainerText: text,
       ...(effect.asPokemon.power && { power: effect.asPokemon.power }),
+      ...(effect.asPokemon.full && { fullPokemon: true }),
       holo: isHolo(card),
     };
   }

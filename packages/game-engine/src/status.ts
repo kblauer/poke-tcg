@@ -388,7 +388,9 @@ export function inPlayDef(cards: CardLibrary, pokemon: InPlayPokemon): PokemonCa
   if (pokemon.attached?.some((a) => a.tool && lookupCard(cards, a.card.defId).name === 'Crystal Shard')) d = { ...d, type: 'colorless', types: undefined };
   // The Memories (Fighting Memory, Psychic Memory…): the Silvally-GX it's attached to is its type.
   const memory = namesMatch(d.name, 'Silvally-GX') ? pokemon.attached?.find((a) => a.tool && / Memory$/.test(lookupCard(cards, a.card.defId).name)) : undefined;
-  const remembered = memory && (lookupCard(cards, memory.card.defId).name.replace(/ Memory$/, '').toLowerCase() as EnergyType);
+  // Electric Memory: Lightning (the games' names, the cards' types).
+  const word = memory && lookupCard(cards, memory.card.defId).name.replace(/ Memory$/, '').toLowerCase();
+  const remembered = word && ((({ electric: 'lightning', dark: 'darkness', steel: 'metal' }) as Record<string, EnergyType>)[word] ?? (word as EnergyType));
   if (remembered && MEMORY_TYPES.includes(remembered)) d = { ...d, type: remembered, types: undefined };
   // Energy Variation (a Poké-Body): every type of basic Energy card attached, while it works (refreshHideout).
   const varied = pokemon.variedTypes;

@@ -654,7 +654,9 @@ export function attackError(s: AttackSituation, attackIndex: number): string | n
   };
   // Cold Feet: with a Special Condition, no Energy at all. Insight: none either, with as many cards in the hand as the opponent.
   // Victory Piece (a Tool's `freeAttacks`): none either, for Victini-EX. Sonic Vision: none, with exactly 4 cards in the hand.
-  const cold = (working(s.attacker)?.coldFeet && hasSpecialCondition(s.attacker)) || (working(s.attacker)?.sonicVision && s.ownHand?.length === 4) ||(working(s.attacker)?.insight && s.ownHand !== undefined && s.ownHand.length === s.opponentHandCount) || toolsOf(s.cards, s.attacker).some((t) => !!trainerEffect(t.tool.card.defId)?.freeAttacks?.(def(s.cards, s.attacker)));
+  // Roto Motor: none either, with 9 or more Pokémon Tool cards in the player's discard pile.
+  const roto = !!working(s.attacker)?.rotoMotor && s.ownDiscard.filter((c) => !!trainerEffect(c.defId)?.tool).length >= 9;
+  const cold = roto || (working(s.attacker)?.coldFeet && hasSpecialCondition(s.attacker)) || (working(s.attacker)?.sonicVision && s.ownHand?.length === 4) ||(working(s.attacker)?.insight && s.ownHand !== undefined && s.ownHand.length === s.opponentHandCount) || toolsOf(s.cards, s.attacker).some((t) => !!trainerEffect(t.tool.card.defId)?.freeAttacks?.(def(s.cards, s.attacker)));
   if (!cold && !canPayCost(s.attacker, { ...attack, cost: fewer([...cost, ...more]) }, s.cards)) return more.length ? `Not enough energy (${[pulled && 'Primal Pull', liquid && 'Extra Liquid'].filter(Boolean).join(', ')}: ${more.length} more Colorless Energy)` : 'Not enough energy';
   const discard = effect?.discard;
   if (discard && discard.count !== 'all' && (discard.amount ? discardAmounts(s, discard.type).reduce((n, a) => n + a, 0) : discardOptions(s, discard.type).length) < discard.count) {
@@ -1013,6 +1015,14 @@ export function performAttack(
   }
   for (const [key, name] of [['sandAttack', 'Sand-attack'], ['smokescreen', 'Smokescreen']] as const) {
     if (active(attacker.effects?.[key], state.turn) && !flipCoin(state, name, me.id)) {
+      addLog(state, `${attack.name} did nothing.`, me.id);
+      return null;
+    }
+  }
+  // Sticky Smokescreen: 2 coins, either tails and the attack does nothing.
+  if (active(attacker.effects?.stickySmokescreen, state.turn)) {
+    const heads = [flipCoin(state, 'Sticky Smokescreen', me.id), flipCoin(state, 'Sticky Smokescreen', me.id)];
+    if (heads.includes(false)) {
       addLog(state, `${attack.name} did nothing.`, me.id);
       return null;
     }
@@ -1670,6 +1680,16 @@ function createContext(
       damage = noted('Assault Vest', damage, Math.max(0, damage - 40));
       log(`Assault Vest reduced the damage to ${pokemonName(state, p)} by 40.`, owner.id);
     }
+    // Ancient Crystal: 30 less to a Regirock, Regice, Registeel or Regigigas from the opponent's attack.
+    if (damage > 0 && owner === opp && toolNamed(state.cards, p, 'Ancient Crystal') && ['Regirock', 'Regice', 'Registeel', 'Regigigas'].some((n) => namesMatch(def(state.cards, p).name, n))) {
+      damage = noted('Ancient Crystal', damage, Math.max(0, damage - 30));
+      log(`Ancient Crystal reduced the damage to ${pokemonName(state, p)} by 30.`, owner.id);
+    }
+    // Earthen Shield (any of its player's): no damage to their Metal Pokémon from the opponent's Pokémon with a Special Energy attached.
+    if (damage > 0 && owner === opp && hasType(def(state.cards, p), 'metal') && attacker.energy.some((e) => isSpecialEnergy(state.cards, e)) && [owner.active, ...owner.bench].some((q) => q && pokemonPower(q)?.earthenShield && powerActive(q, state.cards, sides))) {
+      log(`Earthen Shield prevented the damage to ${pokemonName(state, p)}.`, owner.id);
+      damage = noted('Earthen Shield', damage, 0);
+    }
     // Eviolite: 20 less to a Basic Pokémon from any attack.
     if (damage > 0 && toolNamed(state.cards, p, 'Eviolite') && isBasicInPlay(def(state.cards, p))) {
       damage = noted('Eviolite', damage, Math.max(0, damage - 20));
@@ -2204,6 +2224,8 @@ function createContext(
     const allies = [me.active, ...me.bench].reduce((n, q) => {
       const kind = q ? passive(q)?.allyMore : undefined;
       // Ancient Scream, Fight Song: `amount` more for each, to the player's Pokémon (of its type).
+      // Power Huddle: only from the Bench, only to an Evolution Pokémon.
+      if (typeof kind === 'object' && ((kind.benchedOnly && q === me.active) || (kind.toEvolved && !isEvolved(state.cards, defender)))) return n;
       if (typeof kind === 'object') return n + ((!kind.type || hasType(attackerDef, kind.type)) && (!kind.basicOnly || isBasicInPlay(attackerDef)) && (!kind.except || !namesMatch(attackerDef.name, kind.except)) && (!kind.only || namesMatch(attackerDef.name, kind.only)) ? kind.amount : 0);
       const fits = kind === 'delta' ? isDelta(state.cards, attacker) : kind === 'stage2ex' ? !!attackerDef.ex && attackerDef.stage === 'stage2' : false;
       return n + (fits ? 10 : 0);
@@ -2597,10 +2619,11 @@ function createContext(
       attacker.damage += back;
       log(`Fire Wall: ${defenderDef.name} did ${back} damage to ${attackerDef.name}.`, opp.id);
     }
-    // Spike Armor: 4 damage counters on the attacker, even if this Knocks it Out.
+    // Spike Armor: 4 damage counters on the attacker (Ultra Prism's: `spikeArmorCounters`), even if this Knocks it Out.
     if (active(effects?.spikeArmor, turn)) {
-      attacker.damage += 40;
-      log(`Spike Armor put 4 damage counters on ${attackerDef.name}.`, opp.id);
+      const spikes = effects?.spikeArmorCounters ?? 4;
+      attacker.damage += 10 * spikes;
+      log(`Spike Armor put ${spikes} damage counters on ${attackerDef.name}.`, opp.id);
     }
     // Mirror Shell: the same damage back to the attacker, without Weakness or anything else, even if this Knocks it Out.
     if (active(effects?.mirrorShell, turn)) {

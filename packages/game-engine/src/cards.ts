@@ -90,6 +90,11 @@ export interface PokemonCardDef {
    * in the hand, deck and discard pile, and not a Basic Pokémon card for setup or searches.
    */
   trainerText?: string;
+  /**
+   * With `trainerText`: none of Clefairy Doll's rules but that it can't retreat (Unidentified Fossil, printed with neither):
+   * Knocked Out, it gives Prize cards, and Special Conditions affect it.
+   */
+  fullPokemon?: boolean;
   /** Every type it is, when it's more than one (printed on the card, or Kecleon's Energy Variation in play: inPlayDef). `type` is the first. */
   types?: EnergyType[];
   /** The types of a second printed Weakness (or more), the same multiplier as `weakness`: applied once however many match (agreed). */
@@ -282,7 +287,7 @@ const HOLON_ENERGY: Record<string, 'colorless' | 'every'> = {
 export const holonEnergy = (def: CardDef) => (def.kind === 'pokemon' ? HOLON_ENERGY[def.name] : undefined);
 
 /** A Pokémon that can't be affected by Special Conditions by its own rule: a Trainer played as one (Clefairy Doll), or Buried Fossil. */
-export const conditionProof = (def: CardDef) => def.kind === 'pokemon' && (def.trainerText !== undefined || def.name === 'Buried Fossil');
+export const conditionProof = (def: CardDef) => def.kind === 'pokemon' && ((def.trainerText !== undefined && !def.fullPokemon) || def.name === 'Buried Fossil');
 
 /** Can be played onto the Bench: a Basic Pokémon, or a Trainer played as one (not a Restored Pokémon: only its Fossil benches it). */
 export const isBenchable = (def: CardDef) => def.kind === 'pokemon' && def.stage === 'basic' && !def.restored;

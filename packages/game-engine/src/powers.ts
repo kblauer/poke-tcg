@@ -1,7 +1,7 @@
 // Pokémon Powers: legality, the questions a power asks, and the context power effects run with.
 // Card-specific behaviour lives in effects/ (POWERS), next to the attack effects.
 import type { AttackContext, AttackSituation } from './attacks.js';
-import { isBasicInPlay, isBasicPokemon, hasType, holonEnergy, isBasicEnergy, lookupCard, namesMatch, type CardLibrary, type EnergyType, type PokemonCardDef } from './cards.js';
+import { isBasicInPlay, isBasicPokemon, isPokemonGX, hasType, holonEnergy, isBasicEnergy, lookupCard, namesMatch, type CardDef, type CardLibrary, type EnergyType, type PokemonCardDef } from './cards.js';
 import { powerEffect, trainerEffect } from './effects/index.js';
 import { afflictBetweenTurns, counts, energyPool, toolNamed, type CardInstance, type GameState, type InPlayPokemon, type PlayerId, type PlayerState, type Target } from './engine.js';
 import { addLog, clearSpecialConditions, thetaStop, withThetaStop, effectId, evolvedFromName, flipCoin, hasSpecialCondition, isDelta, lakeTrio, levelledUp, logTool, pokemonName, inPlayDef, sameCards, specialConditionLabel, isEvolved, activeStadium, activeStadiumName, stadiumIs, stadiumInPlay } from './status.js';
@@ -616,7 +616,7 @@ export interface PowerEffect {
    * Battle Aura (its player's δ Pokémon), Extra Feather (their Stage 2 Pokémon-ex): 10 more to the Defending Pokémon, each one adding up.
    * Ancient Scream, Fight Song (Black & White series): `amount` more for its player's Pokémon (of `type`), each one adding up too.
    */
-  allyMore?: 'delta' | 'stage2ex' | { amount: number; type?: EnergyType; /** Dignified Fighter: only its player's Basic Pokémon's attacks. */ basicOnly?: boolean; /** Regi Power: not this Pokémon's attacks. */ except?: string; /** King's Palace: only its player's Pokémon of this name. */ only?: string };
+  allyMore?: 'delta' | 'stage2ex' | { amount: number; type?: EnergyType; /** Dignified Fighter: only its player's Basic Pokémon's attacks. */ basicOnly?: boolean; /** Regi Power: not this Pokémon's attacks. */ except?: string; /** King's Palace: only its player's Pokémon of this name. */ only?: string; /** Power Huddle: only while it's on the Bench. */ benchedOnly?: boolean; /** Power Huddle: only to an Evolution Pokémon. */ toEvolved?: boolean };
   /** Extra Smoke: attack damage to its player's Stage 2 Pokémon-ex is 10 less, before Weakness and Resistance, each one adding up. */
   extraSmoke?: boolean;
   /** Solid Shell (Cloyster δ): attacks by the opponent's Pokémon do nothing to its player's Benched δ Pokémon. */
@@ -819,8 +819,8 @@ export interface PowerEffect {
   insight?: boolean;
   /** Airhead, Unobservant (Black & White series): why it can't attack now, or null (attackError). */
   attackBlocked?: (s: AttackSituation) => string | null;
-  /** Scorching Scales: the opponent's Burned Pokémon take 4 damage counters between turns instead of 2 (betweenTurns; 4 however many). */
-  scorchingScales?: boolean;
+  /** Scorching Scales: the opponent's Burned Pokémon take 4 damage counters between turns instead of 2 (betweenTurns; 4 however many). Flaming Fighter: this many damage instead (60). */
+  scorchingScales?: boolean | number;
   /**
    * Solar Revelation: the opponent's attacks do nothing but damage to its player's Pokémon with any Energy attached (attacks.ts).
    * A type (Mystic Heart: Metal): only to those with Energy of that type attached.
@@ -834,6 +834,8 @@ export interface PowerEffect {
   bideBarricade?: boolean;
   /** Mighty Shield: no damage to it from attacks by the opponent's Pokémon with a Special Energy card attached (attacks.ts' barriers). */
   mightyShield?: boolean;
+  /** Earthen Shield (an Ability): no damage to its player's Metal Pokémon from attacks by the opponent's Pokémon with a Special Energy card attached (attacks.ts). */
+  earthenShield?: boolean;
   /** High Density Armor: with no damage counters on it, the opponent's attacks do this much less to it, after Weakness and Resistance (barriers). */
   fullHpGuard?: number;
   /** Slip Trip: neither player can attach Pokémon Tool cards from the hand to their Pokémon (trainerLockError; not Team Flare Hyper Gear). */
@@ -909,6 +911,15 @@ export interface PowerEffect {
   brightVeil?: boolean;
   /** Adaptive Evolution (an Ability): it can evolve during its player's first turn or the turn it's played (evolveError). */
   adaptiveEvolution?: boolean;
+  /** Evolutionary Advantage (an Ability): it can evolve during its player's first turn when they went second (turn 2; evolveError). */
+  evolutionaryAdvantage?: boolean;
+  /** Roto Motor (an Ability): with 9 or more Pokémon Tool cards in its player's discard pile, its attacks cost no Energy (attackError). */
+  rotoMotor?: boolean;
+  /**
+   * Freezing Gaze (an Ability): as its player's Active Pokémon, the opponent's Pokémon-GX and Pokémon-EX have no Abilities, in
+   * play, hand and discard pile, but Freezing Gaze (garbotoxinStops, cardPowerError).
+   */
+  freezingGaze?: boolean;
   /** Intimidating Mane (an Ability): no damage to it from the opponent's Basic Pokémon's attacks (attacks.ts). */
   basicDamageProof?: boolean;
   /** Poison Barrier (an Ability): the opponent's Poisoned Active Pokémon can't retreat (poisonBarred). */
@@ -1170,7 +1181,16 @@ export const toxicGas = (sides: Sides) =>
  * itself excepted). Gastro Acid: it has no Abilities for a while (`noAbilities`). Silent Lab: a Basic Pokémon has none (refreshHideout).
  */
 export const garbotoxinStops = (pokemon: InPlayPokemon, sides: Sides, cards: CardLibrary) =>
-  pokemon.effects?.noAbilities !== undefined || !!pokemon.silentLab || hexManiac(sides) || stitched(pokemon, sides) || garbotoxinWorks(pokemon, thetaSides(pokemon, sides, cards)) || (!hasType(inPlayDef(cards, pokemon), 'psychic') && bideBarricaded(thetaSides(pokemon, sides, cards))) || devoured(pokemon, thetaSides(pokemon, sides, cards), cards) || alchemized(pokemon, thetaSides(pokemon, sides, cards), cards);
+  pokemon.effects?.noAbilities !== undefined || !!pokemon.silentLab || hexManiac(sides) || stitched(pokemon, sides) || garbotoxinWorks(pokemon, thetaSides(pokemon, sides, cards)) || (!hasType(inPlayDef(cards, pokemon), 'psychic') && bideBarricaded(thetaSides(pokemon, sides, cards))) || devoured(pokemon, thetaSides(pokemon, sides, cards), cards) || alchemized(pokemon, thetaSides(pokemon, sides, cards), cards) || frozenGaze(pokemon, inPlayDef(cards, pokemon), sides, cards);
+
+/**
+ * Freezing Gaze: a Pokémon-GX or Pokémon-EX (`def`; never one with Freezing Gaze) while the Active Pokémon of the other player
+ * (of the side `pokemon` isn't on; for a card in a hand or discard pile, `pokemon` null and `owner` its player) has it working.
+ */
+function frozenGaze(pokemon: InPlayPokemon | null, def: CardDef, sides: Sides, cards: CardLibrary, owner?: Sides[number]): boolean {
+  if (def.kind !== 'pokemon' || !(isPokemonGX(def) || def.pokemonEX) || powerEffect(def.id)?.freezingGaze) return false;
+  return sides.some((s) => (pokemon ? s.active !== pokemon && !s.bench.includes(pokemon) : s !== owner) && !!s.active && !!pokemonPower(s.active)?.freezingGaze && powerActive(s.active, cards, sides));
+}
 
 /** Power of Alchemy: a Basic Pokémon, with another Pokémon in play whose Power of Alchemy works (an Evolution Pokémon, so it never waits on itself). */
 const alchemized = (pokemon: InPlayPokemon, sides: Sides, cards: CardLibrary) =>
@@ -1927,6 +1947,7 @@ export function cardPowerError(s: CardPowerSituation): string | null {
   if (s.me.stitchedUntil !== undefined) return `Shadow Stitching: ${def.name} has no Abilities`;
   if (!hasType(def, 'psychic') && bideBarricaded(sides)) return `Bide Barricade: ${def.name} has no Abilities`;
   if (isBasicPokemon(def) && allInPlay(sides).some((p) => !!pokemonPower(p)?.powerOfAlchemy && powerActive(p, s.cards, sides))) return `Power of Alchemy: ${def.name} has no Abilities`;
+  if (frozenGaze(null, def, sides, s.cards, s.me)) return `Freezing Gaze: ${def.name} has no Abilities`;
   // Silent Lab: a Basic Pokémon card (as printed) has no Abilities in a hand or discard pile either.
   if (s.stadium && lookupCard(s.cards, s.stadium.defId).name === 'Silent Lab' && isBasicPokemon(def)) return `Silent Lab: ${def.name} has no Abilities`;
   if (effect.fromZone === 'discard' && discardsLocked(sides, s.cards)) return `Allergic Pollen: ${def.power.name} can't be used`;
