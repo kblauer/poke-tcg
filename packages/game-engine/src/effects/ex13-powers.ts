@@ -9,7 +9,7 @@
 // Benched Pokémon is the player's pick; Driving Howl's new Active Pokémon is the opponent's pick.
 import { isBasicEnergy, lookupCard } from '../cards.js';
 import { activeLocked, afflictBetweenTurns, counts, energyPool, type CardInstance } from '../engine.js';
-import { attachBlocked, discardsLocked, energyFromHand, ownTargets, pokemonAt, type PowerEffect, type PowerSituation } from '../powers.js';
+import { attachBlocked, discardsLocked, energyFromHand, ownTargets, pokemonAt, type PowerEffect, type PowerSituation, scoopUpBlocked } from '../powers.js';
 import { inPlayDef, isDelta, pokemonName, cardsOf } from '../status.js';
 import { swapActive } from '../trainers.js';
 import { babyEvolution, freeRetreat, POKE_BODY } from './ex2-powers.js';
@@ -137,6 +137,8 @@ export const EX13_POWERS: Record<string, PowerEffect> = {
       const slot = ctx.choices.oppTo;
       const p = typeof slot === 'number' ? ctx.opp.bench[slot] : null;
       if (!p || typeof slot !== 'number') return;
+      const blocked = scoopUpBlocked(ctx.state, ctx.opp, p);
+      if (blocked) return ctx.log(blocked);
       ctx.opp.hand.push(...cardsOf(p));
       ctx.opp.bench[slot] = null;
       ctx.log(`Splash Back: ${pokemonName(ctx.state, p)} and all cards attached to it returned to your opponent's hand.`);

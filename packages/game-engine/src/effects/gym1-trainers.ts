@@ -9,7 +9,7 @@
 // guesses at random.
 import { isBasicPokemon, isPokemonCard, lookupCard, type PokemonCardDef } from '../cards.js';
 import { newInPlay, type CardInstance, type PlayerState } from '../engine.js';
-import { trainerProof } from '../powers.js';
+import { trainerProof, scoopUpBlocked } from '../powers.js';
 import { shuffle } from '../rng.js';
 import { toDiscard, addLog, clearOnLeavingActive, openBenchSlot, pokemonName, cardsOf, activeStadium } from '../status.js';
 import { cureConditions, otherHandCards, targetsOf, type TrainerContext, type TrainerEffect, type TrainerSituation } from '../trainers.js';
@@ -220,6 +220,8 @@ export const GYM1_TRAINERS: Record<string, TrainerEffect> = {
       const slot = ctx.choices.oppTarget;
       const p = typeof slot === 'number' ? ctx.opp.bench[slot] : null;
       if (!p) return;
+      const blocked = scoopUpBlocked(ctx.state, ctx.opp, p);
+      if (blocked) return ctx.log(blocked);
       ctx.opp.hand.push(...cardsOf(p));
       ctx.opp.bench[slot as number] = null;
       ctx.log(`${pokemonName(ctx.state, p)} and all cards attached to it returned to the hand.`, ctx.opp.id);

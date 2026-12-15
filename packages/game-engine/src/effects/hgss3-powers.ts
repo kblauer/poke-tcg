@@ -8,7 +8,7 @@
 // Baby Pokémon too (unlike EX FireRed & LeafGreen's).
 import { lookupCard } from '../cards.js';
 import { activeLock, afflictBetweenTurns, type Target } from '../engine.js';
-import { ownTargets, pokemonAt, type PowerEffect, type PowerSituation } from '../powers.js';
+import { ownTargets, pokemonAt, type PowerEffect, type PowerSituation, scoopUpBlocked } from '../powers.js';
 import { nextRandom } from '../rng.js';
 import { toDiscard, pokemonName, cardsOf } from '../status.js';
 import { onEvolveMay, onlyActive, POKE_BODY } from './common.js';
@@ -132,6 +132,8 @@ export const HGSS3_POWERS: Record<string, PowerEffect> = {
     blocked: (s) => onlyActive(s, 'Umbreon') ?? activeLock(s.me, [s.me, s.opp], s.cards),
     use(ctx) {
       const active = ctx.me.active;
+      const blocked = scoopUpBlocked(ctx.state, ctx.me, active);
+      if (blocked) return ctx.log(blocked);
       if (!active || !ctx.flip()) return;
       ctx.me.hand.push(...cardsOf(active));
       ctx.me.active = null;

@@ -11,7 +11,7 @@
 // Lightweight count Energy (Double Colorless is 2), Conductive Body the Magnemite on the Bench (both Magnemite cards).
 import { isBasicEnergy, lookupCard, namesMatch, type CardLibrary, type EnergyType } from '../cards.js';
 import { afflictionBlocked, counts, energyPool, isEnergyCardOf, type CardInstance, type InPlayPokemon, type PlayerState } from '../engine.js';
-import { attachBlocked, discardsLocked, energyFromHand, ownTargets, pokemonAt, powerActive, type PowerChoiceSpec, type PowerContext, type PowerEffect, type PowerSituation } from '../powers.js';
+import { attachBlocked, discardsLocked, energyFromHand, ownTargets, pokemonAt, powerActive, type PowerChoiceSpec, type PowerContext, type PowerEffect, type PowerSituation, scoopUpBlocked } from '../powers.js';
 import { toDiscard, addLog, effectId, inPlayDef, pokemonName, cardsOf } from '../status.js';
 import { swapActive } from '../trainers.js';
 import { powerEffect } from './index.js';
@@ -85,6 +85,8 @@ export const ECARD2_POWERS: Record<string, PowerEffect> = {
       if (!ctx.flip()) return ctx.log('Bubble Turn did nothing.');
       const p = ctx.source;
       const slot = ctx.sourceTarget as number;
+      const blocked = scoopUpBlocked(ctx.state, ctx.me, p);
+      if (blocked) return ctx.log(blocked);
       ctx.me.hand.push(...cardsOf(p));
       ctx.me.bench[slot] = null;
       ctx.log(`${pokemonName(ctx.state, p)} and every card attached went back to the hand.`);

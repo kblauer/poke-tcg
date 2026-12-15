@@ -7,6 +7,7 @@
 // player's Pokémon (the usual limits); Life Herb's Pokémon is picked before the flip; Looker's Investigation shows the
 // opponent's hand, then asks whose hand is shuffled away; Poké Turn takes any of the player's Pokémon SP, Active or Benched.
 import { isPokemonCard, lookupCard } from '../cards.js';
+import { scoopUpBlocked } from '../powers.js';
 import { activeLock } from '../engine.js';
 import { clearSpecialConditions, hasSpecialCondition, inPlayDef, pokemonName, cardsOf } from '../status.js';
 import { isPokemonSP, targetsOf, type EnergyEffect, type TrainerContext, type TrainerEffect, type TrainerSituation } from '../trainers.js';
@@ -23,6 +24,8 @@ const spTargets = (s: TrainerSituation) => targetsOf(s.me).filter((t) => isPokem
 /** Returns one of the player's Pokémon and every card with it to the hand (Poké Turn). */
 function returnToHand(ctx: TrainerContext, t: 'active' | number) {
   const p = at(ctx.me, t);
+  const blocked = scoopUpBlocked(ctx.state, ctx.me, p);
+  if (blocked) return ctx.log(blocked);
   ctx.me.hand.push(...cardsOf(p));
   if (t === 'active') ctx.me.active = null;
   else ctx.me.bench[t] = null;

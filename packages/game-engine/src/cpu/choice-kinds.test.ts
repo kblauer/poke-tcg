@@ -228,7 +228,9 @@ const FIXTURES: { [K in Kind]: Fixture<K> | NotYet } = {
   gladion: (s) => [{ kind: 'gladion', cardUid: s.players.ash!.discard[0]?.uid ?? 'gone' }, { kind: 'gladion', cardUid: s.players.ash!.discard[0]?.uid ?? 'gone', ultraBeast: true }],
   redCard: () => ({ kind: 'redCard' }),
   wishUponAStar: (s) => ({ kind: 'wishUponAStar', cardUid: s.players.ash!.hand[0]?.uid ?? 'gone' }),
-  sandyFear: (s) => ({ kind: 'sandyFear', looked: top(s, 13, 'misty') }),
+  // Adventurous Appetite: Item cards, no damage.
+  sandyFear: (s) => [{ kind: 'sandyFear', looked: top(s, 13, 'misty') }, { kind: 'sandyFear', looked: top(s, 6, 'misty'), items: true }],
+  ingoEmmet: () => ({ kind: 'ingoEmmet' }),
   hiker: (s) => [{ kind: 'hiker', looked: top(s, 5), own: true }, { kind: 'hiker', looked: top(s, 5, 'misty'), own: false }],
   skillHack: () => ({ kind: 'skillHack' }),
   ownCounters: () => ({ kind: 'ownCounters', count: 2 }),

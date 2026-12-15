@@ -15,7 +15,7 @@
 // picks (as many types as there are, when fewer: attachFromDiscard's distinctTypes).
 import { isBasicInPlay, isBasicEnergy, lookupCard, type EnergyType } from '../cards.js';
 import { activeLock, newInPlay, type CardInstance, type GameState, type InPlayPokemon, type PlayerState, type Target } from '../engine.js';
-import { ownTargets, pokemonAt, type PowerChoiceSpec, type PowerEffect, type PowerSituation } from '../powers.js';
+import { ownTargets, pokemonAt, type PowerChoiceSpec, type PowerEffect, type PowerSituation, scoopUpBlocked } from '../powers.js';
 import { evolvedFromHand, inPlayDef, openBenchSlot, pokemonName, cardsOf, activeStadium } from '../status.js';
 import { ABILITY, targetOf } from './common.js';
 import { energyCardOf } from './ex2.js';
@@ -85,6 +85,8 @@ export const BW6_POWERS: Record<string, PowerEffect> = {
     blocked: (s) => (ownTargets(s.me).length < 2 ? "You can't return your only Pokémon in play" : s.source === 'active' ? activeLock(s.me, [s.me, s.opp], s.cards) : null),
     use(ctx) {
       const p = ctx.source;
+      const blocked = scoopUpBlocked(ctx.state, ctx.me, p);
+      if (blocked) return ctx.log(blocked);
       ctx.me.hand.push(...cardsOf(p));
       if (ctx.me.active === p) ctx.me.active = null;
       else ctx.me.bench = ctx.me.bench.map((q) => (q === p ? null : q));

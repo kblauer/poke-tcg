@@ -12,7 +12,7 @@
 // player's only Pokémon in play. Mind Games (Slowking) applies to all of these, Stadiums and Tools too.
 import { isBasicEnergy, isPokemonCard, lookupCard } from '../cards.js';
 import { activeLock, type CardInstance, type InPlayPokemon } from '../engine.js';
-import { pokemonAt, trainerProof } from '../powers.js';
+import { pokemonAt, trainerProof, scoopUpBlocked } from '../powers.js';
 import { shuffle } from '../rng.js';
 import { toDiscard, openBenchSlot, pokemonName, cardsOf, toolRoom, activeStadium } from '../status.js';
 import { def, otherHandCards, swapActive, targetsOf, timeCapsuleCards, type EnergyEffect, type PendingChoice, type TrainerContext, type TrainerEffect, type TrainerSituation } from '../trainers.js';
@@ -40,6 +40,8 @@ const toolTargets = (s: TrainerSituation) => targetsOf(s.me).filter((t) => toolR
 /** Returns one of the player's Pokémon and every card with it to the hand (Super Scoop Up). */
 function returnToHand(ctx: TrainerContext, t: 'active' | number) {
   const p = at(ctx.me, t);
+  const blocked = scoopUpBlocked(ctx.state, ctx.me, p);
+  if (blocked) return ctx.log(blocked);
   ctx.me.hand.push(...cardsOf(p));
   if (t === 'active') ctx.me.active = null;
   else ctx.me.bench[t] = null;

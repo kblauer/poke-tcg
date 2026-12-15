@@ -9,6 +9,7 @@
 // Gut Kick's Benched Pokémon is the opponent's; Doom Desire and Energy Dissolve need the Pokémon still Active then (as Dark
 // Slumber); Mach Descent counts Swellow as Benched this turn when it wasn't the Active Pokémon as the turn began.
 import type { AttackContext, AttackEffect, ChoiceSpec } from '../attacks.js';
+import { scoopUpBlocked } from '../powers.js';
 import { isBasicEnergy, lookupCard, namesMatch } from '../cards.js';
 import { counts, energyPool, type InPlayPokemon, type Target } from '../engine.js';
 import { shuffle } from '../rng.js';
@@ -45,6 +46,8 @@ function putCounters(ctx: AttackContext, p: InPlayPokemon | null | undefined, n:
 function backToHand(ctx: AttackContext) {
   if (!ctx.me.bench.some(Boolean)) return;
   const p = ctx.attacker;
+  const blocked = scoopUpBlocked(ctx.state, ctx.me, p);
+  if (blocked) return ctx.log(blocked);
   ctx.me.hand.push(...cardsOf(p));
   ctx.me.active = null;
   ctx.log(`${ctx.attackerDef.name} and its cards went back into the hand.`);

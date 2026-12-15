@@ -8,7 +8,7 @@
 // heals the Pokémon SP (G, GL, C, FB, E4, 4 in their names).
 import { hasType, lookupCard, namesMatch } from '../cards.js';
 import { type Target } from '../engine.js';
-import { discardsLocked, ownTargets, pokemonAt, type PowerEffect, type PowerSituation } from '../powers.js';
+import { discardsLocked, ownTargets, pokemonAt, type PowerEffect, type PowerSituation, scoopUpBlocked } from '../powers.js';
 import { addLog, inPlayDef, markNotByAttack, pokemonName, cardsOf } from '../status.js';
 import { inPlay, onlyActive, POKE_BODY } from './common.js';
 import { DP1_POWERS } from './dp1-powers.js';
@@ -93,6 +93,8 @@ export const DPP_POWERS: Record<string, PowerEffect> = {
     use(ctx) {
       if (!ctx.flip()) return ctx.log('Leap Away did nothing.');
       const p = ctx.source;
+      const blocked = scoopUpBlocked(ctx.state, ctx.me, p);
+      if (blocked) return ctx.log(blocked);
       ctx.me.hand.push(...cardsOf(p));
       ctx.me.active = null;
       ctx.log('Toxicroak and its cards went back into the hand.');

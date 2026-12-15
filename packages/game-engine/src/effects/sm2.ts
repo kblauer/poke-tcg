@@ -36,6 +36,7 @@
 // ones; Hustling Strike counts the Benched Fire Pokémon; Bubble Beat counts the Water Energy provided on all of the player's
 // Pokémon (Rainbow Energy too).
 import { type AttackContext, type AttackEffect, type AttackSituation, type ChoiceSpec } from '../attacks.js';
+import { scoopUpBlocked } from '../powers.js';
 import { isBasicInPlay, isBasicPokemon, isGXAttack, isPokemonCard, isPokemonGX, lookupCard, type CardLibrary } from '../cards.js';
 import { counts, energyPool, newInPlay, retreatCost, type CardInstance, type InPlayPokemon } from '../engine.js';
 import { activeStadium, cardsOf, countersMoved, openBenchSlot, pokemonName, stadiumInPlay, toDiscard } from '../status.js';
@@ -175,6 +176,11 @@ const SYLVEON_GX: Record<string, AttackEffect> = {
       for (const slot of ctx.choices.benchSlots ?? []) {
         const p = ctx.opp.bench[slot];
         if (!p || !ctx.canAffect(ctx.opp, p)) continue;
+        const blocked = scoopUpBlocked(ctx.state, ctx.opp, p);
+        if (blocked) {
+          ctx.log(blocked, ctx.opp.id);
+          continue;
+        }
         ctx.opp.bench[slot] = null;
         ctx.opp.hand.push(...cardsOf(p));
         ctx.log(`Plea-GX: ${pokemonName(ctx.state, p)} and all cards attached to it were put into the hand.`, ctx.opp.id);

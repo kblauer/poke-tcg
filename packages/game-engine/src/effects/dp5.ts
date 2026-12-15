@@ -4,6 +4,7 @@
 // Fountain's cards go only to the Benched Pokémon; Mega Bravo counts the Fire Energy cards discarded; Pearl Blast's own card is picked
 // too; Restore's Pokémon plays as a Basic Pokémon, its Energy cards attached at once.
 import type { AttackContext, AttackEffect, ChoiceSpec } from '../attacks.js';
+import { scoopUpBlocked } from '../powers.js';
 import { isBasicEnergy, lookupCard, namesMatch } from '../cards.js';
 import { isSpecialEnergy, type InPlayPokemon, type Target } from '../engine.js';
 import { toDiscard, inPlayDef, openBenchSlot, cardsOf, activeStadium } from '../status.js';
@@ -291,6 +292,8 @@ export const DP5: Record<string, Record<string, AttackEffect>> = {
         ctx.hit(20);
         if (!ctx.me.bench.some(Boolean)) return;
         const p = ctx.attacker;
+        const blocked = scoopUpBlocked(ctx.state, ctx.me, p);
+        if (blocked) return ctx.log(blocked);
         ctx.me.hand.push(...cardsOf(p));
         ctx.me.active = null;
         ctx.log('Aipom and its cards went back into the hand.');

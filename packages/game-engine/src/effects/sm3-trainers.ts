@@ -15,7 +15,7 @@
 import { isBasicInPlay, lookupCard } from '../cards.js';
 import { activeLock, counts, discardTheirEnergy, energyPool, type InPlayPokemon } from '../engine.js';
 import { nextRandom } from '../rng.js';
-import { energyKept, pokemonAt, trainerProof } from '../powers.js';
+import { energyKept, pokemonAt, trainerProof, scoopUpBlocked } from '../powers.js';
 import { cardsOf, energyProtected, omegaBarrier, pokemonName, toDiscard } from '../status.js';
 import { otherHandCards, swapActive, targetsOf, type TrainerEffect, type TrainerSituation } from '../trainers.js';
 import { BW8_TRAINERS } from './bw8-trainers.js';
@@ -42,6 +42,8 @@ export const SM3_TRAINERS: Record<string, TrainerEffect> = {
     play(ctx) {
       const t = ctx.choices.target!;
       const p = at(ctx.me, t);
+      const blocked = scoopUpBlocked(ctx.state, ctx.me, p);
+      if (blocked) return ctx.log(blocked);
       ctx.me.hand.push(...cardsOf(p));
       if (t === 'active') ctx.me.active = null;
       else ctx.me.bench[t] = null;

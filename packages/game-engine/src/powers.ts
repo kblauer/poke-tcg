@@ -663,6 +663,8 @@ export interface PowerEffect {
   reactiveLift?: boolean;
   /** Wobbuffet's Stages of Evolution: while it's in play, the opponent's Active Pokémon costs this much more to retreat (they add up). */
   retreatTax?: number;
+  /** Dark Ambition: `retreatTax` only on a Basic Active Pokémon. */
+  retreatTaxBasic?: boolean;
   /** Paranoid (while Confused), Ancient Fang (with a partner in play): its attacks do `more` more to the Defending Pokémon, before Weakness and Resistance. */
   defendingMore?: { more: number; when: (pokemon: InPlayPokemon, owner: Pick<PlayerState, 'active' | 'bench'>, cards: CardLibrary) => boolean };
   /** Ancient Shell: while its player has one of these in play, attack damage to it is `amount` less, after Weakness and Resistance. */
@@ -916,6 +918,14 @@ export interface PowerEffect {
   morePoison?: boolean;
   /** Wimp Out (an Ability): no Retreat Cost during its player's first turn (refreshHideout's `wimpOut`, retreatCost). */
   wimpOut?: boolean;
+  /** Floating Shell (an Ability): no Retreat Cost while its player has a Stadium card in play (refreshHideout's `wimpOut`, retreatCost). */
+  floatingShell?: boolean;
+  /** Blizzard Veil (an Ability): as the Active Pokémon, the opponent's Supporter cards can't choose its player's Benched Water Pokémon (refreshHideout's `blizzardVeiled`). */
+  blizzardVeil?: boolean;
+  /** Scoop-Up Block (an Ability): the opponent's Pokémon with damage counters, and the cards on them, can't go into their hand (scoopUpBlocked). */
+  scoopUpBlock?: boolean;
+  /** Fossil Bind (an Ability): while its player has fewer Pokémon in play than the opponent, the opponent can't play Item cards (trainerLockError). */
+  fossilBind?: boolean;
   /** Kinesis: its player playing a card of this name from the hand to evolve it, before it evolves, `beforeEvolving` runs (engine.ts' EVOLVE). */
   evolvesInto?: string;
   beforeEvolving?: (state: GameState, owner: PlayerState, pokemon: InPlayPokemon) => void;
@@ -998,8 +1008,27 @@ export function itemVeiled(side: Pick<PlayerState, 'active'>, sides: Sides, card
 }
 
 /** Daunting Pose: a working one among `side`'s Pokémon keeps the opponent's damage counters off `pokemon`, one of their Benched Pokémon. */
-export const benchCountersGuarded = (side: Pick<PlayerState, 'active' | 'bench'>, sides: Sides, cards: CardLibrary, pokemon: InPlayPokemon) =>
+export const dauntingGuarded = (side: Pick<PlayerState, 'active' | 'bench'>, sides: Sides, cards: CardLibrary, pokemon: InPlayPokemon) =>
   side.bench.includes(pokemon) && [side.active, ...side.bench].some((q) => !!q && !!pokemonPower(q)?.dauntingPose && powerActive(q, cards, sides));
+
+/** Metal Goggles: the opponent's attacks and Abilities put no damage counters on the Metal Pokémon it's attached to, Active or Benched (its attack damage aside). */
+export const gogglesGuarded = (cards: CardLibrary, pokemon: InPlayPokemon) => toolNamed(cards, pokemon, 'Metal Goggles') && hasType(inPlayDef(cards, pokemon), 'metal');
+
+/** Daunting Pose (`side`'s Benched Pokémon) or Metal Goggles (any of their Pokémon): the opponent's damage counters can't go on `pokemon`. */
+export const benchCountersGuarded = (side: Pick<PlayerState, 'active' | 'bench'>, sides: Sides, cards: CardLibrary, pokemon: InPlayPokemon) =>
+  dauntingGuarded(side, sides, cards, pokemon) || gogglesGuarded(cards, pokemon);
+
+/**
+ * Scoop-Up Block: why `pokemon`, `owner`'s, with damage counters on it, can't go into their hand with its cards (the opponent's
+ * working Mr. Mime), or null. Every effect that puts a Pokémon in play and its cards into its owner's hand asks it first.
+ */
+export function scoopUpBlocked(state: Pick<GameState, 'players' | 'playerOrder' | 'cards'>, owner: Pick<PlayerState, 'id'>, pokemon: InPlayPokemon | null | undefined): string | null {
+  if (!pokemon?.damage) return null;
+  const sides = state.playerOrder.map((id) => state.players[id]!);
+  const opp = sides.find((side) => side.id !== owner.id);
+  const mime = opp && [opp.active, ...opp.bench].find((q) => !!q && !!pokemonPower(q)?.scoopUpBlock && powerActive(q, state.cards, sides));
+  return mime ? `Scoop-Up Block: ${pokemonName(state as GameState, pokemon)} has damage counters and can't be put into the hand` : null;
+}
 
 /** Bodyguard: a working one among `player`'s Pokémon in play keeps the effects of the opponent's attacks off the player and their hand (its name), or null. */
 export function bodyguarded(state: GameState, player: PlayerState): string | null {
@@ -1522,7 +1551,8 @@ export function retreatBodies(pokemon: InPlayPokemon, cards: CardLibrary, sides:
   // Wobbuffet's Stages of Evolution: each of the opponent's makes their Active Pokémon cost 1 more.
   const opponent = sides[1];
   // θ Stop: an Ability's retreat tax doesn't reach it.
-  const tax = owner.active === pokemon && opponent ? [opponent.active, ...opponent.bench].reduce((n, p) => n + (p && powerActive(p, cards, sides) && !(pokemonPower(p)?.ability && thetaStop(cards, pokemon)) ? (pokemonPower(p)?.retreatTax ?? 0) : 0), 0) : 0;
+  // Dark Ambition (`retreatTaxBasic`): only on a Basic Pokémon.
+  const tax = owner.active === pokemon && opponent ? [opponent.active, ...opponent.bench].reduce((n, p) => n + (p && powerActive(p, cards, sides) && !(pokemonPower(p)?.ability && thetaStop(cards, pokemon)) && !(pokemonPower(p)?.retreatTaxBasic && !isBasicInPlay(d)) ? (pokemonPower(p)?.retreatTax ?? 0) : 0), 0) : 0;
   return own + tax - less - quick + sticky + sludge - jumbo + (owner.active === pokemon && anyWorking(sides, cards, (e) => e.glueySlime) ? 1 : 0);
 }
 

@@ -8,7 +8,7 @@
 import type { AttackContext, AttackEffect, ChoiceSpec } from '../attacks.js';
 import { hasType, isBasicEnergy, isTrainerCard, lookupCard, namesMatch } from '../cards.js';
 import { counts, energyPool, isSpecialEnergy, retreatCost, type InPlayPokemon, type Target } from '../engine.js';
-import { hasPowerOrBody, pokemonPower } from '../powers.js';
+import { hasPowerOrBody, pokemonPower, scoopUpBlocked } from '../powers.js';
 import { shuffle } from '../rng.js';
 import { toDiscard, evolvedFromName, inPlayDef, pokemonName, isEvolved, cardsOf, activeStadium, stadiumInPlay } from '../status.js';
 import { benchedSlots, damageChosen, energyCards, headsUntilTails, inPlay, opponentBenchChoice, opponentSwitches, opponentTargets, same } from './common.js';
@@ -103,6 +103,8 @@ export const DP7: Record<string, Record<string, AttackEffect>> = {
         const slot = ctx.choices.benchSlot;
         const p = slot === undefined || ctx.opp.bench.filter(Boolean).length < 4 ? null : ctx.opp.bench[slot];
         if (!p || !ctx.canAffect(ctx.opp, p)) return;
+        const blocked = scoopUpBlocked(ctx.state, ctx.opp, p);
+        if (blocked) return ctx.log(blocked, ctx.opp.id);
         ctx.opp.hand.push(...cardsOf(p));
         ctx.opp.bench[slot!] = null;
         ctx.log(`${pokemonName(ctx.state, p)} and its cards went back into the hand.`, ctx.opp.id);

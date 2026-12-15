@@ -27,9 +27,9 @@ import {
   retireStadium,
   retreatCost,
 } from './engine.js';
-import { askChoice, bodyguarded, hasPowerOrBody, greenAroma, stickyHold, conditionBarred, conditionFree, hasReact, holonWith, reactCount, energyKept, enervatingPollen, powerActive, prehistoricMemory, scaredBy, type Sides, pokemonPower } from './powers.js';
+import { askChoice, bodyguarded, scoopUpBlocked, hasPowerOrBody, greenAroma, stickyHold, conditionBarred, conditionFree, hasReact, holonWith, reactCount, energyKept, enervatingPollen, powerActive, prehistoricMemory, scaredBy, type Sides, pokemonPower } from './powers.js';
 import { shuffle } from './rng.js';
-import { toDiscard, addLog, baseUid, breakBase, traitOf, thetaStop, withThetaStop, withBenchGuard, clearOnLeavingActive, hasSpecialCondition, effectId, evolvedFromName, isDelta, isPlasmaPokemon, energyProtected, flipCoin, inPlayDef, lakeTrio, pokemonName, previousLevel, revealFaceDown, sameCards, shapeshiftCard, isEvolved, cardsOf, ATTACK_PLAYER_EFFECTS, activeStadium, activeStadiumName, stadiumIs, stadiumInPlay, stadiumInPlayName } from './status.js';
+import { toDiscard, addLog, baseUid, breakBase, traitOf, thetaStop, withThetaStop, withBenchGuard, clearOnLeavingActive, hasSpecialCondition, effectId, evolvedFromName, isDelta, isPlasmaPokemon, energyProtected, flipCoin, inPlayDef, lakeTrio, pokemonName, previousLevel, revealFaceDown, sameCards, shapeshiftCard, isEvolved, cardsOf, ATTACK_PLAYER_EFFECTS, activeStadium, activeStadiumName, stadiumIs, stadiumInPlay, stadiumInPlayName, noteAttackDamage } from './status.js';
 import { isPokemonSP, swapActive, type PendingChoice, type PendingChoiceInput } from './trainers.js';
 
 /** Answers to an attack's questions. Each field belongs to one kind of ChoiceSpec. */
@@ -645,7 +645,9 @@ export function attackError(s: AttackSituation, attackIndex: number): string | n
   const graffiti = active(s.attacker.effects?.graffiti, s.turn);
   const headwind = active(s.attacker.effects?.headwind, s.turn);
   const ringed = toolsOf(s.cards, s.attacker).reduce((n, t) => n + (trainerEffect(t.tool.card.defId)?.costMore ?? 0), 0);
-  const more = [...(pulled ? ['colorless' as const] : []), ...(liquid ? ['colorless' as const] : []), ...(downer ? ['colorless' as const] : []), ...(nervous ? ['colorless' as const] : []), ...(sticky ? ['colorless' as const] : []), ...(graffiti ? ['colorless' as const] : []), ...(headwind ? ['colorless' as const, 'colorless' as const] : []), ...Array.from({ length: ringed }, () => 'colorless' as const)];
+  // Wondrous Labyrinth ◇ (the Stadium in play): 1 Colorless more for any Pokémon but a Fairy Pokémon, either player's.
+  const labyrinth = !!s.stadium && lookupCard(s.cards, s.stadium.defId).name === 'Wondrous Labyrinth ◇' && !hasType(attackerDef, 'fairy');
+  const more = [...(labyrinth ? ['colorless' as const] : []), ...(pulled ? ['colorless' as const] : []), ...(liquid ? ['colorless' as const] : []), ...(downer ? ['colorless' as const] : []), ...(nervous ? ['colorless' as const] : []), ...(sticky ? ['colorless' as const] : []), ...(graffiti ? ['colorless' as const] : []), ...(headwind ? ['colorless' as const, 'colorless' as const] : []), ...Array.from({ length: ringed }, () => 'colorless' as const)];
   // Battle Rush: no Colorless Energy at all while the opponent has a Pokémon of 120 HP or more in play.
   // King's Song (its player's, anywhere in play): none either, for the Pokémon it names.
   const sung = [s.attacker, ...s.ownBench].some((p) => p && working(p)?.kingsSong?.some((n) => namesMatch(attackerDef.name, n)));
@@ -1563,6 +1565,11 @@ function createContext(
       damage = noted('Verdict-GX', damage, 0);
       log(`The damage to ${pokemonName(state, p)} from a Pokémon-GX or Pokémon-EX was prevented.`, owner.id);
     }
+    // Paranormal: no damage from Ultra Beasts for a while.
+    if (damage > 0 && owner !== me && active(p.effects?.ultraBeastDamageProof, turn) && isUltraBeast(attackerDef)) {
+      damage = noted('Paranormal', damage, 0);
+      log(`The damage to ${pokemonName(state, p)} from an Ultra Beast was prevented.`, owner.id);
+    }
     if (damage > 0 && owner !== me && active(p.effects?.dragonDamageProof, turn) && hasType(attackerDef, 'dragon')) {
       damage = noted('Mist Guard', damage, 0);
       log(`The damage to ${pokemonName(state, p)} from a Dragon Pokémon was prevented.`, owner.id);
@@ -1582,6 +1589,11 @@ function createContext(
     if (damage > 0 && owner === opp && attackerDef.stage === 'mega' && toolNamed(state.cards, p, 'Klefki')) {
       damage = noted('Wonder Lock', damage, 0);
       log(`Wonder Lock prevented the damage to ${pokemonName(state, p)}.`, owner.id);
+    }
+    // Fairy Charm UB: no damage to its Fairy Pokémon from the opponent's Ultra Beast Pokémon-GX and Pokémon-EX.
+    if (damage > 0 && owner === opp && toolNamed(state.cards, p, 'Fairy Charm UB') && hasType(def(state.cards, p), 'fairy') && isUltraBeast(attackerDef) && (isPokemonGX(attackerDef) || !!attackerDef.pokemonEX)) {
+      damage = noted('Fairy Charm UB', damage, 0);
+      log(`Fairy Charm UB prevented the damage to ${pokemonName(state, p)}.`, owner.id);
     }
     // Heavy Bumper: 10 less from the opponent's attack for each Colorless in their Active Pokémon's Retreat Cost.
     const bumped = damage > 0 && owner === opp && passive(p)?.heavyBumper && me.active ? 10 * retreatCost(me.active, state.cards, [me, opp], activeStadium(state)?.card) : 0;
@@ -1712,6 +1724,11 @@ function createContext(
     if (damage > 0 && owner === opp && toolNamed(state.cards, p, 'Ancient Crystal') && ['Regirock', 'Regice', 'Registeel', 'Regigigas'].some((n) => namesMatch(def(state.cards, p).name, n))) {
       damage = noted('Ancient Crystal', damage, Math.max(0, damage - 30));
       log(`Ancient Crystal reduced the damage to ${pokemonName(state, p)} by 30.`, owner.id);
+    }
+    // Metal Goggles: 30 less to its Metal Pokémon from the opponent's attack.
+    if (damage > 0 && owner === opp && toolNamed(state.cards, p, 'Metal Goggles') && hasType(def(state.cards, p), 'metal')) {
+      damage = noted('Metal Goggles', damage, Math.max(0, damage - 30));
+      log(`Metal Goggles reduced the damage to ${pokemonName(state, p)} by 30.`, owner.id);
     }
     // Earthen Shield (any of its player's): no damage to their Metal Pokémon from the opponent's Pokémon with a Special Energy attached.
     if (damage > 0 && owner === opp && hasType(def(state.cards, p), 'metal') && attacker.energy.some((e) => isSpecialEnergy(state.cards, e)) && [owner.active, ...owner.bench].some((q) => q && pokemonPower(q)?.earthenShield && powerActive(q, state.cards, sides))) {
@@ -2619,6 +2636,7 @@ function createContext(
     if (damage === 0) return 0;
     capLeft -= damage;
     defender.damage += damage;
+    noteAttackDamage(defender, damage);
     record(defender).damage += damage;
     ko(defender);
     log(`${defenderDef.name} took ${damage} damage.`, opp.id);
@@ -2782,6 +2800,7 @@ function createContext(
         if (damage !== amount) log(`${pokemonName(state, p)} took ${damage} damage.`, player.id);
         if (damage === 0) continue;
         p.damage += damage;
+        noteAttackDamage(p, damage);
         ko(p);
         shard(p, player);
         grounding(p, player);
@@ -2825,6 +2844,7 @@ function createContext(
       const damage = fortitude(benched, player, benchedDamage(benched, weakened, player));
       if (damage === 0) return log(`The damage to ${pokemonName(state, benched)} was prevented.`, player.id);
       benched.damage += damage;
+      noteAttackDamage(benched, damage);
       ko(benched);
       log(`${pokemonName(state, benched)} took ${damage} damage.`, player.id);
       shard(benched, player);
@@ -2898,6 +2918,8 @@ function createContext(
     returnDefender() {
       if (untouchable()) return;
       const defender = opp.active!;
+      const blocked = scoopUpBlocked(state, opp, defender);
+      if (blocked) return log(blocked, opp.id);
       opp.hand.push(...cardsOf(defender));
       opp.active = null;
       log(`${pokemonName(state, defender)} and all cards attached to it returned to the hand.`, opp.id);

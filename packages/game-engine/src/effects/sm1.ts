@@ -24,6 +24,7 @@
 // of the opponent's Pokémon, Dark Call-GX with 2 or more Energy provided on the opponent's Pokémon, Sol Burst-GX while the player's
 // Pokémon have 2 Energy cards or fewer attached in all; each only when no other attack Knocks Out (bestAttack).
 import { ATTACK_TEMPLATES } from './ex-templates.js';
+import { scoopUpBlocked } from '../powers.js';
 import type { AttackContext, AttackEffect, AttackSituation, ChoiceSpec } from '../attacks.js';
 import { hasType, isBasicEnergy, isBasicInPlay, isPokemonGX, lookupCard, namesMatch, type CardLibrary, type EnergyType } from '../cards.js';
 import { counts, discardTheirEnergy, energyPool, isSpecialEnergy, type CardInstance, type InPlayPokemon, type Target } from '../engine.js';
@@ -145,6 +146,8 @@ export const SM1: Record<string, Record<string, AttackEffect>> = {
         const slot = ctx.choices.ownBenchSlot;
         const p = slot === undefined ? null : ctx.me.bench[slot];
         if (slot === undefined || !p) return ctx.log('Courier did nothing.');
+        const blocked = scoopUpBlocked(ctx.state, ctx.me, p);
+        if (blocked) return ctx.log(blocked);
         ctx.me.bench[slot] = null;
         ctx.me.hand.push(...cardsOf(p));
         ctx.log(`Courier: put ${pokemonName(ctx.state, p)} and every card attached to it into the hand.`);

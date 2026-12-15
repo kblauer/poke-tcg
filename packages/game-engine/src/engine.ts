@@ -165,6 +165,10 @@ export interface PokemonEffects {
   evolvedDamageProof?: number;
   /** Verdict-GX: no damage to it from the attacks of Pokémon-GX and Pokémon-EX, through this turn (attacks.ts). */
   gxOrEXDamageProof?: number;
+  /** Paranormal: no damage to it from the attacks of Ultra Beasts, through this turn (attacks.ts). */
+  ultraBeastDamageProof?: number;
+  /** Aero Unit-GX, used on `turn` with this cost: as that turn ends, with 1 extra Energy on it then, every effect of attacks prevented on it (endTurn). */
+  aeroUnit?: { turn: number; cost: EnergyType[] };
   /** Mist Guard: no damage to it from the attacks of Dragon Pokémon, through this turn (attacks.ts). */
   dragonDamageProof?: number;
   /** Ticking Knock Out: damaged by an attack during this turn, it's Knocked Out (attacks.ts' ko). */
@@ -474,6 +478,8 @@ export interface InPlayPokemon {
   toolsMuted?: boolean;
   /** Unnerve works (refreshHideout): the opponent's Item and Supporter cards do nothing to it, as Ω Barrier (omegaBarrier). */
   unnerved?: boolean;
+  /** Blizzard Veil works on it (a Benched Water Pokémon, its player's Articuno Active: refreshHideout): the opponent's Supporter cards can't choose it (withoutProof). */
+  blizzardVeiled?: boolean;
   /** An Imprison marker (Gardevoir ex δ): no Poké-Powers or Poké-Bodies until it leaves play (agreed), or Tropical Heal. */
   imprisoned?: boolean;
   /** A Shock-wave marker (Tyranitar ex δ): Shock-wave can Knock it Out; until it leaves play (agreed), or Tropical Heal. */
@@ -522,6 +528,8 @@ export interface PlayerState {
   noToolsStadiumsUntil?: number;
   /** Heavy Rock-GX: the last turn this player can't play any cards from the hand (Trainers, Energy, Pokémon: trainerLockError, handLock). */
   noHandCardsUntil?: number;
+  /** Iron Rule-GX: the last turn none of this player's Pokémon can attack, those that come into play too (refreshHideout gives each `noAttack`). */
+  noAttacksUntil?: number;
   /** Bell of Silence: the last turn this player can't play any Pokémon that has an Ability from the hand (handLock). */
   noAbilityPokemonUntil?: number;
   /** Hex Maniac, played by this player: the last turn every Pokémon in play, in the hands and discard piles has no Abilities (garbotoxinStops). */
@@ -713,6 +721,8 @@ export interface GameState {
   stadium?: { card: CardInstance; owner: PlayerId; facing?: PlayerId } | null;
   /** Wicked Wind: the last turn each Stadium and Pokémon Tool card in play has no effect (stadiumsMuted, status.ts). */
   wickedWindUntil?: number;
+  /** An Item or Supporter card is being played from the hand (trainers.ts): Black Market ◇ and Wondrous Labyrinth ◇ stay in play (retireStadium). */
+  itemOrSupporter?: boolean;
   /** Burning Energy: the attack's Pokémon and its Burning Energy cards as the attack began, attached again from the discard pile once it's over (endTurn). */
   burning?: { player: PlayerId; pokemon: string; uids: string[] };
   /** Last turn the current player used the Stadium (Lucky Stadium: once during each player's turn). */
@@ -2078,6 +2088,9 @@ export const usableTool = (cards: CardLibrary, pokemon: InPlayPokemon) => {
 export function retireStadium(state: GameState) {
   const old = stadiumInPlay(state);
   if (!old) return;
+  // Black Market ◇, Wondrous Labyrinth ◇: an Item or Supporter card played from the hand does nothing to them.
+  const name = lookupCard(state.cards, old.card.defId).name;
+  if (state.itemOrSupporter && (name === 'Black Market ◇' || name === 'Wondrous Labyrinth ◇')) return addLog(state, `${name} isn't affected by Item or Supporter cards.`, old.owner);
   const pokemon = lookupCard(state.cards, old.card.defId).kind === 'pokemon';
   if (pokemon) state.players[old.owner]!.hand.push(old.card);
   else toDiscard(state.players[old.owner]!, old.card);
@@ -2577,6 +2590,15 @@ function endTurn(state: GameState): ActionResult {
     ending.discard = ending.discard.filter((c) => c !== kept);
     ending.hand.push(kept);
     addLog(state, `${lookupCard(state.cards, kept.defId).name} went back into the hand.`, ending.id);
+  }
+  // Aero Unit-GX: its Energy cards attached, with 1 extra Energy on it now, every effect of the opponent's next turn's attacks is prevented on it.
+  for (const p of [ending.active, ...ending.bench]) {
+    const aero = p?.effects?.aeroUnit;
+    if (!p || !aero || aero.turn !== state.turn) continue;
+    delete p.effects!.aeroUnit;
+    if (!hasExtraEnergy(p, aero.cost, ['colorless'], state.cards)) continue;
+    p.effects!.preventAll = state.turn + 1;
+    addLog(state, `Aero Unit-GX: every effect of attacks, damage too, is prevented on ${pokemonName(state, p)} during your opponent's next turn.`, ending.id);
   }
   // Timeless-GX: the between-turns step is skipped before the player's extra turn (beginNextTurn).
   if (ending.extraTurn === state.turn) return promoteOrBeginTurn(state);
@@ -3282,9 +3304,12 @@ export function resolveKnockouts(state: GameState, favoured: PlayerId): PlayerId
       // A Pokémon-ex, -EX, -GX or LEGEND gives up 2 Prize cards, a TAG TEAM 3 (prizesFor).
       // Life Dew: 1 fewer.
       const dew = toolNamed(state.cards, pokemon, 'Life Dew') ? 1 : 0;
+      // Black Market ◇: 1 fewer for a Darkness Pokémon with Darkness Energy attached, Knocked Out by the opponent's attack's damage.
+      const market = pokemon.knockedByAttack === state.turn && state.currentPlayer !== id && stadiumIs(state, 'Black Market ◇') && hasType(inPlayDef(state.cards, pokemon), 'darkness') && energyPool(pokemon, state.cards).some((e) => counts(e, 'darkness')) ? 1 : 0;
       // Settle the Score: how many the taker took this turn.
       const left = taker.prizes.length;
-      for (let n = prizesFor(d) + skip + endgame + glutton + belt + fall + virus + plus + fluff - dew; n > 0; n--) {
+      if (market) addLog(state, `Black Market ◇: 1 fewer Prize card for ${pokemonName(state, pokemon)}.`, id);
+      for (let n = prizesFor(d) + skip + endgame + glutton + belt + fall + virus + plus + fluff - dew - market; n > 0; n--) {
         const prize = taker.prizes.pop();
         if (!prize) continue;
         // Greedy Dice, taken face down: played at once, while its player can play Item cards (heads, 1 more Prize card).
@@ -3603,6 +3628,21 @@ function refreshHideout(state: GameState) {
   for (const p of sides.flatMap((side) => [side.active, ...side.bench])) if (p) delete p.toolsMuted;
   // Lysandre Labs: every Pokémon Tool card in play has no effect, both players'.
   if (stadiumsMuted(state) || stadium === 'Lysandre Labs') for (const p of sides.flatMap((side) => [side.active, ...side.bench])) if (p) p.toolsMuted = true;
+  // Blizzard Veil: the player's working Active Articuno keeps the opponent's Supporter cards off their Benched Water Pokémon (withoutProof).
+  for (const side of sides) {
+    const veil = !!side.active && !!pokemonPower(side.active)?.blizzardVeil && powerActive(side.active, state.cards, sides);
+    for (const p of side.bench) {
+      if (p && veil && hasType(inPlayDef(state.cards, p), 'water')) p.blizzardVeiled = true;
+      else if (p) delete p.blizzardVeiled;
+    }
+    if (side.active) delete side.active.blizzardVeiled;
+  }
+  // Iron Rule-GX: while it lasts, none of the player's Pokémon can attack, those that come into play too (attackError's `noAttack`).
+  for (const side of sides) {
+    const until = side.noAttacksUntil;
+    if (until === undefined || until < state.turn) continue;
+    for (const p of [side.active, ...side.bench]) if (p) (p.effects ??= {}).noAttack = Math.max(p.effects?.noAttack ?? 0, until);
+  }
   // Unnerve: while it works, the opponent's Item and Supporter cards do nothing to its Pokémon (omegaBarrier).
   for (const p of sides.flatMap((side) => [side.active, ...side.bench])) {
     if (!p) continue;
@@ -3764,7 +3804,9 @@ function refreshHideout(state: GameState) {
       // Bodybuilding Dumbbells: 40 more HP for a Stage 1 Pokémon.
       if (toolNamed(state.cards, p, 'Bodybuilding Dumbbells') && inPlayDef(state.cards, p).stage === 'stage1') p.hpPlus = (p.hpPlus ?? 0) + 40;
       // Wimp Out (an Ability): no Retreat Cost during its player's first turn (turns 1 and 2 are each player's first).
-      if (pokemonPower(p)?.wimpOut && powerActive(p, state.cards, sides) && state.turn <= 2 && state.currentPlayer === player.id) p.wimpOut = true;
+      // Floating Shell (an Ability): the same, while its player has a Stadium card in play.
+      const floating = !!pokemonPower(p)?.floatingShell && stadiumInPlay(state)?.owner === player.id;
+      if ((pokemonPower(p)?.wimpOut && state.turn <= 2 && state.currentPlayer === player.id) || floating ? powerActive(p, state.cards, sides) : false) p.wimpOut = true;
       else delete p.wimpOut;
       // Fighting Fury Belt: 40 more HP for a Basic Pokémon.
       if (toolNamed(state.cards, p, 'Fighting Fury Belt') && isBasicInPlay(inPlayDef(state.cards, p))) p.hpPlus = (p.hpPlus ?? 0) + 40;
@@ -3773,6 +3815,8 @@ function refreshHideout(state: GameState) {
         clearSpecialConditions(p);
         addLog(state, `${inPlayDef(state.cards, p).power?.name ?? 'Antibodies'}: ${pokemonName(state, p)} has no Special Conditions.`, player.id);
       }
+      // Buff Padding: with a Retreat Cost of exactly 4 (as it is now), 50 more HP.
+      if (toolNamed(state.cards, p, 'Buff Padding') && retreatCost(p, state.cards, [player, state.players[opponentOf(state, player.id)]!], activeStadium(state)?.card) === 4) p.hpPlus = (p.hpPlus ?? 0) + 50;
       // Heavy Boots: with a Retreat Cost of 3 or more (as it is now), 20 more HP, and no Confusion (conditionBarred).
       if (toolNamed(state.cards, p, 'Heavy Boots') && retreatCost(p, state.cards, [player, state.players[opponentOf(state, player.id)]!], activeStadium(state)?.card) >= 3) {
         p.hpPlus = (p.hpPlus ?? 0) + 20;

@@ -9,6 +9,7 @@
 // the 30 with its Weakness and Resistance (agreed 2026-10-25); Hurl into Darkness looks at the hand even with nothing to take; Lost Crisis's Knocked Out Pokémon go
 // to the Lost Zone with their cards; Moon's Invite's damage counters are moved one at a time once the attack is over.
 import { applyWeaknessResistance, type AttackContext, type AttackEffect, type ChoiceSpec } from '../attacks.js';
+import { scoopUpBlocked } from '../powers.js';
 import { hasType, isPokemonCard, lookupCard, namesMatch, typesOf, type EnergyType } from '../cards.js';
 import { legendNames, takeLegend } from '../trainers.js';
 import { counts, energyPool, type CardInstance, type Target } from '../engine.js';
@@ -77,6 +78,8 @@ const suddenDelete: AttackEffect = {
     const slot = ctx.choices.benchSlot;
     const p = slot === undefined ? null : ctx.opp.bench[slot];
     if (!p || !ctx.canAffect(ctx.opp, p)) return;
+    const blocked = scoopUpBlocked(ctx.state, ctx.opp, p);
+    if (blocked) return ctx.log(blocked, ctx.opp.id);
     ctx.opp.hand.push(...cardsOf(p));
     ctx.opp.bench[slot!] = null;
     ctx.log(`${inPlayDef(ctx.state.cards, p).name} and all cards attached to it went back into the hand.`, ctx.opp.id);

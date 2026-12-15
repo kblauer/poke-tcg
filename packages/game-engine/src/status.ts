@@ -4,7 +4,7 @@ import { isLegend, lookupCard, namesMatch, type CardLibrary, type EnergyType, ty
 import type { CardInstance, GameState, InPlayPokemon, PlayerId, PlayerState, Target } from './engine.js';
 import { nextRandom } from './rng.js';
 import { powerEffect, trainerEffect } from './effects/index.js';
-import { benchCountersGuarded } from './powers.js';
+import { dauntingGuarded, gogglesGuarded } from './powers.js';
 
 export const LOG_SIZE = 100;
 
@@ -278,14 +278,32 @@ export function withThetaStop<T>(state: GameState, owner: PlayerId, source: stri
  * attack damage is prevented already, attacks.ts' benchCanTake), and counters moved off other Pokémon meanwhile (countersMoved)
  * go back where they came from. Older Poké-Powers and Poké-Bodies, and Trainer cards, never come here: they aren't stopped.
  */
+/**
+ * Attack damage each Pokémon has taken, as attacks.ts deals it (Metal Goggles: withBenchGuard tells it from damage counters put on
+ * the Pokémon). By the Pokémon object, for the length of an action: nothing is kept in the state.
+ */
+export const attackDamageTaken = new WeakMap<InPlayPokemon, number>();
+
+/** Notes attack damage dealt to `pokemon` (attackDamageTaken). */
+export const noteAttackDamage = (pokemon: InPlayPokemon, damage: number) => void attackDamageTaken.set(pokemon, (attackDamageTaken.get(pokemon) ?? 0) + damage);
+
 export function withBenchGuard<T>(state: GameState, actor: PlayerId, source: string, run: () => T): T {
   const side = state.players[state.playerOrder.find((id) => id !== actor)!]!;
   const sides = state.playerOrder.map((id) => state.players[id]!);
-  const guarded = new Map(side.bench.flatMap((p) => (p && benchCountersGuarded(side, sides, state.cards, p) ? [[baseUid(p), p.damage] as const] : [])));
-  if (!guarded.size) return run();
+  const guarded = new Map(side.bench.flatMap((p) => (p && dauntingGuarded(side, sides, state.cards, p) ? [[baseUid(p), p.damage] as const] : [])));
+  // Metal Goggles: its Metal Pokémon, Active or Benched, keeps only what the attack's damage put on it (attackDamageTaken).
+  const goggled = new Map([side.active, ...side.bench].flatMap((p) => (p && !guarded.has(baseUid(p)) && gogglesGuarded(state.cards, p) ? [[p, { damage: p.damage, hit: attackDamageTaken.get(p) ?? 0 }] as const] : [])));
+  if (!guarded.size && !goggled.size) return run();
   const movedBefore = { ...state.countersMoved };
   const result = run();
   let back = 0;
+  for (const [p, was] of goggled) {
+    const extra = p.damage - was.damage - ((attackDamageTaken.get(p) ?? 0) - was.hit);
+    if (extra <= 0 || ![side.active, ...side.bench].includes(p)) continue;
+    back += extra;
+    p.damage -= extra;
+    addLog(state, `Metal Goggles: no damage counters can be put on ${pokemonName(state, p)} (${source}).`, side.id);
+  }
   for (const p of side.bench) {
     const was = p ? guarded.get(baseUid(p)) : undefined;
     if (!p || was === undefined || p.damage <= was) continue;
@@ -594,7 +612,7 @@ export function clearOnLeavingActive(pokemon: InPlayPokemon) {
 export const ATTACK_PLAYER_EFFECTS = [
   'noTrainersUntil', 'noSupportersUntil', 'noStadiumsUntil', 'noItemsUntil', 'noItemCardsUntil', 'noSpecialEnergyUntil', 'noToolsStadiumsUntil', 'tailsUntil', 'trainerFlipUntil',
   'freezeLockUntil', 'landShakeUntil', 'noDrawTurn', 'noHandEvolveTurn', 'stitchedUntil', 'powersOffUntil', 'benchProtectedUntil', 'icePillar', 'dragonDanceTurn',
-  'noHandCardsUntil', 'noAbilityPokemonUntil',
+  'noHandCardsUntil', 'noAbilityPokemonUntil', 'noAttacksUntil',
 ] as const satisfies readonly (keyof PlayerState)[];
 export type AttackPlayerEffect = (typeof ATTACK_PLAYER_EFFECTS)[number];
 
