@@ -77,6 +77,24 @@ function damageEach(ctx: AttackContext, amount: number, fits: (p: InPlayPokemon)
   ctx.me.bench.forEach((p, i) => p && fits(p) && damageOwn(ctx, i, amount));
 }
 
+/**
+ * The Sun & Moon series' Rapid Spin (Donphan, Hitmontop): the attacker switches with a Benched Pokémon (its player's pick before
+ * the attack); if it does, the opponent switches their Active Pokémon with one of their Benched Pokémon.
+ */
+export const rapidSpin = (damage: number): AttackEffect => ({
+  choices: (s): ChoiceSpec[] => (benchedSlots(s.ownBench).length ? [{ kind: 'ownBench', options: benchedSlots(s.ownBench), prompt: `Rapid Spin: switch ${inPlayDef(s.cards, s.attacker).name} with which of your Benched Pokémon?` }] : []),
+  run(ctx) {
+    ctx.hit(damage);
+    const slot = ctx.choices.ownBenchSlot;
+    ctx.after(() => {
+      const before = ctx.me.active;
+      if (slot === undefined || !ctx.me.bench[slot]) return;
+      ctx.switchOwn(slot);
+      if (ctx.me.active !== before && ctx.opp.active) opponentSwitches(ctx, 'Rapid Spin');
+    });
+  },
+});
+
 /** The CPUs' rule for a GX attack that refills the hand: with 2 cards or fewer in it. */
 const smallHand = (s: AttackSituation) => (s.ownHand?.length ?? 99) <= 2;
 
@@ -318,19 +336,7 @@ export const SM7: Record<string, Record<string, AttackEffect>> = {
   // switches their Active Pokémon with one of their Benched Pokémon.
   'sm7-73': {
     Flail: { run: (ctx) => void ctx.hit(10 * counters(ctx.attacker)) },
-    'Rapid Spin': {
-      choices: (s): ChoiceSpec[] => (benchedSlots(s.ownBench).length ? [{ kind: 'ownBench', options: benchedSlots(s.ownBench), prompt: 'Rapid Spin: switch Donphan with which of your Benched Pokémon?' }] : []),
-      run(ctx) {
-        ctx.hit(50);
-        const slot = ctx.choices.ownBenchSlot;
-        ctx.after(() => {
-          const before = ctx.me.active;
-          if (slot === undefined || !ctx.me.bench[slot]) return;
-          ctx.switchOwn(slot);
-          if (ctx.me.active !== before && ctx.opp.active) opponentSwitches(ctx, 'Rapid Spin');
-        });
-      },
-    },
+    'Rapid Spin': rapidSpin(50),
   },
   // Pupitar – Dust Devil: 20 to each Pokémon that isn't a Fighting Pokémon, both players'.
   'sm7-75': { 'Dust Devil': { run: (ctx) => damageEach(ctx, 20, (p) => !hasType(inPlayDef(ctx.state.cards, p), 'fighting')) } },

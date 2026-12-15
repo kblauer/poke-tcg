@@ -78,7 +78,7 @@ export const SM9_TRAINERS: Record<string, TrainerEffect> = {
   },
   // Black Market ◇ (Stadium): a Darkness Pokémon with Darkness Energy attached, Knocked Out by the opponent's attack's damage,
   // gives 1 fewer Prize card (engine.ts' takePrizes).
-  'sm9-134': { stadium: true },
+  'sm9-134': { stadium: true, guarded: true },
   // Buff Padding: with a Retreat Cost of exactly 4 (as it is now), its Pokémon has 50 more HP (refreshHideout).
   'sm9-136': tool('Buff Padding'),
   // Dana (Supporter): only against a Stage 2 Active Pokémon; up to 2 cards from the deck.
@@ -273,5 +273,5 @@ export const SM9_TRAINERS: Record<string, TrainerEffect> = {
     },
   },
   // Wondrous Labyrinth ◇ (Stadium): the attacks of every Pokémon but Fairy Pokémon cost 1 Colorless more (attackError).
-  'sm9-158': { stadium: true },
+  'sm9-158': { stadium: true, guarded: true },
 };

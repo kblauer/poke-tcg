@@ -1,7 +1,7 @@
 /// <reference path="./globals.d.ts" />
 import { applyWeaknessResistance, attackAsks, attackError, attackSituation, checkAttack, nextAttackChoice, performAttack, recallsAttacks, usableAttacks, type AttackChoices } from './attacks.js';
 import { bodyguarded, hasPowerOrBody, attachBlocked, greenAroma, stickyHold, timeAura, discardsLocked, energyFromHand, evolutionBlocked, primalBlock, retreatBodies, guardedBy, spiraledBy, poisonBarred, bindingAura, conditionBarred, conditionFree, holonWith, miraculousWind, offerChainReaction, playedFromHand, pokemonAt, powerActive, refreshTransforms, retreatAid, deepSleep, hotPlate, stickyGoo, trainerProof, primalLocked, useCardPower, usePower, powerCanceller, zoomed, type PowerChoices, type PowerEffect, pokemonPower } from './powers.js';
-import { choiceAnswerer, stampControlled, evolvesFromEevee, isPokemonSP, evolveWith, swapActive, pendingChoiceView, playTrainer, resolvePending, stadiumError, trainerLockError, type PendingChoice, type TrainerChoices } from './trainers.js';
+import { stadiumGuarded, choiceAnswerer, stampControlled, evolvesFromEevee, isPokemonSP, evolveWith, swapActive, pendingChoiceView, playTrainer, resolvePending, stadiumError, trainerLockError, type PendingChoice, type TrainerChoices } from './trainers.js';
 import { energyEffect, powerEffect, trainerEffect } from './effects/index.js';
 import { evolvesFromName, isBasicInPlay, isPokemonGX, conditionProof, prizesFor, hasOwner, isLegend, hasType, holonEnergy, namesMatch, isBasicEnergy, isBasicPokemon, isBenchable, isTrainerCard, lookupCard, typesOf, type Attack, type CardDef, type CardLibrary, type EnergyType, type PokemonCardDef } from './cards.js';
 import { toDiscard, addLog, baseUid, cleanCard, traitOf, thetaStop, toolLimit, withThetaStop, withBenchGuard, legendPair, clearOnLeavingActive, logConditionDamage, clearSpecialConditions, effectId, evolvedFromName, isDelta, isPlasmaPokemon, evolvedHook, hasSpecialCondition, shapeshiftCard, flipCoin, inPlayDef, logTool, openBenchSlot, pokemonName, revealFaceDown, sameCards, type LogEntry, type AttackPlayerEffect, isEvolved, cardsOf, markNotByAttack, removePlayerAttackEffects, activeStadium, activeStadiumName, stadiumIs, stadiumInPlay, stadiumsMuted } from './status.js';
@@ -362,6 +362,12 @@ export interface PokemonEffects {
   wagesOfFluff?: number;
   /** Moon Barrier: attacks by Dragon Pokémon do nothing to it through this turn (attacks.ts' neutral). */
   dragonProof?: number;
+  /** Trapping Thread: the turn through which its owner's Item and Supporter cards played from the hand do nothing to it (trainers.ts' withoutProof). */
+  trappingThread?: number;
+  /** Wonder Ray: attacks by Pokémon with an Ability do nothing to it through this turn (attacks.ts' neutral). */
+  abilityProof?: number;
+  /** Hard Shell Evolution: no damage to it from the opponent's attacks through this turn (attacks.ts' barriers). */
+  damageProof?: number;
   /**
    * The keys here an Ability, a Poké-Power or Poké-Body, a Trainer card or a Stadium set, not an attack (`notByAttack`,
    * status.ts): Pokémon Ranger leaves them (attackEffectsOn).
@@ -480,6 +486,8 @@ export interface InPlayPokemon {
   unnerved?: boolean;
   /** Blizzard Veil works on it (a Benched Water Pokémon, its player's Articuno Active: refreshHideout): the opponent's Supporter cards can't choose it (withoutProof). */
   blizzardVeiled?: boolean;
+  /** Double Drive works (refreshHideout): it may have 2 Pokémon Tools (toolLimit). */
+  doubleDrive?: boolean;
   /** An Imprison marker (Gardevoir ex δ): no Poké-Powers or Poké-Bodies until it leaves play (agreed), or Tropical Heal. */
   imprisoned?: boolean;
   /** A Shock-wave marker (Tyranitar ex δ): Shock-wave can Knock it Out; until it leaves play (agreed), or Tropical Heal. */
@@ -546,6 +554,12 @@ export interface PlayerState {
   plusPowers?: { turn: number; count: number };
   /** Iris: on `turn`, its Pokémon's attacks do `amount` more to the Active Pokémon, before Weakness and Resistance (`source` names it in the log). */
   moreToActive?: { turn: number; amount: number; source: string };
+  /** Electropower: on `turn`, this player's Lightning Pokémon's attacks do 30 more to the opponent's Active Pokémon for each played (`count`), before Weakness and Resistance. */
+  electropower?: { turn: number; count: number };
+  /** Blazing Energy: the turn every Energy on this player's Pokémon is Fire Energy (refreshHideout's `energyBurn`), those put into play later in the turn too. */
+  blazingEnergyTurn?: number;
+  /** Lusamine ◇: the turn through which no damage is done to this player's Ultra Beasts by attacks (attacks.ts). */
+  ultraBeastGuardUntil?: number;
   /** The names of its Pokémon Knocked Out by damage from the opponent's attack on turn `knockedOutByAttack` (Retribution: an Escavalier). */
   knockedOutByAttackNames?: string[];
   /** Their types, the same turn (Exact Revenge: a Fighting Pokémon). */
@@ -1628,7 +1642,9 @@ function act(prev: GameState, playerId: PlayerId, action: GameAction): ActionRes
       const blaine = me.blaineTurn === state.turn && pokemonName(state, target).includes('Blaine');
       const second = state.energyAttachedThisTurn && blaine && state.blaineAttach === baseUid(target);
       // α Growth (an Ancient Trait): a second Energy card from the hand to the Pokémon that got the turn's first.
-      const growth = state.energyAttachedThisTurn && state.growthAttach === baseUid(target) && traitOf(state.cards, target) === 'alphaGrowth';
+      // Harmonics: the same, while its player has a working Primarina (however many: up to 2 in all).
+      const harmonics = [me.active, ...me.bench].some((p) => p && pokemonPower(p)?.harmonics && powerActive(p, state.cards, [me, opp]));
+      const growth = state.energyAttachedThisTurn && state.growthAttach === baseUid(target) && (traitOf(state.cards, target) === 'alphaGrowth' || harmonics);
       if (state.energyAttachedThisTurn && !second && !growth) return fail('Already attached energy this turn');
       const handCard = me.hand.find((c) => c.uid === action.cardUid);
       if (second && handCard && !fire(handCard)) return fail('Blaine: the second Energy card must be a Fire Energy card');
@@ -1639,7 +1655,7 @@ function act(prev: GameState, playerId: PlayerId, action: GameAction): ActionRes
       if (!energy || (card(energy).kind !== 'energy' && !holon)) return fail('Must attach an energy card from your hand');
       if (holon === 'every' && !target.energy.some((e) => !e.provides)) return fail(`${card(energy).name} can only be attached to a Pokémon that already has an Energy card attached`);
       state.blaineAttach = second ? 'done' : blaine && fire(energy) ? baseUid(target) : 'done';
-      state.growthAttach = growth || second ? 'done' : traitOf(state.cards, target) === 'alphaGrowth' ? baseUid(target) : 'done';
+      state.growthAttach = growth || second ? 'done' : traitOf(state.cards, target) === 'alphaGrowth' || harmonics ? baseUid(target) : 'done';
       if ((me.noSpecialEnergyUntil ?? 0) >= state.turn && isSpecialEnergy(state.cards, energy)) return fail(`${(me.noToolsStadiumsUntil ?? 0) >= state.turn ? 'Chaos Wheel' : 'Bind Pulse'}: you can't attach Special Energy cards from your hand this turn`);
       if ((me.noAttachUntil ?? 0) >= state.turn) return fail("Emperor Aura: you can't attach Energy cards from your hand this turn");
       const handLocked = handLock(card(energy), me, state.turn);
@@ -2088,9 +2104,9 @@ export const usableTool = (cards: CardLibrary, pokemon: InPlayPokemon) => {
 export function retireStadium(state: GameState) {
   const old = stadiumInPlay(state);
   if (!old) return;
-  // Black Market ◇, Wondrous Labyrinth ◇: an Item or Supporter card played from the hand does nothing to them.
+  // A ◇ Stadium (Black Market ◇, Heat Factory ◇…: `guarded`): an Item or Supporter card played from the hand does nothing to it.
   const name = lookupCard(state.cards, old.card.defId).name;
-  if (state.itemOrSupporter && (name === 'Black Market ◇' || name === 'Wondrous Labyrinth ◇')) return addLog(state, `${name} isn't affected by Item or Supporter cards.`, old.owner);
+  if (state.itemOrSupporter && stadiumGuarded(old.card)) return addLog(state, `${name} isn't affected by Item or Supporter cards.`, old.owner);
   const pokemon = lookupCard(state.cards, old.card.defId).kind === 'pokemon';
   if (pokemon) state.players[old.owner]!.hand.push(old.card);
   else toDiscard(state.players[old.owner]!, old.card);
@@ -3226,6 +3242,15 @@ function newActives(state: GameState, duringTurn: boolean) {
     const benched = changed ? player.bench.find((p) => p && baseUid(p) === player.lastActive) : undefined;
     player.lastActive = base;
     if (changed) active.becameActiveTurn = state.turn;
+    // Path of Life (Xerneas ◇): moved from the Bench to the Active Spot on its player's turn, once a turn, any Energy from their
+    // Benched Pokémon may move to it.
+    const path = changed && duringTurn && player.id === state.currentPlayer && !!pokemonPower(active)?.pathOfLife && powerActive(active, state.cards, sides) && (player.powerTurns?.['Path of Life'] ?? -1) < state.turn;
+    if (path && player.bench.some((p) => p && p.energy.some((e) => !e.provides))) {
+      player.powerTurns = { ...player.powerTurns, 'Path of Life': state.turn };
+      const choice: PendingChoice = { player: player.id, source: 'Path of Life', kind: 'moveAttached', target: 'active', anyEnergy: true };
+      if (state.pendingChoice) (state.queuedChoices ??= []).push(choice);
+      else state.pendingChoice = choice;
+    }
     // Magma Pool: the Active Pokémon that moved to the Bench gives a Fire Energy card to the new one.
     if (benched && pokemonPower(benched)?.magmaPool && powerActive(benched, state.cards, sides)) {
       const fire = benched.energy.filter((e) => isEnergyCardOf(e, state.cards, 'fire'));
@@ -3306,10 +3331,12 @@ export function resolveKnockouts(state: GameState, favoured: PlayerId): PlayerId
       const dew = toolNamed(state.cards, pokemon, 'Life Dew') ? 1 : 0;
       // Black Market ◇: 1 fewer for a Darkness Pokémon with Darkness Energy attached, Knocked Out by the opponent's attack's damage.
       const market = pokemon.knockedByAttack === state.turn && state.currentPlayer !== id && stadiumIs(state, 'Black Market ◇') && hasType(inPlayDef(state.cards, pokemon), 'darkness') && energyPool(pokemon, state.cards).some((e) => counts(e, 'darkness')) ? 1 : 0;
+      // Vessel of Life: Shedinja attached as a Pokémon Tool, 1 fewer.
+      const vessel = toolNamed(state.cards, pokemon, 'Shedinja') ? 1 : 0;
       // Settle the Score: how many the taker took this turn.
       const left = taker.prizes.length;
       if (market) addLog(state, `Black Market ◇: 1 fewer Prize card for ${pokemonName(state, pokemon)}.`, id);
-      for (let n = prizesFor(d) + skip + endgame + glutton + belt + fall + virus + plus + fluff - dew - market; n > 0; n--) {
+      for (let n = prizesFor(d) + skip + endgame + glutton + belt + fall + virus + plus + fluff - dew - market - vessel; n > 0; n--) {
         const prize = taker.prizes.pop();
         if (!prize) continue;
         // Greedy Dice, taken face down: played at once, while its player can play Item cards (heads, 1 more Prize card).
@@ -3643,11 +3670,23 @@ function refreshHideout(state: GameState) {
     if (until === undefined || until < state.turn) continue;
     for (const p of [side.active, ...side.bench]) if (p) (p.effects ??= {}).noAttack = Math.max(p.effects?.noAttack ?? 0, until);
   }
-  // Unnerve: while it works, the opponent's Item and Supporter cards do nothing to its Pokémon (omegaBarrier).
+  // Unnerve: while it works, the opponent's Item and Supporter cards do nothing to its Pokémon (omegaBarrier). Double Drive:
+  // while it works, its Pokémon may have 2 Pokémon Tools (toolLimit).
   for (const p of sides.flatMap((side) => [side.active, ...side.bench])) {
     if (!p) continue;
     if (pokemonPower(p)?.unnerve && powerActive(p, state.cards, sides)) p.unnerved = true;
     else delete p.unnerved;
+    if (pokemonPower(p)?.doubleDrive && powerActive(p, state.cards, sides)) p.doubleDrive = true;
+    else delete p.doubleDrive;
+  }
+  // Blazing Energy: through the turn it was used, every Energy on its player's Pokémon is Fire Energy, those put into play since too.
+  for (const side of sides) {
+    if (side.blazingEnergyTurn !== state.turn) continue;
+    for (const p of [side.active, ...side.bench]) {
+      if (!p || p.effects?.energyBurn === state.turn) continue;
+      (p.effects ??= {}).energyBurn = state.turn;
+      markNotByAttack(p, 'energyBurn');
+    }
   }
   // θ Stop: only its own player's Tool Concealment (an Ability) mutes its Pokémon Tools. Fright Night: the same, from its
   // player's Active Pokémon.

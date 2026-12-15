@@ -1,7 +1,7 @@
 // Pokémon Powers: legality, the questions a power asks, and the context power effects run with.
 // Card-specific behaviour lives in effects/ (POWERS), next to the attack effects.
 import type { AttackContext, AttackSituation } from './attacks.js';
-import { isBasicInPlay, isBasicPokemon, isPokemonGX, hasType, holonEnergy, isBasicEnergy, lookupCard, namesMatch, type CardDef, type CardLibrary, type EnergyType, type PokemonCardDef } from './cards.js';
+import { isBasicInPlay, isBasicPokemon, isPokemonGX, isPrismStar, hasType, holonEnergy, isBasicEnergy, lookupCard, namesMatch, type CardDef, type CardLibrary, type EnergyType, type PokemonCardDef } from './cards.js';
 import { powerEffect, trainerEffect } from './effects/index.js';
 import { afflictBetweenTurns, counts, energyPool, toolNamed, type CardInstance, type GameState, type InPlayPokemon, type PlayerId, type PlayerState, type Target } from './engine.js';
 import { addLog, clearSpecialConditions, thetaStop, withThetaStop, effectId, evolvedFromName, flipCoin, hasSpecialCondition, isDelta, lakeTrio, levelledUp, logTool, pokemonName, inPlayDef, sameCards, specialConditionLabel, isEvolved, activeStadium, activeStadiumName, stadiumIs, stadiumInPlay } from './status.js';
@@ -60,7 +60,7 @@ export type PeekTarget = 'deck' | 'oppDeck' | 'oppHand' | 'prize' | 'oppPrize';
 /** What a power can see before it's used. View-safe: the UI builds it from a PlayerView. */
 export interface PowerSituation {
   me: Pick<PlayerState, 'active' | 'bench' | 'hand' | 'discard' | 'powersOffUntil' | 'quickenTurn' | 'activeEnergyTurn' | 'goodNeighborTurn' | 'healDanceTurn' | 'weatherTurn' | 'quickSearchTurn' | 'formChangeTurn' | 'happyDanceTurn' | 'powerTurns' | 'supporterTurn' | 'supporterUid' | 'knockedOutTurn' | 'hexManiacTurn' | 'stitchedUntil'>;
-  opp: Pick<PlayerState, 'active' | 'bench' | 'powersOffUntil' | 'discard' | 'hexManiacTurn' | 'stitchedUntil'>;
+  opp: Pick<PlayerState, 'active' | 'bench' | 'powersOffUntil' | 'discard' | 'hexManiacTurn' | 'stitchedUntil'> & Partial<Pick<PlayerState, 'lostZone'>>;
   /** Sizes of the hidden piles (Peek). */
   counts: { deck: number; prizes: number; oppDeck: number; oppHand: number; oppPrizes: number; /** Of `prizes`, how many are face up (Prize Shift). */ faceUpPrizes?: number };
   /** The Pokémon whose power it is. */
@@ -801,6 +801,22 @@ export interface PowerEffect {
   spaceVirus?: boolean;
   /** Power of Nature: no damage from the opponent's Ultra Beasts' attacks to its player's Pokémon with Grass Energy attached (attacks.ts). */
   powerOfNature?: boolean;
+  /** Protective Shell: no damage to it from the opponent's Pokémon with 2 or fewer Energy attached (attacks.ts' barriers). */
+  protectiveShell?: boolean;
+  /** Harmonics: an Energy card from the hand attached to one of its player's Pokémon, a second may go to that Pokémon (ATTACH_ENERGY). */
+  harmonics?: boolean;
+  /** Shady Tail: on its player's Bench, ◇ (Prism Star) Pokémon in play, both players', can't attack and have no Abilities (garbotoxinStops, attackError). */
+  shadyTail?: boolean;
+  /** Lost Out: the opponent's Pokémon its attacks' damage Knocks Out go to the Lost Zone with their cards (attacks.ts' ko). */
+  lostOut?: boolean;
+  /** Double Drive: it may have 2 Pokémon Tools (refreshHideout's `doubleDrive`, toolLimit). */
+  doubleDrive?: boolean;
+  /** Path of Life: moved from the Bench to the Active Spot on its player's turn, once a turn, Energy from their Bench may move to it (newActives). */
+  pathOfLife?: boolean;
+  /** Mysterious Buzz: on its player's Bench, the opponent's Supporter cards do nothing to their Fairy Pokémon (trainers.ts' withoutProof). */
+  mysteriousBuzz?: boolean;
+  /** Charmed Charm: a Fairy Charm attached to it from the hand may leave the opponent's Active Pokémon Confused (sm8-trainers.ts' fairyCharm). */
+  charmedCharm?: boolean;
   /** Ultra Wall: its player's Ultra Beasts take this much less from the opponent's attacks, after Weakness and Resistance, for each (attacks.ts). */
   ultraWall?: number;
   /** Electric Start: in the opening hand of the player going second, it may be put down face down, Active or Benched (startsActive). */
@@ -1234,7 +1250,14 @@ export const toxicGas = (sides: Sides) =>
  * itself excepted). Gastro Acid: it has no Abilities for a while (`noAbilities`). Silent Lab: a Basic Pokémon has none (refreshHideout).
  */
 export const garbotoxinStops = (pokemon: InPlayPokemon, sides: Sides, cards: CardLibrary) =>
-  pokemon.effects?.noAbilities !== undefined || !!pokemon.silentLab || hexManiac(sides) || stitched(pokemon, sides) || garbotoxinWorks(pokemon, thetaSides(pokemon, sides, cards)) || (!hasType(inPlayDef(cards, pokemon), 'psychic') && bideBarricaded(thetaSides(pokemon, sides, cards))) || devoured(pokemon, thetaSides(pokemon, sides, cards), cards) || alchemized(pokemon, thetaSides(pokemon, sides, cards), cards) || frozenGaze(pokemon, inPlayDef(cards, pokemon), sides, cards) || solShaded(pokemon, thetaSides(pokemon, sides, cards), cards) || lazyStopped(pokemon, thetaSides(pokemon, sides, cards), cards);
+  pokemon.effects?.noAbilities !== undefined || !!pokemon.silentLab || hexManiac(sides) || stitched(pokemon, sides) || garbotoxinWorks(pokemon, thetaSides(pokemon, sides, cards)) || (!hasType(inPlayDef(cards, pokemon), 'psychic') && bideBarricaded(thetaSides(pokemon, sides, cards))) || devoured(pokemon, thetaSides(pokemon, sides, cards), cards) || alchemized(pokemon, thetaSides(pokemon, sides, cards), cards) || frozenGaze(pokemon, inPlayDef(cards, pokemon), sides, cards) || solShaded(pokemon, thetaSides(pokemon, sides, cards), cards) || lazyStopped(pokemon, thetaSides(pokemon, sides, cards), cards) || shadyTailed(pokemon, thetaSides(pokemon, sides, cards), cards);
+
+/**
+ * Shady Tail: a ◇ (Prism Star) Pokémon, while a working Wobbuffet with it is on either player's Bench (never a ◇ Pokémon itself,
+ * so it never waits on itself). Its attacks are stopped too (attackError, shadyTail).
+ */
+export const shadyTailed = (pokemon: InPlayPokemon, sides: Sides, cards: CardLibrary) =>
+  isPrismStar(inPlayDef(cards, pokemon)) && sides.some((s) => s.bench.some((p) => !!p && p !== pokemon && !!pokemonPower(p)?.shadyTail && powerActive(p, cards, sides)));
 
 /**
  * Freezing Gaze: a Pokémon-GX or Pokémon-EX (`def`; never one with Freezing Gaze) while the Active Pokémon of the other player

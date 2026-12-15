@@ -354,8 +354,8 @@ function undoThetaStop(state: GameState, side: PlayerState, snap: { slot: Target
   addLog(state, `θ Stop: ${source} had no effect on ${pokemonName(state, snap.was)}.`, side.id);
 }
 
-/** How many Pokémon Tools the Pokémon may have attached: 1, or 2 with θ Double (an Ancient Trait). */
-export const toolLimit = (cards: CardLibrary, pokemon: InPlayPokemon) => (traitOf(cards, pokemon) === 'thetaDouble' ? 2 : 1);
+/** How many Pokémon Tools the Pokémon may have attached: 1, or 2 with θ Double (an Ancient Trait) or a working Double Drive (refreshHideout's `doubleDrive`). */
+export const toolLimit = (cards: CardLibrary, pokemon: InPlayPokemon) => (traitOf(cards, pokemon) === 'thetaDouble' || pokemon.doubleDrive ? 2 : 1);
 
 /** Whether another Pokémon Tool may be attached to the Pokémon (the one-Tool rule, toolLimit). Every Tool attachment checks this. */
 export const toolRoom = (cards: CardLibrary, pokemon: InPlayPokemon) => (pokemon.attached ?? []).filter((a) => a.tool).length < toolLimit(cards, pokemon);
