@@ -2,7 +2,8 @@
 // region and the soundtrack chosen (the original games' or their remakes'). Songs are named by their album and title in
 // apps/web/public/music/tracks.json (a test checks every one is there). Which song each map plays is the games' own
 // choice, read from the pret decompilations' map data (pokered, pokefirered, pokecrystal, pokeheartgold, pokeemerald):
-// Emerald's maps play Ruby & Sapphire's songs, and Omega Ruby & Alpha Sapphire keeps their places.
+// Emerald's maps play Ruby & Sapphire's songs, and Omega Ruby & Alpha Sapphire keeps their places; X, with no
+// decompilation, from its zone headers (KALOS_X).
 
 import { battlesFought, isBattleKind, type BattleKind, type EncounterKind } from './run.js';
 import { routeAt, RUN_TYPE_IDS, runBosses, runTypeInfo } from './run-type-info.js';
@@ -276,6 +277,51 @@ const UNOVA_BLACK: RegionMusic = {
   victory: 'Victory Against Gym Leader!',
 };
 
+// Kalos (X and Y, issue #305): each map's song its zone header's first song id (tools/routes/xy/xy_data.py's `zone`,
+// `music`), named by the album's track for the places that share the id: 0x0D (Routes 4 to 7 and 22) the Route 4 theme,
+// 0x3A (Routes 8 to 13 and Azure Bay) Route 8's, 0x3B (Routes 15 to 17 and Frost Cavern's mouth) Route 15's, 0x3D
+// (Glittering, Connecting and Terminus Caves, the Lost Hotel and Route 14) Glittering Cave's, Santalune Forest's (0x0E) its
+// own. 0x3E (Route 20, Reflection Cave and Frost Cavern inside) names no track of the album: it plays Santalune Forest's,
+// as Bulbapedia has Reflection Cave's (mine to check with the user). Each gym's city its own theme, every gym zone 0x11
+// (Pokémon Gym), every town's Pokémon Center 0x10, the Elite Four's and Diantha's chambers 0x86, the Pokémon League's.
+// The rival theme is X and Y's friends' (Battle! (Friend)). The only Kalos album in the list, so both soundtracks play it.
+const KALOS_X: RegionMusic = {
+  game: 'X & Y',
+  routes: {
+    'Santalune Forest': 'Santalune Forest',
+    'Route 7': 'Route 4',
+    'Route 10': 'Route 8',
+    'Route 11': 'Route 8',
+    'Route 12': 'Route 8',
+    'Route 13': 'Route 8',
+    'Route 14': 'Glittering Cave',
+    'Frost Cavern': 'Santalune Forest',
+    'Route 17': 'Route 15',
+    'Route 20': 'Santalune Forest',
+  },
+  towns: {
+    santalune: 'Santalune City',
+    cyllage: 'Cyllage City',
+    shalour: 'Shalour City',
+    coumarine: 'Coumarine City',
+    lumiose: 'Lumiose City',
+    laverre: 'Laverre City',
+    anistar: 'Anistar City',
+    snowbelle: 'Snowbelle City',
+  },
+  bike: 'Bicycle',
+  surf: 'Surf',
+  gym: 'Pokémon Gym',
+  league: 'The Pokémon League',
+  center: 'Pokémon Center',
+  healed: 'Pokémon Healed',
+  trainer: ['Battle! (Trainer Battle)', 'Battle! (Wild Pokémon)', 'Battle! (Friend)'],
+  gymLeader: 'Battle! (Gym Leader)',
+  eliteFour: 'Battle! (Elite Four)',
+  champion: 'Battle! (Champion)',
+  victory: 'Victory! (Gym Leader)',
+};
+
 /** Each generation's region's music, by soundtrack. */
 export const REGION_MUSIC: Record<number, Record<Soundtrack, RegionMusic>> = {
   1: { original: KANTO_RED, remastered: KANTO_FIRERED },
@@ -283,6 +329,7 @@ export const REGION_MUSIC: Record<number, Record<Soundtrack, RegionMusic>> = {
   3: { original: HOENN_RUBY, remastered: HOENN_OMEGA_RUBY },
   4: { original: SINNOH_DIAMOND, remastered: SINNOH_DIAMOND },
   5: { original: UNOVA_BLACK, remastered: UNOVA_BLACK },
+  6: { original: KALOS_X, remastered: KALOS_X },
 };
 
 function floors(name: string): Record<string, string> {
@@ -293,10 +340,7 @@ function mapValues(record: Record<string, string>, f: (value: string) => string)
   return Object.fromEntries(Object.entries(record).map(([k, v]) => [k, f(v)]));
 }
 
-/**
- * A generation's region's music, or past the last generation with its own the last one's (Kalos's runs, issue #305, play
- * Black & White's until X and Y's album is in the music player's list).
- */
+/** A generation's region's music, or past the last generation with its own the last one's. */
 const LAST_MUSIC = Math.max(...Object.keys(REGION_MUSIC).map(Number));
 const regionMusic = (gen: number, soundtrack: Soundtrack): RegionMusic => (REGION_MUSIC[Math.min(gen, LAST_MUSIC)] ?? REGION_MUSIC[1]!)[soundtrack];
 const song = (music: RegionMusic, title: string): Song => ({ game: music.game, title });

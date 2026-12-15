@@ -211,6 +211,8 @@ def climb(game, zone, extent, rows, door, leader_model):
     leader = next(p for p in ents['people'] if p['model'] == leader_model)
     lw = ((leader['x'] + 0.5) * T, leader['height'], (leader['y'] + 0.5) * T)
     t_near = lambda k: min((i / 40 for i in range(41)), key=lambda t: abs(xy_data.rail_curve(r, k, t)[0] - lw[0]))
+    # Off the walkway at its point nearest the leader: the gap in the railing before their room (the user's screenshot),
+    # one collision floor at their height from the walkway to them.
     goal_line = min((k for k in walkway if abs(points[lines[k]['a']]['pos'][1] - lw[1]) < 3),
                     key=lambda k: math.dist(xy_data.rail_curve(r, k, t_near(k)), lw))
     first = min(ropes, key=lambda rp: points[lines[rp[0]['line']]['a']]['pos'][1])[0]
@@ -300,7 +302,7 @@ def climb(game, zone, extent, rows, door, leader_model):
                 go(joints[k]['pos'], 'swing')
             else:
                 go(joints[k]['pos'])
-    # Off the walkway across the top platform, to below the leader.
+    # Off the walkway straight up through the railing's gap into the leader's room, to below them.
     lstand = (leader['x'] - x0, leader['y'] - y0)
     lspot = (lstand[0], lstand[1] + 1)
     go(world((lspot[0], lspot[1], lw[1])))

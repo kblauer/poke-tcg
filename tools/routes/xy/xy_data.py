@@ -201,6 +201,7 @@ TILE = 18                    # model units a tile
 NOTHING = 0x01000021
 FILLER = 0x00000004          # every tile of a matrix's unused pieces (Route 17's, Glittering Cave's, Frost Cavern's)
 DEEP_SNOW = (0x25, 0x05)     # low bytes of Route 17's deep snow: its low bit set, but ridden through on Mamoswine
+WATER = 0x06                 # low byte of water (Route 12's bay and river, Route 14's marsh, Frost Cavern's river): walkable in the grid
 
 
 def walkable(t):
@@ -455,9 +456,13 @@ def rails(d):
 
 def rail_curve(r, line, t, lateral=0.0):
     """A point on a zone's rail line (`Game.rails`) at `t` (0 its first point, 1 its last), `lateral` cells (of 18 units)
-    to the side of it (the side vector's way), in world units (x, y, z)."""
+    to the side of it (the side vector's way), in world units (x, y, z). A kind 2 line's side vectors point the other way
+    from the rest's (Coumarine Gym's: inward on its 27 kind 2 walkways, outward on its 46 kind 3 ones), so its lateral is
+    turned round: a negative lateral is the tower's inner side on every line (its climbing ropes there, the user's)."""
     import numpy as np  # noqa: E402
     ln = r['lines'][line]
+    if ln['kind'] == 2:
+        lateral = -lateral
     a, b = r['points'][ln['a']], r['points'][ln['b']]
     p0, p1 = np.array(a['pos']), np.array(b['pos'])
     chord = p1 - p0

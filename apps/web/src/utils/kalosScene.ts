@@ -77,6 +77,8 @@ export interface SpriteState {
   model?: string;
   facing?: Facing;
   walking?: boolean;
+  /** On the water (a surfed route's '~'): standing on a raft, bobbing with it (`makeRaft`). */
+  raft?: boolean;
   /** An overlay's sprite whose head its lift is from, as if it were an overworld sprite's: higher over a taller character. */
   anchor?: string;
 }
@@ -134,6 +136,76 @@ const SPRITE_HEAD = 32 - FOOT;
 /** A step's time when a walk is given none, and how fast a character turns (a quarter turn in about 100 ms, as X's). */
 const STEP = 267;
 const TURN_PER_MS = Math.PI / 2 / 100;
+/** The raft on the water (scene units, a tile is 18; mine, to check with the user): its size, planks, bob and rock. */
+const RAFT = { wide: 20, long: 24, plank: 4, thick: 1.6, bob: 0.6, bobMs: 450, tilt: THREE.MathUtils.degToRad(2.5) };
+/** The raft's planks' colours (one texture each, `woodTexture`). */
+const RAFT_WOODS = ['#7e5530', '#724b28', '#875c35'];
+
+/**
+ * A plank's wood (the raft's; mine): `base` with faint wavy grain along its length, a knot or two, darker edges (the board
+ * lines) and, with `nails`, two nail heads over each crossbar (a third and two thirds along). Drawn on a canvas from a
+ * fixed `seed`, so every raft's planks are alike.
+ */
+function woodTexture(base: string, seed: number, nails: boolean) {
+  const w = 32, h = 192;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+  let r = seed * 9301 + 49297;
+  const rand = () => ((r = (r * 9301 + 49297) % 233280) / 233280);
+  ctx.fillStyle = base;
+  ctx.fillRect(0, 0, w, h);
+  // Grain: thin wavy lines along the plank, some darker, some lighter.
+  for (let i = 0; i < 14; i++) {
+    const x0 = rand() * w, amp = 0.6 + rand() * 1.4, freq = 0.02 + rand() * 0.03, phase = rand() * 6;
+    ctx.strokeStyle = rand() < 0.65 ? `rgba(40, 20, 5, ${0.12 + rand() * 0.14})` : `rgba(255, 225, 180, ${0.06 + rand() * 0.08})`;
+    ctx.lineWidth = 0.6 + rand() * 0.8;
+    ctx.beginPath();
+    for (let y = 0; y <= h; y += 4) {
+      const x = x0 + amp * Math.sin(y * freq + phase);
+      if (y) ctx.lineTo(x, y);
+      else ctx.moveTo(x, y);
+    }
+    ctx.stroke();
+  }
+  // A knot or two, the grain's rings round it.
+  for (let k = 0, n = 1 + Math.floor(rand() * 2); k < n; k++) {
+    const kx = 6 + rand() * (w - 12), ky = 20 + rand() * (h - 40);
+    for (let ring = 3; ring >= 1; ring--) {
+      ctx.strokeStyle = `rgba(45, 22, 6, ${0.12 + 0.08 * (3 - ring)})`;
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.ellipse(kx, ky, ring * 1.4, ring * 3.2, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(40, 18, 4, 0.55)';
+    ctx.beginPath();
+    ctx.ellipse(kx, ky, 1.1, 2.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // The board lines: darker edges and ends.
+  ctx.strokeStyle = 'rgba(30, 14, 3, 0.55)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(1, 1, w - 2, h - 2);
+  // The nails over the crossbars.
+  if (nails) {
+    for (const ny of [h / 3, (2 * h) / 3]) {
+      for (const nx of [w * 0.3, w * 0.7]) {
+        ctx.fillStyle = 'rgba(55, 55, 60, 0.9)';
+        ctx.beginPath();
+        ctx.arc(nx, ny, 1.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(200, 200, 210, 0.5)';
+        ctx.fillRect(nx - 0.8, ny - 0.8, 0.8, 0.8);
+      }
+    }
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.NoColorSpace; // as the map's textures: drawn as written (the renderer outputs linear)
+  tex.anisotropy = 4;
+  return tex;
+}
 const SIDES = { both: THREE.DoubleSide, front: THREE.FrontSide, back: THREE.BackSide };
 
 const images = new Map<string, Promise<HTMLImageElement>>();
@@ -304,6 +376,30 @@ export async function createKalosScene(container: HTMLElement, folder: string, t
     }
   }
 
+  // ---- The raft (an original one, not X's: the user's, 2026-12-14): planks on two crossbars, its top at the feet. ----
+  // Each plank's wood a canvas of its own (`woodTexture`): grain, a knot or two, its edges darker as board lines, and
+  // nails over the crossbars; the planks a little apart, the water showing between them.
+  const plank = new THREE.BoxGeometry(RAFT.plank * 0.9, RAFT.thick, RAFT.long);
+  const bar = new THREE.BoxGeometry(RAFT.wide + 2, RAFT.thick * 0.8, RAFT.plank * 0.7);
+  const plankWoods = RAFT_WOODS.map((colour, i) => new THREE.MeshBasicMaterial({ map: woodTexture(colour, i + 1, true) }));
+  const barWood = new THREE.MeshBasicMaterial({ map: woodTexture('#4c2f18', 9, false) });
+  disposables.push(plank, bar, barWood, ...plankWoods, ...plankWoods.map((m) => m.map!), barWood.map!);
+  const makeRaft = () => {
+    const g = new THREE.Group();
+    const n = Math.round(RAFT.wide / RAFT.plank);
+    for (let i = 0; i < n; i++) {
+      const m = new THREE.Mesh(plank, plankWoods[(i * 2) % plankWoods.length]);
+      m.position.set((i - (n - 1) / 2) * RAFT.plank, -RAFT.thick / 2, (i % 2 ? 1 : -1) * 0.6);
+      g.add(m);
+    }
+    for (const z of [-RAFT.long / 3, RAFT.long / 3]) {
+      const m = new THREE.Mesh(bar, barWood);
+      m.position.set(0, -RAFT.thick * 1.3, z);
+      g.add(m);
+    }
+    return g;
+  };
+
   // ---- Sprites. ----
 
   interface Live {
@@ -324,6 +420,8 @@ export async function createKalosScene(container: HTMLElement, folder: string, t
     /** Its X character, once loaded (`model` the folder asked for), facing `yaw`, at `frame` of its walk. */
     char?: Character;
     model?: string;
+    /** Its raft, while it's on the water. */
+    raft?: THREE.Group;
     yaw: number;
     frame: number;
     walking: boolean;
@@ -410,6 +508,7 @@ export async function createKalosScene(container: HTMLElement, folder: string, t
     );
   };
   const remove = (l: Live) => {
+    if (l.raft) scene.remove(l.raft);
     scene.remove(l.obj);
     l.mat.dispose();
     l.tex?.dispose();
@@ -436,6 +535,7 @@ export async function createKalosScene(container: HTMLElement, folder: string, t
         scene.add(obj);
         shape(l);
         attachModel(l);
+        raftFor(l);
         dirty = true;
         continue;
       }
@@ -455,7 +555,19 @@ export async function createKalosScene(container: HTMLElement, folder: string, t
         l.arc = s.arc ?? 0;
       }
       if (old.opacity !== s.opacity) l.fade = { from: l.opacity, start: t, ms: s.fadeMs };
+      raftFor(l);
       dirty = true;
+    }
+  };
+  /** A sprite's raft put on the water or taken off it, as its state says. */
+  const raftFor = (l: Live) => {
+    if (!!l.state.raft === !!l.raft) return;
+    if (l.raft) {
+      scene.remove(l.raft);
+      l.raft = undefined;
+    } else {
+      l.raft = makeRaft();
+      scene.add(l.raft);
     }
   };
   /**
@@ -473,6 +585,14 @@ export async function createKalosScene(container: HTMLElement, folder: string, t
       l.opacity = l.fade.from + (l.state.opacity - l.fade.from) * f;
       l.mat.opacity = l.opacity;
       if (f < 1) busy = true;
+      if (l.raft) {
+        // Bobbing on the water, the figure on it with it; turned the way the figure faces.
+        const bob = RAFT.bob * Math.sin(t / RAFT.bobMs);
+        l.obj.position.y += bob;
+        l.raft.position.copy(l.obj.position);
+        l.raft.rotation.set(RAFT.tilt * Math.sin(t / RAFT.bobMs + 1), l.yaw, RAFT.tilt * Math.cos(t / (RAFT.bobMs * 1.3)));
+        busy = true;
+      }
       const c = l.char;
       if (!c) continue;
       c.group.position.copy(l.obj.position);

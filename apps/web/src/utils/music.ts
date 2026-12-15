@@ -1,4 +1,4 @@
-// The music player's track list: Pokémon game music (generations 1–5) streamed from KHInsider, listed in
+// The music player's track list: Pokémon game music (generations 1–6) streamed from KHInsider, listed in
 // public/music/tracks.json (only tracks of a minute or more, but for auto play's few hidden ones), and how the player's song list groups it.
 
 export interface Track {
@@ -16,7 +16,7 @@ export interface Track {
 }
 
 /** The generations to filter by; null is all of them. */
-export const MUSIC_GENERATIONS = [1, 2, 3, 4, 5];
+export const MUSIC_GENERATIONS = [1, 2, 3, 4, 5, 6];
 export type GenFilter = number | null;
 
 /** The tracks of a generation (or all), in list order: game by game, each game's other music before its battle music. */

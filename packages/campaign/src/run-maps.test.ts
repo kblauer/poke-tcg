@@ -76,7 +76,7 @@ describe('the map generator, on every run type', () => {
 
   it('surfed routes: spots at sea offer only battles (Swimmers where the route has them), spots ashore no battles, the land battle a battle against anyone else, spots on land ordinary', () => {
     const surfed = RUN_TYPE_IDS.filter((id) => runType(id).routes?.some((r) => r.travel === 'surf'));
-    expect(surfed.sort()).toEqual(['cianwood', 'cinnabar', 'dewford', 'mossdeep', 'sootopolis']);
+    expect(surfed.sort()).toEqual(['cianwood', 'cinnabar', 'coumarine', 'dewford', 'mossdeep', 'sootopolis']);
     for (const id of surfed) {
       const type = runType(id);
       type.routes!.forEach((route, r) => {

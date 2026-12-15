@@ -277,8 +277,10 @@ export function KalosRouteView({
     height: spriteHeight(playerName),
     model: kalosPlayerModel(gender),
     facing: redFace,
-    walking: walker.walking && !walker.sliding,
+    // On the water he stands on his raft as it glides, rather than running (the user's).
+    walking: walker.walking && !walker.sliding && !onWater(shown, walker.tile),
     tile: walker.tile,
+    raft: onWater(shown, walker.tile),
     moveMs: walker.climbing ?? walker.riding ?? walker.jump?.ms ?? stepMs,
     arc: walker.arc,
     opacity: walker.hidden ? 0 : 1,

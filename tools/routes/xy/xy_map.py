@@ -130,11 +130,13 @@ def trim_top(out):
 
 def walk_grid(z, pieces, extent, top, tops=None):
     """The picture's tiles (its headroom's `top` rows first, blocked): `rows` ('.' walkable, '#' not: `xy_data.walkable`,
-    with `bridges` when the drawn ground's heights `tops` are given), `grass` ('g' tall grass), and the zone's `warps`
+    with `bridges` when the drawn ground's heights `tops` are given), `grass` ('g' tall grass), `water` ('~' water,
+    `xy_data.WATER`: walkable, surfed where the map is), and the zone's `warps`
     (their tiles, the zone each leads to) and `people` (their tiles, trainers' `sight`)."""
     x0, y0, x1, y1 = extent
     rows = [['#'] * (x1 - x0) for _ in range(top + y1 - y0)]
     grass = [['.'] * (x1 - x0) for _ in range(top + y1 - y0)]
+    water = [['.'] * (x1 - x0) for _ in range(top + y1 - y0)]
     for col, row, p in pieces:
         for k, t in enumerate(p['tiles']):
             tx, ty = col * xy_data.PIECE + k % p['width'], row * xy_data.PIECE + k // p['width']
@@ -142,13 +144,15 @@ def walk_grid(z, pieces, extent, top, tops=None):
                 rows[top + ty - y0][tx - x0] = '.'
                 if t >> 13 & 1:
                     grass[top + ty - y0][tx - x0] = 'g'
+                if t & 0xFF == xy_data.WATER:
+                    water[top + ty - y0][tx - x0] = '~'
     if tops is not None:
         bridges(rows, tops, top)
     # Each warp's number in the zone (`index`) and the one it leads to in its zone (`warp`): Route 20's lead back into it.
     warps = [{'x': int(e['x'] // xy_data.TILE) - x0, 'y': top + int(e['y'] // xy_data.TILE) - y0, 'to': e['zone'], 'index': i, 'warp': e['warp']}
              for i, e in enumerate(z['entities']['warps']) if e['type'] == 0]
     people = [{'x': e['x'] - x0, 'y': top + e['y'] - y0, 'sight': e['sight']} for e in z['entities']['people']]
-    return {'rows': [''.join(r) for r in rows], 'grass': [''.join(r) for r in grass], 'warps': warps, 'people': people}
+    return {'rows': [''.join(r) for r in rows], 'grass': [''.join(r) for r in grass], 'water': [''.join(r) for r in water], 'warps': warps, 'people': people}
 
 
 LEVEL = 3   # model units: a bridge's tiles lie within this of the ground at its ends (a sixth of a tile; X's decks lie 0-1 above)

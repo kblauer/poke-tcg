@@ -54,11 +54,14 @@ MAPS = {
 BRIDGES = {'frost_cavern'}
 # The user's fixes, by map, in the map's own tiles (after the crop): spots (by number, from 1), entrance, exit, tiles made
 # walkable or not. Empty until the review.
-USER_SPOTS = {}
+USER_SPOTS = {'route12': {9: (99, 39)}}  # the user's: encounter 9 down off the water, its people on the beach
 USER_ENTRANCE = {}
 USER_EXIT = {}
 USER_WALKABLE = {}
 USER_BLOCKED = {}
+# Maps surfed where the walk crosses water (the walk grid's `water`, '~'; `travel: 'surf'` with ordinary land spots: the
+# user's, 2026-12-14, Route 12's river and Azure Bay). The other maps' water stays walked as the grid has it.
+SURF = {'route12'}
 
 HEAD = """// The Kalos gym runs' maps, from Pokémon X (issue #305; the maps proposed there, agreed with the user 2026-12-14): live 3D
 // scenes (the user's, 2026-12-14: KalosRouteView draws `scene` with three.js) on X's own walk grid, each with its spots
@@ -147,13 +150,16 @@ def main():
             if t not in reach:
                 print('NO WALK:', name, 'entrance', ent, 'to', t)
         spots_ = '\n'.join(f'    {{ x: {x}, y: {y} }},' for x, y in spots)
+        if name in SURF:
+            rows = [''.join('~' if c == '.' and w == '~' else c for c, w in zip(r, wr)) for r, wr in zip(rows, grid['water'])]
+        surf = "\n  travel: 'surf',\n  landSpots: true," if name in SURF else ''
         grass = grid['grass']
         grass_ = grid_ts('grass', grass) if any('g' in r for r in grass) else ''
         out.append(f"""
 /** {title}: {what}. Spots along the walk from its entrance to its exit, picked by the generator. */
 export const {const}: Route = {{
   flow: '{flow}',
-  sprites: 'bw',
+  sprites: 'bw',{surf}
   entrance: {{ x: {ent[0]}, y: {ent[1]} }},
   exit: {{ x: {end[0]}, y: {end[1]} }},
   name: '{title}',
