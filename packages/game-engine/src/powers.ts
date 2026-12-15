@@ -446,7 +446,7 @@ export interface PowerEffect {
   /** Primal Stare: as its owner's Active Pokémon, the opponent can't play Evolution cards from the hand onto their Active Pokémon (primalBlock). */
   primalStare?: boolean;
   /** Safeguard ('ex'), Wonder Guard ('evolvedOrEx'): attacks by the opponent's Pokémon-ex (and Evolved Pokémon) don't affect it (attacks.ts). Safeguard (Black & White series, 'pokemonEX'): nor Pokémon-EX. */
-  guardFrom?: 'ex' | 'evolvedOrEx' | 'dark' | 'pokemonEX' | /** Bright Down: Pokémon with Abilities. */ 'ability' | /** Renegade Pulse: Mega Evolution Pokémon. */ 'mega';
+  guardFrom?: 'ex' | 'evolvedOrEx' | 'dark' | 'pokemonEX' | /** Bright Down: Pokémon with Abilities. */ 'ability' | /** Renegade Pulse: Mega Evolution Pokémon. */ 'mega' | /** Luminous Barrier: Pokémon-GX and Pokémon-EX. */ 'gxOrEX';
   /** Submerge: while it's on the Bench, the opponent's attacks do no damage to it (attacks.ts). */
   benchImmune?: boolean;
   /** Energy Guard: with a basic Energy card attached, the opponent's attack damage to it is this much less, after Weakness and Resistance. */
@@ -803,6 +803,8 @@ export interface PowerEffect {
   pheromoneStamina?: boolean;
   /** Heal Block: with its player's Lunatone in play (`'alone'`: whatever else is in play, Bronzong's), no damage counters can be removed from any Pokémon (engine.ts). */
   healBlock?: boolean | 'alone';
+  /** With `healBlock: true`: the Pokémon its player must have in play instead of Lunatone (Burning Shadows Lunatone's: Solrock). */
+  healBlockPartner?: string;
   /** Dittobolic: the opponent can have only 4 Benched Pokémon (refreshHideout's `benchLimit`). */
   dittobolic?: boolean;
   /** Lonely Bone: 20 less damage from the opponent's attacks for each Marowak in its player's discard pile (attacks.ts). */
@@ -886,6 +888,16 @@ export interface PowerEffect {
   energyKeeper?: boolean;
   /** Memories of Dawn: it can use the attacks of its player's Basic Pokémon in play (usableAttacks). */
   memoriesOfDawn?: boolean;
+  /** Shadow Hunt (an Ability): it can use the attacks of the Basic Pokémon in its player's discard pile (usableAttacks' `discard`). */
+  shadowHunt?: boolean;
+  /** Disgusting Pollen (an Ability): as its player's Active Pokémon, the opponent's Basic Pokémon can't attack (attackError). */
+  basicLock?: boolean;
+  /** Light's End (an Ability): no damage to it from attacks by Pokémon of this type (attacks.ts). */
+  damageProofFrom?: EnergyType;
+  /** More Poison (an Ability): 1 more damage counter on each of the opponent's Poisoned Pokémon between turns, each one adding up (betweenTurns). */
+  morePoison?: boolean;
+  /** Wimp Out (an Ability): no Retreat Cost during its player's first turn (refreshHideout's `wimpOut`, retreatCost). */
+  wimpOut?: boolean;
   /** Kinesis: its player playing a card of this name from the hand to evolve it, before it evolves, `beforeEvolving` runs (engine.ts' EVOLVE). */
   evolvesInto?: string;
   beforeEvolving?: (state: GameState, owner: PlayerState, pokemon: InPlayPokemon) => void;

@@ -366,6 +366,8 @@ export interface InPlayPokemon {
   healedTurn?: number;
   /** Heavy Boots works on it (its Retreat Cost 3 or more: refreshHideout): 20 more HP, and it can't be Confused (conditionBarred). */
   heavyBoots?: boolean;
+  /** Wimp Out works on it (its player's first turn: refreshHideout): no Retreat Cost (retreatCost). */
+  wimpOut?: boolean;
   /** Chaos Tower (the Stadium in play): the Special Conditions it can't have, by which way the Stadium faces (refreshHideout; conditionBarred). */
   chaosTower?: ('asleep' | 'paralyzed' | 'confused' | 'poisoned')[];
   /** Special Condition; only the active Pokémon can have one. Missing in older games. */
@@ -949,7 +951,8 @@ function healBlocked(state: GameState, target?: { pokemon: InPlayPokemon; owner:
     const reaches = (p: InPlayPokemon) => !target || side.id === target.owner || !pokemonPower(p)?.ability || !thetaStop(state.cards, target.pokemon);
     const own = [side.active, ...side.bench];
     if (own.some((p) => p && pokemonPower(p)?.healBlock === 'alone' && powerActive(p, state.cards, sides) && reaches(p))) return true;
-    return own.some((p) => p && pokemonPower(p)?.healBlock === true && powerActive(p, state.cards, sides) && reaches(p)) && own.some((q) => q && namesMatch(inPlayDef(state.cards, q).name, 'Lunatone'));
+    // Its partner: Lunatone, or Burning Shadows Lunatone's Solrock (`healBlockPartner`).
+    return own.some((p) => p && pokemonPower(p)?.healBlock === true && powerActive(p, state.cards, sides) && reaches(p) && own.some((q) => q && namesMatch(inPlayDef(state.cards, q).name, pokemonPower(p)!.healBlockPartner ?? 'Lunatone')));
   });
 }
 
@@ -1536,6 +1539,11 @@ function act(prev: GameState, playerId: PlayerId, action: GameAction): ActionRes
         target.damage += 20;
         addLog(state, `Galactic HQ put 2 damage counters on ${pokemonName(state, target)}.`, me.id);
       }
+      // Po Town: 3 damage counters on a Pokémon evolved from the hand.
+      if (stadiumIs(state, 'Po Town')) {
+        target.damage += 30;
+        addLog(state, `Po Town put 3 damage counters on ${pokemonName(state, target)}.`, me.id);
+      }
       // Darkest Impulse: the opponent's working Dark Ampharos puts 2 damage counters on it (one, however many; agreed).
       const impulse = [opp.active, ...opp.bench].find((p) => p && pokemonPower(p)?.darkestImpulse && powerActive(p, state.cards, [me, opp]));
       if (impulse) {
@@ -1834,7 +1842,7 @@ function attackAction(
   choices: AttackChoices,
   { flee, reflipped = false }: { flee?: number; reflipped?: boolean } = {},
 ): ActionResult {
-  const usable = usableAttacks(me.active!, state.cards, { recall: recallsAttacks(state, me), bench: me.bench, defender: opp.active, oppBench: opp.bench, stadium: activeStadium(state)?.card ?? null, sides: [me, opp] })[attackIndex];
+  const usable = usableAttacks(me.active!, state.cards, { discard: me.discard, recall: recallsAttacks(state, me), bench: me.bench, defender: opp.active, oppBench: opp.bench, stadium: activeStadium(state)?.card ?? null, sides: [me, opp] })[attackIndex];
   const esp = !reflipped && (me.active!.attached ?? []).some((a) => lookupCard(state.cards, a.card.defId).name === "Sabrina's ESP");
   // Victory Star (an Ability): once a turn, however many Victini, the attack's coins can be flipped again, as with Sabrina's ESP.
   const victory = !reflipped && !esp && (me.powerTurns?.['Victory Star'] ?? -1) < state.turn && [me.active, ...me.bench].some((p) => p && pokemonPower(p)?.victoryStar && powerActive(p, state.cards, [me, opp]));
@@ -1911,7 +1919,7 @@ function preAttackQuestion(state: GameState, me: PlayerState, opp: PlayerState, 
   if (cyclone) {
     const checked = checkAttack(attackSituation(state, me, opp), attackIndex, given);
     if ('error' in checked) return fail(checked.error);
-    const source = usableAttacks(me.active!, state.cards, { bench: me.bench, defender: opp.active, oppBench: opp.bench, stadium: activeStadium(state)?.card, sides: [me, opp] })[attackIndex]?.attack.name ?? 'Attack';
+    const source = usableAttacks(me.active!, state.cards, { discard: me.discard, bench: me.bench, defender: opp.active, oppBench: opp.bench, stadium: activeStadium(state)?.card, sides: [me, opp] })[attackIndex]?.attack.name ?? 'Attack';
     state.pendingChoice = { player: opp.id, source, kind: 'ninjaTrick', attackIndex, choices: checked.choices, forced: true };
     return ok(state);
   }
@@ -1925,7 +1933,7 @@ function preAttackQuestion(state: GameState, me: PlayerState, opp: PlayerState, 
   const checked = checkAttack(attackSituation(state, me, opp), attackIndex, given);
   if ('error' in checked) return fail(checked.error);
   if (ask && !ninja && !flee && !protector) {
-    const source = usableAttacks(me.active!, state.cards, { bench: me.bench, defender: opp.active, oppBench: opp.bench, stadium: activeStadium(state)?.card, sides: [me, opp] })[attackIndex]?.attack.name ?? 'Attack';
+    const source = usableAttacks(me.active!, state.cards, { discard: me.discard, bench: me.bench, defender: opp.active, oppBench: opp.bench, stadium: activeStadium(state)?.card, sides: [me, opp] })[attackIndex]?.attack.name ?? 'Attack';
     state.pendingChoice = { player: opp.id, source, kind: 'beforeAttack', question: ask, attackIndex, choices: checked.choices, picked: [] };
     return ok(state);
   }
@@ -2214,7 +2222,7 @@ export const retreatCost = (pokemon: InPlayPokemon, cards: CardLibrary, sides: P
   // Tailwind: 0 this turn.
   // Fluffy Berry, and Holon Energy WP with a basic Psychic Energy card: 0.
   // Hover Hit: 0 for a while.
-  ['Balloon Berry', 'Fluffy Berry', 'Float Stone'].some((n) => toolNamed(cards, pokemon, n)) || holonWith(pokemon, cards, 'WP', 'psychic') || zoomed(pokemon, cards, sides) || pokemon.effects?.tailwind !== undefined || pokemon.effects?.hoverHit !== undefined ? 0 : Math.max(
+  ['Balloon Berry', 'Fluffy Berry', 'Float Stone'].some((n) => toolNamed(cards, pokemon, n)) || holonWith(pokemon, cards, 'WP', 'psychic') || zoomed(pokemon, cards, sides) || pokemon.effects?.tailwind !== undefined || pokemon.effects?.hoverHit !== undefined || pokemon.wimpOut ? 0 : Math.max(
     0,
     (inPlayDef(cards, pokemon).retreatCost ?? 0) +
       // Tentacle Wrap: 1 more.
@@ -2664,7 +2672,10 @@ function betweenTurns(state: GameState) {
   const virbank = stadiumIs(state, 'Virbank City Gym');
   const poisoned = actives.filter(({ active }) => active.poison);
   for (const { id, active, name } of poisoned) {
-    const damage = active.poison! + (virus ? 10 : 0) + (virbank ? 20 : 0);
+    // More Poison (an Ability): 1 more for each of the other player's working Seviper with it.
+    const more = all.filter((side) => side.id !== id).flatMap((side) => [side.active, ...side.bench]).filter((p) => p && pokemonPower(p)?.morePoison && powerActive(p, state.cards, all)).length;
+    const damage = active.poison! + (virus ? 10 : 0) + (virbank ? 20 : 0) + 10 * more;
+    if (more) addLog(state, `More Poison: ${more} more damage counter${more === 1 ? '' : 's'} on ${name}.`, id);
     active.damage += damage;
     if (virus) addLog(state, `Toxic Virus: 1 more damage counter on ${name}.`, id);
     if (virbank) addLog(state, `Virbank City Gym: 2 more damage counters on ${name}.`, id);
@@ -3632,6 +3643,11 @@ function refreshHideout(state: GameState) {
       if (toolNamed(state.cards, p, 'Expert Belt')) p.hpPlus = (p.hpPlus ?? 0) + 20;
       // Giant Cape: 20 more HP.
       if (toolNamed(state.cards, p, 'Giant Cape')) p.hpPlus = (p.hpPlus ?? 0) + 20;
+      // Bodybuilding Dumbbells: 40 more HP for a Stage 1 Pokémon.
+      if (toolNamed(state.cards, p, 'Bodybuilding Dumbbells') && inPlayDef(state.cards, p).stage === 'stage1') p.hpPlus = (p.hpPlus ?? 0) + 40;
+      // Wimp Out (an Ability): no Retreat Cost during its player's first turn (turns 1 and 2 are each player's first).
+      if (pokemonPower(p)?.wimpOut && powerActive(p, state.cards, sides) && state.turn <= 2 && state.currentPlayer === player.id) p.wimpOut = true;
+      else delete p.wimpOut;
       // Fighting Fury Belt: 40 more HP for a Basic Pokémon.
       if (toolNamed(state.cards, p, 'Fighting Fury Belt') && isBasicInPlay(inPlayDef(state.cards, p))) p.hpPlus = (p.hpPlus ?? 0) + 40;
       // Antibodies, Immunity (an Ability's `noConditions`): its Special Conditions are removed (conditionFree keeps new ones off).

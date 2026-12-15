@@ -1,6 +1,6 @@
 // Attack resolution: legality, the choices an attack asks for, damage (weakness, resistance,
 // prevention) and the helpers card effects use. Card-specific behaviour lives in effects/.
-import { isBasicInPlay, isGXAttack, conditionProof, hasOwner, hasType, isBasicEnergy, lookupCard, namesMatch, typeName, typesOf, weaknessLabel, type Attack, type CardLibrary, type EnergyType, type PokemonCardDef } from './cards.js';
+import { isBasicInPlay, isBasicPokemon, isGXAttack, isPokemonGX, conditionProof, hasOwner, hasType, isBasicEnergy, lookupCard, namesMatch, typeName, typesOf, weaknessLabel, type Attack, type CardLibrary, type EnergyType, type PokemonCardDef } from './cards.js';
 import { attackEffect, powerEffect, trainerEffect } from './effects/index.js';
 import {
   afflictBetweenTurns,
@@ -205,7 +205,8 @@ export function usableAttacks(
     stadium = null,
     sides = [{ active: attacker, bench: [...bench] }, { active: defender, bench: [...oppBench] }],
     lostZones,
-  }: { recall?: boolean; bench?: readonly (InPlayPokemon | null)[]; defender?: InPlayPokemon | null; oppBench?: readonly (InPlayPokemon | null)[]; stadium?: CardInstance | null; /** Both players, for whether the copying powers work (Goop Gas, auras); without them, made up from the rest. */ sides?: Sides; /** Both Lost Zones (Lost Link); without them, the sides'. */ lostZones?: readonly CardInstance[] } = {},
+    discard = [],
+  }: { /** The attacking player's discard pile (Shadow Hunt). */ discard?: readonly CardInstance[]; recall?: boolean; bench?: readonly (InPlayPokemon | null)[]; defender?: InPlayPokemon | null; oppBench?: readonly (InPlayPokemon | null)[]; stadium?: CardInstance | null; /** Both players, for whether the copying powers work (Goop Gas, auras); without them, made up from the rest. */ sides?: Sides; /** Both Lost Zones (Lost Link); without them, the sides'. */ lostZones?: readonly CardInstance[] } = {},
 ): UsableAttack[] {
   // Shapeshift: the attached Evolution card's attacks, with that card's effects.
   const source = shapeshiftCard(attacker)?.defId ?? effectId(attacker);
@@ -284,6 +285,13 @@ export function usableAttacks(
         return d.kind === 'pokemon' ? d.attacks.map((attack) => ({ attack, source: d.id, from: d.name })) : [];
       })
     : [];
+  // Shadow Hunt: the attacks of each Basic Pokémon card in the player's discard pile (each card once, however many copies).
+  const hunted = working?.shadowHunt
+    ? [...new Map(discard.map((c) => [c.defId.replace(/-reverse$/, ''), c.defId])).values()].flatMap((id) => {
+        const d = lookupCard(cards, id);
+        return isBasicPokemon(d) && d.kind === 'pokemon' ? d.attacks.map((attack) => ({ attack, source: id, from: d.name })) : [];
+      })
+    : [];
   // A Technical Machine attached to it: its attack.
   const machines = (attacker.attached ?? []).flatMap((a) => {
     const attack = trainerEffect(a.card.defId)?.technicalMachine;
@@ -294,11 +302,11 @@ export function usableAttacks(
   // A Stadium's attack (Rocket's Tricky Gym: for Pokémon with Dark or Rocket's in their names).
   const gym = stadium ? trainerEffect(stadium.defId)?.stadiumAttack : undefined;
   const gymAttack = gym && gym.for(def(cards, attacker).name, attacker, cards) ? [{ attack: gym.attack, source: stadium!.defId, from: lookupCard(cards, stadium!.defId).name }] : [];
-  return [...own, ...levels, ...dna, ...genes, ...lower, ...remembered, ...linked, ...copied, ...mimicked, ...shared, ...lost, ...machines, ...gymAttack];
+  return [...own, ...levels, ...dna, ...genes, ...lower, ...remembered, ...linked, ...copied, ...mimicked, ...shared, ...lost, ...machines, ...gymAttack, ...hunted];
 }
 
 /** Every attack the situation's attacker can use, by attack index (its own, then Recall's, Technical Machines'…). */
-export const situationAttacks = (s: AttackSituation) => usableAttacks(s.attacker, s.cards, { recall: s.recall, bench: s.ownBench, defender: s.defender, oppBench: s.opponentBench, stadium: s.stadium, ...(s.lostZones && { lostZones: s.lostZones }) });
+export const situationAttacks = (s: AttackSituation) => usableAttacks(s.attacker, s.cards, { discard: s.ownDiscard, recall: s.recall, bench: s.ownBench, defender: s.defender, oppBench: s.opponentBench, stadium: s.stadium, ...(s.lostZones && { lostZones: s.lostZones }) });
 const attackAt = (s: AttackSituation, attackIndex: number) => situationAttacks(s)[attackIndex];
 
 /** How many Special Conditions a Pokémon has (Camouflage Pattern). */
@@ -583,9 +591,9 @@ export function attackError(s: AttackSituation, attackIndex: number): string | n
     return `Power Saver: ${attackerDef.name} can't attack while ${saverMax} or fewer Pokémon in play have ${saver} in their names`;
   }
   // Intimidating Ring (the Defending Pokémon's), and Shining Horn (a Skarmory that's its player's only Pokémon in play):
-  // Basic Pokémon can't attack.
+  // Basic Pokémon can't attack. Disgusting Pollen (an Ability): the same, as its player's Active Pokémon.
   if (isBasicInPlay(attackerDef)) {
-    const ring = working(s.defender)?.intimidatingRing || working(s.defender)?.intimidatingArmor;
+    const ring = working(s.defender)?.intimidatingRing || working(s.defender)?.intimidatingArmor || working(s.defender)?.basicLock;
     const horn = working(s.defender)?.shiningHorn && !s.opponentBench.some(Boolean);
     if (ring || horn) return `${def(s.cards, s.defender).power!.name}: ${attackerDef.name} can't attack`;
   }
@@ -1283,6 +1291,8 @@ function createContext(
     if (from === 'ability') return theirs && !!pokemonPower(attacker)?.ability;
     // Renegade Pulse ('mega'): nor by Mega Evolution Pokémon (Primal Reversion too).
     if (from === 'mega') return theirs && attackerDef.stage === 'mega';
+    // Luminous Barrier ('gxOrEX'): nor by Pokémon-GX or Pokémon-EX (never Pokémon-ex).
+    if (from === 'gxOrEX') return theirs && (isPokemonGX(attackerDef) || !!attackerDef.pokemonEX);
     if (theirs && !def(state.cards, p).pokemonEX && toolNamed(state.cards, p, 'Silver Mirror') && isPlasmaPokemon(state.cards, attacker)) return true;
     // Neutral Shield: the opponent's Evolved Pokémon only ("excluding your own"; the XY print's "your opponent's Evolution Pokémon").
     return (evolved && theirs && !!passive(p)?.neutralShield) || (!!from && theirs && (!!attackerDef.ex || (from === 'evolvedOrEx' && evolved)));
@@ -1560,6 +1570,12 @@ function createContext(
     if (damage > 0 && owner !== me && passive(p)?.redArmor && attacker.energy.some((e) => isSpecialEnergy(state.cards, e))) {
       damage = noted('Red Armor', damage, 0);
       log(`Red Armor prevented the damage to ${pokemonName(state, p)}.`, owner.id);
+    }
+    // Light's End: no damage from attacks by Pokémon of its type (Colorless), whoever's.
+    const proofFrom = passive(p)?.damageProofFrom;
+    if (damage > 0 && proofFrom && hasType(attackerDef, proofFrom)) {
+      damage = noted(def(state.cards, p).power!.name, damage, 0);
+      log(`${def(state.cards, p).power!.name} prevented the damage to ${pokemonName(state, p)}.`, owner.id);
     }
     if (damage > 0 && passive(p)?.shellArmor) {
       damage = noted('Shell Armor', damage, Math.max(0, damage - 10));
@@ -2006,6 +2022,11 @@ function createContext(
     const target: Target = owner.active === p ? 'active' : owner.bench.indexOf(p);
     if (passive(p)?.goldenWing && others.length && p.energy.some((e) => !e.provides)) {
       (state.queuedChoices ??= []).push({ player: owner.id, source: 'Golden Wing', kind: 'energyGrounding', target, to: others[0]!.card.uid, expAll: others.map((q) => q.card.uid), goldenWing: 2 });
+    }
+    // Wishful Baton (on their Active Pokémon): up to 3 of its basic Energy cards to 1 of their Benched Pokémon (as Golden Wing).
+    const benched = owner.bench.filter((q): q is InPlayPokemon => !!q);
+    if (owner.active === p && toolNamed(state.cards, p, 'Wishful Baton') && benched.length && p.energy.some((e) => !e.provides && isBasicEnergy(lookupCard(state.cards, e.defId)))) {
+      (state.queuedChoices ??= []).push({ player: owner.id, source: 'Wishful Baton', kind: 'energyGrounding', target, to: benched[0]!.card.uid, expAll: benched.map((q) => q.card.uid), goldenWing: 3, baton: true });
     }
     // Reactive Recharge: any number of its React Energy cards to its player's other Pokémon.
     const react = reactCount(p, state.cards);

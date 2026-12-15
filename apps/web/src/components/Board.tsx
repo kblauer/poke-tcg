@@ -380,7 +380,7 @@ export function Board({
     phase !== 'setup' &&
     view.turn > 1 &&
     !!self.active &&
-    usableAttacks(self.active, view.cards, { recall: !!self.recall, bench: self.bench, defender: view.opponent.active, oppBench: view.opponent.bench, stadium: activeStadium(view)?.card ?? null }).some((_, i) => attack.error(i) === null);
+    usableAttacks(self.active, view.cards, { discard: self.discard, recall: !!self.recall, bench: self.bench, defender: view.opponent.active, oppBench: view.opponent.bench, stadium: activeStadium(view)?.card ?? null }).some((_, i) => attack.error(i) === null);
 
   const playerSlot = (id: SlotId, pokemon: InPlayPokemon | null) => {
     const switchIn = retreat.targets.has(id);
@@ -601,6 +601,7 @@ export function Board({
         bench={self.bench}
         oppBench={view.opponent.bench}
         stadium={activeStadium(view)?.card ?? null}
+        discard={self.discard}
         pending={pending}
         attack={{
           ...attack,

@@ -38,6 +38,7 @@ export function AttackList({
   bench = [],
   oppBench = [],
   stadium = null,
+  discard = [],
 }: {
   pokemon: InPlayPokemon;
   /** The opponent's active Pokémon, if any. */
@@ -57,6 +58,8 @@ export function AttackList({
   oppBench?: (InPlayPokemon | null)[];
   /** The Stadium in play, for its attack (Rocket's Tricky Gym), listed last with its name. */
   stadium?: CardInstance | null;
+  /** The player's discard pile, for Shadow Hunt's attacks of its Basic Pokémon (listed last, with their names). */
+  discard?: CardInstance[];
 }) {
   // A Transformed Ditto has the Defending Pokémon's attacks.
   const def = inPlayDef(cards, pokemon);
@@ -104,7 +107,7 @@ export function AttackList({
   });
   return (
     <div className="flex flex-col gap-1">
-      {usableAttacks(pokemon, cards, { recall, bench, defender, oppBench, stadium }).map(({ attack: a, source, from }, i) => {
+      {usableAttacks(pokemon, cards, { recall, bench, defender, oppBench, stadium, discard }).map(({ attack: a, source, from }, i) => {
         const error = attack.error(i);
         const usable = canAttack && error === null;
         // Variable damage ("30+", "10×", "?") depends on the card text, so it's shown as printed.
