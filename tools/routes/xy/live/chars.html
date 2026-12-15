@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kalos characters</title>
+<!-- A character prototype (issue #305's step 3), written next to xy_chars.py's chars.json/chars.bin/tex/ by xy_chars.py:
+     one of X's field characters drawn by three.js, skinned in the vertex shader by the motion's baked skin matrices
+     (a frame's bones x 3x4, played at 30 frames a second), each material's texture combiner as live/index.html makes
+     it (copied here: live/index.html is the maps' prototype). ?anim=NAME picks a motion, ?t=SECONDS stops the clock
+     there, ?yaw=DEGREES turns the camera round the character, ?pitch=DEGREES looks down, ?zoom=N comes N times closer to
+     the point ?ty=UNITS up, ?outline=0 leaves the outlines off, ?debug=tex|alpha|vcol|toon. The fragment secondary colour
+     (the combiners' source 2) is the material's toon ramp (chars.json's luts) read at L.N, the edge pass's outlines an
+     inverted hull (kalosCharacter.ts' reading, ported back). -->
+<style>
+  html, body { margin: 0; height: 100%; background: #5b7a5e; overflow: hidden; font: 13px system-ui, sans-serif; }
+  #hud { position: fixed; left: 10px; top: 10px; padding: 8px 10px; background: rgba(0, 0, 0, .6); color: #eee; border-radius: 6px; line-height: 1.5; }
+  #hud b { color: #fd6; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+<div id="hud">Loading…</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const hud = document.getElementById('hud');
+const params = new URLSearchParams(location.search);
+const DEBUG = params.get('debug');
+const data = await (await fetch('chars.json')).json();
+const bin = await (await fetch('chars.bin')).arrayBuffer();
+const names = Object.keys(data.animations);
+let anim = data.animations[params.get('anim')] ?? data.animations.walk ?? data.animations[names[0]];
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x5b7a5e);
+const camera = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 1, 2000);
+
+const loader = new THREE.TextureLoader();
+const textures = {};
+const WRAP = { 0: THREE.ClampToEdgeWrapping, 1: THREE.ClampToEdgeWrapping, 2: THREE.RepeatWrapping, 3: THREE.MirroredRepeatWrapping };
+function texture(name, wrap) {
+  const key = `${name}|${wrap}`;
+  if (!textures[key]) {
+    const t = loader.load(`tex/${name}.png`);
+    t.flipY = true; // the PICA's textures are bottom-up
+    t.wrapS = WRAP[wrap?.[0]] ?? THREE.RepeatWrapping;
+    t.wrapT = WRAP[wrap?.[1]] ?? THREE.RepeatWrapping;
+    textures[key] = t;
+  }
+  return textures[key];
+}
+const WHITE = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+WHITE.needsUpdate = true;
+
+// ---- The texture combiner as GLSL (xy_render.combine). ----
+const f = (v) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
+const rgba = (v) => `vec4(${f((v & 255) / 255)}, ${f(((v >>> 8) & 255) / 255)}, ${f(((v >>> 16) & 255) / 255)}, ${f(((v >>> 24) & 255) / 255)})`;
+function rgbOperand(s, op) {
+  return { 0: `${s}.rgb`, 1: `(1.0 - ${s}.rgb)`, 2: `vec3(${s}.a)`, 3: `vec3(1.0 - ${s}.a)`, 4: `vec3(${s}.r)`, 5: `vec3(1.0 - ${s}.r)`,
+    8: `vec3(${s}.g)`, 9: `vec3(1.0 - ${s}.g)`, 12: `vec3(${s}.b)`, 13: `vec3(1.0 - ${s}.b)` }[op] ?? `${s}.rgb`;
+}
+function alphaOperand(s, op) {
+  return { 0: `${s}.a`, 1: `(1.0 - ${s}.a)`, 2: `${s}.r`, 3: `(1.0 - ${s}.r)`, 4: `${s}.g`, 5: `(1.0 - ${s}.g)`, 6: `${s}.b`, 7: `(1.0 - ${s}.b)` }[op];
+}
+function operate(op, a, b, c, rgb) {
+  switch (op) {
+    case 0: return a;
+    case 1: return `${a} * ${b}`;
+    case 2: return `${a} + ${b}`;
+    case 3: return `${a} + ${b} - 0.5`;
+    case 4: return `${a} * ${c} + ${b} * (1.0 - ${c})`;
+    case 5: return `${a} - ${b}`;
+    case 6: case 7: return rgb ? `vec3(4.0 * dot(${a} - 0.5, ${b} - 0.5))` : `4.0 * (${a} - 0.5) * (${b} - 0.5)`;
+    case 8: return `${a} * ${b} + ${c}`;
+    case 9: return `(${a} + ${b}) * ${c}`;
+    default: return a;
+  }
+}
+function fragmentShader(m) {
+  const lines = ['vec4 primary = vColor;', 'vec4 frag = vec4(vLit, 1.0);', 'vec4 zero = vec4(0.0);',
+    m.toon ? 'vec4 second = vec4(vec3(texture2D(tToon, vec2((dot(normalize(vNormal), LIGHT) + 1.0) * 0.5 + 1.0 / 512.0, 0.5)).r), 1.0);' : 'vec4 second = zero;',
+    'vec4 tex0 = texture2D(t0, vUv0);', 'vec4 tex1 = texture2D(t1, vUv1);', 'vec4 tex2 = texture2D(t2, vUv2);'];
+  let result = 'tex0 * primary';
+  if (m.tev) {
+    const [bufReg, bufCol] = m.tev_buffer ?? [0, 0];
+    lines.push(`vec4 buf = ${rgba(bufCol)};`);
+    let prev = 'zero';
+    m.tev.forEach(([src, op, comb, cst, scale], i) => {
+      const name = (n) => ({ 0: 'primary', 1: 'frag', 2: 'second', 3: 'tex0', 4: 'tex1', 5: 'tex2', 6: 'tex2', 13: 'buf', 14: `c${i}`, 15: prev })[n] ?? 'zero';
+      lines.push(`vec4 c${i} = ${rgba(cst)};`);
+      const r = [0, 1, 2].map((k) => rgbOperand(name((src >>> (4 * k)) & 15), (op >>> (4 * k)) & 15));
+      const a = [0, 1, 2].map((k) => alphaOperand(name((src >>> (16 + 4 * k)) & 15), (op >>> (12 + 4 * k)) & 7));
+      lines.push(`vec4 p${i} = vec4(clamp((${operate(comb & 15, ...r, true)}) * ${f(1 << (scale & 3))}, 0.0, 1.0), clamp((${operate((comb >>> 16) & 15, ...a, false)}) * ${f(1 << ((scale >>> 16) & 3))}, 0.0, 1.0));`);
+      if (i < 4 && (bufReg >>> (8 + i)) & 1) lines.push(`buf = vec4(p${i}.rgb, buf.a);`);
+      if (i < 4 && (bufReg >>> (12 + i)) & 1) lines.push(`buf = vec4(buf.rgb, p${i}.a);`);
+      prev = `p${i}`;
+    });
+    result = prev;
+  }
+  lines.push(`vec4 outc = ${result};`);
+  if (m.alpha_test) {
+    let [fn, ref] = m.alpha_test;
+    // The game's "more than 0" alpha tests at a half: with smooth filtering and mipmaps a texture's see-through texels
+    // aren't exactly 0 any more, and would draw (darkened) round every leaf.
+    // Not for a material that blends: its alpha fades it out (the forest's light shafts would be cut to bright cores).
+    const blend = m.blend || 0x01010000;
+    const blends = !(((blend >>> 16) & 15) === 1 && ((blend >>> 20) & 15) === 0);
+    if (!blends && (fn === 6 || fn === 7) && ref < 0.5) ref = 0.5;
+    const keep = { 0: 'false', 1: 'true', 2: `outc.a == ${f(ref)}`, 3: `outc.a != ${f(ref)}`, 4: `outc.a < ${f(ref)}`, 5: `outc.a <= ${f(ref)}`, 6: `outc.a > ${f(ref)}`, 7: `outc.a >= ${f(ref)}` }[fn];
+    lines.push(`if (!(${keep})) discard;`);
+  }
+  if (DEBUG === 'tex') lines.push('outc = vec4(tex0.rgb, 1.0);');
+  if (DEBUG === 'alpha') lines.push('outc = vec4(vec3(outc.a), 1.0);');
+  if (DEBUG === 'vcol') lines.push('outc = vec4(vColor.rgb, 1.0);');
+  if (DEBUG === 'toon') lines.push('outc = vec4(second.rgb, 1.0);');
+  lines.push('gl_FragColor = outc;');
+  return `precision highp float;
+uniform sampler2D t0, t1, t2, tToon;
+varying vec4 vColor; varying vec3 vLit, vNormal; varying vec2 vUv0, vUv1, vUv2;
+const vec3 LIGHT = normalize(vec3(-0.35, 0.85, 0.4));
+void main() {
+  ${lines.join('\n  ')}
+}`;
+}
+// Skinned in the shader: each corner's 4 bones' skin matrices (uBones: 3 vec4 rows a bone), weighted; the fragment
+// lighting's primary colour made per corner from the turned normal (xy_render.light's made-up light).
+const BONES = data.bones.length;
+const VERTEX = `
+uniform vec4 uBones[${3 * BONES}];
+uniform vec3 uEmission, uAmbient, uDiffuse;
+attribute vec4 aCol; attribute vec4 aBone; attribute vec4 aWeight; attribute vec2 aUv0, aUv1, aUv2;
+varying vec4 vColor; varying vec3 vLit, vNormal; varying vec2 vUv0, vUv1, vUv2;
+vec3 skin(vec4 p) {
+  vec3 o = vec3(0.0);
+  for (int k = 0; k < 4; k++) {
+    float w = aWeight[k];
+    if (w > 0.0) {
+      int b = int(aBone[k] + 0.5) * 3;
+      o += w * vec3(dot(uBones[b], p), dot(uBones[b + 1], p), dot(uBones[b + 2], p));
+    }
+  }
+  return o;
+}
+void main() {
+  vColor = aCol; vUv0 = aUv0; vUv1 = aUv1; vUv2 = aUv2;
+  vec3 n = normalize(skin(vec4(normal, 0.0)) + vec3(0.0, 1e-5, 0.0));
+  vNormal = n;
+  vec3 L = normalize(vec3(-0.35, 0.85, 0.4));
+  vLit = clamp(uEmission + uAmbient * 0.45 + uDiffuse * 0.6 * clamp(dot(n, L), 0.0, 1.0), 0.0, 1.0);
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(skin(vec4(position, 1.0)), 1.0);
+}`;
+// The outline (X's edge pass draws a line a pixel wide round each part): each outlined material's mesh again, its back
+// faces only, its corners pushed out across the screen by ?width= CSS pixels along the normal they share where meshes
+// meet (aOutline: every normal at that place averaged), in a dark colour.
+const OUTLINE_PX = Number(params.get('width') ?? 1.5);
+const OUTLINE_VERTEX = `
+uniform vec4 uBones[${3 * BONES}];
+uniform vec2 uOutline;
+attribute vec4 aBone; attribute vec4 aWeight; attribute vec3 aOutline;
+vec3 skin(vec4 p) {
+  vec3 o = vec3(0.0);
+  for (int k = 0; k < 4; k++) {
+    float w = aWeight[k];
+    if (w > 0.0) {
+      int b = int(aBone[k] + 0.5) * 3;
+      o += w * vec3(dot(uBones[b], p), dot(uBones[b + 1], p), dot(uBones[b + 2], p));
+    }
+  }
+  return o;
+}
+void main() {
+  vec4 clip = projectionMatrix * modelViewMatrix * vec4(skin(vec4(position, 1.0)), 1.0);
+  vec2 d = (projectionMatrix * vec4(mat3(modelViewMatrix) * skin(vec4(aOutline, 0.0)), 0.0)).xy;
+  if (dot(d, d) > 1e-12) clip.xy += normalize(d) * uOutline * clip.w;
+  gl_Position = clip;
+}`;
+const OUTLINE_FRAGMENT = 'precision highp float; void main() { gl_FragColor = vec4(0.11, 0.09, 0.11, 1.0); }';
+const luts = Object.fromEntries(Object.entries(data.luts ?? {}).map(([k, v]) => {
+  const t = new THREE.DataTexture(new Uint8Array(v.flatMap((x) => [x, 0, 0, 255])), 256, 1);
+  Object.assign(t, { magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter, needsUpdate: true });
+  return [k, t];
+}));
+const FACTOR = [THREE.ZeroFactor, THREE.OneFactor, THREE.SrcColorFactor, THREE.OneMinusSrcColorFactor, THREE.DstColorFactor, THREE.OneMinusDstColorFactor, THREE.SrcAlphaFactor, THREE.OneMinusSrcAlphaFactor];
+const boneRows = Array.from({ length: 3 * BONES }, () => new THREE.Vector4());
+function material(m, names) {
+  const blend = m.blend || 0x01010000;
+  const sf = (blend >>> 16) & 15, df = (blend >>> 20) & 15;
+  const c = m.colors ?? {};
+  const v3 = (k, d) => new THREE.Vector3(...(c[k] ?? d).slice(0, 3));
+  const mat = new THREE.ShaderMaterial({
+    vertexShader: VERTEX,
+    fragmentShader: fragmentShader(m),
+    uniforms: { ...Object.fromEntries([0, 1, 2].map((k) => [`t${k}`, { value: names[k] ? texture(names[k], m.wrap?.[k]) : WHITE }])),
+      tToon: { value: luts[m.toon] ?? WHITE }, uBones: { value: boneRows }, uEmission: { value: v3('emission', [0, 0, 0]) }, uAmbient: { value: v3('ambient', [1, 1, 1]) }, uDiffuse: { value: v3('diffuse', [1, 1, 1]) } },
+    side: m.cull === 2 ? THREE.FrontSide : m.cull === 1 ? THREE.BackSide : THREE.DoubleSide,
+    depthWrite: !!(((m.depth ?? 0x1000) >>> 12) & 1),
+  });
+  if (!(sf === 1 && df === 0)) Object.assign(mat, { transparent: true, blending: THREE.CustomBlending, blendSrc: FACTOR[sf] ?? THREE.OneFactor, blendDst: FACTOR[df] ?? THREE.ZeroFactor });
+  return mat;
+}
+
+const group = new THREE.Group();
+let triangles = 0;
+// Each place's normals averaged over every mesh (the outline's push, so it doesn't split where normals do).
+const smooth = new Map();
+const key = (p, i) => `${p[3 * i].toFixed(3)},${p[3 * i + 1].toFixed(3)},${p[3 * i + 2].toFixed(3)}`;
+for (const mesh of data.meshes) {
+  const p = new Float32Array(bin, mesh.pos, mesh.vertices * 3), n = new Float32Array(bin, mesh.normal, mesh.vertices * 3);
+  for (let i = 0; i < mesh.vertices; i++) {
+    const s = smooth.get(key(p, i)) ?? [0, 0, 0];
+    for (let k = 0; k < 3; k++) s[k] += n[3 * i + k];
+    smooth.set(key(p, i), s);
+  }
+}
+const outlineMaterial = new THREE.ShaderMaterial({ vertexShader: OUTLINE_VERTEX, fragmentShader: OUTLINE_FRAGMENT, uniforms: { uBones: { value: boneRows }, uOutline: { value: new THREE.Vector2() } }, side: THREE.BackSide });
+const drawing = new THREE.Vector2();
+for (const mesh of data.meshes) {
+  const n = mesh.vertices;
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(bin, mesh.pos, n * 3), 3));
+  geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(bin, mesh.normal, n * 3), 3));
+  geo.setAttribute('aCol', new THREE.BufferAttribute(new Uint8Array(bin, mesh.col, n * 4), 4, true));
+  geo.setAttribute('aBone', new THREE.BufferAttribute(new Uint8Array(bin, mesh.bone, n * 4), 4, false));
+  geo.setAttribute('aWeight', new THREE.BufferAttribute(new Uint8Array(bin, mesh.weight, n * 4), 4, true));
+  mesh.uv.forEach((o, k) => geo.setAttribute(`aUv${k}`, new THREE.BufferAttribute(new Float32Array(bin, o, n * 2), 2)));
+  geo.setIndex(new THREE.BufferAttribute(new Uint16Array(bin, mesh.idx, mesh.indices), 1));
+  const m = data.materials[mesh.material];
+  const obj = new THREE.Mesh(geo, material(m, mesh.textures));
+  obj.frustumCulled = false; // the bind pose's bounds don't follow the skinning
+  obj.renderOrder = (obj.material.transparent ? 1000 : 0) + (m.priority ?? 0);
+  group.add(obj);
+  if (m.edge && !obj.material.transparent && params.get('outline') !== '0') {
+    const p = new Float32Array(bin, mesh.pos, n * 3);
+    geo.setAttribute('aOutline', new THREE.BufferAttribute(Float32Array.from({ length: n * 3 }, (_, j) => smooth.get(key(p, Math.floor(j / 3)))[j % 3]), 3));
+    const line = new THREE.Mesh(geo, outlineMaterial);
+    line.frustumCulled = false;
+    // Its width in clip space: so many pixels of the drawing buffer.
+    line.onBeforeRender = (r) => {
+      r.getDrawingBufferSize(drawing);
+      outlineMaterial.uniforms.uOutline.value.set(2, 2).multiply(new THREE.Vector2(1 / drawing.x, 1 / drawing.y)).multiplyScalar(OUTLINE_PX * r.getPixelRatio());
+    };
+    group.add(line);
+  }
+  triangles += mesh.indices / 3;
+}
+scene.add(group);
+const ground = new THREE.Mesh(new THREE.CircleGeometry(18, 40), new THREE.MeshBasicMaterial({ color: 0x48624b }));
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = -0.05;
+scene.add(ground);
+
+// The pose at time s: the two baked frames either side, mixed (matrices mixed row by row: fine between close frames).
+function setPose(a, s) {
+  const f = a.frames ? (s * a.fps) % a.frames : 0;
+  const f0 = Math.floor(f), k = f - f0, f1 = Math.min(f0 + 1, a.frames);
+  const m = new Float32Array(bin, a.at, (a.frames + 1) * BONES * 12);
+  for (let b = 0; b < BONES; b++) {
+    for (let r = 0; r < 3; r++) {
+      const o0 = (f0 * BONES + b) * 12 + r * 4, o1 = (f1 * BONES + b) * 12 + r * 4;
+      boneRows[3 * b + r].set(...[0, 1, 2, 3].map((j) => m[o0 + j] * (1 - k) + m[o1 + j] * k));
+    }
+  }
+  return f;
+}
+
+const [lo, hi] = data.bounds;
+const height = Math.max(hi[1], 20);
+const yaw = THREE.MathUtils.degToRad(Number(params.get('yaw') ?? 30));
+const pitch = THREE.MathUtils.degToRad(Number(params.get('pitch') ?? 15));
+const dist = height * 2.6 / Number(params.get('zoom') ?? 1);
+const ty = Number(params.get('ty') ?? height / 2);
+camera.position.set(Math.sin(yaw) * Math.cos(pitch) * dist, ty + Math.sin(pitch) * dist, Math.cos(yaw) * Math.cos(pitch) * dist);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, ty, 0);
+controls.update();
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+addEventListener('keydown', (e) => {
+  const i = names.indexOf(Object.keys(data.animations).find((k) => data.animations[k] === anim));
+  if (e.key === 'ArrowRight') anim = data.animations[names[(i + 1) % names.length]];
+  if (e.key === 'ArrowLeft') anim = data.animations[names[(i + names.length - 1) % names.length]];
+});
+const fixed = params.has('t') ? Number(params.get('t')) : null;
+const clock = new THREE.Clock();
+function tick() {
+  const s = fixed ?? clock.getElapsedTime();
+  const f = setPose(anim, s);
+  const name = Object.keys(data.animations).find((k) => data.animations[k] === anim);
+  hud.innerHTML = `<b>${data.name}</b> (member ${data.member})<br>${name}: motion ${anim.motion}, frame ${f.toFixed(1)} of ${anim.frames}<br>${triangles} triangles · ${BONES} bones · ←/→ motion, drag to turn`;
+  renderer.render(scene, camera);
+  requestAnimationFrame(tick);
+}
+tick();
+</script>
+</body>
+</html>

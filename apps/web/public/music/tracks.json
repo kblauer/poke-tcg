@@ -6025,5 +6025,710 @@
   "battle": false,
   "seconds": 160,
   "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-black-and-white-2-super-music-collection/bkvvujld/3-36.%20Pok%C3%A9mon%20World%20Championships%20Final.mp3"
+ },
+ {
+  "title": "Title Screen",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 62,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/onwsaxob/1-01.%20Title%20Screen.mp3"
+ },
+ {
+  "title": "Kalos Region Theme",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 94,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/rzxoanlt/1-03.%20Kalos%20Region%20Theme.mp3"
+ },
+ {
+  "title": "Vaniville Town",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 109,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/cojgcuqu/1-05.%20Vaniville%20Town.mp3"
+ },
+ {
+  "title": "Route 1",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 60,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/cbceszsr/1-06.%20Route%201.mp3"
+ },
+ {
+  "title": "Aquacorde Town",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 82,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/eyfddgwq/1-07.%20Aquacorde%20Town.mp3"
+ },
+ {
+  "title": "Friends Theme \"A New Meeting\"",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 65,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/mlxebwcw/1-08.%20Friends%20Theme%20%22A%20New%20Meeting%22.mp3"
+ },
+ {
+  "title": "Battle! (Friend)",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": true,
+  "seconds": 118,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/zuykdkrb/1-11.%20Battle%21%20%28Friend%29.mp3"
+ },
+ {
+  "title": "Route 2",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 112,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/dkshkbcj/1-13.%20Route%202.mp3"
+ },
+ {
+  "title": "Santalune Forest",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 74,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/lpqhqfdd/1-14.%20Santalune%20Forest.mp3"
+ },
+ {
+  "title": "Battle! (Wild Pokémon)",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": true,
+  "seconds": 89,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/tuuokinn/1-16.%20Battle%21%20%28Wild%20Pok%C3%A9mon%29.mp3"
+ },
+ {
+  "title": "Battle! (Trainer Battle)",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": true,
+  "seconds": 162,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/zyudgvjk/1-21.%20Battle%21%20%28Trainer%20Battle%29.mp3"
+ },
+ {
+  "title": "Santalune City",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 83,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/lprouifa/1-23.%20Santalune%20City.mp3"
+ },
+ {
+  "title": "Pokémon Center",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 77,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/npixoanm/1-24.%20Pok%C3%A9mon%20Center.mp3"
+ },
+ {
+  "title": "Pokémon Healed",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 4,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/vtfvpjdn/1-25.%20Pok%C3%A9mon%20Healed.mp3",
+  "hidden": true
+ },
+ {
+  "title": "Pokémon Gym",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 86,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/vnfkiosz/1-28.%20Pok%C3%A9mon%20Gym.mp3"
+ },
+ {
+  "title": "Battle! (Gym Leader)",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": true,
+  "seconds": 260,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/uasoqmlv/1-29.%20Battle%21%20%28Gym%20Leader%29.mp3"
+ },
+ {
+  "title": "Victory! (Gym Leader)",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 82,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/vrwgpjys/1-30.%20Victory%21%20%28Gym%20Leader%29.mp3"
+ },
+ {
+  "title": "Route 4",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 146,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/lomrazyv/1-33.%20Route%204.mp3"
+ },
+ {
+  "title": "Gate",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 91,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/zadryrou/1-36.%20Gate.mp3"
+ },
+ {
+  "title": "Lumiose City",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 107,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/hainoflq/1-37.%20Lumiose%20City.mp3"
+ },
+ {
+  "title": "The Sycamore Pokémon Lab",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 76,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/txflomtf/1-38.%20The%20Sycamore%20Pok%C3%A9mon%20Lab.mp3"
+ },
+ {
+  "title": "Professor Sycamore's Theme",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 70,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/vlvvoizz/1-39.%20Professor%20Sycamore%27s%20Theme.mp3"
+ },
+ {
+  "title": "Dark Skies",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 73,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/ebuvsaaa/1-41.%20Dark%20Skies.mp3"
+ },
+ {
+  "title": "Camphrier Town",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 83,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/lwamhbkw/1-43.%20Camphrier%20Town.mp3"
+ },
+ {
+  "title": "Parfum Palace",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 106,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/rwkktoms/1-45.%20Parfum%20Palace.mp3"
+ },
+ {
+  "title": "Route 8",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 116,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/jotcdndd/1-53.%20Route%208.mp3"
+ },
+ {
+  "title": "Glittering Cave",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 135,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/epkihntf/2-01.%20Glittering%20Cave.mp3"
+ },
+ {
+  "title": "Cyllage City",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 75,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/bkwbskxg/2-06.%20Cyllage%20City.mp3"
+ },
+ {
+  "title": "Bicycle",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 85,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/ytwdbxgp/2-09.%20Bicycle.mp3"
+ },
+ {
+  "title": "Geosenge Town",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 112,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/fjdquylj/2-12.%20Geosenge%20Town.mp3"
+ },
+ {
+  "title": "Shalour City",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 167,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/jymsbche/2-16.%20Shalour%20City.mp3"
+ },
+ {
+  "title": "Tower of Mastery",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 117,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/aqcmgsxj/2-17.%20Tower%20of%20Mastery.mp3"
+ },
+ {
+  "title": "Battle! (Successor Korrina)",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": true,
+  "seconds": 226,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/fizxpgkk/2-19.%20Battle%21%20%28Successor%20Korrina%29.mp3"
+ },
+ {
+  "title": "Surf",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 116,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/skvzisrd/2-20.%20Surf.mp3"
+ },
+ {
+  "title": "Coumarine City",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 121,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/tgbmgxrs/2-23.%20Coumarine%20City.mp3"
+ },
+ {
+  "title": "How About a Song? \"An Unwavering Heart\"",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 107,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/lcftchbn/2-24.%20How%20About%20a%20Song%3F%20%22An%20Unwavering%20Heart%22.mp3"
+ },
+ {
+  "title": "The Kalos Power Plant",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 148,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/knidprml/2-25.%20The%20Kalos%20Power%20Plant.mp3"
+ },
+ {
+  "title": "Battle! (Team Flare)",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": true,
+  "seconds": 143,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/vsbgakxh/2-27.%20Battle%21%20%28Team%20Flare%29.mp3"
+ },
+ {
+  "title": "Friends Theme \"Reunited\"",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 63,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/nmwvqsor/2-31.%20Friends%20Theme%20%22Reunited%22.mp3"
+ },
+ {
+  "title": "Laverre City",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 138,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/crdqspyv/2-34.%20Laverre%20City.mp3"
+ },
+ {
+  "title": "Route 15",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 116,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/fzismjhj/2-37.%20Route%2015.mp3"
+ },
+ {
+  "title": "Dendemille Town",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 83,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/ynrxmsdn/2-39.%20Dendemille%20Town.mp3"
+ },
+ {
+  "title": "Anistar City",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 131,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/mfsuwakb/3-01.%20Anistar%20City.mp3"
+ },
+ {
+  "title": "Lysandre Labs",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 132,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/lnhwkmen/3-04.%20Lysandre%20Labs.mp3"
+ },
+ {
+  "title": "An Eternal Prison",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 188,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/yhowswhv/3-05.%20An%20Eternal%20Prison.mp3"
+ },
+ {
+  "title": "The Ultimate Weapon Deployed",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 65,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/ievsdktl/3-06.%20The%20Ultimate%20Weapon%20Deployed.mp3"
+ },
+ {
+  "title": "Team Flare Secret HQ",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 105,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/ympnumxd/3-07.%20Team%20Flare%20Secret%20HQ.mp3"
+ },
+ {
+  "title": "The Legendary Pokémon Awoken",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 67,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/yjxmrxpe/3-08.%20The%20Legendary%20Pok%C3%A9mon%20Awoken.mp3"
+ },
+ {
+  "title": "Battle! (Xerneas - Yveltal - Zygarde)",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": true,
+  "seconds": 160,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/czoyyzac/3-09.%20Battle%21%20%28Xerneas%20-%20Yveltal%20-%20Zygarde%29.mp3"
+ },
+ {
+  "title": "Battle! (Lysandre)",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": true,
+  "seconds": 164,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/mccfruxe/3-10.%20Battle%21%20%28Lysandre%29.mp3"
+ },
+ {
+  "title": "AZ",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 72,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/auvxxwqp/3-14.%20AZ.mp3"
+ },
+ {
+  "title": "Route 18",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 177,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/bonbpuft/3-15.%20Route%2018.mp3"
+ },
+ {
+  "title": "Friends Theme \"Friends Forever\"",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 91,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/jqdsdqqi/3-16.%20Friends%20Theme%20%22Friends%20Forever%22.mp3"
+ },
+ {
+  "title": "Snowbelle City",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 123,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/uvxyblcc/3-17.%20Snowbelle%20City.mp3"
+ },
+ {
+  "title": "How About a Song? \"Jubilife City\"",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 103,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/ixoyezlf/3-19.%20How%20About%20a%20Song%3F%20%22Jubilife%20City%22.mp3"
+ },
+ {
+  "title": "Pokémon Village",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 62,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/ruvxzeye/3-20.%20Pok%C3%A9mon%20Village.mp3"
+ },
+ {
+  "title": "Victory Road",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 124,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/ktopfjfy/3-22.%20Victory%20Road.mp3"
+ },
+ {
+  "title": "The Pokémon League",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 82,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/dokkuuoj/3-24.%20The%20Pok%C3%A9mon%20League.mp3"
+ },
+ {
+  "title": "Battle! (Elite Four)",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": true,
+  "seconds": 276,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/drxmseqs/3-25.%20Battle%21%20%28Elite%20Four%29.mp3"
+ },
+ {
+  "title": "Battle! (Champion)",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": true,
+  "seconds": 185,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/uuojgebu/3-26.%20Battle%21%20%28Champion%29.mp3"
+ },
+ {
+  "title": "Congratulations on Entering the Hall of Fame!",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 83,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/bkxeelqv/3-28.%20Congratulations%20on%20Entering%20the%20Hall%20of%20Fame%21.mp3"
+ },
+ {
+  "title": "The Sun Shines Down",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 115,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/hzckuthg/3-29.%20The%20Sun%20Shines%20Down.mp3"
+ },
+ {
+  "title": "I'll Go With You",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 165,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/jbdppedd/3-30.%20I%27ll%20Go%20With%20You.mp3"
+ },
+ {
+  "title": "KISEKI",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 186,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/guhcnjgd/3-31.%20KISEKI.mp3"
+ },
+ {
+  "title": "FIN",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 78,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/zkdksjsk/3-32.%20FIN.mp3"
+ },
+ {
+  "title": "Kiloude City",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 110,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/mkrcngsw/4-02.%20Kiloude%20City.mp3"
+ },
+ {
+  "title": "Battle Maison",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 84,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/tvxyajsk/4-05.%20Battle%20Maison.mp3"
+ },
+ {
+  "title": "Friend Safari",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 85,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/knjiowqm/4-07.%20Friend%20Safari.mp3"
+ },
+ {
+  "title": "Shopping",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 112,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/ibhhqecx/4-11.%20Shopping.mp3"
+ },
+ {
+  "title": "Sushi High Roller",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 75,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/hspxtawe/4-12.%20Sushi%20High%20Roller.mp3"
+ },
+ {
+  "title": "Boutique",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 62,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/jhispwog/4-13.%20Boutique.mp3"
+ },
+ {
+  "title": "Coiffure Clips",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 74,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/lfteqozg/4-16.%20Coiffure%20Clips.mp3"
+ },
+ {
+  "title": "PR Video Studio",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 71,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/htwzjxiz/4-17.%20PR%20Video%20Studio.mp3"
+ },
+ {
+  "title": "Looker's Theme",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 65,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/erwfnxyc/4-51.%20Looker%27s%20Theme.mp3"
+ },
+ {
+  "title": "Hotel Richissime",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 81,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/abgbnmvq/4-53.%20Hotel%20Richissime.mp3"
+ },
+ {
+  "title": "Emma's Theme",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 85,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/zpboobrc/4-55.%20Emma%27s%20Theme.mp3"
+ },
+ {
+  "title": "Looker's Sorrowful Theme",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 95,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/ooalcfui/4-56.%20Looker%27s%20Sorrowful%20Theme.mp3"
+ },
+ {
+  "title": "Berry Picker",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 71,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/hmpkfycp/4-57.%20Berry%20Picker.mp3"
+ },
+ {
+  "title": "Head It",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 73,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/tweguekp/4-58.%20Head%20It.mp3"
+ },
+ {
+  "title": "Tile Puzzle",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 95,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/uekqvhxs/4-59.%20Tile%20Puzzle.mp3"
+ },
+ {
+  "title": "Super Training!",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 128,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/vklcbzsp/4-63.%20Super%20Training%21.mp3"
+ },
+ {
+  "title": "Try Again...",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 66,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/adqturaa/4-65.%20Try%20Again....mp3"
+ },
+ {
+  "title": "Secret Super Training!",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 131,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/eltinnap/4-67.%20Secret%20Super%20Training%21.mp3"
+ },
+ {
+  "title": "Battle Spot",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 60,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/lgvmyhqf/4-70.%20Battle%20Spot.mp3"
+ },
+ {
+  "title": "Wonder Trade",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 64,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/fjethcse/4-71.%20Wonder%20Trade.mp3"
+ },
+ {
+  "title": "GTS",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 101,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/teszvccf/4-72.%20GTS.mp3"
+ },
+ {
+  "title": "Game Sync",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": false,
+  "seconds": 73,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/tdksfycr/4-73.%20Game%20Sync.mp3"
+ },
+ {
+  "title": "Battle! (Mewtwo)",
+  "game": "X & Y",
+  "gen": 6,
+  "battle": true,
+  "seconds": 185,
+  "url": "https://jetta.vgmtreasurechest.com/soundtracks/pokemon-x-y/ffjgbnlr/4-76.%20Battle%21%20%28Mewtwo%29.mp3"
  }
 ]

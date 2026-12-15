@@ -11,7 +11,8 @@ const HEIGHT_KEY = 'poke-tcg.route-map';
 const DEFAULT_HEIGHT = 448;
 const MIN_HEIGHT = 200;
 
-function loadHeight(): number {
+/** The view's height as the player last left it (KalosRouteView's too). */
+export function loadHeight(): number {
   try {
     const saved = Number(JSON.parse(localStorage.getItem(HEIGHT_KEY) ?? 'null')?.height);
     return saved >= MIN_HEIGHT ? saved : DEFAULT_HEIGHT;

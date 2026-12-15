@@ -575,7 +575,7 @@ export function MusicProvider({ children, docked }: { children: ReactNode; docke
           <div className="flex items-start gap-2 px-4 pt-3">
             <div className="min-w-0 flex-1">
               <p className="truncate font-semibold">{current?.title ?? 'Pick a song'}</p>
-              <p className="truncate text-xs text-slate-400">{current ? `${current.game} · Gen ${current.gen}${current.battle ? ' · Battle' : ''}` : 'Pokémon game music, generations 1–5'}</p>
+              <p className="truncate text-xs text-slate-400">{current ? `${current.game} · Gen ${current.gen}${current.battle ? ' · Battle' : ''}` : 'Pokémon game music, generations 1–6'}</p>
             </div>
             <button className={iconButton} onClick={() => update({ open: false })} aria-label="Close the music player" title="Close">
               <CloseIcon sx={{ fontSize: 18 }} />

@@ -30,10 +30,12 @@ describe('auto play music', () => {
   it("every run type's maps and towns have their songs, at every step, in both soundtracks", () => {
     for (const id of RUN_TYPE_IDS) {
       const type = runType(id);
+      // A region with no album of its own yet would play its fallback's songs (every region has one now).
+      const own = !!type.gym && !!REGION_MUSIC[type.generation];
       for (const map of type.routes ?? []) {
-        if (type.gym) expect(REGION_MUSIC[type.generation]!.original.routes[map.name], `${id}: ${map.name}`).toBeDefined();
+        if (own) expect(REGION_MUSIC[type.generation]!.original.routes[map.name], `${id}: ${map.name}`).toBeDefined();
       }
-      if (type.gym) expect(REGION_MUSIC[type.generation]!.original.towns[id], `${id}'s town`).toBeDefined();
+      if (own) expect(REGION_MUSIC[type.generation]!.original.towns[id], `${id}'s town`).toBeDefined();
       const steps = createRun(id, [], 1).steps.length;
       for (const soundtrack of SOUNDTRACKS) {
         for (let p = 0; p <= steps; p++) for (const s of runMusic(viewAt(id, p), soundtrack).songs) expect(inList(s), `${id} step ${p}: ${s.title}`).toBe(true);
@@ -52,6 +54,19 @@ describe('auto play music', () => {
     expect(at(steps - 2)).toEqual(['Pokémon Gym']);
     expect(at(steps - 1)).toEqual(['Pokémon Gym']);
     expect(titles(runMusic(viewAt('pewter', 0), 'remastered'))).toEqual(['Road to Viridian City: Leaving Pallet Town']);
+  });
+
+  it("plays X and Y's own music in Kalos's runs, by X's zone headers", () => {
+    expect(titles(runMusic(viewAt('santalune', 0), 'original'))).toEqual(['Santalune Forest']);
+    expect(titles(runMusic(viewAt('cyllage', 0), 'remastered'))).toEqual(['Route 4']);
+    expect(titles(runMusic(viewAt('laverre', 0), 'original'))).toEqual(['Glittering Cave']);
+    const steps = createRun('lumiose', [], 1).steps.length;
+    expect(titles(runMusic(viewAt('lumiose', steps - 3), 'original'))).toEqual(['Lumiose City']);
+    expect(titles(runMusic(viewAt('lumiose', steps - 1), 'original'))).toEqual(['Pokémon Gym']);
+    expect(titles(battleMusic(6, 'original', 'champion', 'g'))).toEqual(['Battle! (Champion)']);
+    expect(titles(practiceMusic('Champion Diantha', 'remastered', 'g'))).toEqual(['Battle! (Champion)']);
+    expect(practiceMusic('Champion Diantha', 'remastered', 'g').songs[0]!.game).toBe('X & Y');
+    expect(healedJingle('kalosGyms', 'original')).toEqual({ game: 'X & Y', title: 'Pokémon Healed' });
   });
 
   it('rides and surfs to the bike and Surf themes', () => {

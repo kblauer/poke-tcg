@@ -165,6 +165,11 @@ const CLASS_SPRITES: Record<string, string> = {
  * as men and women.
  */
 const WOMEN = new Set(['Mary', 'Saki', 'Gwen', 'Paige', 'Vera', 'Quinn', 'Shirley', 'Tiffany', 'Nora', 'Melissa', 'Anya', 'Alice', 'Connie', 'Mara', 'Lena', 'Tess', 'Rhea', 'Lola', 'Fran', 'Abigail', 'Alyssa', 'Jasmine']);
+/** Whether a trainer (by their name) is a woman, as trainerSprite reads it (Jr. Trainer Ami the Jr. Trainers' one woman): the Kalos maps' X models (kalosChars.ts). */
+export const isWomanTrainer = (trainer: string) => {
+  const name = trainer.split(' ').at(-1)!;
+  return WOMEN.has(name) || name === 'Ami';
+};
 
 /** Kanto's Gym Trainers (bosses.ts) whose class FireRed draws differently in their gym (pret's gym maps): Fuchsia's Jugglers as Rockers, Saffron's Psychics as Cooltrainers. */
 const GYM_SPRITES: Record<string, string> = {
