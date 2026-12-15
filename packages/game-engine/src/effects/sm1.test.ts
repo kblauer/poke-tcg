@@ -126,15 +126,28 @@ describe('Sun & Moon attacks', () => {
     expect(ash(after).gxUsed).toBe(true);
   });
 
-  it('Dark Call-GX: 2 Energy cards from the opponent\'s Pokémon, both from one with 2 or more', () => {
+  it('Dark Call-GX: 2 Energy as an amount: a Double Colorless Energy alone is all; basic Energy two cards, from one Pokémon or two', () => {
     const s = setup(umbreon, target, { oppBench: [smallBasic] });
-    misty(s).active!.energy = [card({ id: 'water' }), card({ id: 'water' })];
+    misty(s).active!.energy = [card({ id: 'test-dce' }), card({ id: 'water' })];
     misty(s).bench[0]!.energy = [card({ id: 'water' })];
-    const both = attack(s, 0, { oppTarget: 'active', oppTo: 'active' });
-    expect(misty(both).active!.energy).toHaveLength(0);
-    expect(misty(both).bench[0]!.energy).toHaveLength(1);
-    const split = attack(s, 0, { oppTarget: 'active', oppTo: 0 });
-    expect([misty(split).active!.energy.length, misty(split).bench[0]!.energy.length]).toEqual([1, 0]);
+    const [dce, water] = misty(s).active!.energy;
+    const alone = attack(s, 0, { oppTarget: 'active', oppEnergyUid: dce!.uid, oppTo: 0 });
+    expect(misty(alone).active!.energy.map((e) => e.defId)).toEqual(['water']);
+    expect(misty(alone).bench[0]!.energy).toHaveLength(1);
+    const split = attack(s, 0, { oppTarget: 'active', oppEnergyUid: water!.uid, oppTo: 0 });
+    expect([misty(split).active!.energy.map((e) => e.defId), misty(split).bench[0]!.energy.length]).toEqual([['test-dce'], 0]);
+    misty(s).active!.energy = [card({ id: 'water' }), card({ id: 'water' })];
+    const both = attack(s, 0, { oppTarget: 'active', oppEnergyUid: misty(s).active!.energy[0]!.uid, oppTo: 'active' });
+    expect([misty(both).active!.energy.length, misty(both).bench[0]!.energy.length]).toEqual([0, 1]);
+  });
+
+  it('Dark Call-GX: every answer the CPUs and the player can give settles', () => {
+    const s = setup(umbreon, target, { oppBench: [smallBasic] });
+    misty(s).active!.energy = [card({ id: 'test-dce' }), card({ id: 'water' }), card({ id: 'fire' })];
+    misty(s).bench[0]!.energy = [card({ id: 'water' }), card({ id: 'fire' })];
+    const after = attack(s, 0, { oppTarget: 'active', oppEnergyUid: misty(s).active!.energy[1]!.uid, oppTo: 0 });
+    if (after.pendingChoice) settles(after);
+    expect(bestAttack(attackOptions(s, 'ash'))?.attackIndex).toBe(0);
   });
 
   it('Grand Echo-GX: every one of the player\'s Pokémon healed; the CPUs use it with 100 damage or more on their Pokémon (cpuGX)', () => {

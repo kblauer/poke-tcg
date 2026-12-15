@@ -12,27 +12,27 @@
 // provided by all of the player's Pokémon; Grand Echo-GX heals every one of the player's Pokémon; Moongeist Beam keeps the
 // Defending Pokémon from being healed through the opponent's next turn (healBlocked, `noHeal`), ending if it leaves the Active
 // Spot; Lunar Fall-GX Knocks Out a Basic Pokémon that isn't a Pokémon-GX (isBasicInPlay: not a Restored Pokémon or a Pokémon
-// LEGEND), the attacking player's pick, unless the attack can't affect it; Dark Call-GX discards 2 Energy cards, any of the
-// opponent's Pokémon's (two from one or one from each of two), the attacking player's pick; Metallic Sound discards every
+// LEGEND), the attacking player's pick, unless the attack can't affect it; Dark Call-GX's "2 Energy" is an amount (the user's,
+// 2026-12-15, as Gen 6's "Discard N (type) Energy"): the attacking player picks a Pokémon and an Energy card on it; one providing
+// 2 or more (Double Colorless Energy) is all, otherwise a second Pokémon (the same one if it has another) loses one more; Metallic Sound discards every
 // Special Energy card from every Pokémon in play, both players'; Dig Under's 50 isn't affected by Weakness or Resistance on
 // the Active Pokémon either; Dragon's Wish lets its player attach any number of Energy cards from the hand during their next
 // turn, whatever happens to Dragonair (`dragonsWishTurn`); Devastating Wind is the opponent's shuffle and 3 cards drawn;
 // Cross-Cut's "Evolution Pokémon" is an Evolved Pokémon (isEvolved); Smack Down reads the printed Resistance as Boldore's.
-// The CPUs' GX rules (AttackEffect's `cpuGX`; mine, to check with the user): Hollow Hunt-GX with 3 or more cards in the discard
+// The CPUs' GX rules (AttackEffect's `cpuGX`; agreed with the user, 2026-12-15): Hollow Hunt-GX with 3 or more cards in the discard
 // pile, Grand Echo-GX with 100 damage or more on the player's Pokémon, Divide-GX when its 10 damage counters can Knock Out one
-// of the opponent's Pokémon, Dark Call-GX with 2 or more Energy cards on the opponent's Pokémon, Sol Burst-GX while the player's
+// of the opponent's Pokémon, Dark Call-GX with 2 or more Energy provided on the opponent's Pokémon, Sol Burst-GX while the player's
 // Pokémon have 2 Energy cards or fewer attached in all; each only when no other attack Knocks Out (bestAttack).
-// Open (the most literal reading implemented): Dark Call-GX's "2 Energy" as 2 Energy cards (Double Colorless Energy one).
 import { ATTACK_TEMPLATES } from './ex-templates.js';
 import type { AttackContext, AttackEffect, AttackSituation, ChoiceSpec } from '../attacks.js';
 import { hasType, isBasicEnergy, isBasicInPlay, isPokemonGX, lookupCard, namesMatch, type CardLibrary, type EnergyType } from '../cards.js';
-import { counts, energyPool, isSpecialEnergy, type CardInstance, type InPlayPokemon, type Target } from '../engine.js';
+import { counts, discardTheirEnergy, energyPool, isSpecialEnergy, type CardInstance, type InPlayPokemon, type Target } from '../engine.js';
 import { shuffle } from '../rng.js';
 import { toDiscard, baseUid, cardsOf, clearSpecialConditions, hasSpecialCondition, inPlayDef, isEvolved, pokemonName } from '../status.js';
 import { benchedSlots, energyCardOf, inPlay, same } from './common.js';
 import { removeDefenderEnergy } from './dp1.js';
 import { shiftDefenderEnergy } from './ex7.js';
-import { discardFromEach, reachesDefender } from './neo3.js';
+import { discardFromEach, energyCanGo, reachesDefender } from './neo3.js';
 import { healUpTo } from './si1.js';
 import { XY3 } from './xy3.js';
 
@@ -41,6 +41,9 @@ const providing = (cards: CardLibrary, p: InPlayPokemon, type: EnergyType) => p.
 
 /** The Energy cards of `type`, basic or Special, in a hand (Double Jet). */
 const typedInHand = (cards: CardLibrary, hand: readonly CardInstance[], type: EnergyType) => hand.filter((c) => lookupCard(cards, c.defId).kind === 'energy' && energyCardOf(cards, c, type));
+
+/** How much Energy one card attached to a Pokémon provides (Double Colorless Energy 2). */
+const provided = (cards: CardLibrary, p: InPlayPokemon, e: CardInstance) => energyPool({ ...p, energy: [e] }, cards).length;
 
 /** The opponent's Pokémon at `t`. */
 const theirs = (ctx: AttackContext, t: Target) => (t === 'active' ? ctx.opp.active : ctx.opp.bench[t]) ?? null;
@@ -233,23 +236,37 @@ export const SM1: Record<string, Record<string, AttackEffect>> = {
       },
     },
   },
-  // Umbreon-GX – Dark Call-GX: 2 Energy cards discarded from the opponent's Pokémon, the player's pick.
+  // Umbreon-GX – Dark Call-GX: 2 Energy (an amount) discarded from the opponent's Pokémon, the player's pick.
   'smp-SM36': {
     'Dark Call-GX': {
-      cpuGX: (s) => [s.defender, ...s.opponentBench].reduce((n, p) => n + (p?.energy.filter((e) => !e.provides).length ?? 0), 0) >= 2,
+      cpuGX: (s) => [s.defender, ...s.opponentBench].reduce((n, p) => n + (p ? energyPool(p, s.cards).length : 0), 0) >= 2,
       choices(s, c): ChoiceSpec[] {
         const options = withEnergy(s);
         if (!options.length) return [];
-        const first: ChoiceSpec = { kind: 'opponentPokemon', options, prompt: 'Dark Call-GX: discard an Energy from which of your opponent\'s Pokémon?' };
-        if (c.oppTarget === undefined) return [first];
         const at = (t: Target) => (t === 'active' ? s.defender : s.opponentBench[t]!);
-        const second = options.filter((t) => t !== c.oppTarget || at(t).energy.filter((e) => !e.provides).length > 1);
-        return second.length ? [first, { kind: 'opponentPokemonTo', options: second, prompt: "Dark Call-GX: and the second Energy from which of your opponent's Pokémon?" }] : [first];
+        const specs: ChoiceSpec[] = [{ kind: 'opponentPokemon', options, prompt: "Dark Call-GX: discard an Energy from which of your opponent's Pokémon?" }];
+        if (c.oppTarget === undefined || !options.includes(c.oppTarget)) return specs;
+        const first = at(c.oppTarget);
+        specs.push({ kind: 'pokemonEnergy', options: first.energy.filter((e) => !e.provides), prompt: 'Dark Call-GX: choose the Energy to discard' });
+        const card = first.energy.find((e) => e.uid === c.oppEnergyUid);
+        // A card providing 2 or more Energy is all 2; otherwise 1 more from any of their Pokémon with an Energy card left.
+        if (!card || provided(s.cards, first, card) >= 2) return specs;
+        const second = options.filter((t) => t !== c.oppTarget || first.energy.filter((e) => !e.provides).length > 1);
+        return second.length ? [...specs, { kind: 'opponentPokemonTo', options: second, prompt: "Dark Call-GX: and the second Energy from which of your opponent's Pokémon?" }] : specs;
       },
       run(ctx) {
-        const targets = [ctx.choices.oppTarget, ctx.choices.oppTo].filter((t): t is Target => t !== undefined && !!theirs(ctx, t));
-        if (!targets.length) return ctx.log('Dark Call-GX did nothing.');
-        discardFromEach(ctx, targets, 'Dark Call-GX');
+        const t = ctx.choices.oppTarget;
+        const p = t === undefined ? null : theirs(ctx, t);
+        const card = p?.energy.find((e) => e.uid === ctx.choices.oppEnergyUid && !e.provides);
+        if (t === undefined || !p || !card) return ctx.log('Dark Call-GX did nothing.');
+        const amount = provided(ctx.state.cards, p, card);
+        if ((t === 'active' ? reachesDefender(ctx) : ctx.canAffect(ctx.opp, p)) && energyCanGo(ctx, p)) {
+          p.energy = p.energy.filter((e) => e !== card);
+          ctx.log(`Dark Call-GX: discarded ${lookupCard(ctx.state.cards, card.defId).name} from ${pokemonName(ctx.state, p)}.`, ctx.opp.id);
+          discardTheirEnergy(ctx.state, ctx.opp, [card]);
+        }
+        const to = ctx.choices.oppTo;
+        if (amount < 2 && to !== undefined && theirs(ctx, to)?.energy.some((e) => !e.provides)) discardFromEach(ctx, [to], 'Dark Call-GX');
       },
     },
   },
