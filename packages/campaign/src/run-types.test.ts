@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { boss } from './bosses.js';
 import { PACK_SETS } from './packs.js';
 import { bossSummary, bossTypes, generation, GENERATIONS, generationBadges, generationLock, loadRunMaps, nextPack, PACK_GENERATIONS, RUN_TYPE_IDS, RUN_TYPE_INFO, RUN_TYPES, runFinalBoss, runType, runTypeLock } from './run-types.js';
-import { DP_SETS, EX_SETS, GEN4_SETS, GEN5_SETS, GEN6_SETS } from './pool.js';
+import { DP_SETS, EX_SETS, GEN4_SETS, GEN5_SETS, GEN6_SETS, GEN7_SETS } from './pool.js';
 
 const kanto = generation(1);
 /** The Kalos gym runs (issue #305's step 2: their maps and gyms live 3D scenes). */
@@ -155,12 +155,15 @@ describe('unlocking run types', () => {
 describe('generation packs', () => {
   it("the generations' packs are every pack set, each in one generation, one at a time in release order", () => {
     expect(Object.values(PACK_GENERATIONS).flatMap((g) => g.packs).sort()).toEqual([...PACK_SETS].sort());
-    expect([...kanto.packs, ...generation(2).packs, ...generation(3).packs, ...generation(4).packs, ...generation(5).packs, ...generation(6).packs].sort()).toEqual([...PACK_SETS].sort());
+    expect([...kanto.packs, ...generation(2).packs, ...generation(3).packs, ...generation(4).packs, ...generation(5).packs, ...generation(6).packs, ...GEN7_SETS].sort()).toEqual([...PACK_SETS].sort());
+    // Gen 7's packs come before its runs, locked until they exist (issue #311).
+    expect(PACK_GENERATIONS[7]).toEqual({ region: 'Alola', packs: GEN7_SETS });
+    expect(GENERATIONS[7]).toBeUndefined();
     // Gen 6's runs unlock the XY series' packs, from the Kalos Starter Set, as every generation's do (issue #305: the Unova
     // Champion run's stopgap gone).
     expect(generation(6).packs).toEqual(GEN6_SETS);
     expect(PACK_GENERATIONS[6]).toEqual({ region: 'Kalos', packs: GEN6_SETS });
-    expect(Object.keys(PACK_GENERATIONS)).toEqual(Object.keys(GENERATIONS));
+    expect(Object.keys(PACK_GENERATIONS)).toEqual([...Object.keys(GENERATIONS), '7']);
     expect(nextPack(generation(6), new Set(GEN5_SETS))).toBe('xy0');
     // Gen 5's runs unlock the Black & White series' packs, from Black & White.
     expect(generation(5).packs).toEqual(GEN5_SETS);

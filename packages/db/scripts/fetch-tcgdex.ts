@@ -1,8 +1,8 @@
 // Downloads the card pool from TCGdex into a JSON snapshot that `prisma/seed.ts` loads into the database: the Wizards of
 // the Coast era (1999–2003), Generation 3's EX series, EX Ruby & Sapphire to EX Power Keepers (2003–2007), Generation 4's
 // Diamond & Pearl and Platinum series (2007–2009), the HeartGold & SoulSilver series with Call of Legends (2010–2011;
-// Generation 4's cards too, for Gen 4 runs only, never Gen 2's: the user's), Generation 5's Black & White series (2011–2013)
-// and Generation 6's XY series (2013–2016).
+// Generation 4's cards too, for Gen 4 runs only, never Gen 2's: the user's), Generation 5's Black & White series (2011–2013),
+// Generation 6's XY series (2013–2016) and Generation 7's Sun & Moon series (2017–2019).
 //
 //   pnpm --filter @poke-tcg/db cards:fetch
 //   pnpm --filter @poke-tcg/db cards:fetch -- dp1 dp2     (only these sets, merged into the snapshot: every other card
@@ -59,6 +59,14 @@ export const GEN5_SETS = ['bw1', 'bw2', 'bw3', 'bw4', 'bw5', 'bw6', 'dv1', 'bw7'
  * issue #300). Not in it: `xya` (Yellow A Alternate, six alternate-art reprints).
  */
 export const GEN6_SETS = ['xy0', 'xyp', 'xy1', 'xy2', 'xy3', 'xy4', 'xy5', 'dc1', 'xy6', 'xy7', 'xy8', 'xy9', 'g1', 'xy10', 'xy11', 'xy12'];
+
+/**
+ * Generation 7's sets (Alola), in release order: TCGdex's `sm` series, the SM Black Star Promos, Sun & Moon to Cosmic
+ * Eclipse with Shining Legends, Dragon Majesty, Detective Pikachu and Hidden Fates with its Shiny Vault (every one the
+ * user's, 2026-12-15, issue #311). TCGdex has no images for Shining Legends' and Dragon Majesty's cards, so they're
+ * left out with every card without one (and their sets with them) until it has.
+ */
+export const GEN7_SETS = ['smp', 'sm1', 'sm2', 'sm3', 'sm3.5', 'sm4', 'sm5', 'sm6', 'sm7', 'sm7.5', 'sm8', 'sm9', 'det1', 'sm10', 'sm11', 'sm115', 'sma', 'sm12'];
 
 const CARD_FIELDS = `
   id localId name image category rarity illustrator hp types stage evolveFrom dexId retreat suffix
@@ -144,7 +152,7 @@ async function fetchCards(ids: string[]): Promise<TcgdexCard[]> {
 const only = process.argv.slice(2).filter((a) => !a.startsWith('-'));
 const sets: TcgdexSet[] = [];
 const cardIds: string[] = [];
-for (const id of only.length ? only : [...WOTC_SETS, ...EX_SETS, ...GEN4_SETS, ...HGSS_SETS, ...GEN5_SETS, ...GEN6_SETS]) {
+for (const id of only.length ? only : [...WOTC_SETS, ...EX_SETS, ...GEN4_SETS, ...HGSS_SETS, ...GEN5_SETS, ...GEN6_SETS, ...GEN7_SETS]) {
   const result = await fetchSet(id);
   sets.push(result.set);
   // TCGdex lists a few cards twice in a set (Generations' 73a, Fates Collide's 54a): each id once.
@@ -195,18 +203,7 @@ await markGen5Holos(cards);
  */
 async function markGen6Prints(all: TcgdexCard[], official: Map<string, number>) {
   const gen6 = all.filter((c) => GEN6_SETS.includes(c.set.id));
-  const printings = new Map<string, string[]>();
-  let done = 0;
-  for (let i = 0; i < gen6.length; i += 8) {
-    await Promise.all(
-      gen6.slice(i, i + 8).map(async (c) => {
-        const raw = await request<{ pricing?: { tcgplayer?: Record<string, unknown> } }>(`${API}/en/cards/${encodeURIComponent(c.id)}`);
-        printings.set(c.id, Object.keys(raw.pricing?.tcgplayer ?? {}).filter((k) => k !== 'unit' && k !== 'updated'));
-        process.stdout.write(`\rGen 6 cards' printings: ${++done}/${gen6.length}`);
-      }),
-    );
-  }
-  if (gen6.length) process.stdout.write('\n');
+  const printings = await tcgplayerPrintings(gen6, 'Gen 6');
   const holoByPrinting = (c: TcgdexCard) => c.suffix === 'EX' || c.stage === 'BREAK' || c.rarity === 'Ultra Rare' || c.rarity === 'Secret Rare' || c.localId.startsWith('RC');
   const reverseByRule = (c: TcgdexCard) =>
     c.set.id !== 'xyp' && /^[0-9]+$/.test(c.localId) && Number(c.localId) <= (official.get(c.set.id) ?? 0) && !holoByPrinting(c) && !(c.category === 'Energy' && c.energyType === 'Normal');
@@ -218,6 +215,64 @@ async function markGen6Prints(all: TcgdexCard[], official: Map<string, number>) 
   }
 }
 await markGen6Prints(cards, new Map(sets.map((s) => [s.id, s.cardCount.official])));
+
+/** The printings TCGdex's own TCGplayer prices of each card sell it as ("normal", "holofoil", "reverse-holofoil"…), by card id. */
+async function tcgplayerPrintings(cards: TcgdexCard[], label: string): Promise<Map<string, string[]>> {
+  const printings = new Map<string, string[]>();
+  let done = 0;
+  for (let i = 0; i < cards.length; i += 8) {
+    await Promise.all(
+      cards.slice(i, i + 8).map(async (c) => {
+        const raw = await request<{ pricing?: { tcgplayer?: Record<string, unknown> } }>(`${API}/en/cards/${encodeURIComponent(c.id)}`);
+        printings.set(c.id, Object.keys(raw.pricing?.tcgplayer ?? {}).filter((k) => k !== 'unit' && k !== 'updated'));
+        process.stdout.write(`\r${label} cards' printings: ${++done}/${cards.length}`);
+      }),
+    );
+  }
+  if (cards.length) process.stdout.write('\n');
+  return printings;
+}
+
+/**
+ * Generation 7's holos and reverse holos, as Gen 6's (markGen6Prints): TCGdex's `variants` say "normal" for nearly every
+ * Sun & Moon card, so by its TCGplayer prices of the card, a holo is sold as holofoil and not normal, a card has a reverse
+ * holo when it's sold as reverse-holofoil. Cards with no prices go by the series' rule: holo are every Pokémon-GX (TAG
+ * TEAM too), Prism Star card, rarity above Rare, Hidden Fates' Shiny Vault (`sma`) and Detective Pikachu (every card holo);
+ * a reverse holo is printed of every other card numbered in a set but the promos, the Shiny Vault, Detective Pikachu and
+ * basic Energy.
+ */
+async function markGen7Prints(all: TcgdexCard[], official: Map<string, number>) {
+  const gen7 = all.filter((c) => GEN7_SETS.includes(c.set.id));
+  const printings = await tcgplayerPrintings(gen7, 'Gen 7');
+  const holoByPrinting = (c: TcgdexCard) =>
+    /GX$/.test(c.suffix ?? '') || c.name.includes('◇') || !['Common', 'Uncommon', 'Rare', 'Promo', 'None'].includes(c.rarity ?? 'None') || c.set.id === 'sma' || c.set.id === 'det1';
+  const reverseByRule = (c: TcgdexCard) =>
+    !['smp', 'sma', 'det1'].includes(c.set.id) && /^[0-9]+$/.test(c.localId) && Number(c.localId) <= (official.get(c.set.id) ?? 0) && !holoByPrinting(c) && !(c.category === 'Energy' && c.energyType === 'Normal');
+  for (const c of gen7) {
+    const sold = printings.get(c.id) ?? [];
+    const holo = sold.length ? sold.includes('holofoil') && !sold.includes('normal') : holoByPrinting(c);
+    const reverse = sold.length ? sold.includes('reverse-holofoil') : reverseByRule(c);
+    c.variants = { firstEdition: false, ...c.variants, holo, normal: !holo, reverse };
+  }
+}
+await markGen7Prints(cards, new Map(sets.map((s) => [s.id, s.cardCount.official])));
+
+/**
+ * Generation 7's Pokémon-GX names as printed ("Decidueye-GX", "Pikachu & Zekrom-GX"), and their GX attacks' ("Tri
+ * Hazard-GX"): TCGdex writes most with a space ("Decidueye GX"). Their `evolveFrom` names are made the same way. TCGdex
+ * leaves the "GX" suffix off a few already printed with the hyphen (Unified Minds' secret rares, some promos): a name
+ * ending "-GX" gets it, "TAG TEAM-GX" when it names two Pokémon or more ("Mewtwo & Mew-GX").
+ */
+function fixGen7Names(all: TcgdexCard[]) {
+  const gx = (name: string) => name.replace(/ GX$/, '-GX');
+  for (const c of all.filter((c) => GEN7_SETS.includes(c.set.id) && c.category === 'Pokemon')) {
+    c.name = gx(c.name);
+    if (c.evolveFrom) c.evolveFrom = gx(c.evolveFrom);
+    for (const a of c.attacks ?? []) if (a.name) a.name = gx(a.name);
+    if (!c.suffix && c.name.endsWith('-GX')) c.suffix = c.name.includes(' & ') ? 'TAG TEAM-GX' : 'GX';
+  }
+}
+fixGen7Names(cards);
 
 /**
  * Generation 6's Pokémon-EX names as printed ("Mawile-EX", "M Mawile-EX", "Primal Kyogre-EX"): TCGdex writes many with a

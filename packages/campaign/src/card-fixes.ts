@@ -37,6 +37,19 @@ export const isAceSpec = (id: string) => ACE_SPEC.has(printId(id));
 /** Whether a card is a Team Plasma card. */
 const isTeamPlasma = (id: string) => TEAM_PLASMA.has(printId(id));
 
+/**
+ * The Sun & Moon series' Ultra Beasts, which TCGdex doesn't mark: every card of these Pokémon is one (pokemon-tcg-data's
+ * "Ultra Beast" subtype, checked for every Gen 7 card: no card of these names lacks it, none of any other has it), a
+ * TAG TEAM when each of its Pokémon is (Pheromosa & Buzzwole-GX).
+ */
+const ULTRA_BEASTS = new Set(['Nihilego', 'Buzzwole', 'Pheromosa', 'Xurkitree', 'Celesteela', 'Kartana', 'Guzzlord', 'Poipole', 'Naganadel', 'Stakataka', 'Blacephalon', 'Dawn Wings Necrozma', 'Dusk Mane Necrozma', 'Ultra Necrozma']);
+
+/** Whether a Pokémon card is an Ultra Beast (ULTRA_BEASTS), by its printed name ("Buzzwole-GX" is Buzzwole's). */
+export const isUltraBeast = (name: string) => name.replace(/-GX$/, '').split(' & ').every((n) => ULTRA_BEASTS.has(n));
+
+/** Whether a card is a Prism Star (◇) card (Sun & Moon series), by its printed name ("Lunala ◇", "Cyrus ◇"). */
+export const isPrismStar = (name: string) => name.endsWith(' ◇');
+
 /** Shape of the TCGdex fields kept in Card.data (see packages/db/prisma/tcgdex.ts). */
 export interface CardData {
   /** WOTC values are all "×2" (or "x2"). */
@@ -286,6 +299,11 @@ export function catalogCardDef(card: CatalogCard, length?: string): CardDef {
     const pokemonEX = data.suffix === 'EX';
     const restored = card.stage === 'RESTORED';
     const teamPlasma = isTeamPlasma(card.id);
+    // The Sun & Moon series' kinds (TCGdex's suffixes "GX" and "TAG TEAM-GX"): marked only until Gen 7's shared rules (issue #311, step 2).
+    const pokemonGX = /GX$/.test(data.suffix ?? '');
+    const tagTeam = data.suffix === 'TAG TEAM-GX';
+    const prismStar = isPrismStar(card.name);
+    const ultraBeast = isUltraBeast(card.name);
     // Both types of a Pokémon printed as two (Team Aqua's Cacturne: Grass and Darkness), and every Weakness and Resistance after the first.
     const types = card.types.length > 1 ? { types: card.types.map(energyType) } : {};
     const moreWeakness = (data.weaknesses ?? []).slice(1).map((w) => energyType(w.type));
@@ -314,6 +332,10 @@ export function catalogCardDef(card: CatalogCard, length?: string): CardDef {
       ...(pokemonEX && { pokemonEX }),
       ...(restored && { restored }),
       ...(teamPlasma && { teamPlasma }),
+      ...(pokemonGX && { pokemonGX }),
+      ...(tagTeam && { tagTeam }),
+      ...(prismStar && { prismStar }),
+      ...(ultraBeast && { ultraBeast }),
       ...(length && { length }),
       ...(traitOf(data) && { trait: traitOf(data) }),
     };
@@ -364,12 +386,12 @@ export function catalogCardDef(card: CatalogCard, length?: string): CardDef {
     // Splash Energy (BREAKpoint): 1 Water Energy, attached only to a Water Pokémon (as Herbal Energy).
     if (card.name === 'Splash Energy') return { id: card.id, kind: 'energy', name: card.name, imageUrl, energyType: 'water', basic: false, holo: isHolo(card) };
     // Full Heal, Potion and Recycle Energy provide Colorless (their effects are the engine's); Darkness and Metal Energy 1 Energy of their type. Plasma Energy is a Team Plasma card.
-    return { id: card.id, kind: 'energy', name: card.name, imageUrl, energyType: known ? named : 'colorless', basic: false, holo: isHolo(card), ...(isTeamPlasma(card.id) && { teamPlasma: true }) };
+    return { id: card.id, kind: 'energy', name: card.name, imageUrl, energyType: known ? named : 'colorless', basic: false, holo: isHolo(card), ...(isTeamPlasma(card.id) && { teamPlasma: true }), ...(isPrismStar(card.name) && { prismStar: true }) };
   }
   const text = data.effect ?? '';
   const effect = trainerEffect(card.id);
-  // ACE SPEC and Team Plasma Trainers (Black & White series).
-  const marks = { ...(isAceSpec(card.id) && { aceSpec: true }), ...(isTeamPlasma(card.id) && { teamPlasma: true }) };
+  // ACE SPEC and Team Plasma Trainers (Black & White series), Prism Star ones (Sun & Moon series).
+  const marks = { ...(isAceSpec(card.id) && { aceSpec: true }), ...(isTeamPlasma(card.id) && { teamPlasma: true }), ...(isPrismStar(card.name) && { prismStar: true }) };
   // A Trainer the engine doesn't implement yet can be in a deck, but can't be played (trainerError says so).
   if (!effect) return { id: card.id, kind: 'trainer', name: card.name, imageUrl, text, holo: isHolo(card), ...marks };
   // A Trainer played as a Pokémon (Clefairy Doll): no type, attacks, weakness or retreat.

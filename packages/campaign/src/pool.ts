@@ -54,6 +54,15 @@ export const GEN5_DONE_SETS = GEN5_SETS;
 export const GEN6_SETS = ['xy0', 'xyp', 'xy1', 'xy2', 'xy3', 'xy4', 'xy5', 'dc1', 'xy6', 'xy7', 'xy8', 'xy9', 'g1', 'xy10', 'xy11', 'xy12'];
 export const GEN6_DONE_SETS = GEN6_SETS;
 
+/**
+ * Generation 7's sets (Alola), in release order: TCGdex's `sm` series, the SM Black Star Promos, Sun & Moon to Cosmic
+ * Eclipse with Detective Pikachu and Hidden Fates with its Shiny Vault (every one the user's, 2026-12-15, issue #311, on
+ * the `gen-7-packs` branch). Shining Legends (`sm3.5`) and Dragon Majesty (`sm7.5`) are the user's too, but TCGdex has
+ * no images of their cards, so they aren't in the snapshot (fetch-tcgdex.ts's GEN7_SETS has them) until it has. Their
+ * packs only for now, locked until Gen 7 runs exist (UPCOMING_PACKS); no card effects yet.
+ */
+export const GEN7_SETS = ['smp', 'sm1', 'sm2', 'sm3', 'sm4', 'sm5', 'sm6', 'sm7', 'sm8', 'sm9', 'det1', 'sm10', 'sm11', 'sm115', 'sma', 'sm12'];
+
 /** The Gen 2 sets whose card effects the engine has (every one of them now): Gen 2 runs take only the cards it plays fully from these. */
 export const GEN2_DONE_SETS = GEN2_SETS;
 
@@ -134,6 +143,19 @@ export const GEN6_BASIC_ENERGY: Partial<Record<EnergyType, string>> = {
 };
 /** Gen 6's Double Colorless Energy (XY's). */
 export const GEN6_DOUBLE_COLORLESS = 'xy1-130';
+
+/** Gen 7's basic Energy (Sun & Moon's printings; the later sets' are secret rare gold prints). */
+export const GEN7_BASIC_ENERGY: Partial<Record<EnergyType, string>> = {
+  grass: 'sm1-164',
+  fire: 'sm1-165',
+  water: 'sm1-166',
+  lightning: 'sm1-167',
+  psychic: 'sm1-168',
+  fighting: 'sm1-169',
+  darkness: 'sm1-170',
+  metal: 'sm1-171',
+  fairy: 'sm1-172',
+};
 
 /** Types with a basic Energy card, the ones decks are built around. */
 export const DECK_TYPES = Object.keys(BASIC_ENERGY) as EnergyType[];

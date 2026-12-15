@@ -404,6 +404,231 @@ const TCGDEX_FIXES: Record<string, Partial<TcgdexCard>> = {
       { name: 'Spring Back', cost: ['Grass', 'Grass'], damage: '20+', effect: 'If your opponent has only 1 Prize card left, this attack does 20 damage plus 50 more damage and the Defending Pokémon is now Poisoned.' },
     ],
   },
+  // Generation 7 (the Sun & Moon series, issue #311), checked on the printed cards: TCGdex leaves the "+" or "×" off these attacks'
+  // damage (Ash's Pikachu promos, most of Hidden Fates' Shiny Vault), misnames 4 attacks (Vileplume-GX's Allergic Explosion-GX,
+  // Pikachu SM206's Thunder Shock, Victini's V-Flame) and has no Retreat Cost for 3 Shiny Vault cards (printed with none).
+  'smp-SM110': {
+    attacks: [
+      { name: 'Iron Tail', cost: ['Colorless'], damage: '20×', effect: 'Flip a coin until you get tails. This attack does 20 damage for each heads.' },
+      { name: 'Thunder', cost: ['Lightning', 'Lightning', 'Colorless'], damage: '80', effect: 'Flip a coin. If tails, this Pokémon does 20 damage to itself.' },
+    ],
+  },
+  'smp-SM111': {
+    attacks: [
+      { name: 'Quick Attack', cost: ['Colorless'], damage: '10+', effect: 'Flip a coin. If heads, this attack does 10 more damage.' },
+      { name: 'Volt Tackle', cost: ['Lightning', 'Colorless', 'Colorless'], damage: '60', effect: 'This Pokémon does 10 damage to itself.' },
+    ],
+  },
+  'smp-SM112': {
+    attacks: [
+      { name: 'Quick Attack', cost: ['Colorless'], damage: '10+', effect: 'Flip a coin. If heads, this attack does 10 more damage.' },
+      { name: 'Electro Ball', cost: ['Lightning', 'Colorless', 'Colorless'], damage: '50', effect: null },
+    ],
+  },
+  'smp-SM113': {
+    attacks: [
+      { name: 'Iron Tail', cost: ['Colorless'], damage: '20×', effect: 'Flip a coin until you get tails. This attack does 20 damage for each heads.' },
+      { name: 'Electro Ball', cost: ['Lightning', 'Colorless', 'Colorless'], damage: '50', effect: null },
+    ],
+  },
+  'smp-SM114': {
+    attacks: [
+      { name: 'Iron Tail', cost: ['Colorless'], damage: '20×', effect: 'Flip a coin until you get tails. This attack does 20 damage for each heads.' },
+      { name: 'Thunderbolt', cost: ['Lightning', 'Lightning', 'Lightning'], damage: '100', effect: 'Discard all Energy from this Pokémon.' },
+    ],
+  },
+  'sma-SV10': {
+    attacks: [
+      { name: 'Hydro Pump', cost: ['Colorless', 'Colorless', 'Colorless'], damage: '60+', effect: 'This attack does 20 more damage times the amount of Water Energy attached to this Pokémon.' },
+    ],
+  },
+  'sma-SV24': {
+    attacks: [
+      { name: 'Sledgehammer', cost: ['Fighting'], damage: '30+', effect: 'If your opponent has exactly 4 Prize cards remaining, this attack does 90 more damage.' },
+      { name: 'Swing Around', cost: ['Fighting', 'Fighting', 'Colorless'], damage: '80+', effect: 'Flip 2 coins. This attack does 20 more damage for each heads.' },
+    ],
+  },
+  'sma-SV3': {
+    attacks: [
+      { name: 'Sharp Blade Quill', cost: ['Colorless'], damage: null, effect: "This attack does 20 damage to 1 of your opponent's Pokémon. (Don't apply Weakness and Resistance for Benched Pokémon.)" },
+      { name: 'Leaf Blade', cost: ['Grass', 'Colorless', 'Colorless'], damage: '50+', effect: 'Flip a coin. If heads, this attack does 20 more damage.' },
+    ],
+  },
+  'sma-SV33': {
+    attacks: [
+      { name: 'Divine Paper', cost: ['Metal', 'Metal'], damage: '40+', effect: 'If your opponent has exactly 6 Prize cards remaining, this attack does 90 more damage.' },
+    ],
+  },
+  'sma-SV40': {
+    attacks: [
+      { name: 'Quick Dive', cost: ['Colorless', 'Colorless'], damage: null, effect: "This attack does 50 damage to 1 of your opponent's Pokémon. (Don't apply Weakness and Resistance for Benched Pokémon.)" },
+      { name: 'Royal Blades', cost: ['Fighting', 'Colorless', 'Colorless'], damage: '100+', effect: 'If you played Cynthia from your hand during this turn, this attack does 100 more damage.' },
+    ],
+    retreat: 0,
+  },
+  'sma-SV44': {
+    attacks: [
+      { name: 'Psychic', cost: ['Colorless', 'Colorless', 'Colorless'], damage: '60+', effect: "This attack does 20 more damage times the amount of Energy attached to your opponent's Active Pokémon." },
+    ],
+  },
+  'sma-SV48': {
+    attacks: [
+      { name: 'First Impression', cost: ['Grass'], damage: '30+', effect: 'If this Pokémon was on the Bench and became your Active Pokémon this turn, this attack does 90 more damage.' },
+      { name: 'Armor Press', cost: ['Grass', 'Colorless', 'Colorless'], damage: '100', effect: "During your opponent's next turn, this Pokémon takes 20 less damage from attacks (after applying Weakness and Resistance)." },
+      { name: 'Crossing Cut-GX', cost: ['Grass', 'Colorless', 'Colorless'], damage: '150', effect: "Switch this Pokémon with 1 of your Benched Pokémon. (You can't use more than 1 GX attack in a game.)" },
+    ],
+  },
+  'sma-SV5': {
+    attacks: [
+      { name: 'High Jump Kick', cost: ['Colorless'], damage: '20', effect: null },
+      { name: 'White Ray', cost: ['Grass', 'Grass', 'Colorless'], damage: '90+', effect: 'If you have only 1 Prize card remaining, this attack does 90 more damage.' },
+    ],
+    retreat: 0,
+  },
+  'sma-SV55': {
+    attacks: [
+      { name: 'Frost Bullet', cost: ['Water', 'Colorless', 'Colorless'], damage: '90', effect: "This attack does 30 damage to 1 of your opponent's Benched Pokémon. (Don't apply Weakness and Resistance for Benched Pokémon.)" },
+      { name: 'Polar Spear-GX', cost: ['Water', 'Colorless', 'Colorless'], damage: '50×', effect: "This attack does 50 damage for each damage counter on your opponent's Active Pokémon. (You can't use more than 1 GX attack in a game.)" },
+    ],
+  },
+  'sma-SV57': {
+    attacks: [
+      { name: 'Electro Ball', cost: ['Lightning', 'Colorless'], damage: '50', effect: null },
+      { name: 'Crush and Burn-GX', cost: ['Lightning', 'Colorless'], damage: '30+', effect: "Discard any amount of Energy from your Pokémon. This attack does 50 more damage for each card you discarded in this way. (You can't use more than 1 GX attack in a game.)" },
+    ],
+  },
+  'sma-SV59': {
+    attacks: [
+      { name: 'Full Burst', cost: ['Psychic'], damage: '30×', effect: 'This attack does 30 damage times the amount of Energy attached to this Pokémon.' },
+      { name: 'Super Absorption', cost: ['Psychic', 'Colorless'], damage: '60', effect: 'Heal 30 damage from this Pokémon.' },
+      { name: 'Psystrike-GX', cost: ['Psychic', 'Psychic', 'Psychic'], damage: '200', effect: "This attack's damage isn't affected by any effects on your opponent's Active Pokémon. (You can't use more than 1 GX attack in a game.)" },
+    ],
+  },
+  'sma-SV60': {
+    attacks: [
+      { name: 'Psybeam', cost: ['Psychic'], damage: '30', effect: "Your opponent's Active Pokémon is now Confused." },
+      { name: 'Psychic', cost: ['Psychic', 'Colorless', 'Colorless'], damage: '60+', effect: "This attack does 30 more damage times the amount of Energy attached to your opponent's Active Pokémon." },
+      { name: 'Divide-GX', cost: ['Psychic', 'Colorless', 'Colorless'], damage: null, effect: "Put 10 damage counters on your opponent's Pokémon in any way you like. (You can't use more than 1 GX attack in a game.)" },
+    ],
+  },
+  'sma-SV61': {
+    attacks: [
+      { name: 'Shadow Chant', cost: ['Psychic'], damage: '30+', effect: "This attack does 10 more damage for each Supporter card in your discard pile. You can't add more than 100 damage in this way." },
+      { name: 'Tomb Hunt-GX', cost: ['Psychic'], damage: null, effect: "Put 3 cards from your discard pile into your hand. (You can't use more than 1 GX attack in a game.)" },
+    ],
+  },
+  'sma-SV63': {
+    attacks: [
+      { name: 'Beast Raid', cost: ['Colorless'], damage: '20×', effect: 'This attack does 20 damage for each of your Ultra Beasts in play.' },
+      { name: 'Jet Needle', cost: ['Psychic', 'Colorless', 'Colorless'], damage: '110', effect: "This attack's damage isn't affected by Weakness or Resistance." },
+      { name: 'Stinger-GX', cost: ['Colorless', 'Colorless', 'Colorless'], damage: null, effect: "Both players shuffle their Prize cards into their decks. Then, each player puts the top 3 cards of their deck face down as their Prize cards. (You can't use more than 1 GX attack in a game.)" },
+    ],
+  },
+  'sma-SV64': {
+    attacks: [
+      { name: 'Aura Strike', cost: ['Fighting'], damage: '30+', effect: 'If this Pokémon evolved from Riolu during this turn, this attack does 90 more damage.' },
+      { name: 'Cyclone Kick', cost: ['Fighting', 'Fighting', 'Colorless'], damage: '130', effect: null },
+      { name: 'Cantankerous Beatdown-GX', cost: ['Colorless', 'Colorless'], damage: '30×', effect: "This attack does 30 damage for each damage counter on this Pokémon. (You can't use more than 1 GX attack in a game.)" },
+    ],
+  },
+  'sma-SV66': {
+    attacks: [
+      { name: 'Claw Slash', cost: ['Fighting', 'Colorless', 'Colorless'], damage: '110', effect: null },
+      { name: 'Dangerous Rogue-GX', cost: ['Fighting', 'Colorless'], damage: '50×', effect: "This attack does 50 damage for each of your opponent's Benched Pokémon. (You can't use more than 1 GX attack in a game.)" },
+    ],
+  },
+  'sma-SV67': {
+    attacks: [
+      { name: 'Accelerock', cost: ['Fighting', 'Colorless', 'Colorless'], damage: '120', effect: null },
+      { name: 'Splintered Shards-GX', cost: ['Fighting'], damage: '30×', effect: "This attack does 30 damage for each Energy card in your opponent's discard pile. (You can't use more than 1 GX attack in a game.)" },
+    ],
+  },
+  'sma-SV68': {
+    attacks: [
+      { name: 'Jet Punch', cost: ['Fighting'], damage: '30', effect: "This attack does 30 damage to 1 of your opponent's Benched Pokémon. (Don't apply Weakness and Resistance for Benched Pokémon.)" },
+      { name: 'Knuckle Impact', cost: ['Fighting', 'Fighting', 'Fighting'], damage: '160', effect: "This Pokémon can't attack during your next turn." },
+      { name: 'Absorption-GX', cost: ['Fighting', 'Fighting', 'Fighting'], damage: '40×', effect: "This attack does 40 damage for each of your remaining Prize cards. (You can't use more than 1 GX attack in a game.)" },
+    ],
+  },
+  'sma-SV72': {
+    attacks: [
+      { name: 'Steel Wing', cost: ['Metal', 'Colorless'], damage: '80', effect: "During your opponent's next turn, this Pokémon takes 30 less damage from attacks (after applying Weakness and Resistance)." },
+      { name: 'Cross-Cut-GX', cost: ['Colorless', 'Colorless', 'Colorless'], damage: '100+', effect: "If your opponent's Active Pokémon is an Evolution Pokémon, this attack does 100 more damage. (You can't use more than 1 GX attack in a game.)" },
+    ],
+  },
+  'sma-SV74': {
+    attacks: [
+      { name: 'Gigaton Stomp', cost: ['Metal', 'Metal', 'Colorless'], damage: '120', effect: null },
+      { name: 'Assembly-GX', cost: ['Metal', 'Metal', 'Colorless'], damage: '50+', effect: "This attack does 50 more damage for each Prize card you have taken. (You can't use more than 1 GX attack in a game.)" },
+    ],
+  },
+  'sma-SV75': {
+    attacks: [
+      { name: 'Infinite Force', cost: ['Fairy'], damage: '30×', effect: 'This attack does 30 damage times the amount of Energy attached to both Active Pokémon.' },
+      { name: 'Twilight-GX', cost: ['Fairy'], damage: null, effect: "Shuffle 10 cards from your discard pile into your deck. (You can't use more than 1 GX attack in a game.)" },
+    ],
+  },
+  'sma-SV79': {
+    attacks: [
+      { name: 'Turbo Drive', cost: ['Colorless', 'Colorless', 'Colorless'], damage: '120', effect: 'Attach a basic Energy card from your discard pile to 1 of your Benched Pokémon.' },
+      { name: 'Rebel-GX', cost: ['Colorless', 'Colorless', 'Colorless'], damage: '50×', effect: "This attack does 50 damage for each of your opponent's Benched Pokémon. (You can't use more than 1 GX attack in a game.)" },
+    ],
+  },
+  'sma-SV80': {
+    attacks: [
+      { name: 'Righteous Edge', cost: ['Colorless'], damage: '20', effect: "Discard a Special Energy from your opponent's Active Pokémon." },
+      { name: 'Berserk', cost: ['Colorless', 'Colorless', 'Colorless'], damage: '80+', effect: 'If your Benched Pokémon have any damage counters on them, this attack does 70 more damage.' },
+      { name: 'Big Wheel-GX', cost: ['Colorless'], damage: null, effect: "Shuffle your hand into your deck. Then, draw 10 cards. (You can't use more than 1 GX attack in a game.)" },
+    ],
+  },
+  'sma-SV91': {
+    attacks: [
+      { name: 'Horn Attack', cost: ['Grass'], damage: '30', effect: null },
+      { name: "Nature's Judgment", cost: ['Grass', 'Grass', 'Colorless'], damage: '120+', effect: 'You may discard all Energy from this Pokémon. If you do, this attack does 60 more damage.' },
+      { name: 'Tapu Wilderness-GX', cost: ['Grass', 'Grass', 'Colorless'], damage: '150', effect: "Heal all damage from this Pokémon. (You can't use more than 1 GX attack in a game.)" },
+    ],
+  },
+  'sma-SV93': {
+    attacks: [
+      { name: 'Sky-High Claws', cost: ['Lightning', 'Lightning', 'Colorless'], damage: '130', effect: null },
+      { name: 'Tapu Thunder-GX', cost: ['Lightning', 'Lightning', 'Colorless'], damage: '50×', effect: "This attack does 50 damage times the amount of Energy attached to all of your opponent's Pokémon. (You can't use more than 1 GX attack in a game.)" },
+    ],
+  },
+  'sma-SV94': {
+    attacks: [
+      { name: 'Energy Drive', cost: ['Colorless', 'Colorless'], damage: '20×', effect: "This attack does 20 damage times the amount of Energy attached to both Active Pokémon. This damage isn't affected by Weakness or Resistance." },
+      { name: 'Tapu Cure-GX', cost: ['Psychic'], damage: null, effect: "Heal all damage from 2 of your Benched Pokémon. (You can't use more than 1 GX attack in a game.)" },
+    ],
+  },
+  'sm12-211': {
+    attacks: [
+      { name: 'Massive Bloom', cost: ['Grass', 'Colorless'], damage: '180-', effect: 'This attack does 10 less damage for each damage counter on this Pokémon.' },
+      { name: 'Allergic Explosion-GX', cost: ['Grass'], damage: '50', effect: 'Your opponent’s Active Pokémon is now Burned, Paralyzed, and Poisoned. (You can’t use more than 1 GX attack in a game.)' },
+    ],
+  },
+  'sm12-250': {
+    attacks: [
+      { name: 'Massive Bloom', cost: ['Grass', 'Colorless'], damage: '180-', effect: 'This attack does 10 less damage for each damage counter on this Pokémon.' },
+      { name: 'Allergic Explosion-GX', cost: ['Grass'], damage: '50', effect: 'Your opponent’s Active Pokémon is now Burned, Paralyzed, and Poisoned. (You can’t use more than 1 GX attack in a game.)' },
+    ],
+  },
+  'smp-SM206': {
+    attacks: [
+      { name: 'Thunder Shock', cost: ['Lightning', 'Colorless', 'Colorless'], damage: '40', effect: 'Flip a coin. If heads, the Defending Pokémon is now Paralyzed.' },
+    ],
+  },
+  'sm2-10': {
+    attacks: [
+      { name: 'V-Flame', cost: ['Fire', 'Colorless'], damage: '50', effect: null },
+    ],
+  },
+  'sma-SV78': {
+    retreat: 0,
+  },
+  // Burning Shadows' rainbow Charizard-GX: TCGdex has no stage or "Evolves from" (printed Stage 2, from Charmeleon).
+  'sm3-150': { stage: 'Stage2', evolveFrom: 'Charmeleon' },
+  // Crimson Invasion's secret rare Counter Catcher: TCGdex has no text (printed as the set's other print, sm4-91).
+  'sm4-120': { effect: 'You can play this card only if you have more Prize cards remaining than your opponent.\n\nSwitch 1 of your opponent’s Benched Pokémon with their Active Pokémon.' },
 };
 
 /** TCGdex's EX text often ends in a stray quote mark, and mangles some "é"s: tidied in every text. */

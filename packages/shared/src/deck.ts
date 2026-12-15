@@ -61,6 +61,13 @@ export const starCount = (entries: { card: DeckRuleCard; quantity: number }[]) =
 /** Printed on every ACE SPEC card: "You can't have more than 1 ACE SPEC card in your deck." (one in all, any name). */
 export const aceSpecCount = (entries: { card: DeckRuleCard; quantity: number }[]) => entries.filter((e) => e.card.aceSpec).reduce((n, e) => n + e.quantity, 0);
 
+/**
+ * The Sun & Moon series' Pokémon-GX (TAG TEAM ones too) and Prism Star (◇) cards, by their printed names: their rules come
+ * with Gen 7's shared rules (issue #311, step 2), so until then a deck holding one can't be played (the engine marks them:
+ * `pokemonGX`, `tagTeam`, `prismStar`).
+ */
+export const notInTheGameYet = (card: Pick<DeckRuleCard, 'name' | 'kind'>) => (card.kind === 'POKEMON' && card.name.endsWith('-GX')) || card.name.endsWith(' ◇');
+
 /** Why the deck can't be played, in plain words; empty when it follows every rule. */
 export function deckProblems(entries: { card: DeckRuleCard; quantity: number }[]): string[] {
   const problems: string[] = [];
@@ -78,6 +85,8 @@ export function deckProblems(entries: { card: DeckRuleCard; quantity: number }[]
   if (stars > 1) problems.push(`${stars} Pokémon ☆: at most 1, whatever its name.`);
   const aceSpecs = aceSpecCount(entries);
   if (aceSpecs > 1) problems.push(`${aceSpecs} ACE SPEC cards: at most 1, whatever its name.`);
+  const notYet = [...new Set(entries.filter((e) => notInTheGameYet(e.card)).map((e) => e.card.name))];
+  if (notYet.length) problems.push(`${notYet.join(', ')}: Pokémon-GX and Prism Star cards aren't in the game yet.`);
   if (!entries.some((e) => isBasicPokemonCard(e.card))) problems.push('The deck needs at least one Basic Pokémon.');
   return problems;
 }

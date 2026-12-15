@@ -10,7 +10,11 @@
  * only about 340–420px tall, all trimmed of their margins and resized. Each set had several artworks; the
  * Packs tab shows a random one of each per visit. Gen 2's sets have only the artworks those sources had (one or two
  * each). Gen 4's have one each (Undaunted three); Gen 5's one or two. The Black Star Promos and Southern Islands were never sold in booster packs, so theirs are drawn (BoosterPack).
+ * Gen 7's (the Sun & Moon series: Hidden Fates' and Detective Pikachu's too) are the Bulbagarden Archives' scans, saved
+ * by the user (2026-12-15) as they are, untrimmed. Its promos and Hidden Fates' Shiny
+ * Vault (never a booster of its own) are drawn.
  */
+/** Each set's wrappers: a name in `public/packs/<set>/` (`<name>.jpg`), or a full URL. */
 export const PACK_ART: Record<string, string[]> = {
   base1: ['charizard', 'blastoise', 'venusaur'],
   base2: ['flareon', 'scyther', 'wigglytuff'],
@@ -83,8 +87,27 @@ export const PACK_ART: Record<string, string[]> = {
   xy10: ['alakazam', 'delphox', 'lugia', 'zygarde'],
   xy11: ['gardevoir', 'volcanion', 'xerneas', 'yveltal'],
   xy12: ['blastoise', 'charizard', 'raichu', 'venusaur'],
+  sm1: ['decidueye', 'incineroar', 'lunala', 'primarina', 'solgaleo'],
+  sm2: ['kommo-o', 'lycanroc', 'ninetales', 'tapu-koko'],
+  sm3: ['ho-oh', 'marshadow', 'necrozma', 'tapu-fini'],
+  sm4: ['buzzwole', 'guzzlord', 'kartana', 'silvally'],
+  sm5: ['dawn-wings-necrozma', 'dusk-mane-necrozma', 'giratina', 'leafeon'],
+  sm6: ['greninja', 'naganadel', 'necrozma', 'zygarde'],
+  sm7: ['blaziken', 'jirachi', 'rayquaza', 'stakataka'],
+  sm8: ['blacephalon', 'celebi', 'lugia', 'zeraora'],
+  sm9: ['eevee-snorlax', 'gengar-mimikyu', 'pikachu-zekrom', 'venusaur-celebi'],
+  det1: ['detective-pikachu'],
+  sm10: ['charizard-reshiram', 'gardevoir-sylveon', 'lucario-melmetal', 'machamp-marshadow'],
+  sm11: ['espeon-deoxys', 'garchomp-giratina', 'mewtwo-mew', 'umbreon-darkrai'],
+  sm115: ['charizard', 'legendary-birds', 'mew', 'mewtwo'],
+  sm12: ['blastoise-piplup', 'cleffa-igglybuff-togepi', 'dialga-palkia-arceus', 'solgaleo-lunala'],
 };
 
 /** A random wrapper for each set that has them, as image paths: picked once per visit to the Packs tab. */
 export const pickPackArt = (): Record<string, string> =>
-  Object.fromEntries(Object.entries(PACK_ART).map(([set, names]) => [set, `/packs/${set}/${names[Math.floor(Math.random() * names.length)]}.jpg`]));
+  Object.fromEntries(
+    Object.entries(PACK_ART).map(([set, names]) => {
+      const name = names[Math.floor(Math.random() * names.length)]!;
+      return [set, name.startsWith('https://') ? name : `/packs/${set}/${name}.jpg`];
+    }),
+  );

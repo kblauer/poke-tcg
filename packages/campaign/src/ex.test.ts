@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { cardImplemented } from '@poke-tcg/game-engine';
 import { describe, expect, it } from 'vitest';
 import { isGalaxyFoil, isHolo } from './card-fixes.js';
-import { GEN6_SETS } from './pool.js';
+import { GEN6_SETS, GEN7_SETS } from './pool.js';
 import { catalogDef } from './test-pool.js';
 
 const rows: { id: string; name: string; category: string }[] = JSON.parse(readFileSync(new URL('../../db/prisma/data/tcgdex-wotc.json', import.meta.url), 'utf8')).cards;
@@ -24,8 +24,8 @@ describe.each(DONE)('%s', (set) => {
 // e-Card and EX sets were checked, so an attack renamed in the snapshot could drop a Base Set card from the pool with
 // no test failing). A set added to the snapshot is checked from the day it's fetched: until its effects are done, its
 // cards go in NOT_DONE.
-/** Whole sets whose card effects are still to come: Gen 6's (issue #300, step 3). Each comes out as its effects are done. */
-const NOT_DONE_SETS: string[] = GEN6_SETS.filter((set) => !['xy0', 'xy1', 'xy2', 'xy3', 'xy4', 'xy5', 'dc1', 'xy6', 'xy7', 'xy8', 'xy9', 'g1', 'xy10', 'xy11', 'xy12', 'xyp'].includes(set));
+/** Whole sets whose card effects are still to come: Gen 7's (issue #311, step 3). Each comes out as its effects are done. */
+const NOT_DONE_SETS: string[] = [...GEN6_SETS.filter((set) => !['xy0', 'xy1', 'xy2', 'xy3', 'xy4', 'xy5', 'dc1', 'xy6', 'xy7', 'xy8', 'xy9', 'g1', 'xy10', 'xy11', 'xy12', 'xyp'].includes(set)), ...GEN7_SETS];
 
 const OTHER_SETS = [...new Set(rows.map((r) => r.id.split('-')[0]!))].filter((set) => !DONE.includes(set) && !/^ecard/.test(set) && !NOT_DONE_SETS.includes(set));
 

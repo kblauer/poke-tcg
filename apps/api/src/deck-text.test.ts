@@ -17,6 +17,13 @@ describe('parseDeckText set codes', () => {
     expect(parseDeckText('4 Pikachu GEN 26')).toMatchObject({ lines: [{ setId: 'g1' }] });
   });
 
+  it('reads the Sun & Moon series codes, and HIF SV numbers as the Shiny Vault', () => {
+    expect(parseDeckText('4 Zoroark-GX SLG 53')).toMatchObject({ lines: [{ setId: 'sm3.5' }] });
+    expect(parseDeckText('2 Tapu Lele-GX GRI 60')).toMatchObject({ lines: [{ setId: 'sm2', number: '60' }] });
+    expect(parseDeckText('1 Charizard-GX HIF 9')).toMatchObject({ lines: [{ setId: 'sm115', number: '9' }] });
+    expect(parseDeckText('1 Charizard-GX HIF SV49')).toMatchObject({ lines: [{ setId: 'sma', number: 'SV49' }] });
+  });
+
   it('keeps the decklist sites\' codes, and takes an unknown code for part of the name', () => {
     expect(parseDeckText('4 Lickitung JU 38')).toEqual({ lines: [{ line: '4 Lickitung JU 38', quantity: 4, name: 'Lickitung', setId: 'base2', number: '38' }] });
     expect(parseDeckText('4 Lickitung ZZ 38')).toEqual({ lines: [{ line: '4 Lickitung ZZ 38', quantity: 4, name: 'Lickitung ZZ 38' }] });
