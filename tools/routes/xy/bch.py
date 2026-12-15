@@ -135,6 +135,29 @@ class BCH:
             out[name] = {'image': decode_texture(self.d[addr:addr + w * h * BPP[fmt] // 8], w, h, fmt), 'format': fmt}
         return out
 
+    def luts(self):
+        """The fragment lighting's lookup tables by sampler name: 256 values (0 to 1) each, as the PICA indexes them (a
+        signed input: 0-127 for 0 to 1, 128-255 for -1 to 0). A table set is (samplers, count, name), a sampler (flags,
+        its GPU commands, their words, name), its values the low 12 bits of the words written to 0x1C8-0x1CF."""
+        out = {}
+        for p in self.entries('luts'):
+            samplers, n = struct.unpack_from('<2I', self.d, p)
+            for k in range(n):
+                _flags, c, words = struct.unpack_from('<3I', self.d, samplers + 16 * k)
+                values, i, end = [], c, c + 4 * words
+                while i < end:
+                    param, head = struct.unpack_from('<II', self.d, i)
+                    i += 8
+                    reg, extra = head & 0xFFFF, (head >> 20) & 0x7FF
+                    vs = [param] + list(struct.unpack_from(f'<{extra}I', self.d, i))
+                    i += 4 * extra
+                    if (i - c) % 8:
+                        i += 4
+                    if 0x1C8 <= reg <= 0x1CF:
+                        values += vs
+                out[self.string(samplers + 16 * k + 12)] = np.array(values[:256], np.int64) & 0xFFF
+        return {k: v / 4095 for k, v in out.items()}
+
     def models(self):
         return [self.model(p) for p in self.entries('models')]
 
@@ -183,7 +206,14 @@ class BCH:
                 ('emission', 'ambient', 'diffuse', 'specular0', 'specular1', 'constant0', 'constant1', 'constant2', 'constant3',
                  'constant4', 'constant5', 'blend'))}
             q = params + 12 + 72 + 4 + 12 * 4 + 4 + 24  # light set and fog, 12 colours, colour scale, 6 words
-            q += 4 + 24  # fragment data, 6 lighting command words
+            # Fragment data, then 3 lighting commands: the lookup tables' absolute-input flags (0x1D0), inputs (0x1D1: 3 bits a
+            # table, the reflection tables RB, RG, RR at bits 16, 20, 24; 3 is L.N) and scales (0x1D2).
+            light = Commands(d, q + 4, 6)
+            m['lut_abs'], m['lut_input'], m['lut_scale'] = light.get(0x1D0), light.get(0x1D1), light.get(0x1D2)
+            # The reflection tables' sampler names (red, green, blue), 0xF8 into the parameters: X's characters' red one is
+            # their toon ramp on L.N (xy_chars.py), the fragment secondary colour's red their combiner's light/shadow mix.
+            m['reflect'] = [self.string(params + 0xF8 + 4 * k) for k in range(3)]
+            q += 4 + 24
             constant, _offset, fsh, fsh_words = struct.unpack_from('<I f 2I', d, q)
             # Which of the material's six constant colours each combiner stage uses.
             m['stage_constants'] = [(constant >> (4 * i)) & 0xF for i in range(6)]

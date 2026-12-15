@@ -14,15 +14,23 @@ export const SWIMMERS = [
 export interface RouteSpot {
   x: number;
   y: number;
+  /**
+   * How high it is (a live 3D map's, in its scene's units, 18 a tile), where that isn't the floor under the tile: a point
+   * of a climb on X's rails (Coumarine Gym's tower, a `track`'s), and the spots and stands up it, whose x and y may be
+   * fractions of a tile. None elsewhere.
+   */
+  h?: number;
 }
 
 /**
  * A tile of a route's `track`: `under` when it's walked under a bridge; `wait`, how long (ms) the player stands before
- * stepping onto it (Sootopolis Gym's stairs, till they appear).
+ * stepping onto it (Sootopolis Gym's stairs, till they appear); `move`, how it's reached from the point before on a climb
+ * (Coumarine Gym's, X's rails: tools/routes/xy/kalos_gyms.py): 'climb' up a rope, 'swing' across a gap on one.
  */
 export interface TrackTile extends RouteSpot {
   under?: boolean;
   wait?: number;
+  move?: 'climb' | 'swing';
 }
 
 /**
@@ -92,7 +100,9 @@ export interface Route {
   /**
    * The one way through (Goldenrod Gym's walkways and bridges, from the user): its tiles in the order walked, from the
    * door past every spot. A walk between two of its tiles follows it, never cutting across where it crosses itself (over
-   * a bridge and back under it); `under` marks the tiles walked under a bridge.
+   * a bridge and back under it); `under` marks the tiles walked under a bridge. On a 3D map, a climb (Coumarine Gym's tree
+   * tower, on X's rails): its points at their heights (`h`; x and y fractions of a tile), told apart by their heights where
+   * they're over one another, each a step but the ropes climbed and swung on (`move`).
    */
   track?: TrackTile[];
   /** Bridges walked over and under (see Bridge); `bridgeOverhead` (an image the map's size) is drawn over the player only while he's under one. */
@@ -535,7 +545,7 @@ export const LIFT_PAUSE_MS = 400;
  * under a bridge (a `track`'s), `slide` when it's slid onto across ice, `jump` when it's jumped onto, over a ledge (two
  * tiles at once), `wait`, how long (ms) the player stands still first (a `track`'s), and `breaks`, the snowball he's slid
  * into and crushed, stopping there (the route's `snowballs`), and `turns`, how many states on the button stepped onto turns
- * the route's gears (`gears`), as he gets there.
+ * the route's gears (`gears`), as he gets there; `climb` and `swing`, a climb's ropes (a `track`'s `move`).
  */
 export interface RouteStep {
   tile: RouteSpot;
@@ -547,6 +557,9 @@ export interface RouteStep {
   jump?: boolean;
   breaks?: RouteSpot;
   turns?: number;
+  /** Up (or down) a rope onto it, or swung across a gap to it on one: a climb's (a `track`'s `move`). */
+  climb?: boolean;
+  swing?: boolean;
 }
 
 const tileKey = (t: RouteSpot) => `${t.x},${t.y}`;
@@ -575,15 +588,26 @@ function bridgeMove(route: Route, here: RouteSpot, deck: boolean, to: RouteSpot,
   return along(onto) === 0 && under(onto, to) ? false : null;
 }
 
-/** The walk along a route's `track` from one of its tiles to another (onwards, or back the way it came); null if either isn't on it. */
+/**
+ * The walk along a route's `track` from one of its tiles to another (onwards, or back the way it came); null if either
+ * isn't on it. A point with a height (a climb's) is only the track's point at that height.
+ */
 function trackPath(track: TrackTile[], from: RouteSpot, to: RouteSpot): RouteStep[] | null {
-  const at = (t: RouteSpot) => (s: RouteSpot) => s.x === t.x && s.y === t.y;
+  const at = (t: RouteSpot) => (s: TrackTile) => s.x === t.x && s.y === t.y && (t.h === undefined || s.h === undefined || s.h === t.h);
   const i = track.findIndex(at(from));
   if (i < 0) return null;
   const ahead = track.findIndex((s, j) => j > i && at(to)(s));
   const behind = track.slice(0, i).map(at(to)).lastIndexOf(true);
   const tiles = ahead >= 0 ? track.slice(i + 1, ahead + 1) : behind >= 0 ? track.slice(behind, i).reverse() : null;
-  return tiles && tiles.map(({ x, y, under, wait }) => ({ tile: { x, y }, ...(under && { under: true }), ...(ahead >= 0 && wait && { wait }) }));
+  // (A climb walked back down takes each rope the way it came: the move onto a point is the next one's, going back.)
+  const moves = ahead >= 0 ? null : track.slice(behind + 1, i + 1).reverse();
+  return (
+    tiles &&
+    tiles.map(({ x, y, h, under, wait, move }, k) => {
+      const how = moves ? moves[k]!.move : move;
+      return { tile: h === undefined ? { x, y } : { x, y, h }, ...(under && { under: true }), ...(ahead >= 0 && wait && { wait }), ...(how && { [how]: true }) };
+    })
+  );
 }
 
 /** How many places (tiles, with the snowballs crushed on the way) a walk on a map with snowballs looks through before it gives up. */

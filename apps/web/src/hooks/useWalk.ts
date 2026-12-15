@@ -47,10 +47,21 @@ export interface Walker {
   riding?: number;
   /** Walking: how long the step he's taking takes (stepPace's, at the walk speed). */
   stepMs?: number;
+  /** Up a rope or swinging across a gap on one (a climb's: Coumarine Gym's): how long the move takes, and the swing's rise (`arc`, the scene's units). */
+  climbing?: number;
+  arc?: number;
 }
 
 /** How long a ledge jump takes, in steps' time: FireRed's 32 frames over its two tiles, as two steps' walk. */
 export const JUMP_STEPS = 2;
+/**
+ * A climb's ropes (Coumarine Gym's tower, X's rails; mine, to check with the user): a rope climbed at this many steps'
+ * time a tile of height (at least two steps), a swing across a gap in SWING_STEPS, rising SWING_ARC units (a tile is 18)
+ * at its middle.
+ */
+export const CLIMB_STEPS = 0.5;
+export const SWING_STEPS = 4;
+export const SWING_ARC = 10;
 
 /** One of the run's maps in order (the routes, then the gym), holding the steps from `first` up to `upto`. */
 export interface MapSection {
@@ -145,7 +156,7 @@ export function useWalk({
     let start = from;
     /** Walks a path on a map from `begin`, step by step (through a link, fading out and in), from `t` on. */
     const walk = (on: Route, onSection: number, path: NonNullable<ReturnType<typeof routePath>>, begin: RouteSpot) => {
-      path.forEach(({ tile, fade, lift, under, slide, jump, wait, breaks, turns }, i) => {
+      path.forEach(({ tile, fade, lift, under, slide, jump, wait, breaks, turns, climb, swing }, i) => {
         // Standing a while first (a track's: Sootopolis Gym's stairs, till they appear).
         if (wait) {
           later(t, () => setWalker((w) => ({ ...w, walking: false })));
@@ -188,6 +199,18 @@ export function useWalk({
           });
           later(t + jumpMs, () => setWalker((w) => ({ ...w, jump: undefined, landed: { tile, stamp: Date.now() } })));
           t += jumpMs;
+        } else if (climb || swing) {
+          // A climb's rope (Coumarine Gym's): up it, still, facing it as he came to it, at a pace by its height; or swung
+          // across a gap on one, in an arc, facing the way he goes. The view follows him up.
+          const before = i ? path[i - 1]!.tile : begin;
+          const moveMs = ms.step * (swing ? SWING_STEPS : Math.max(2, (Math.abs((tile.h ?? 0) - (before.h ?? 0)) / 18) * CLIMB_STEPS));
+          later(t, () => {
+            setWalker((w) => ({ landed: w.landed, section: onSection, tile, face: swing ? face : w.face, walking: false, hidden: false, climbing: moveMs, ...(swing && { arc: SWING_ARC }) }));
+            setGlide({ ms: moveMs, ease: 'linear' });
+            setOffset(centreOnMap(on, tile));
+          });
+          later(t + moveMs, () => setWalker((w) => ({ ...w, climbing: undefined, arc: undefined })));
+          t += moveMs;
         } else {
           const stepMs = ms.step / stepPace(on, tile, i ? path[i - 1]!.tile : begin);
           later(t, () => {

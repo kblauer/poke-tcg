@@ -29,10 +29,13 @@ directory outside the repo (`extract`, by default <LOCALAPPDATA>/Temp/pokemon-x-
 - Entities: people and furniture in tiles of the zone's matrix, warps in units (18 a tile); a trainer's script is 3000
   more than its trainer id.
 
+Rails (`rails`, `Game.rails`, `rail_at`): Coumarine's and Anistar's gyms' paths through 3D, in the map pieces' section 4;
+see `rails`. Coumarine's gimmicks (its swinging ropes' places) are a CGFX skeleton in a/1/4/7 (`cgfx_bones`).
+
 Checked against the files (`python xy_data.py check`): place names, Santalune Forest's zone (286: area 34, matrix 8),
 its 2x2 matrix of pieces 158-161, their 40x40 grids (1274 ground tiles, 693 tall grass, 64 diagonal edges), their
 collision meshes, its warps to Route 2 (259) and Route 3 (260) and its three trainers; Route 17's deep snow and filler; Route 7's zone blocks in matrix 2, a piece's props and the building
-model they name. Drawn over the rendered model (xy_map.py --grid), the grid,
+model they name; Coumarine's and Anistar's rails, their people's places on them, and Coumarine's rope places. Drawn over the rendered model (xy_map.py --grid), the grid,
 people and warps line up with the paths, grass and exits.
 """
 import os, struct, sys
@@ -272,6 +275,28 @@ class Game:
                 textures.update({k: v['image'] for k, v in b.textures().items()})
         return {'models': models, 'textures': textures} if models else None
 
+    def rails(self, zone):
+        """A zone's rails (`rails`) from all its matrix's pieces, each object once, its positions in world units from the
+        matrix's top left corner (as the props'); None without any."""
+        z = self.zone(zone)
+        m = self.matrix(z['matrix'])
+        out = {k: {} for k in RAIL_KINDS}
+        side = PIECE * TILE
+        for i, n in enumerate(m['pieces']):
+            if n == 0xFFFF:
+                continue
+            s = self.piece(n)['sections']
+            r = rails(s[4]) if len(s) > 4 else None
+            if not r:
+                continue
+            assert (r['row'], r['col']) == (i // m['width'], i % m['width']), (n, r['row'], r['col'])
+            cx, cz = r['col'] * side + side / 2, r['row'] * side + side / 2
+            for k in RAIL_KINDS:
+                for oid, v in r[k].items():
+                    if oid not in out[k]:
+                        out[k][oid] = v | ({'pos': (v['pos'][0] + cx, v['pos'][1], v['pos'][2] + cz)} if 'pos' in v else {})
+        return out if out['lines'] else None
+
     def area_textures(self, n):
         """An area's texture packs (BCH files) in its 'AD' file."""
         return [x for x in sections(self.garc('areas').file(n)) if x[:4] == b'BCH\0']
@@ -318,11 +343,20 @@ def props(d):
     return out
 
 
+def rail_place(d, o):
+    """A rail place at `o` (furniture's, a trigger's, a warp's): the line's id, s16 the lateral cell, s16 the cell along."""
+    line, lateral, along = struct.unpack_from('<Ihh', d, o)
+    return {'line': line, 'lateral': lateral, 'along': along}
+
+
 def entities(d):
     """A zone's entities (pk3DS's ZoneEntities): furniture (0x14 bytes: script, x, y 0x08/0x0A in tiles, size
-    0x0C/0x0E), people (0x30: id, model, movement, flag, script, facing, sight, x/y 0x28/0x2A in tiles), warps (0x18:
-    destination zone and warp, facing, transition, coordinate type, x/z/y 0x08-0x0D, width, height) and two kinds of
-    trigger (0x18: script, x/y 0x0C/0x0E, width, height)."""
+    0x0C/0x0E), people (0x30: id, model, movement, flag, script, facing, sight, x/y 0x28/0x2A in tiles and their
+    height, a float at 0x2C), warps (0x18: destination zone and warp, facing, transition, coordinate type, x/z/y
+    0x08-0x0D, width, height) and two kinds of trigger (0x18: script, x/y 0x0C/0x0E, width, height). Any of them can be
+    on a rail instead (`rail`: a rail place, see `rails`): furniture whose u16 at 0x06 is 1 (its place at 0x08, its size
+    then at 0x10), people whose u32 at 0x24 is 1 (at 0x28, the along a byte), a trigger whose u32 at 0x08 is 1 (at
+    0x0C), a warp of coordinate type 1 (at 0x08)."""
     if len(d) < 12:
         return {'furniture': [], 'people': [], 'warps': [], 'triggers': []}
     nf, nn, nw, nt = d[4], d[5], d[6], d[7]
@@ -331,23 +365,151 @@ def entities(d):
     out = {'furniture': [], 'people': [], 'warps': [], 'triggers': []}
     for _ in range(nf):
         script, x, y, w, h = struct.unpack_from('<H6xHHhh', d, o)
-        out['furniture'].append({'script': script, 'x': x, 'y': y, 'w': w, 'h': h})
+        f = {'script': script, 'x': x, 'y': y, 'w': w, 'h': h}
+        if struct.unpack_from('<H', d, o + 6)[0] == 1:
+            f['rail'] = rail_place(d, o + 8)
+        out['furniture'].append(f)
         o += 0x14
     for _ in range(nn):
         pid, model, move, move2, flag, script, face, sight = struct.unpack_from('<8H', d, o)
         x, y = struct.unpack_from('<HH', d, o + 0x28)
-        out['people'].append({'id': pid, 'model': model, 'move': move, 'flag': flag, 'script': script, 'face': face, 'sight': sight, 'x': x, 'y': y})
+        p = {'id': pid, 'model': model, 'move': move, 'flag': flag, 'script': script, 'face': face, 'sight': sight, 'x': x, 'y': y}
+        if struct.unpack_from('<I', d, o + 0x24)[0] == 1:
+            # On a rail: its along is a byte here (furniture's and triggers' are u16s).
+            line, lateral, along = struct.unpack_from('<Ihb', d, o + 0x28)
+            p['rail'] = {'line': line, 'lateral': lateral, 'along': along}
+        else:
+            p['height'] = struct.unpack_from('<f', d, o + 0x2C)[0]
+        out['people'].append(p)
         o += 0x30
     for _ in range(nw):
         zone, warp, face, effect, ctype, x, z, y, w, h = struct.unpack_from('<HHBBHhhhhh', d, o)
-        out['warps'].append({'zone': zone, 'warp': warp, 'face': face, 'type': ctype, 'x': x, 'z': z, 'y': y, 'w': w, 'h': h})
+        out['warps'].append({'zone': zone, 'warp': warp, 'face': face, 'type': ctype, 'x': x, 'z': z, 'y': y, 'w': w, 'h': h} | ({'rail': rail_place(d, o + 8)} if ctype == 1 else {}))
         o += 0x18
     for _ in range(nt + nt2):
         script, = struct.unpack_from('<H', d, o)
         x, y, w, h = struct.unpack_from('<HHhh', d, o + 0x0C)
-        out['triggers'].append({'script': script, 'x': x, 'y': y, 'w': w, 'h': h})
+        t = {'script': script, 'x': x, 'y': y, 'w': w, 'h': h}
+        if struct.unpack_from('<I', d, o + 8)[0] == 1:
+            t['rail'] = rail_place(d, o + 0x0C)
+        out['triggers'].append(t)
         o += 0x18
     return out
+
+
+RAIL_KINDS = ('joints', 'tracks', 'points', 'lines')
+
+
+def rails(d):
+    """A map piece's rails (section 4: 128 bytes of zeros where it has none), X's paths through 3D that the people of
+    Coumarine's and Anistar's gyms walk instead of the tile grid. Read from the files (no documentation found); what is
+    certain: the header, the four kinds and their links, the positions, the names, the people's rail places; what is a
+    reading: a point's vectors (the side the rail's width runs, below) and a line's curve between its points.
+
+    Header: u8 the piece's row and column in its matrix, u16 0, float 18.0 (a tile), u16 the counts of lines, points,
+    tracks, joints, camera areas and the grid cells, then u32 the offsets of the lines', points', tracks', joints' and
+    camera areas' tables of offsets (an object each, from the section's start). An object (each starts with its id, a
+    u32 0x01RRxxxx unique in the zone, and the piece's row and column again) is repeated in every piece it reaches, at
+    positions in that piece's own units (about its centre, as the piece's model; y up).
+    - joints (0x60: id, piece, 8 track ids (0xFFFFFFFF none), position x/y/z, 0, 1.0, 0, a 32-byte name 'joint_N'):
+      where tracks meet, and a rail's dead end (a ledge's end: one track);
+    - tracks (id, piece, the point it starts, the joint it ends at, u32 a kind, two short names, a 20-byte name, a
+      camera area's id, then a small cell grid): a rail's end joined to a joint, about a tile;
+    - points (id, piece, the line or track before and the line after, position x/y/z, 0, five floats, six vectors, a
+      32-byte name 'connectT_N' (a rail's first point), 'normal_N', 'connectR_N' (its last)): the fifth vector is the
+      side the rail's width runs (7 cells of 18 across it, its half width 63 or 64), the sixth its opposite;
+    - lines (id, piece, the point it starts at and ends at, u32 a kind (3 and 2 a walkway's, 0 a narrow climb), two
+      short names, a 32-byte name 'line@<point>@<id>', u16 its cells along and u16 across (`cells`), then arc-length
+      tables and its cell grid, a u32 a cell as the walk grid's (0x20 walkable, 0x01000021 not)).
+    A line is drawn here as a cubic Hermite curve from its first point to its last, each end's tangent the chord less its
+    part along that point's side vector (Coumarine's walkways come out as the rings round the tree they are).
+
+    A rail place (a person's, furniture's, a trigger's or warp's coordinate type 1, xy_data.entities): a line's id, a
+    lateral cell (-3 to 3 across a 7-wide rail, on the side vector's side when positive) and a cell along it (0 its
+    first point, negative from its end: `rail_at`)."""
+    if len(d) <= 0x80 or not any(d[8:0x14]):
+        return None
+    row, col = d[0], d[1]
+    n_lines, n_points, n_tracks, n_joints, n_cams, _cells = struct.unpack_from('<6H', d, 8)
+    o_lines, o_points, o_tracks, o_joints, _o_cams = struct.unpack_from('<5I', d, 0x14)
+    table = lambda off, n: struct.unpack_from(f'<{n}I', d, off)
+    name = lambda o: d[o:o + 32].split(b'\0')[0].decode('latin1')
+    out = {'row': row, 'col': col, 'joints': {}, 'tracks': {}, 'points': {}, 'lines': {}}
+    for o in table(o_joints, n_joints):
+        oid = struct.unpack_from('<I', d, o)[0]
+        out['joints'][oid] = {'tracks': [t for t in struct.unpack_from('<8I', d, o + 8) if t != 0xFFFFFFFF],
+                              'pos': struct.unpack_from('<3f', d, o + 0x28), 'name': name(o + 0x40)}
+    for o in table(o_tracks, n_tracks):
+        oid, _p, a, b, kind = struct.unpack_from('<5I', d, o)
+        out['tracks'][oid] = {'point': a, 'joint': b, 'kind': kind, 'name': name(o + 0x1C)[:20]}
+    for o in table(o_points, n_points):
+        oid, _p, a, b = struct.unpack_from('<4I', d, o)
+        v = struct.unpack_from('<18f', d, o + 0x34)
+        out['points'][oid] = {'before': a, 'after': b, 'pos': struct.unpack_from('<3f', d, o + 0x10), 'side': v[12:15], 'name': name(o + 0x7C)}
+    for o in table(o_lines, n_lines):
+        oid, _p, a, b, kind = struct.unpack_from('<5I', d, o)
+        along, across = struct.unpack_from('<2H', d, o + 0x3C)
+        out['lines'][oid] = {'a': a, 'b': b, 'kind': kind, 'name': name(o + 0x1C), 'cells': (along, across)}
+    return out
+
+
+def rail_curve(r, line, t, lateral=0.0):
+    """A point on a zone's rail line (`Game.rails`) at `t` (0 its first point, 1 its last), `lateral` cells (of 18 units)
+    to the side of it (the side vector's way), in world units (x, y, z)."""
+    import numpy as np  # noqa: E402
+    ln = r['lines'][line]
+    a, b = r['points'][ln['a']], r['points'][ln['b']]
+    p0, p1 = np.array(a['pos']), np.array(b['pos'])
+    chord = p1 - p0
+
+    def unit(v):
+        n = np.linalg.norm(v)
+        return v / n if n > 1e-9 else v
+
+    s0, s1 = unit(np.array(a['side'])), unit(np.array(b['side']))
+    m0, m1 = chord - chord.dot(s0) * s0, chord - chord.dot(s1) * s1
+    h = (2 * t ** 3 - 3 * t ** 2 + 1) * p0 + (t ** 3 - 2 * t ** 2 + t) * m0 + (-2 * t ** 3 + 3 * t ** 2) * p1 + (t ** 3 - t ** 2) * m1
+    side = unit((1 - t) * s0 + t * s1)
+    return tuple(float(x) for x in h + side * lateral * TILE)
+
+
+def rail_at(r, place):
+    """Where a rail place (an entity's `rail`: line, lateral, along) is, in world units: its cell's middle across, along
+    at the cell's own fraction of the line (`along` of its cells along; negative counts from its end)."""
+    n = max(1, r['lines'][place['line']]['cells'][0])
+    a = place['along'] if place['along'] >= 0 else n + 1 + place['along']
+    return rail_curve(r, place['line'], min(1.0, max(0.0, a / n)), place['lateral'])
+
+
+def cgfx_bones(d):
+    """A CGFX file's (the older 3DS format: X's gym gimmicks, 'TM' containers, a/1/4/7 Coumarine's) skeleton bones, by
+    name: each bone record a self-relative pointer to its name, flags, index, parent index, four links, then scale,
+    rotation (Euler, radians) and translation (3 floats each, at 0x20, 0x2C, 0x38). Found by their names' pointers (a
+    record's index matching its place among them is how a bone is told from the other records naming it)."""
+    out = {}
+    for o in range(0, len(d) - 0x44, 4):
+        p = o + struct.unpack_from('<i', d, o)[0]
+        if not 0 < p < len(d) - 1 or (p > 0 and d[p - 1] != 0):
+            continue
+        end = d.find(b'\0', p, p + 64)
+        if end <= p:
+            continue
+        name = d[p:end]
+        if not all(0x20 < c < 0x7F for c in name):
+            continue
+        index = struct.unpack_from('<I', d, o + 8)[0]
+        scale = struct.unpack_from('<3f', d, o + 0x20)
+        if index < 256 and all(0.01 < abs(s) < 100 for s in scale):
+            out.setdefault(name.decode(), {'index': index, 'scale': scale, 'rotate': struct.unpack_from('<3f', d, o + 0x2C),
+                                           'pos': struct.unpack_from('<3f', d, o + 0x38)})
+    return out
+
+
+# Coumarine Gym's gimmicks (a/1/4/7: 'TM', a GF model pack of the ropes' motions twice, then CGFX files: the doors' and
+# the swinging ropes' animations, the rope's model 'gym04_gc_xrope' (section 6), the door's, the swing ropes' places
+# 'gym04_gc_locator' (section 8: bones locator01-14 under room05_locator, about the gym's middle piece's centre, its
+# 13 swings' ropes hanging 96-98 units over their ledges, and a 14th low at the tower's foot, unused here) and the cleared mark's.
+COUMARINE_GIMMICKS = ('a/1/4/7', 8)
 
 
 def check(g):
@@ -394,6 +556,24 @@ def check(g):
     tiles = [t for n in m17['pieces'] for t in g.piece(n)['tiles']]
     assert (tiles.count(0x34007825), tiles.count(0x34007805), tiles.count(FILLER)) == (410, 42, 16 * PIECE * PIECE)
     assert set(g.piece(m17['pieces'][0])['tiles']) == {FILLER} and walkable(0x34007825) and not walkable(NOTHING)
+    # The rails (Coumarine Gym, zone 191): its objects, every rail place naming one, the trainers on the walkways' heights
+    # (145 a floor), Ramos on his top platform by his height; Anistar's (215) read alike, Olympia at the sphere's middle;
+    # Shalour's (175) none. Each line runs the way its points' sides allow (every walkway's chord across its side vector).
+    r = g.rails(191)
+    assert {k: len(r[k]) for k in RAIL_KINDS} == {'joints': 44, 'tracks': 56, 'points': 113, 'lines': 85}
+    ents = g.zone(191)['entities']
+    on_rails = [e for k in ('people', 'furniture', 'triggers') for e in ents[k] if 'rail' in e]
+    assert len(on_rails) == 47 and all(e['rail']['line'] in r['lines'] or e['rail']['line'] in r['tracks'] for e in on_rails)
+    heights = sorted(round(rail_at(r, p['rail'])[1]) for p in ents['people'] if 'rail' in p)
+    assert heights == [145, 290, 432, 576], heights
+    assert next(p['height'] for p in ents['people'] if p['model'] == 18) == 720.0
+    z215 = g.zone(215)['entities']
+    r215 = g.rails(215)
+    assert len(r215['lines']) == 95 and round(rail_at(r215, next(p for p in z215['people'] if p['model'] == 21)['rail'])[1]) == 585
+    assert g.rails(175) is None
+    # Coumarine's gimmicks: the 13 swings' rope places and one by the door.
+    bones = cgfx_bones(sections(Garc(g.rom, COUMARINE_GIMMICKS[0]).file(0))[COUMARINE_GIMMICKS[1]])
+    assert sorted(round(v['pos'][1]) for k, v in bones.items() if k.startswith('locator')) == [20, 242, 242, 386, 386, 386, 530, 530, 530, 674, 674, 674, 818, 818]
     print('xy_data: ok')
 
 

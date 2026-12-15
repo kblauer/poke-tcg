@@ -7,6 +7,7 @@ OUTDIR gets the scene (`scene`: map.json, map.bin, tex/*.png, as kalos_routes.py
 and a start tile, the viewer (live/index.html) and the player's sprite (Black's Hilbert, a stand-in). Everything written is from the user's own game: OUTDIR must stay
 outside the repo, never committed or published."""
 import json, os, shutil, sys
+from collections import deque
 import numpy as np
 from PIL import Image
 
@@ -49,13 +50,19 @@ HEIGHT_SCALE, NO_HEIGHT = 4, -32768  # floor heights in quarter units, as int16;
 
 def floor_heights(pieces, extent, shift, tops=None, rows=None):
     """Each tile's floor height (int16, HEIGHT_SCALE to a unit, row by row from the scene's top left; NO_HEIGHT where
-    there's none): the highest of the pieces' collision floors (xy_data.collision) under its middle. It's what the
-    characters stand on: the drawn model's top would put them on roofs (Santalune Gym's tent) and treetops. With the
-    drawn tops (`tops`, a map with bridges) a walkable tile drawn well above its floor has none: a bridge's deck, which
-    the collision leaves out (Frost Cavern's, its river's floor under it), is found by the map's own look-down instead."""
+    there's none), from the pieces' collision floors (xy_data.collision) under its middle. It's what the characters stand
+    on: the drawn model's top would put them on roofs (Santalune Gym's tent) and treetops.
+
+    A tile with several floors (Coumarine Gym's tower, its platforms over the ground) takes the one its walk reaches: on
+    the walk grid's walkable tiles (`rows`), from each area's lowest floor, every step on to the floor nearest the tile it
+    came from (so the ground under a platform stays the ground, and Viola's stage, climbed by its steps, the stage); then the
+    tiles off the walk outwards from it the same way. Tiles reached by neither take their highest. With the drawn tops (`tops`, a map with bridges) a walkable tile drawn well above its floor
+    has none: a bridge's deck, which the collision leaves out (Frost Cavern's, its river's floor under it), is found by the
+    map's own look-down instead."""
     x0, y0, x1, y1 = extent
     T, side = xy_data.TILE, xy_data.PIECE * xy_data.TILE
-    h = np.full((y1 - y0, x1 - x0), np.nan)
+    w, hh = x1 - x0, y1 - y0
+    floors = [[[] for _ in range(w)] for _ in range(hh)]
     for col, row, p in pieces:
         if not p['collision'] or p['collision'][:4] != b'coll':
             continue
@@ -69,9 +76,9 @@ def floor_heights(pieces, extent, shift, tops=None, rows=None):
             if abs(det) < 1e-9:
                 continue
             i0 = max(0, int(np.floor(min(ax, bx, cx) / T - 0.5)))
-            i1 = min(x1 - x0 - 1, int(np.ceil(max(ax, bx, cx) / T - 0.5)))
+            i1 = min(w - 1, int(np.ceil(max(ax, bx, cx) / T - 0.5)))
             j0 = max(0, int(np.floor(min(az, bz, cz) / T - 0.5)))
-            j1 = min(y1 - y0 - 1, int(np.ceil(max(az, bz, cz) / T - 0.5)))
+            j1 = min(hh - 1, int(np.ceil(max(az, bz, cz) / T - 0.5)))
             if i0 > i1 or j0 > j1:
                 continue
             px, pz = np.meshgrid((np.arange(i0, i1 + 1) + 0.5) * T, (np.arange(j0, j1 + 1) + 0.5) * T)
@@ -79,22 +86,57 @@ def floor_heights(pieces, extent, shift, tops=None, rows=None):
             w1 = ((cz - az) * (px - cx) + (ax - cx) * (pz - cz)) / det
             w2 = 1 - w0 - w1
             inside = (w0 >= -1e-6) & (w1 >= -1e-6) & (w2 >= -1e-6)
-            if not inside.any():
-                continue
             y = w0 * ay + w1 * by + w2 * cy
-            sub = h[j0:j1 + 1, i0:i1 + 1]
-            sub[inside] = np.fmax(sub[inside], y[inside])
+            for jj, ii in zip(*np.nonzero(inside)):
+                floors[j0 + jj][i0 + ii].append(float(y[jj, ii]))
+    h = np.full((hh, w), np.nan)
+    for j in range(hh):
+        for i in range(w):
+            if floors[j][i]:
+                h[j, i] = max(floors[j][i])
+    if rows is not None:
+        walk = [[c == '.' for c in r] for r in rows]
+        seen = np.zeros((hh, w), bool)
+        # Each walkable area from its tile with the lowest floor, in order of height (the ground first).
+        starts = sorted(((min(floors[j][i]), j, i) for j in range(hh) for i in range(w) if walk[j][i] and floors[j][i]))
+        for y0_, j, i in starts:
+            if seen[j, i]:
+                continue
+            seen[j, i] = True
+            h[j, i] = y0_
+            q = deque([(j, i)])
+            while q:
+                cj, ci = q.popleft()
+                for nj, ni in ((cj + 1, ci), (cj - 1, ci), (cj, ci + 1), (cj, ci - 1)):
+                    if 0 <= nj < hh and 0 <= ni < w and walk[nj][ni] and not seen[nj, ni] and floors[nj][ni]:
+                        seen[nj, ni] = True
+                        h[nj, ni] = min(floors[nj][ni], key=lambda f: abs(f - h[cj, ci]))
+                        q.append((nj, ni))
+        # Then the tiles off the walk, outwards from it, each the floor nearest its neighbour's (the Gym Trainer and the
+        # leader stand beside the player's spots, on tiles the grid has blocked: Coumarine's, not up the tower over them).
+        q = deque(zip(*np.nonzero(seen)))
+        while q:
+            cj, ci = q.popleft()
+            for nj, ni in ((cj + 1, ci), (cj - 1, ci), (cj, ci + 1), (cj, ci - 1)):
+                if 0 <= nj < hh and 0 <= ni < w and not seen[nj, ni] and floors[nj][ni]:
+                    seen[nj, ni] = True
+                    near = min(floors[nj][ni], key=lambda f: abs(f - h[cj, ci]))
+                    # (No floor within a tile of it: level with it, as Ramos beside the player at the foot of his tower.)
+                    h[nj, ni] = near if abs(near - h[cj, ci]) <= T else h[cj, ci]
+                    q.append((nj, ni))
     if tops is not None and rows is not None:
-        walk = np.array([[c == '.' for c in r] for r in rows])
-        h[walk & (tops - np.nan_to_num(h, nan=np.inf) > T / 2)] = np.nan
+        walkable = np.array([[c == '.' for c in r] for r in rows])
+        h[walkable & (tops - np.nan_to_num(h, nan=np.inf) > T / 2)] = np.nan
     return np.where(np.isnan(h), NO_HEIGHT, np.round(np.nan_to_num(h) * HEIGHT_SCALE)).astype('<i2')
 
 
-def scene(zone, outdir, game=None, bridges=False):
+def scene(zone, outdir, game=None, bridges=False, cover=None):
     """Writes one zone's 3D scene into `outdir` (map.json, map.bin, tex/*.png) and returns its walk grid
     (xy_map.walk_grid's, in tiles from the scene's top left corner, which is world (0, 0); with `bridges`, its bridges
     found on the drawn ground's heights, the pieces' and props' models without the tall grass: xy_map.bridges, only for
     the maps that need it, since on others it opens a few level blocked tiles too, Route 13's rocks and Route 14's posts).
+    `cover`: tiles (x0, y0, x1, y1) of the zone's matrix the scene reaches as well (Coumarine Gym's rails, round its tree
+    beyond its walk grid); the grid's `extent` is the scene's top left and bottom right tiles in the matrix.
 
     map.json: the tile's size in world units, the map's size in tiles, the materials (each one's texture combiner, alpha
     test, blending, depth and wrap settings, as bch.py reads them) and the meshes; each mesh's corners are shared through
@@ -110,6 +152,8 @@ def scene(zone, outdir, game=None, bridges=False):
         for name, t in bch.BCH(pack).textures().items():
             textures[name] = t['image']
     x0, y0, x1, y1 = xy_map.walkable_extent(g, m, xy_map.zone_extent(g, z, m))
+    if cover:
+        x0, y0, x1, y1 = min(x0, cover[0]), min(y0, cover[1]), max(x1, cover[2]), max(y1, cover[3])
     T, side = xy_data.TILE, xy_data.PIECE * xy_data.TILE
     shift = np.array([-x0 * T, 0, -y0 * T])
     os.makedirs(os.path.join(outdir, 'tex'), exist_ok=True)
@@ -147,6 +191,10 @@ def scene(zone, outdir, game=None, bridges=False):
         if ground:
             drawn.append(pos)
         col = np.round(np.clip(mesh['color'], 0, 1) * 255).astype(np.uint8)
+        # A mesh with no texture at all is black: the only one (Santalune Gym's shell round the whole room, white in its
+        # data) is something X's own camera never shows, and white it covered the room's edges (the user's, 2026-12-14).
+        if not any(names):
+            col[:, :3] = 0
         lit = np.c_[np.round(np.clip(xy_render.light(material, normal), 0, 1) * 255), np.full(len(pos), 255)].astype(np.uint8)
         uvs = []
         for k in range(3):
@@ -197,7 +245,7 @@ def scene(zone, outdir, game=None, bridges=False):
                     if mesh['visible']:
                         add(mesh, model['materials'][mesh['material']], ptex, shift, prop)
     tops = xy_map.drawn_tops(np.concatenate(drawn).reshape(-1, 3, 3) + np.array([x0 * T, 0, y0 * T]), (x0, y0, x1, y1)) if bridges else None
-    grid = xy_map.walk_grid(z, pieces, (x0, y0, x1, y1), 0, tops)
+    grid = xy_map.walk_grid(z, pieces, (x0, y0, x1, y1), 0, tops) | {'extent': (x0, y0, x1, y1)}
     heights = put(floor_heights(pieces, (x0, y0, x1, y1), shift, tops, grid['rows']))
     open(os.path.join(outdir, 'map.bin'), 'wb').write(b''.join(chunks))
     json.dump({'version': 2, 'zone': zone, 'tile': T, 'size': [x1 - x0, y1 - y0], 'materials': materials, 'meshes': meshes,

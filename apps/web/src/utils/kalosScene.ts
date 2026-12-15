@@ -32,12 +32,19 @@ interface SceneFile {
   meshes: SceneMesh[];
   /** Each tile's floor height from X's collision (xy_live.floor_heights): int16 at `offset` in map.bin, row by row, `scale` to a unit, `none` where there's no floor. */
   heights?: { offset: number; scale: number; none: number };
+  /**
+   * Ropes hanging in the scene (Coumarine Gym's, tools/routes/xy/kalos_gyms.py: its climbing ropes and the swinging ones
+   * over its gaps), in its units: where (x, z), from `top` down to `bottom`, a wooden knob at `knob`. Drawn plainly here
+   * (a stand-in for X's own rope model, a CGFX file not read yet).
+   */
+  ropes?: { x: number; z: number; top: number; bottom: number; knob: number }[];
 }
 
-/** A tile of the walk grid. */
+/** A tile of the walk grid (fractions of one too), and how high (`h`, the scene's units) where that isn't the floor under it: a climb's (Coumarine Gym's rails). */
 export interface Tile {
   x: number;
   y: number;
+  h?: number;
 }
 
 /**
@@ -54,6 +61,8 @@ export interface SpriteState {
   height: number;
   tile: Tile;
   moveMs: number;
+  /** How high the move to a new tile rises at its middle (the scene's units: a swing on a rope, Coumarine Gym's); none, a straight move. */
+  arc?: number;
   opacity: number;
   fadeMs: number;
   /** Map pixels from the image's bottom up to its feet (the overworld sprites' 32 have a little room under them). */
@@ -89,6 +98,12 @@ export interface KalosScene {
   follow(tile: Tile, ms: number, ease?: 'linear' | 'ease-in-out'): void;
   /** Dragging the view: the camera's point moved by that many CSS pixels across the screen (kept on the map). */
   panBy(dx: number, dy: number): void;
+  /** The camera's zoom (1 the view's own distance; 2 twice as close, a third three times as far: the mouse wheel, the user's), kept within MIN_ZOOM–MAX_ZOOM; returns it. */
+  setZoom(zoom: number): number;
+  /** The camera turned about its point by a middle-button drag (the user's): across, round it; up and down, its tilt (MIN_PITCH–MAX_PITCH). */
+  rotateBy(dx: number, dy: number): void;
+  /** The camera back to its own turn and tilt. */
+  resetRotation(): void;
   /** The sprite `key`'s point `lift` map pixels above its feet held at `y` CSS pixels down the view (null: the camera's point in the middle again). */
   setRest(rest: { key: string; lift: number; y: number } | null): void;
   /**
@@ -108,6 +123,12 @@ const FOV = 30;
 const EASES = { linear: (k: number) => k, 'ease-in-out': (k: number) => (k < 0.5 ? 2 * k * k : 1 - (2 - 2 * k) ** 2 / 2) };
 /** The overworld sprites' feet, in map pixels above their image's bottom (the prototype's 8% of 32). */
 const FOOT = 2.56;
+/** The mouse wheel's zoom range (the user's, 2026-12-14): a third of the view's own scale to twice it. */
+export const MIN_ZOOM = 1 / 3;
+export const MAX_ZOOM = 2;
+/** How far a middle-button drag tilts the camera: from low over the ground to nearly straight down. */
+const MIN_PITCH = THREE.MathUtils.degToRad(20);
+const MAX_PITCH = THREE.MathUtils.degToRad(80);
 /** The top of an overworld sprite's head, in map pixels above its feet: what the lifts laid over the figures are measured by. */
 const SPRITE_HEAD = 32 - FOOT;
 /** A step's time when a walk is given none, and how fast a character turns (a quarter turn in about 100 ms, as X's). */
@@ -264,9 +285,27 @@ export async function createKalosScene(container: HTMLElement, folder: string, t
     }
     return y;
   };
-  const worldAt = (t: Tile) => new THREE.Vector3((t.x + 0.5) * T, groundY(Math.round(t.x), Math.round(t.y)), (t.y + 0.5) * T);
+  const worldAt = (t: Tile) => new THREE.Vector3((t.x + 0.5) * T, t.h ?? groundY(Math.round(t.x), Math.round(t.y)), (t.y + 0.5) * T);
+
+  // ---- The ropes (map.json's `ropes`): a cord from each one's top to its bottom, and its knob. ----
+  if (map.ropes?.length) {
+    const cord = new THREE.MeshBasicMaterial({ color: 0x8a5a34 });
+    const wood = new THREE.MeshBasicMaterial({ color: 0x5e3a1e });
+    const knob = new THREE.CylinderGeometry(2.2, 2.2, 5, 10);
+    disposables.push(cord, wood, knob);
+    for (const r of map.ropes) {
+      const geo = new THREE.CylinderGeometry(0.6, 0.6, r.top - r.bottom, 6);
+      disposables.push(geo);
+      const line = new THREE.Mesh(geo, cord);
+      line.position.set(r.x, (r.top + r.bottom) / 2, r.z);
+      const k = new THREE.Mesh(knob, wood);
+      k.position.set(r.x, r.knob, r.z);
+      scene.add(line, k);
+    }
+  }
 
   // ---- Sprites. ----
+
   interface Live {
     key: string;
     state: SpriteState;
@@ -277,6 +316,8 @@ export async function createKalosScene(container: HTMLElement, folder: string, t
     to: THREE.Vector3;
     start: number;
     ms: number;
+    /** The move's rise at its middle (SpriteState's `arc`). */
+    arc: number;
     opacity: number;
     /** The opacity faded from, when, over how long. */
     fade: { from: number; start: number; ms: number };
@@ -390,7 +431,7 @@ export async function createKalosScene(container: HTMLElement, folder: string, t
         obj.visible = false;
         const at = worldAt(s.tile);
         obj.position.copy(at);
-        l = { key, state: s, obj, mat, from: at.clone(), to: at.clone(), start: t, ms: 0, opacity: s.opacity, fade: { from: s.opacity, start: t, ms: 0 }, yaw: FACING_YAW[s.facing ?? 'down'], frame: 0, walking: false };
+        l = { key, state: s, obj, mat, from: at.clone(), to: at.clone(), start: t, ms: 0, arc: 0, opacity: s.opacity, fade: { from: s.opacity, start: t, ms: 0 }, yaw: FACING_YAW[s.facing ?? 'down'], frame: 0, walking: false };
         live.set(key, l);
         scene.add(obj);
         shape(l);
@@ -405,12 +446,13 @@ export async function createKalosScene(container: HTMLElement, folder: string, t
       else if (old.url !== s.url && (!s.model || l.tex)) attach(l, s.url);
       if (old.frame !== s.frame || old.mirror !== s.mirror || old.frames !== s.frames) frameTexture(l);
       if (old.width !== s.width || old.height !== s.height || old.lift !== s.lift || old.foot !== s.foot || old.overlay !== s.overlay || old.anchor !== s.anchor) shape(l);
-      if (old.tile.x !== s.tile.x || old.tile.y !== s.tile.y) {
+      if (old.tile.x !== s.tile.x || old.tile.y !== s.tile.y || old.tile.h !== s.tile.h) {
         // From where it's drawn now (a step may be half done), to the new tile over the move's time.
         l.from = l.obj.position.clone();
         l.to = worldAt(s.tile);
         l.start = t;
         l.ms = s.moveMs;
+        l.arc = s.arc ?? 0;
       }
       if (old.opacity !== s.opacity) l.fade = { from: l.opacity, start: t, ms: s.fadeMs };
       dirty = true;
@@ -425,6 +467,7 @@ export async function createKalosScene(container: HTMLElement, folder: string, t
     for (const l of live.values()) {
       const k = l.ms > 0 ? Math.min(1, (t - l.start) / l.ms) : 1;
       l.obj.position.lerpVectors(l.from, l.to, k);
+      if (l.arc) l.obj.position.y += l.arc * Math.sin(Math.PI * k);
       if (k < 1) busy = true;
       const f = l.fade.ms > 0 ? Math.min(1, (t - l.fade.start) / l.fade.ms) : 1;
       l.opacity = l.fade.from + (l.state.opacity - l.fade.from) * f;
@@ -456,6 +499,12 @@ export async function createKalosScene(container: HTMLElement, folder: string, t
   // ---- The camera: its point on the map (gliding to where it's told), at the pitch, at a distance by the view's height. ----
   let size = { w: 1, h: 1 };
   let distance = 20 * T;
+  // The view's own distance (by its height, `resize`) and the wheel's zoom on it.
+  let baseDistance = distance;
+  let zoom = 1;
+  // The camera's turn about its point (0: looking north, as X's) and its tilt.
+  let yaw = 0;
+  let pitch = PITCH;
   const point = new THREE.Vector3((map.size[0] * T) / 2, 0, (map.size[1] * T) / 2);
   let glide: { from: THREE.Vector3; to: THREE.Vector3; start: number; ms: number; ease: (k: number) => number } | null = null;
   // How far the view is moved down (CSS pixels) to hold the resting sprite where it's asked (setRest).
@@ -472,7 +521,8 @@ export async function createKalosScene(container: HTMLElement, folder: string, t
   };
   const screenUp = new THREE.Vector3();
   const placeCamera = () => {
-    camera.position.set(point.x, point.y + distance * Math.sin(PITCH), point.z + distance * Math.cos(PITCH));
+    const across = distance * Math.cos(pitch);
+    camera.position.set(point.x + across * Math.sin(yaw), point.y + distance * Math.sin(pitch), point.z + across * Math.cos(yaw));
     camera.lookAt(point.x, point.y + T, point.z);
     // Moved up (the view's content down) by `shift` pixels.
     screenUp.set(0, 1, 0).applyQuaternion(camera.quaternion);
@@ -486,7 +536,8 @@ export async function createKalosScene(container: HTMLElement, folder: string, t
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
-    distance = Math.min(60 * T, Math.max(10 * T, (h * T) / (2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * tilePx)));
+    baseDistance = Math.min(60 * T, Math.max(10 * T, (h * T) / (2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * tilePx)));
+    distance = baseDistance / zoom;
     placeCamera();
     dirty = true;
   };
@@ -519,13 +570,35 @@ export async function createKalosScene(container: HTMLElement, folder: string, t
       placeCamera();
       dirty = true;
     },
+    rotateBy(dx, dy) {
+      yaw -= dx * 0.008;
+      pitch = Math.min(MAX_PITCH, Math.max(MIN_PITCH, pitch + dy * 0.005));
+      placeCamera();
+      dirty = true;
+    },
+    resetRotation() {
+      yaw = 0;
+      pitch = PITCH;
+      placeCamera();
+      dirty = true;
+    },
+    setZoom(z) {
+      zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z));
+      distance = baseDistance / zoom;
+      placeCamera();
+      dirty = true;
+      return zoom;
+    },
     panBy(dx, dy) {
       const u = unitsPerPixel();
       glide = null;
       panned = true;
-      point.x -= dx * u;
-      // Up and down the screen is along the ground, foreshortened by the pitch.
-      point.z -= (dy * u) / Math.sin(PITCH);
+      // Across the screen is along the ground's right as the camera's turned; up and down the screen along its forward,
+      // foreshortened by the tilt.
+      point.x -= dx * u * Math.cos(yaw);
+      point.z += dx * u * Math.sin(yaw);
+      point.z -= (dy * u * Math.cos(yaw)) / Math.sin(pitch);
+      point.x -= (dy * u * Math.sin(yaw)) / Math.sin(pitch);
       // Along the ground at the height it was at (the ground under the point would bob the view over trees and cliffs).
       keepOnMap(point);
       dirty = true;

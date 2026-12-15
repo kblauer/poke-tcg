@@ -2,7 +2,8 @@
 scene in place of Black's billboard sprites) and writes apps/web/src/utils/kalosCharModels.ts:
 
 - each model of MODELS (a member of a/0/2/1, xy_chars.py's reading) in apps/web/public/routes/xy/chars/<member>/:
-  chars.json, chars.bin and tex/*.png, as xy_chars.write lays them out but smaller: only the standing pose and the walking
+  chars.json, chars.bin and tex/*.png, as xy_chars.write lays them out (each material's toon ramp `toon`, a name in
+  `luts`, and its outline `edge`) but smaller: only the standing pose and the walking
   loop (motions 0 and 2: `MOTIONS`), only the bones a corner is weighted to (`bones`, the skin matrices' order: the shader's
   uniforms), a texture coordinate list written once when a mesh's units share it, and the head (`head`: the rest pose's
   loc_head bone, model units above the feet) for what's laid over the character;
@@ -112,7 +113,8 @@ def export(ch, outdir):
     materials, meshes, textures = [], [], set()
     for mesh in ch['meshes']:
         m = ch['materials'][mesh['material']]
-        materials.append({k: m.get(k) for k in xy_chars.MATERIAL_KEYS} | {'priority': mesh['priority']})
+        materials.append({k: m.get(k) for k in xy_chars.MATERIAL_KEYS} | {'priority': mesh['priority'], 'toon': xy_chars.toon(m, ch['luts']),
+                                                                       'edge': ch['edges'][mesh['material']]})
         names = [t if t and t in ch['textures'] else None for t in (m['textures'] + [None] * 3)[:3]]
         for t in names:
             if t and t not in textures:
@@ -146,9 +148,10 @@ def export(ch, outdir):
     head = rest[names.index('loc_head')][:3, 3].tolist() if 'loc_head' in names else None
     lo = np.min([m['pos'].min(0) for m in ch['meshes']], 0)
     hi = np.max([m['pos'].max(0) for m in ch['meshes']], 0)
+    luts = {m['toon']: xy_chars.signed_lut(ch['luts'][m['toon']]) for m in materials if m['toon']}
     open(os.path.join(outdir, 'chars.bin'), 'wb').write(b''.join(chunks))
     json.dump({'name': ch['name'], 'member': ch['member'], 'bones': len(used), 'materials': materials, 'meshes': meshes,
-               'animations': anims, 'head': head, 'bounds': [lo.tolist(), hi.tolist()]},
+               'animations': anims, 'head': head, 'bounds': [lo.tolist(), hi.tolist()], 'luts': luts},
               open(os.path.join(outdir, 'chars.json'), 'w'), separators=(',', ':'))
     total = sum(os.path.getsize(os.path.join(r, f)) for r, _, fs in os.walk(outdir) for f in fs)
     print(f"{ch['name']} (member {ch['member']}): {len(used)} of {len(bones)} bones, {sum(m['indices'] for m in meshes) // 3} triangles, "

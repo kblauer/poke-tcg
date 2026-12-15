@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { alphaKeep, blendOf, fragmentShader, renderOrderOf, sideOf, skinnedVertexShader, wrapOf, writesDepth, type PicaMaterial } from './picaShader';
+import { alphaKeep, blendOf, fragmentShader, outlineVertexShader, renderOrderOf, sideOf, skinnedVertexShader, wrapOf, writesDepth, type PicaMaterial } from './picaShader';
 
 /** Route 7's first material (its grass), as xy_live.py writes it in map.json. */
 const GRASS: PicaMaterial = {
@@ -130,5 +130,49 @@ describe('fragmentShader with fade', () => {
     expect(opaque).toContain('gl_FragColor = vec4(outc.rgb, uOpacity);');
     expect(fragmentShader({ blend: (7 << 20) | (6 << 16) }, { fade: true })).toContain('gl_FragColor = vec4(outc.rgb, outc.a * uOpacity);');
     expect(fragmentShader(GRASS)).not.toContain('uOpacity');
+  });
+});
+
+describe('fragmentShader with a toon ramp', () => {
+  // Every X character's combiner (member 2's hat, as chars.json has it): stage 0 the texture times the shadow colour, its
+  // alpha the secondary colour's red; stage 1 the texture and that mixed by it.
+  const HAT: PicaMaterial = {
+    tev: [
+      [237113060, 1450496, 1, 10724287, 0],
+      [267653108, 512, 4, 10724287, 0],
+      [237965311, 0, 0, 0, 0],
+      [268374001, 0, 1, 10724287, 0],
+      [268373987, 1, 1, 0, 0],
+      [268374013, 16, 1, 10724287, 0],
+    ],
+    tev_buffer: [2048, 4278190080],
+    toon: 'Toontable.tga',
+    edge: 2,
+  };
+  it('reads the secondary colour from the ramp at L.N, per pixel', () => {
+    const code = fragmentShader(HAT, { fade: true, toon: true });
+    expect(code).toContain('uniform sampler2D tToon; varying vec3 vNormal;');
+    expect(code).toMatch(/vec4 second = vec4\(vec3\(texture2D\(tToon, vec2\(\(dot\(normalize\(vNormal\)/);
+    expect(code).toContain('vec4 p0 = vec4(clamp((tex1.rgb * c0.rgb) * 1.0, 0.0, 1.0), clamp((second.r) * 1.0, 0.0, 1.0));');
+    expect(balanced(code)).toBe(true);
+  });
+  it("keeps source 2 at 0 for the maps and a material with no ramp", () => {
+    for (const code of [fragmentShader(HAT), fragmentShader({ ...HAT, toon: null }, { toon: true })]) {
+      expect(code).not.toContain('tToon');
+      expect(code).toContain('clamp((zero.r) * 1.0, 0.0, 1.0)');
+    }
+  });
+});
+
+describe('outlineVertexShader', () => {
+  const code = outlineVertexShader(30);
+  it('skins the corner and pushes it out across the screen along its shared normal', () => {
+    expect(code).toContain('uniform vec4 uBones[90];');
+    expect(code).toContain('skin(vec4(aOutline, 0.0))');
+    expect(code).toContain('clip.xy += normalize(d) * uOutline * clip.w;');
+    expect(balanced(code)).toBe(true);
+  });
+  it("passes the normal on for the toon ramp from the characters' vertex shader", () => {
+    expect(skinnedVertexShader(30)).toContain('vNormal = n;');
   });
 });

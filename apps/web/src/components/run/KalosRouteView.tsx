@@ -12,7 +12,7 @@ import type { RunViewData } from '../../hooks/useRun';
 import { FADE_MS, GRASS_PACE, mapSections, pace, sectionOf, slowGrass, stepPace, THROUGH_MS, useWalk, type Glide, type Walker } from '../../hooks/useWalk';
 import { DEBUG_BUILD, useDebugEnabled } from '../../utils/debug';
 import { kalosFigureModel, kalosPlayerModel } from '../../utils/kalosChars';
-import { createKalosScene, type KalosScene, type SpriteState } from '../../utils/kalosScene';
+import { createKalosScene, MAX_ZOOM, MIN_ZOOM, type KalosScene, type SpriteState } from '../../utils/kalosScene';
 import { MAP_CARD, MAP_CARD_PHONE, MAP_CARD_SKIP } from '../../utils/layout';
 import { BOSS_MAP_SPRITES, bobFrame, bobs, BOB_MS, isItemBall, mirrored, playerSprite, spriteHeight, spriteWidth, standFrame, STEP_MS, stripFrames, WALK_FRAME_MS, walkFrame, waterSprite, type Facing } from '../../utils/overworld';
 import { facing, key, layOutCards, placeFigures, setOf, type CardLayout, type PlacedFigure, type RouteFigure } from '../../utils/routeFigures';
@@ -125,6 +125,12 @@ export function KalosRouteView({
   // ---- The scene of the map he's on (a new one as he fades into another route). ----
   const sceneRef = useRef<KalosScene | null>(null);
   const [scene, setScene] = useState<KalosScene | null>(null);
+  // The mouse wheel's zoom (1 the view's own scale), remembered (`poke-tcg.kalos-zoom`).
+  const zoomRef = useRef(loadZoom());
+  // Bumped when the camera turns or zooms: the cards are laid out again on where the figures are now (a pan moves them all
+  // alike, so the cards, held to the player, stay beside theirs).
+  const [, setCameraMoves] = useState(0);
+  const cameraMoved = () => setCameraMoves((n) => n + 1);
   const [started, setStarted] = useState(false);
   const [failed, setFailed] = useState(false);
   // Where the camera is told to look (useWalk's view moves: a tile), and how it gets there; `panned`: dragged away since.
@@ -144,6 +150,7 @@ export function KalosRouteView({
         if (!live) return s.dispose();
         made = s;
         sceneRef.current = s;
+        s.setZoom(zoomRef.current);
         s.follow(goal.current, 0);
         setScene(s);
         setStarted(true);
@@ -164,6 +171,25 @@ export function KalosRouteView({
     // A new scene for a new map (or a new size of tile: a phone turned).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [folder, tilePx]);
+  // The mouse wheel zooms the view (the user's, 2026-12-14: a third of its own scale to twice it) rather than scrolling
+  // the page; not over the cards and buttons, nor with a phone's map locked.
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const wheel = (e: WheelEvent) => {
+      if (panLocked || (e.target as HTMLElement).closest('[data-no-pan]')) return;
+      e.preventDefault();
+      const s = sceneRef.current;
+      if (!s) return;
+      // A notch is about 100 pixels (Firefox counts lines: about 33 pixels each), about 16% nearer or farther.
+      const px = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1);
+      zoomRef.current = s.setZoom(zoomRef.current * Math.pow(1.0015, -px));
+      saveZoom(zoomRef.current);
+      cameraMoved();
+    };
+    el.addEventListener('wheel', wheel, { passive: false });
+    return () => el.removeEventListener('wheel', wheel);
+  }, [panLocked]);
   // useWalk's view moves, as usePan's offset and glide: the camera told where to look, gliding there (back from where it
   // was dragged, over a glide's time rather than a step's).
   const setGlide = (g: Glide | null | ((g: Glide | null) => Glide | null)) => void (glideRef.current = typeof g === 'function' ? g(glideRef.current) : g);
@@ -176,7 +202,8 @@ export function KalosRouteView({
       sceneRef.current?.follow(t, Math.max(g.ms, ms.glide), 'ease-in-out');
     } else sceneRef.current?.follow(t, g?.ms ?? 0, (g?.ease as 'linear' | 'ease-in-out' | undefined) ?? 'linear');
   };
-  const centreOnMap = (_map: Route, t: RouteSpot) => ({ x: t.x, y: t.y });
+  // (Up a climb, the height there too: the camera follows him up the tower.)
+  const centreOnMap = (_map: Route, t: RouteSpot) => ({ x: t.x, y: t.y, ...(t.h !== undefined && { h: t.h }) });
 
   // ---- RouteView's walk, figures and facing. ----
   const placedRef = useRef<PlacedFigure[]>([]);
@@ -252,7 +279,8 @@ export function KalosRouteView({
     facing: redFace,
     walking: walker.walking && !walker.sliding,
     tile: walker.tile,
-    moveMs: walker.riding ?? walker.jump?.ms ?? stepMs,
+    moveMs: walker.climbing ?? walker.riding ?? walker.jump?.ms ?? stepMs,
+    arc: walker.arc,
     opacity: walker.hidden ? 0 : 1,
     fadeMs: ms.fade,
   });
@@ -341,21 +369,39 @@ export function KalosRouteView({
     };
   }, [scene]);
 
-  // ---- Dragging pans the camera (not on a phone's locked map). ----
-  const drag = useRef<{ x: number; y: number } | null>(null);
+  // ---- Dragging pans the camera (not on a phone's locked map); a middle-button drag turns and tilts it round its point
+  // instead, and a middle click without one puts it back (the user's, 2026-12-14). ----
+  const drag = useRef<{ x: number; y: number; rotate: boolean; moved: number } | null>(null);
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (panLocked || (e.target as HTMLElement).closest('button, [data-no-pan]')) return;
+    if (e.button !== 0 && e.button !== 1) return;
+    // (The middle button's own scrolling mode off.)
+    if (e.button === 1) e.preventDefault();
     e.currentTarget.setPointerCapture(e.pointerId);
-    drag.current = { x: e.clientX, y: e.clientY };
+    drag.current = { x: e.clientX, y: e.clientY, rotate: e.button === 1, moved: 0 };
   };
   const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
     const d = drag.current;
     if (!d) return;
-    sceneRef.current?.panBy(e.clientX - d.x, e.clientY - d.y);
-    panned.current = true;
-    drag.current = { x: e.clientX, y: e.clientY };
+    const dx = e.clientX - d.x;
+    const dy = e.clientY - d.y;
+    if (d.rotate) {
+      sceneRef.current?.rotateBy(dx, dy);
+      cameraMoved();
+    } else {
+      sceneRef.current?.panBy(dx, dy);
+      panned.current = true;
+    }
+    drag.current = { ...d, x: e.clientX, y: e.clientY, moved: d.moved + Math.abs(dx) + Math.abs(dy) };
   };
-  const endDrag = () => void (drag.current = null);
+  const endDrag = () => {
+    const d = drag.current;
+    if (d?.rotate && d.moved < 4) {
+      sceneRef.current?.resetRotation();
+      cameraMoved();
+    }
+    drag.current = null;
+  };
 
   const atGym = !!gym && target.map === gym;
   const [height] = useState(loadHeight);
@@ -366,8 +412,9 @@ export function KalosRouteView({
         ref={box}
         className={`relative isolate overflow-hidden rounded-lg bg-slate-950 ring-1 ring-slate-600 ${fill ? 'min-h-50 flex-1' : ''} ${panLocked ? 'touch-pan-y' : 'cursor-grab touch-none active:cursor-grabbing'}`}
         style={fill ? undefined : { height }}
-        aria-label={panLocked ? `${shown.name}. The map is locked.` : `${shown.name}. Drag to look around.`}
+        aria-label={panLocked ? `${shown.name}. The map is locked.` : `${shown.name}. Drag to look around, middle-drag to turn the view.`}
         onPointerDown={onPointerDown}
+        onMouseDown={(e) => e.button === 1 && e.preventDefault()}
         onPointerMove={onPointerMove}
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
@@ -475,4 +522,22 @@ export function KalosRouteView({
       </figcaption>
     </figure>
   );
+}
+
+const ZOOM_KEY = 'poke-tcg.kalos-zoom';
+/** The view's remembered wheel zoom (1 without one, or without storage). */
+function loadZoom(): number {
+  try {
+    const z = Number(localStorage.getItem(ZOOM_KEY));
+    return z >= MIN_ZOOM && z <= MAX_ZOOM ? z : 1;
+  } catch {
+    return 1;
+  }
+}
+function saveZoom(z: number) {
+  try {
+    localStorage.setItem(ZOOM_KEY, String(Math.round(z * 1000) / 1000));
+  } catch {
+    // (no storage: the zoom isn't remembered)
+  }
 }

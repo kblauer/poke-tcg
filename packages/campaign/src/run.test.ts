@@ -5,6 +5,7 @@ import { ITEMS, itemText, MAX_CONSUMABLES_PER_RUN, onlyOne, shopStock } from './
 import { RUN_TYPE_IDS, RUN_TYPES, runType, type RunType, type RunTypeId } from './run-types.js';
 import { PEWTER_GYM, ROUTE_2, ROUTE_4 } from './kanto-routes.js';
 import { JOHTO_BOSS_ROOMS, MAHOGANY_GYM } from './johto-gyms.js';
+import { COUMARINE_GYM, KALOS_BOSS_ROOMS } from './kalos-gyms.js';
 import { dropAt, inGrass, rustleAt, inLongGrass, liftEnd, onLongGrassEdge, onPath, onThinIce, routePath, gearStateAt, snowAt, snowballsLeft, snowPace, snowSink, snowTrack, travelAt, type Route, type RouteSpot } from './routes.js';
 import { IRON_ISLAND_B1F, IRON_ISLAND_B2F, IRON_ISLAND_B3F, ROUTE_217 } from './sinnoh-routes.js';
 import { CANALAVE_GYM, SNOWPOINT_GYM, SUNYSHORE_GYM } from './sinnoh-gyms.js';
@@ -474,9 +475,29 @@ describe('createRun', () => {
     expect(runType('pewter').gym?.spots).toHaveLength(runType('pewter').segments.reduce((n, s) => n + s.bosses.length * 2, 0));
   });
 
+  it("Coumarine Gym: up its tower on X's rails, the walk keeps each point's height, changing floors only on its ropes (one taken down, as the game's rails have it)", () => {
+    const { entrance, spots } = COUMARINE_GYM;
+    const up = [...routePath(COUMARINE_GYM, entrance!, spots[0]!)!, ...routePath(COUMARINE_GYM, spots[0]!, spots[1]!)!];
+    expect(up.at(-1)!.tile).toEqual(spots[1]);
+    expect(up.filter((s) => s.climb)).toHaveLength(7);
+    expect(up.filter((s) => s.swing)).toHaveLength(10);
+    let h = entrance!.h!;
+    for (const s of up) {
+      if (Math.abs(s.tile.h! - h) > 3) expect(s.climb, `${s.tile.x},${s.tile.y}`).toBe(true);
+      h = s.tile.h!;
+    }
+    // The Gym Trainer's spot is the one at its height (the ground and the floors under it share its x and y).
+    expect(routePath(COUMARINE_GYM, entrance!, spots[0]!)!.at(-1)!.tile.h).toBe(spots[0]!.h);
+    // Walked back down (a run reloaded at the gym's start), each rope the way it came.
+    expect(routePath(COUMARINE_GYM, spots[1]!, entrance!)!.filter((s) => s.climb)).toHaveLength(7);
+    expect(KALOS_BOSS_ROOMS.ramos.entrance!.h).toBe(spots[1]!.h);
+  });
+
   it("every route spot is on a walkable tile of its route's map", () => {
+    // (Or, up a climb on X's rails, a point of its track at its height: Coumarine Gym's tower, off the walk grid.)
+    const onClimb = (map: Route, spot: RouteSpot) => spot.h !== undefined && !!map.track?.some((t) => t.x === spot.x && t.y === spot.y && t.h === spot.h);
     for (const type of Object.values(RUN_TYPES) as RunType[]) {
-      for (const map of [...(type.routes ?? []), type.gym]) for (const spot of [...(map?.spots ?? []), ...(map?.entrance ? [map.entrance] : []), ...(map?.exit ? [map.exit] : [])]) expect(onPath(map!, spot), `${type.id} ${map!.name} ${spot.x},${spot.y}`).toBe(true);
+      for (const map of [...(type.routes ?? []), type.gym]) for (const spot of [...(map?.spots ?? []), ...(map?.entrance ? [map.entrance] : []), ...(map?.exit ? [map.exit] : [])]) expect(onPath(map!, spot) || onClimb(map!, spot), `${type.id} ${map!.name} ${spot.x},${spot.y}`).toBe(true);
     }
   });
 

@@ -21,6 +21,10 @@ export interface PicaMaterial {
   /** [which stages write the buffer, its first colour]. */
   tev_buffer?: [number, number];
   priority?: number;
+  /** An X character's material: the name of its toon ramp (the file's `luts`), its red reflection table read at L.N. */
+  toon?: string | null;
+  /** An X character's material: its GF edge type (0 none, else outlined: outlineVertexShader). */
+  edge?: number | null;
 }
 
 /** A number as a GLSL float literal. */
@@ -85,20 +89,29 @@ export function alphaKeep(test: [number, number] | null | undefined, blends = fa
   return ({ 0: 'false', 1: 'true', 2: `outc.a == ${f(ref)}`, 3: `outc.a != ${f(ref)}`, 4: `outc.a < ${f(ref)}`, 5: `outc.a <= ${f(ref)}`, 6: `outc.a > ${f(ref)}`, 7: `outc.a >= ${f(ref)}` } as Record<number, string>)[fn] ?? null;
 }
 
+/** The light X's characters are lit by (made up, from above: xy_render.light's), in the world, as GLSL. */
+export const CHARACTER_LIGHT = 'normalize(vec3(-0.35, 0.85, 0.4))';
+
 /**
  * The fragment shader of a material: its combiner's stages in order, then its alpha test. `fade`: with a `uOpacity` uniform
  * (an X character fading, kalosCharacter.ts): a material that blends has its alpha multiplied by it, any other its alpha
- * made it (the scene blends it by its alpha while it's faded).
+ * made it (the scene blends it by its alpha while it's faded). `toon`: an X character's material with a toon ramp
+ * (`tToon`, 256 texels from L.N = -1 to 1): the combiners' fragment secondary colour (source 2) is the ramp at L.N, the
+ * normal (`vNormal`, in the world) per pixel as the PICA's fragment lighting has it. Every character's combiner mixes its
+ * texture and the texture times a shadow colour (constant 0, a warm grey) by the secondary colour's red: with none (the
+ * maps' 0) a whole character was in shadow, its white peach. Without `toon` source 2 is 0 (the maps' light is baked).
  */
-export function fragmentShader(m: PicaMaterial, { fade = false }: { fade?: boolean } = {}): string {
+export function fragmentShader(m: PicaMaterial, { fade = false, toon = false }: { fade?: boolean; toon?: boolean } = {}): string {
+  const second = toon && !!m.toon;
   const lines = ['vec4 primary = vColor;', 'vec4 frag = vec4(vLit, 1.0);', 'vec4 zero = vec4(0.0);', 'vec4 tex0 = texture2D(t0, vUv0);', 'vec4 tex1 = texture2D(t1, vUv1);', 'vec4 tex2 = texture2D(t2, vUv2);'];
+  if (second) lines.push(`vec4 second = vec4(vec3(texture2D(tToon, vec2((dot(normalize(vNormal), ${CHARACTER_LIGHT}) + 1.0) * 0.5 + 1.0 / 512.0, 0.5)).r), 1.0);`);
   let result = 'tex0 * primary';
   if (m.tev) {
     const [bufReg, bufCol] = m.tev_buffer ?? [0, 0];
     lines.push(`vec4 buf = ${rgba(bufCol)};`);
     let prev = 'zero';
     m.tev.forEach(([src, op, comb, cst, scale], i) => {
-      const name = (n: number) => ({ 0: 'primary', 1: 'frag', 2: 'zero', 3: 'tex0', 4: 'tex1', 5: 'tex2', 6: 'tex2', 13: 'buf', 14: `c${i}`, 15: prev } as Record<number, string>)[n] ?? 'zero';
+      const name = (n: number) => ({ 0: 'primary', 1: 'frag', 2: second ? 'second' : 'zero', 3: 'tex0', 4: 'tex1', 5: 'tex2', 6: 'tex2', 13: 'buf', 14: `c${i}`, 15: prev } as Record<number, string>)[n] ?? 'zero';
       lines.push(`vec4 c${i} = ${rgba(cst)};`);
       const [r0, r1, r2] = [0, 1, 2].map((k) => rgbOperand(name((src >>> (4 * k)) & 15), (op >>> (4 * k)) & 15)) as [string, string, string];
       const [a0, a1, a2] = [0, 1, 2].map((k) => alphaOperand(name((src >>> (16 + 4 * k)) & 15), (op >>> (12 + 4 * k)) & 7)) as [string, string, string];
@@ -118,7 +131,7 @@ export function fragmentShader(m: PicaMaterial, { fade = false }: { fade?: boole
   if (keep) lines.push(`if (!(${keep})) discard;`);
   lines.push(fade ? `gl_FragColor = vec4(outc.rgb, ${blends ? 'outc.a * uOpacity' : 'uOpacity'});` : 'gl_FragColor = outc;');
   return `precision highp float;
-uniform sampler2D t0, t1, t2;${fade ? ' uniform float uOpacity;' : ''}
+uniform sampler2D t0, t1, t2;${fade ? ' uniform float uOpacity;' : ''}${second ? ' uniform sampler2D tToon; varying vec3 vNormal;' : ''}
 varying vec4 vColor; varying vec3 vLit; varying vec2 vUv0, vUv1, vUv2;
 void main() {
   ${lines.join('\n  ')}
@@ -139,16 +152,28 @@ void main() {
  * skinned by up to 4 of the model's `bones` bones (`uBones`: a bone's skin matrix as 3 vec4 rows, the motion's frame),
  * weighted, then placed by the object's matrix (where it stands, the way it faces); the fragment lighting's colour made per
  * corner from its turned normal in the world and the material's emission, ambient and diffuse colours, under a made-up
- * light from above (xy_render.light's; a little more ambient than the prototype's, beside the maps' baked light), so a
- * character turning keeps the light where it is.
+ * light from above (`CHARACTER_LIGHT`, xy_render.light's; a little more ambient than the prototype's, beside the maps'
+ * baked light), so a character turning keeps the light where it is; the normal passed on for the toon ramp (`vNormal`).
  */
 export function skinnedVertexShader(bones: number): string {
   return `
 uniform vec4 uBones[${3 * Math.max(1, bones)}];
 uniform vec3 uEmission, uAmbient, uDiffuse;
 attribute vec4 aCol; attribute vec4 aBone; attribute vec4 aWeight; attribute vec2 aUv0, aUv1, aUv2;
-varying vec4 vColor; varying vec3 vLit; varying vec2 vUv0, vUv1, vUv2;
-vec3 skin(vec4 p) {
+varying vec4 vColor; varying vec3 vLit, vNormal; varying vec2 vUv0, vUv1, vUv2;
+${SKIN}
+void main() {
+  vColor = aCol; vUv0 = aUv0; vUv1 = aUv1; vUv2 = aUv2;
+  vec3 n = normalize(mat3(modelMatrix) * skin(vec4(normal, 0.0)) + vec3(0.0, 1e-5, 0.0));
+  vNormal = n;
+  vec3 L = ${CHARACTER_LIGHT};
+  vLit = clamp(uEmission + uAmbient * 0.6 + uDiffuse * 0.5 * clamp(dot(n, L), 0.0, 1.0), 0.0, 1.0);
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(skin(vec4(position, 1.0)), 1.0);
+}`;
+}
+
+/** A corner skinned by its 4 bones' rows (uBones), weighted: the characters' shaders' own. */
+const SKIN = `vec3 skin(vec4 p) {
   vec3 o = vec3(0.0);
   for (int k = 0; k < 4; k++) {
     float w = aWeight[k];
@@ -158,15 +183,35 @@ vec3 skin(vec4 p) {
     }
   }
   return o;
-}
+}`;
+
+/**
+ * The outline of an X character's mesh (a material with an `edge`: X draws the lines in a pass of its own, an edge map of
+ * its parts' ids (GF's $EdgeID) and depths, a pixel wide; drawn here as an inverted hull): its back faces only, each corner
+ * skinned as the mesh's and pushed out across the screen along the normal it shares with every corner at its place
+ * (`aOutline`, so the hull doesn't split where the normals do), `uOutline` (clip-space units a pixel, times the width) wide.
+ */
+export function outlineVertexShader(bones: number): string {
+  return `
+uniform vec4 uBones[${3 * Math.max(1, bones)}];
+uniform vec2 uOutline;
+attribute vec4 aBone; attribute vec4 aWeight; attribute vec3 aOutline;
+${SKIN}
 void main() {
-  vColor = aCol; vUv0 = aUv0; vUv1 = aUv1; vUv2 = aUv2;
-  vec3 n = normalize(mat3(modelMatrix) * skin(vec4(normal, 0.0)) + vec3(0.0, 1e-5, 0.0));
-  vec3 L = normalize(vec3(-0.35, 0.85, 0.4));
-  vLit = clamp(uEmission + uAmbient * 0.6 + uDiffuse * 0.5 * clamp(dot(n, L), 0.0, 1.0), 0.0, 1.0);
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(skin(vec4(position, 1.0)), 1.0);
+  vec4 clip = projectionMatrix * modelViewMatrix * vec4(skin(vec4(position, 1.0)), 1.0);
+  vec2 d = (projectionMatrix * vec4(mat3(modelViewMatrix) * skin(vec4(aOutline, 0.0)), 0.0)).xy;
+  if (dot(d, d) > 1e-12) clip.xy += normalize(d) * uOutline * clip.w;
+  gl_Position = clip;
 }`;
 }
+
+/** The outline's colour (near black, as X's lines), its alpha the character's opacity. */
+export const OUTLINE_FRAGMENT = `precision highp float;
+uniform float uOpacity;
+void main() { gl_FragColor = vec4(0.11, 0.09, 0.11, uOpacity); }`;
+
+/** How wide the characters' outlines are, in CSS pixels. */
+export const OUTLINE_PX = 1.5;
 
 /**
  * The PICA's blend factors, by number, as three.js names them (kalosScene.ts maps the names to its constants): zero, one,

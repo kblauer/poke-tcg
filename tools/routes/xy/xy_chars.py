@@ -32,6 +32,13 @@ Euler rotation, translation, its inverse world matrix (3x4), name, a word), and 
 in the model's space, up to 4 bone indices into the face's bone list and weights), 2 rigid (vertices about one bone).
 The output's skin matrices are the animated world matrix times the inverse rest one, baked a frame.
 
+How they're drawn (the user's screenshot against the game): no character has outline meshes (a mesh's flag 1); X outlines
+them in an edge pass of its own, by each material's GF metadata (`user_data`: $EdgeType, $EdgeID), so chars.json gives
+each material its `edge` for the viewers' inverted hull. Every material's combiner mixes the texture and the texture times
+a shadow colour by the fragment secondary colour's red, its toon ramp (`toon`: the red reflection lookup table, read at
+L.N), written in chars.json's `luts`. An accessory's bone the game hangs on a locator is posed with it (`followers`), and
+a texture X colours at run time is given its colour here (`TEMPLATES`).
+
 Everything written is from the user's own game: OUTDIR must stay outside the repo, never committed or published."""
 import json, math, os, shutil, struct, sys
 import numpy as np
@@ -48,6 +55,12 @@ BONE_SIZE = 0x64
 MOTIONS = {'stand': 0, 'walk': 2, 'run': 3}
 POKEMON_MODELS = 242  # the member of a zone's model 0x1000
 MATERIAL_KEYS = ('textures', 'wrap', 'alpha_test', 'blend', 'tev', 'tev_buffer', 'depth', 'cull', 'light_flags', 'colors')
+# The lighting tables' input L.N (0x1D1's 3), for the red reflection table (bits 24-26).
+LUT_LN = 3
+# Textures X colours at run time, by their names, and the colour each is given here. The player's hair is a pale template
+# the game tints by the player's choice (a/0/8/8-9's parts; how isn't read): Calem's own hair from his hatless model's
+# (member 147, tr0161_head, every texel grey, 71 on average), so the boy's hair has its mean made that.
+TEMPLATES = {'f2_hair01_on': (71, 71, 71)}
 
 
 def member(model):
@@ -74,6 +87,23 @@ def skeleton(b, model):
         inv[:3, :] = np.array(v[9:21]).reshape(3, 4)
         bones.append({'name': b.string(o + 0x5C), 'parent': parent, 'scale': v[0:3], 'rotate': v[3:6], 'translate': v[6:9], 'inverse': inv})
     return bones
+
+
+def followers(bones, moved):
+    """Bones no motion moves, with no children, standing where a bone the motions do move stands in the rest pose (the
+    same matrix): the game hangs an accessory's own bone on that one at run time (Calem's sunglasses' `glass`, a root bone
+    at the hat's locator loc_acchat; drawn where the rest pose left it, his hat turned away under them as he walked). Each
+    such bone's index: the index of the bone it follows (prefering a locator, loc_*)."""
+    rest = world(bones, [rest_local(x) for x in bones])
+    parents = {b['parent'] for b in bones}
+    out = {}
+    for i, b in enumerate(bones):
+        if b['name'] in moved or i in parents:
+            continue
+        same = [j for j, c in enumerate(bones) if c['name'] in moved and np.abs(rest[j] - rest[i]).max() < 1e-3]
+        if same:
+            out[i] = sorted(same, key=lambda j: not bones[j]['name'].startswith('loc_'))[0]
+    return out
 
 
 def world(bones, local):
@@ -324,6 +354,9 @@ def animated_world(bones, mot, t):
             out.append(m)
             continue
         out.append(out[p] @ local[i] if 0 <= p < i else local[i])
+    # An accessory follows the bone it hangs on (`followers`: the same rest matrix, so the same matrix posed).
+    for i, j in (mot or {}).get('follow', {}).items():
+        out[i] = out[j]
     return out
 
 
@@ -356,8 +389,51 @@ def character(n, game=None):
     out = {'member': n, 'name': b.string(model + 0x34 + 20 + 0x28 + 20), 'bones': bones,
            'materials': b.models()[0]['materials'], 'meshes': meshes(b, model, bones),
            'textures': {k: v['image'] for k, v in b.textures().items()} if b.tables['textures'][1] else {},
-           'motions': motion_pack(s[1])[1] if len(s) > 1 and len(s[1]) > 8 else {}, 'size': sum(len(x) for x in s)}
+           'motions': motion_pack(s[1])[1] if len(s) > 1 and len(s[1]) > 8 else {}, 'size': sum(len(x) for x in s),
+           'luts': b.luts() if b.tables['luts'][1] else {}, 'edges': [m.get('$EdgeType') for m in user_data(b, model)]}
+    for name, target in TEMPLATES.items():
+        if name in out['textures']:
+            t = out['textures'][name].copy()
+            t[..., :3] *= np.array(target) / 255 / t[..., :3].reshape(-1, 3).mean(0)
+            out['textures'][name] = np.clip(t, 0, 1)
+    if out['motions']:
+        moved = {x['name'] for x in motion_pack(s[1])[0]}
+        follow = followers(bones, moved)
+        for mot in out['motions'].values():
+            mot['follow'] = follow
     return out
+
+
+def user_data(b, model):
+    """Each material's metadata (GF's, name: value): $EdgeType (2 on every character: outlined by the game's edge pass),
+    $EdgeID (a part's id: lines drawn where it changes), $RimPow… A list of (name, type | count << 16, value pointer),
+    0x110 into the material's parameters (type 0 integers, 1 floats, 2 a string)."""
+    mats_off, mats_n = struct.unpack_from('<2I', b.d, model + 0x34)
+    out = []
+    for i in range(mats_n):
+        params = b.u32(mats_off + 0x58 * i)
+        at, n = struct.unpack_from('<2I', b.d, params + 0x110) if params else (0, 0)
+        ud = {}
+        for k in range(n):
+            name, tc, vp = struct.unpack_from('<3I', b.d, at + 12 * k)
+            kind, count = tc & 0xFFFF, tc >> 16
+            if kind in (0, 1):
+                v = struct.unpack_from(f'<{count}{"if"[kind]}', b.d, vp)
+                ud[b.d[name:b.d.index(b'\0', name)].decode()] = v[0] if count == 1 else list(v)
+        out.append(ud)
+    return out
+
+
+def toon(material, luts):
+    """The material's toon ramp: its red reflection table's sampler name when that's read at L.N (None otherwise)."""
+    name = (material.get('reflect') or [None])[0]
+    return name if name in luts and (material.get('lut_input', 0) >> 24) & 7 == LUT_LN else None
+
+
+def signed_lut(values):
+    """A table's 256 values (in 255ths) in the order of its input from -1 to 1 (the PICA's signed index: 128-255 are -1
+    to 0), as chars.json's `luts` hold them."""
+    return np.round(np.concatenate([values[128:], values[:128]]) * 255).astype(int).tolist()
 
 
 def write(ch, outdir, motions=None, fps=30):
@@ -381,7 +457,8 @@ def write(ch, outdir, motions=None, fps=30):
     materials, meshes_out, used = [], [], set()
     for mesh in ch['meshes']:
         m = ch['materials'][mesh['material']]
-        materials.append({k: m.get(k) for k in MATERIAL_KEYS} | {'priority': mesh['priority']})
+        materials.append({k: m.get(k) for k in MATERIAL_KEYS} | {'priority': mesh['priority'], 'toon': toon(m, ch['luts']),
+                                                                   'edge': ch['edges'][mesh['material']]})
         names = [t if t and t in ch['textures'] else None for t in (m['textures'] + [None] * 3)[:3]]
         for t in names:
             if t and t not in used:
@@ -411,8 +488,9 @@ def write(ch, outdir, motions=None, fps=30):
         anims[name] = {'motion': k, 'frames': frames, 'fps': fps, 'at': put(mats)}
     lo, hi = np.min([m['pos'].min(0) for m in ch['meshes']], 0), np.max([m['pos'].max(0) for m in ch['meshes']], 0)
     open(os.path.join(outdir, 'chars.bin'), 'wb').write(b''.join(chunks))
+    luts = {m['toon']: signed_lut(ch['luts'][m['toon']]) for m in materials if m['toon']}
     json.dump({'name': ch['name'], 'member': ch['member'], 'bones': [b['name'] for b in bones], 'materials': materials,
-               'meshes': meshes_out, 'animations': anims, 'bounds': [lo.tolist(), hi.tolist()]},
+               'meshes': meshes_out, 'animations': anims, 'bounds': [lo.tolist(), hi.tolist()], 'luts': luts},
               open(os.path.join(outdir, 'chars.json'), 'w'), separators=(',', ':'))
     shutil.copy(os.path.join(HERE, 'live', 'chars.html'), os.path.join(outdir, 'index.html'))
     print(f"{ch['name']} (member {ch['member']}, {ch['size']} bytes in the archive): {len(bones)} bones, {len(meshes_out)} meshes, "
@@ -429,6 +507,14 @@ def check(g):
     # The inverse rest matrices the model stores are the skeleton's, read as here.
     rest = world(ch['bones'], [rest_local(x) for x in ch['bones']])
     assert max(float(np.abs(np.linalg.inv(m) - b['inverse']).max()) for m, b in zip(rest, ch['bones'])) < 1e-3
+    # Calem (member 2): every material's toon ramp is its red reflection table read at L.N, dark below about 0.13 and lit from
+    # about 0.38 (128-255 the negative side, dark); every material is outlined; his sunglasses' bone hangs on the hat's locator.
+    cal = character(2, g)
+    assert {toon(m, cal['luts']) for m in cal['materials']} == {'Toontable.tga'} and set(cal['edges']) == {2}
+    ramp = cal['luts']['Toontable.tga']
+    assert ramp[8] == 0 and ramp[48] == 1 and ramp[200] == 0, ramp[::16]
+    names = [b['name'] for b in cal['bones']]
+    assert {names[i]: names[j] for i, j in cal['motions'][0]['follow'].items()} == {'glass': 'loc_acchat'}
     # Model ids: Viola (tr0015) stands in Santalune City's zones, Route 7's Snorlax is a Pokémon model (pm0143).
     a = xy_data.Garc(g.rom, ARCHIVE)
     name = lambda n: (lambda b: b.string(b.entries('models')[0] + 0x34 + 20 + 0x28 + 20))(bch.BCH(xy_data.sections(a.file(n))[0]))
