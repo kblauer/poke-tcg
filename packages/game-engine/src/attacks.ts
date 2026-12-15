@@ -29,7 +29,7 @@ import {
 } from './engine.js';
 import { askChoice, bodyguarded, hasPowerOrBody, greenAroma, stickyHold, conditionBarred, conditionFree, hasReact, holonWith, reactCount, energyKept, enervatingPollen, powerActive, prehistoricMemory, scaredBy, type Sides, pokemonPower } from './powers.js';
 import { shuffle } from './rng.js';
-import { toDiscard, addLog, baseUid, breakBase, traitOf, thetaStop, withThetaStop, clearOnLeavingActive, hasSpecialCondition, effectId, evolvedFromName, isDelta, isPlasmaPokemon, energyProtected, flipCoin, inPlayDef, lakeTrio, pokemonName, previousLevel, revealFaceDown, sameCards, shapeshiftCard, isEvolved, cardsOf, ATTACK_PLAYER_EFFECTS, activeStadium, activeStadiumName, stadiumIs, stadiumInPlay, stadiumInPlayName } from './status.js';
+import { toDiscard, addLog, baseUid, breakBase, traitOf, thetaStop, withThetaStop, withBenchGuard, clearOnLeavingActive, hasSpecialCondition, effectId, evolvedFromName, isDelta, isPlasmaPokemon, energyProtected, flipCoin, inPlayDef, lakeTrio, pokemonName, previousLevel, revealFaceDown, sameCards, shapeshiftCard, isEvolved, cardsOf, ATTACK_PLAYER_EFFECTS, activeStadium, activeStadiumName, stadiumIs, stadiumInPlay, stadiumInPlayName } from './status.js';
 import { isPokemonSP, swapActive, type PendingChoice, type PendingChoiceInput } from './trainers.js';
 
 /** Answers to an attack's questions. Each field belongs to one kind of ChoiceSpec. */
@@ -1045,12 +1045,19 @@ export function performAttack(
 
   const later: (() => void)[] = [];
   const ctx = createContext(state, me, opp, choices, later, `${attackerDef.name}'s ${attack.name}`, { vermilion, flee, attackName: attack.name, attackSource });
-  ctx.useAttack(attack, attackSource);
-  if (vermilion === false && me.active === attacker) ctx.selfDamage(10);
-  // Memory Berry and Crystal Shard: discarded at the end of a turn their Pokémon attacks.
-  for (const memory of toolsOf(state.cards, attacker)) if (memory.name === 'Memory Berry' || memory.name === 'Crystal Shard') memory.tool.until = state.turn;
-  for (const fn of later) fn();
-  ctx.finish();
+  const pending = state.pendingChoice;
+  const queued = state.queuedChoices?.length ?? 0;
+  // Daunting Pose: the attack puts no damage counters on the opponent's guarded Benched Pokémon, nor do the questions it leaves (`attackBy`).
+  withBenchGuard(state, me.id, attack.name, () => {
+    ctx.useAttack(attack, attackSource);
+    if (vermilion === false && me.active === attacker) ctx.selfDamage(10);
+    // Memory Berry and Crystal Shard: discarded at the end of a turn their Pokémon attacks.
+    for (const memory of toolsOf(state.cards, attacker)) if (memory.name === 'Memory Berry' || memory.name === 'Crystal Shard') memory.tool.until = state.turn;
+    for (const fn of later) fn();
+    ctx.finish();
+  });
+  if (state.pendingChoice && state.pendingChoice !== pending) state.pendingChoice.attackBy ??= me.id;
+  for (const c of state.queuedChoices?.slice(queued) ?? []) c.attackBy ??= me.id;
   // Earthdrill needs to know Lie Low was used the turn before.
   if (me.active === attacker) (attacker.effects ??= {}).lastAttack = { name: attack.name, turn: state.turn };
   // Watch and Learn needs the attack the player's Pokémon used, wherever that Pokémon is now.
@@ -1692,7 +1699,9 @@ function createContext(
     // (A Synergy Effect asks whether the Stadium card is in play, whatever its effect: Wicked Wind.)
     const synergized = theirs && synergy && synergy.stadium === stadiumInPlayName(state) ? (synergy.less ?? 0) + (synergy.exProof && attackerDef.ex ? ALL_DAMAGE : 0) : 0;
     const drake = stadiumName === "Drake's Stadium" && owner.active === p && hasType(def(state.cards, p), 'colorless') && theirs ? 10 : 0;
-    const less = (fat && fat.types.some((t) => hasType(attackerDef, t)) ? fat.amount : 0) + (owner === opp && attackerDef.ex && holonWith(p, state.cards, 'GL', 'lightning') ? 10 : 0) + reversed + shelled + reactive + delta + rock + armor + synergized + drake;
+    // Aether Paradise Conservation Area: 30 less to a Basic Grass or Lightning Pokémon, from the opponent's attack.
+    const aether = stadiumName === 'Aether Paradise Conservation Area' && theirs && isBasicInPlay(def(state.cards, p)) && (hasType(def(state.cards, p), 'grass') || hasType(def(state.cards, p), 'lightning')) ? 30 : 0;
+    const less = (fat && fat.types.some((t) => hasType(attackerDef, t)) ? fat.amount : 0) + (owner === opp && attackerDef.ex && holonWith(p, state.cards, 'GL', 'lightning') ? 10 : 0) + reversed + shelled + reactive + delta + rock + armor + synergized + drake + aether;
     if (damage > 0 && less) {
       damage = Math.max(0, damage - less);
       log(`The damage to ${pokemonName(state, p)} was reduced by ${less}.`, owner.id);
@@ -1815,10 +1824,10 @@ function createContext(
       log(`${def(state.cards, p).power!.name} prevented the damage to ${pokemonName(state, p)}.`, owner.id);
       return false;
     }
-    // Sand Veil (its owner's, anywhere): no damage from the opponent's attacks to their Benched Pokémon.
-    const veil = owner === opp && [owner.active, ...owner.bench].find((q) => q && passive(q)?.sandVeil);
+    // Sand Veil, Daunting Pose (its owner's, anywhere): no damage from the opponent's attacks to their Benched Pokémon.
+    const veil = owner === opp && [owner.active, ...owner.bench].find((q) => q && (passive(q)?.sandVeil || passive(q)?.dauntingPose));
     if (veil) {
-      log(`Sand Veil prevented the damage to ${pokemonName(state, p)}.`, owner.id);
+      log(`${passive(veil)?.dauntingPose ? 'Daunting Pose' : 'Sand Veil'} prevented the damage to ${pokemonName(state, p)}.`, owner.id);
       return false;
     }
     // Bench Barrier (its owner's, anywhere): no damage from attacks, either player's, to their Benched Pokémon.
@@ -2127,7 +2136,7 @@ function createContext(
     const shrouded = [opp.active, ...opp.bench].some((q) => q && passive(q)?.noWeaknessWhen?.(opp, state.cards));
     const ancientProtected = [opp.active, ...opp.bench].some((q) => q && passive(q)?.ancientProtection?.some((n) => namesMatch(defenderDef.name, n))) || shrouded;
     const hydroBarred = hasType(defenderDef, 'water') && [opp.active, ...opp.bench].some((q) => q && passive(q)?.hydroBarrier && q.energy.some((e) => !e.provides && !e.windless && lookupCard(state.cards, e.defId).name.startsWith('Holon Energy')));
-    const weaknessOff = shining || defender.effects?.noWeaknessTurn === turn || (stadium === 'Cinnabar City Gym' && hasType(attackerDef, 'water') && defenderDef.name.includes('Blaine')) || attachedCount(state.cards, defender, 'Weakness Guard') > 0 || tomb || veiled || conditioned || !!passive(defender)?.noWeakness || ([opp.active, ...opp.bench].some((q) => q && passive(q)?.moonlightVeil) && evolvedFromName(state.cards, defender, 'Eevee')) || ['Protective Orb', 'Bubble Coat', 'Weakness Policy'].some((n) => toolNamed(state.cards, defender, n)) || (hasType(defenderDef, 'psychic') && [opp.active, ...opp.bench].some((q) => q && passive(q)?.psychicAura)) || holonWith(defender, state.cards, 'FF', 'fire') || ancientProtected || hydroBarred || active(defender.effects?.weaknessOffUntil, turn) || (stadium === "Glacia's Stadium" && hasType(defenderDef, 'water') && !defenderDef.ex) || (stadium === 'Holon Legacy' && isDelta(state.cards, defender)) || (stadium === 'Sunyshore City Gym' && hasType(defenderDef, 'lightning')) || (stadium === 'Shadow Circle' && energyPool(defender, state.cards).some((e) => counts(e, 'darkness'))) || [opp.active, ...opp.bench].some((q) => q && passive(q)?.erasingSound) || (!!passive(defender)?.starBarrier && defender.energy.length > 0) || (defender.energy.length > 0 && [opp.active, ...opp.bench].some((q) => q && passive(q)?.leafTailor)) || (hasType(defenderDef, 'grass') && [opp.active, ...opp.bench].some((q) => q && passive(q)?.greenShield)) || [opp.active, ...opp.bench].some((q) => { const type = q && passive(q)?.noWeaknessType; return !!type && hasType(defenderDef, type); }) || (stadium === 'Plasma Frigate' && defender.energy.some((e) => !e.provides && lookupCard(state.cards, e.defId).name === 'Plasma Energy')) || energyCount(state.cards, defender, 'Flash Energy') > 0 || (!!defenderDef.restored && [opp.active, ...opp.bench].some((q) => q && passive(q)?.restoredBarrier));
+    const weaknessOff = shining || defender.effects?.noWeaknessTurn === turn || (stadium === 'Cinnabar City Gym' && hasType(attackerDef, 'water') && defenderDef.name.includes('Blaine')) || attachedCount(state.cards, defender, 'Weakness Guard') > 0 || tomb || veiled || conditioned || !!passive(defender)?.noWeakness || ([opp.active, ...opp.bench].some((q) => q && passive(q)?.moonlightVeil) && evolvedFromName(state.cards, defender, 'Eevee')) || ['Protective Orb', 'Bubble Coat', 'Weakness Policy'].some((n) => toolNamed(state.cards, defender, n)) || (hasType(defenderDef, 'psychic') && [opp.active, ...opp.bench].some((q) => q && passive(q)?.psychicAura)) || holonWith(defender, state.cards, 'FF', 'fire') || ancientProtected || hydroBarred || active(defender.effects?.weaknessOffUntil, turn) || (stadium === "Glacia's Stadium" && hasType(defenderDef, 'water') && !defenderDef.ex) || (stadium === 'Holon Legacy' && isDelta(state.cards, defender)) || (stadium === 'Sunyshore City Gym' && hasType(defenderDef, 'lightning')) || (stadium === 'Altar of the Sunne' && (hasType(defenderDef, 'fire') || hasType(defenderDef, 'metal'))) ||(stadium === 'Shadow Circle' && energyPool(defender, state.cards).some((e) => counts(e, 'darkness'))) || [opp.active, ...opp.bench].some((q) => q && passive(q)?.erasingSound) || (!!passive(defender)?.starBarrier && defender.energy.length > 0) || (defender.energy.length > 0 && [opp.active, ...opp.bench].some((q) => q && passive(q)?.leafTailor)) || (hasType(defenderDef, 'grass') && [opp.active, ...opp.bench].some((q) => q && passive(q)?.greenShield)) || [opp.active, ...opp.bench].some((q) => { const type = q && passive(q)?.noWeaknessType; return !!type && hasType(defenderDef, type); }) || (stadium === 'Plasma Frigate' && defender.energy.some((e) => !e.provides && lookupCard(state.cards, e.defId).name === 'Plasma Energy')) || energyCount(state.cards, defender, 'Flash Energy') > 0 || (!!defenderDef.restored && [opp.active, ...opp.bench].some((q) => q && passive(q)?.restoredBarrier));
     // Charm: the attacker's damage is less, before Weakness and Resistance.
     const before = amount;
     amount = noted('Charm', amount, charmed(amount));
@@ -2593,10 +2602,14 @@ function createContext(
       attacker.damage += 60;
       log(`${guard} put 6 damage counters on ${attackerDef.name}.`, opp.id);
     }
-    // Reflective Shield: 5 damage counters on the attacker, even if this Knocks it Out.
+    // Reflective Shield: 5 damage counters on the attacker, even if this Knocks it Out. Shell Trap: 8.
     if (active(effects?.reflectiveShield, turn)) {
       attacker.damage += 50;
       log(`Reflective Shield put 5 damage counters on ${attackerDef.name}.`, opp.id);
+    }
+    if (active(effects?.shellTrap, turn)) {
+      attacker.damage += 80;
+      log(`Shell Trap put 8 damage counters on ${attackerDef.name}.`, opp.id);
     }
     // EXP.ALL: when the Active Pokémon is Knocked Out, a basic Energy card goes from it to the Pokémon with EXP.ALL, which is discarded.
     if (opp.active === defender && defender.damage >= defenderDef.hp) expAll(opp, defender);

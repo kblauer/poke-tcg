@@ -883,6 +883,12 @@ function optionAnswer(t: Turn, count: number): number {
   if (choice.kind === 'mayUse') return choice.power === 'retroEnergy' ? 1 : 0;
   // Trick Shovel: the top card of the opponent's deck goes; its own stays.
   if (choice.kind === 'trickShovel') return choice.deckOwner === t.id ? 1 : 0;
+  // Scrutinize: the card the opponent would most want goes (wantedCards from their side), the first if none.
+  if (choice.kind === 'scrutinize') {
+    const shown = t.opp.deck.filter((c) => choice.looked.includes(c.uid));
+    const wanted = wantedCards(t.state, t.opp, shown)[0];
+    return wanted ? shown.indexOf(wanted) : 0;
+  }
   // Engage: a new hand of 4 only when it holds fewer than 4 cards.
   if (choice.kind === 'engage') return t.me.hand.length < 4 ? 0 : 1;
   return 0;

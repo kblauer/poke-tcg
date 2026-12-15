@@ -7,7 +7,7 @@ import { conditionProof, evolvesFromName, hasType, isBasicEnergy, isBasicPokemon
 import { powerEffect, trainerEffect } from './effects/index.js';
 import { activeLocked, afflictBetweenTurns, energyProvided, xyFirstTurn, conditionLabel, discardTheirEnergy, isEnergyCardOf, isSpecialEnergy, retireStadium, discardTool, evolvesOnto, newInPlay, opponentOf, PRIZE_COUNT, toolOf, heldTool, heldTools, toolsOf, type CardInstance, type GameState, type InPlayPokemon, type PlayerId, type PlayerState, type Target } from './engine.js';
 import { nextRandom, shuffle } from './rng.js';
-import { askChoice, conditionFree, stickyHold, discardsLocked, itemVeiled, offerChainReaction, powerActive, primalLocked, supportersVeiled, trainerProof, trainersBlocked, trainersDusted, pokemonPower, askPowerCancel, isPokePower, energyKept, type PowerChoices } from './powers.js';
+import { askChoice, benchCountersGuarded, conditionFree, stickyHold, discardsLocked, itemVeiled, offerChainReaction, powerActive, primalLocked, supportersVeiled, trainerProof, trainersBlocked, trainersDusted, pokemonPower, askPowerCancel, isPokePower, energyKept, type PowerChoices } from './powers.js';
 import { toDiscard, addLog, baseUid, benchRoom, markNotByAttack, toolLimit, toolRoom, omegaBarrier, clearOnLeavingActive, clearSpecialConditions, countersMoved, devolvable, effectId, energyProtected, evolvedHook, flipCoin, inPlayDef, isDelta, isDeltaCard, isPlasmaPokemon, legendPair, openBenchSlot, pokemonName, removeTopCard, removeTopEvolution, sameCards, shapeshiftCard, isEvolved, cardsOf, cleanCard, thetaStop, activeStadium, activeStadiumName, stadiumIs, stadiumInPlay, stadiumsMuted, stadiumInPlayName } from './status.js';
 
 /** Answers to a Trainer's questions. Each question names the field it fills. */
@@ -94,6 +94,8 @@ export type PendingChoice = {
   answeredBy?: PlayerId;
   /** Asked by an Ability of this player's Pokémon: answering it does nothing to the opponent's Pokémon with θ Stop (withThetaStop). */
   abilityBy?: PlayerId;
+  /** Asked by an attack of this player's Pokémon: answering it puts no damage counters on Daunting Pose's Bench (withBenchGuard). */
+  attackBy?: PlayerId;
 } & (
   | {
       /**
@@ -688,6 +690,11 @@ export type PendingChoice = {
       deckOwner: PlayerId;
     }
   | {
+      /** Scrutinize: of the top cards of the opponent's deck shown (`looked`), the player discards 1; the rest stay on top as they were. */
+      kind: 'scrutinize';
+      looked: string[];
+    }
+  | {
       /** Shuffle `count` cards from the player's hand into their deck, one at a time, then shuffle (Mary). */
       kind: 'shuffleFromHand';
       count: number;
@@ -927,7 +934,7 @@ export type PendingChoice = {
   | {
       /** A "may" as a card is played (Energy Recharge, Flame Vapor, Streaming Mantle, Retro Energy): yes (count 0) or no (count 1). */
       kind: 'mayUse';
-      power: 'energyRecharge' | 'breakwing' | 'flameVapor' | 'streamingMantle' | 'retroEnergy' | 'belt' | 'healingShower' | 'legendaryAscent' | 'froth' | 'dragonBoost' | 'lightningBurst' | 'evoFlame' | 'evoThunder' | 'evoSwirl' | 'excavate' | 'crushChance' | 'crimsonRay' | 'yellowRay' | 'blueRay' | 'earthFissure' | 'sharpEye' | 'freezeUp' | 'evolutionaryVitality' | 'evolutionaryToxic' | 'flameDash' | 'aquaRecovery' | 'sereneGrace' | 'freezingScreech' | 'darknessShade' | 'flameCharge' | 'sheetLightning' | 'primalSwirl' | 'dragonPulse' | 'modeCrash' | 'curseBreath' | 'timeWalk' | 'setUp' | 'psychicBind' | 'unownBang' | 'junk' | 'castOffShell' | 'shootPoison' | 'ironShell' | 'emperorAura' | 'blazeDance' | 'sunshineSong' | 'evolutionaryGas' | 'healingBreath' | 'reverseTime' | 'letLoose' | 'flashBite' | 'brightLook' | 'disruptingSpy' | 'darknessSend' | 'dowsingCode' | 'doubleFall' | 'unownReturn' | 'unownFlash' | 'blissfulNurse' | 'oceanGrow' | 'stardustSong' | 'celebrationWind' | 'hotSnort' | 'clawSnag' | 'unownDark' | 'spookyWhirlpool' | 'unownCure' | 'mapping' | 'selfGeneration' | 'sporprise' | 'giantFan' | 'topplingWind' | 'unrulyClaw' | 'setUpSix' | 'sereneGraceEight' | 'maxWind' | 'gothicFear' | 'twistedIncantation' | 'kinesis' | 'ragingRoar' | 'playBall' | 'mischievousFang' | 'mistConcealment';
+      power: 'energyRecharge' | 'breakwing' | 'flameVapor' | 'streamingMantle' | 'retroEnergy' | 'belt' | 'healingShower' | 'legendaryAscent' | 'froth' | 'dragonBoost' | 'lightningBurst' | 'evoFlame' | 'evoThunder' | 'evoSwirl' | 'excavate' | 'crushChance' | 'crimsonRay' | 'yellowRay' | 'blueRay' | 'earthFissure' | 'sharpEye' | 'freezeUp' | 'evolutionaryVitality' | 'evolutionaryToxic' | 'flameDash' | 'aquaRecovery' | 'sereneGrace' | 'freezingScreech' | 'darknessShade' | 'flameCharge' | 'sheetLightning' | 'primalSwirl' | 'dragonPulse' | 'modeCrash' | 'curseBreath' | 'timeWalk' | 'setUp' | 'psychicBind' | 'unownBang' | 'junk' | 'castOffShell' | 'shootPoison' | 'ironShell' | 'emperorAura' | 'blazeDance' | 'sunshineSong' | 'evolutionaryGas' | 'healingBreath' | 'reverseTime' | 'letLoose' | 'flashBite' | 'brightLook' | 'disruptingSpy' | 'darknessSend' | 'dowsingCode' | 'doubleFall' | 'unownReturn' | 'unownFlash' | 'blissfulNurse' | 'oceanGrow' | 'stardustSong' | 'celebrationWind' | 'hotSnort' | 'clawSnag' | 'unownDark' | 'spookyWhirlpool' | 'unownCure' | 'mapping' | 'selfGeneration' | 'sporprise' | 'giantFan' | 'topplingWind' | 'unrulyClaw' | 'setUpSix' | 'sereneGraceEight' | 'maxWind' | 'gothicFear' | 'twistedIncantation' | 'kinesis' | 'ragingRoar' | 'playBall' | 'mischievousFang' | 'mistConcealment' | 'hotPoison' | 'freshEgg' | 'rakeItIn';
       /** The Pokémon it's about. */
       target: Target;
     }
@@ -2197,6 +2204,10 @@ export function pendingChoiceView(state: GameState, choice: PendingChoice): Pend
     const top = state.players[choice.deckOwner]?.deck[0];
     return { kind: 'options', prompt: `${choice.source}: the top card of ${own ? 'your' : "your opponent's"} deck is ${top ? cardName(state, top) : 'nothing'}. Discard it?`, labels: ['Discard it', 'Leave it'] };
   }
+  if (choice.kind === 'scrutinize') {
+    const shown = state.players[opponentOfChoice(state, choice)]!.deck.filter((c) => choice.looked.includes(c.uid));
+    return { kind: 'options', prompt: `${choice.source}: the top cards of your opponent's deck are ${shown.map((c) => cardName(state, c)).join(' and ')}. Which do you discard? The other goes back on top.`, labels: shown.length ? shown.map((c) => `Discard ${cardName(state, c)}`) : ['Continue: those cards are gone'] };
+  }
   if (choice.kind === 'cunning') {
     const top = state.players[opponentOfChoice(state, choice)]!.deck[0];
     return { kind: 'options', prompt: `${choice.source}: the top card of your opponent's deck is ${top ? cardName(state, top) : 'nothing'}. Have them shuffle their deck?`, labels: ['Shuffle it', 'Leave it'] };
@@ -3064,6 +3075,9 @@ function skyridgeView(state: GameState, choice: SkyridgeChoice): PendingChoiceVi
         playBall: 'put up to 3 Poké Ball cards from your discard pile into your hand?',
         mischievousFang: "discard all Pokémon Tool cards attached to your opponent's Active Pokémon?",
         mistConcealment: "prevent all effects of your opponent's attacks, damage too, done to Greninja during their next turn?",
+        hotPoison: "leave your opponent's Active Pokémon Burned and Poisoned?",
+        freshEgg: 'heal 80 damage from your Active Pokémon?',
+        rakeItIn: 'draw 3 cards?',
       }[choice.power];
       return { kind: 'options', prompt: `${choice.source}: ${text}`, labels: ['Yes', 'No'] };
     }
@@ -3136,7 +3150,9 @@ function skyridgeView(state: GameState, choice: SkyridgeChoice): PendingChoiceVi
     case 'placeCounters': {
       const opp = state.players[opponentOfChoice(state, choice)]!;
       const left = choice.count > 1 ? ` (${choice.count} left)` : '';
-      const open = (p: InPlayPokemon | null): p is InPlayPokemon => !!p && !choice.skip?.includes(p.card.uid);
+      // Daunting Pose: none on the opponent's Benched Pokémon it guards, from a question an attack or an Ability asked.
+      const byThem = !!(choice.attackBy || choice.abilityBy);
+      const open = (p: InPlayPokemon | null): p is InPlayPokemon => !!p && !choice.skip?.includes(p.card.uid) && !(byThem && benchCountersGuarded(opp, [opp, player], state.cards, p));
       const bench = opp.bench.flatMap((p, i) => (open(p) ? [i] : []));
       const options: Target[] = choice.active && open(opp.active) ? ['active', ...bench] : bench;
       if (choice.together) return { kind: 'oppPokemon', prompt: `${choice.source}: you may click one of your opponent's Pokémon to put ${choice.count} damage counters on`, options, ...(choice.optional && { optional: true }) };
@@ -3626,6 +3642,27 @@ function resolveSkyridge(state: GameState, me: PlayerState, choice: SkyridgeChoi
       }
       // Mischievous Fang: every Pokémon Tool card on the opponent's Active Pokémon discarded (none on one with θ Stop).
       // Mist Concealment: every effect of the opponent's attacks, damage too, prevented on the Greninja next turn.
+      // Hot Poison: the opponent's Active Pokémon Burned and Poisoned, through the usual protections.
+      if (choice.power === 'hotPoison') {
+        if (opp.active) for (const a of ['burned', 'poisoned'] as const) afflictBetweenTurns(state, opp.id, opp.active, a);
+        return null;
+      }
+      // Fresh Egg: 80 damage healed from the player's Active Pokémon.
+      if (choice.power === 'freshEgg') {
+        const healed = Math.min(80, me.active?.damage ?? 0);
+        if (me.active && healed) {
+          me.active.damage -= healed;
+          addLog(state, `${choice.source}: healed ${healed} damage from ${name(me.active.card)}.`, me.id);
+        }
+        return null;
+      }
+      // Rake It In: 3 cards drawn.
+      if (choice.power === 'rakeItIn') {
+        const drawn = me.deck.splice(0, 3);
+        me.hand.push(...drawn);
+        addLog(state, `${choice.source}: drew ${drawn.length} card${drawn.length === 1 ? '' : 's'}.`, me.id);
+        return null;
+      }
       if (choice.power === 'mistConcealment') {
         const p = choice.target === undefined ? null : atTarget(me, choice.target);
         if (!p) return null;
@@ -3954,7 +3991,7 @@ function resolveSkyridge(state: GameState, me: PlayerState, choice: SkyridgeChoi
     case 'placeCounters': {
       const p = answer.target === 'active' && choice.active ? opp.active : typeof answer.target === 'number' ? opp.bench[answer.target] : null;
       if (choice.optional && answer.target === undefined) return null;
-      if (!p || choice.skip?.includes(p.card.uid)) return view.kind === 'oppPokemon' && view.options.length ? retry(choice, `Choose one of your opponent's ${choice.active ? '' : 'Benched '}Pokémon`) : null;
+      if (!p || choice.skip?.includes(p.card.uid) || ((choice.attackBy || choice.abilityBy) && benchCountersGuarded(opp, [opp, me], state.cards, p))) return view.kind === 'oppPokemon' && view.options.length ? retry(choice, `Choose one of your opponent's ${choice.active ? '' : 'Benched '}Pokémon`) : null;
       if (choice.together) {
         p.damage += 10 * choice.count;
         addLog(state, `${choice.source}: put ${choice.count} damage counters on ${name(p.card)}.`, opp.id);
@@ -4941,6 +4978,16 @@ export function resolvePending(state: GameState, me: PlayerState, answer: { card
       toDiscard(owner, top);
       addLog(state, `${choice.source}: discarded ${name(top)} from the top of the deck.`, owner.id);
     } else addLog(state, `${choice.source}: the top card stays.`, me.id);
+  } else if (choice.kind === 'scrutinize') {
+    const opp = state.players[opponentOfChoice(state, choice)]!;
+    const shown = opp.deck.filter((c) => choice.looked.includes(c.uid));
+    const card = answer.count === undefined ? undefined : shown[answer.count];
+    if (!card && shown.length) return 'Choose one of the cards shown';
+    if (card) {
+      opp.deck = opp.deck.filter((c) => c !== card);
+      toDiscard(opp, card);
+      addLog(state, `${choice.source}: discarded ${name(card)} from the top of the deck; the other card went back on top.`, opp.id);
+    }
   } else if (choice.kind === 'cunning') {
     if (answer.count !== 0 && answer.count !== 1) return 'Choose one of the two';
     const opp = state.players[opponentOfChoice(state, choice)]!;

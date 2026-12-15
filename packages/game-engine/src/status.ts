@@ -4,6 +4,7 @@ import { isLegend, lookupCard, namesMatch, type CardLibrary, type PokemonCardDef
 import type { CardInstance, GameState, InPlayPokemon, PlayerId, PlayerState, Target } from './engine.js';
 import { nextRandom } from './rng.js';
 import { powerEffect, trainerEffect } from './effects/index.js';
+import { benchCountersGuarded } from './powers.js';
 
 export const LOG_SIZE = 100;
 
@@ -254,11 +255,47 @@ export function withThetaStop<T>(state: GameState, owner: PlayerId, source: stri
   });
   const before = state.pendingChoice;
   const queued = state.queuedChoices?.length ?? 0;
-  const result = run();
-  if (!snaps.length) return result;
-  for (const snap of snaps) undoThetaStop(state, opp, snap, source);
+  // Daunting Pose: no damage counters put on, or moved to, the opponent's guarded Benched Pokémon by the Ability either.
+  const result = withBenchGuard(state, owner, source, run);
+  // A question it leaves is the Ability's (abilityBy): answering it is guarded the same way (engine.ts' RESOLVE_CHOICE).
   if (state.pendingChoice && state.pendingChoice !== before) state.pendingChoice.abilityBy ??= owner;
   for (const c of state.queuedChoices?.slice(queued) ?? []) c.abilityBy ??= owner;
+  for (const snap of snaps) undoThetaStop(state, opp, snap, source);
+  return result;
+}
+
+/**
+ * Daunting Pose (the user's, 2026-12-15): the opponent's attacks put no damage counters on its player's Benched Pokémon, and
+ * the opponent's Abilities put none on them nor move any to them, however they do it: placed through a question, put directly
+ * or moved. `run` is an attack's or an Ability's work by `actor` (performAttack, withThetaStop, and the answer to a question
+ * either left: `attackBy`, `abilityBy`); the damage counters any guarded Benched Pokémon gained during it are taken back (its
+ * attack damage is prevented already, attacks.ts' benchCanTake), and counters moved off other Pokémon meanwhile (countersMoved)
+ * go back where they came from. Older Poké-Powers and Poké-Bodies, and Trainer cards, never come here: they aren't stopped.
+ */
+export function withBenchGuard<T>(state: GameState, actor: PlayerId, source: string, run: () => T): T {
+  const side = state.players[state.playerOrder.find((id) => id !== actor)!]!;
+  const sides = state.playerOrder.map((id) => state.players[id]!);
+  const guarded = new Map(side.bench.flatMap((p) => (p && benchCountersGuarded(side, sides, state.cards, p) ? [[baseUid(p), p.damage] as const] : [])));
+  if (!guarded.size) return run();
+  const movedBefore = { ...state.countersMoved };
+  const result = run();
+  let back = 0;
+  for (const p of side.bench) {
+    const was = p ? guarded.get(baseUid(p)) : undefined;
+    if (!p || was === undefined || p.damage <= was) continue;
+    back += p.damage - was;
+    p.damage = was;
+    addLog(state, `Daunting Pose: no damage counters can be put on ${pokemonName(state, p)} (${source}).`, side.id);
+  }
+  // Moved: those counters go back to the Pokémon they were moved off.
+  for (const [uid, now] of Object.entries(state.countersMoved ?? {})) {
+    const off = Math.min(back, now - (movedBefore[uid] ?? 0));
+    const from = sides.flatMap((s) => [s.active, ...s.bench]).find((p) => p && baseUid(p) === uid);
+    if (off <= 0 || !from) continue;
+    from.damage += off;
+    state.countersMoved![uid] = now - off;
+    back -= off;
+  }
   return result;
 }
 

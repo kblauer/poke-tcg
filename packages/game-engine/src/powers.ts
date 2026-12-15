@@ -603,6 +603,11 @@ export interface PowerEffect {
   metalGravity?: boolean;
   /** Sand Veil: the opponent's attacks do no damage to its player's Benched Pokémon (attacks.ts). */
   sandVeil?: boolean;
+  /**
+   * Daunting Pose (an Ability): the opponent's attacks do no damage to its player's Benched Pokémon (attacks.ts, as Sand Veil),
+   * and the opponent's attacks and Abilities put no damage counters on them nor move any to them (status.ts' withBenchGuard).
+   */
+  dauntingPose?: boolean;
   /** Delta Protection: attack damage to it from the opponent's δ Pokémon is this much less, after Weakness and Resistance. */
   deltaGuard?: number;
   /** Hard Rock: with 1 Energy or less on it, attack damage to its player's Groudon ex is 20 less, after Weakness and Resistance (only one). */
@@ -942,6 +947,10 @@ export function itemVeiled(side: Pick<PlayerState, 'active'>, sides: Sides, card
   const p = side.active;
   return p && pokemonPower(p)?.brightVeil && powerActive(p, cards, sides) ? `${powerOf(p, cards)!.name}: Item cards don't affect your opponent's Pokémon` : null;
 }
+
+/** Daunting Pose: a working one among `side`'s Pokémon keeps the opponent's damage counters off `pokemon`, one of their Benched Pokémon. */
+export const benchCountersGuarded = (side: Pick<PlayerState, 'active' | 'bench'>, sides: Sides, cards: CardLibrary, pokemon: InPlayPokemon) =>
+  side.bench.includes(pokemon) && [side.active, ...side.bench].some((q) => !!q && !!pokemonPower(q)?.dauntingPose && powerActive(q, cards, sides));
 
 /** Bodyguard: a working one among `player`'s Pokémon in play keeps the effects of the opponent's attacks off the player and their hand (its name), or null. */
 export function bodyguarded(state: GameState, player: PlayerState): string | null {

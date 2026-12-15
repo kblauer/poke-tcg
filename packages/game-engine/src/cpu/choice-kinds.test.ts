@@ -79,6 +79,7 @@ const MAY_USE: Record<MayUsePower, true> = {
   flashBite: true, brightLook: true, disruptingSpy: true, darknessSend: true, dowsingCode: true, doubleFall: true, unownReturn: true, unownFlash: true,
   blissfulNurse: true, oceanGrow: true, stardustSong: true, celebrationWind: true, hotSnort: true, clawSnag: true, unownDark: true, spookyWhirlpool: true,
   unownCure: true, mapping: true, selfGeneration: true, sporprise: true, giantFan: true, topplingWind: true, unrulyClaw: true, setUpSix: true, sereneGraceEight: true, maxWind: true,
+  hotPoison: true, freshEgg: true, rakeItIn: true,
 };
 
 const FIXTURES: { [K in Kind]: Fixture<K> | NotYet } = {
@@ -160,6 +161,7 @@ const FIXTURES: { [K in Kind]: Fixture<K> | NotYet } = {
   invention: () => ({ kind: 'invention' }),
   cunning: () => ({ kind: 'cunning' }),
   trickShovel: () => [{ kind: 'trickShovel', deckOwner: 'ash' }, { kind: 'trickShovel', deckOwner: 'misty' }],
+  scrutinize: (s) => ({ kind: 'scrutinize', looked: top(s, 2, 'misty') }),
   shuffleFromHand: () => [{ kind: 'shuffleFromHand', count: 1 }, { kind: 'shuffleFromHand', count: 2, thenDraw: true }],
   timeCapsule: () => ({ kind: 'timeCapsule', count: 5 }),
   doubleGust: () => ({ kind: 'doubleGust' }),

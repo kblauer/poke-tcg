@@ -4,7 +4,7 @@ import { bodyguarded, hasPowerOrBody, attachBlocked, greenAroma, stickyHold, tim
 import { choiceAnswerer, stampControlled, evolvesFromEevee, isPokemonSP, evolveWith, swapActive, pendingChoiceView, playTrainer, resolvePending, stadiumError, trainerLockError, type PendingChoice, type TrainerChoices } from './trainers.js';
 import { energyEffect, powerEffect, trainerEffect } from './effects/index.js';
 import { evolvesFromName, isBasicInPlay, conditionProof, prizesFor, hasOwner, isLegend, hasType, holonEnergy, namesMatch, isBasicEnergy, isBasicPokemon, isBenchable, isTrainerCard, lookupCard, typesOf, type Attack, type CardDef, type CardLibrary, type EnergyType, type PokemonCardDef } from './cards.js';
-import { toDiscard, addLog, baseUid, cleanCard, traitOf, thetaStop, toolLimit, withThetaStop, legendPair, clearOnLeavingActive, logConditionDamage, clearSpecialConditions, effectId, evolvedFromName, isDelta, isPlasmaPokemon, evolvedHook, hasSpecialCondition, shapeshiftCard, flipCoin, inPlayDef, logTool, openBenchSlot, pokemonName, revealFaceDown, sameCards, type LogEntry, type AttackPlayerEffect, isEvolved, cardsOf, markNotByAttack, removePlayerAttackEffects, activeStadium, activeStadiumName, stadiumIs, stadiumInPlay, stadiumsMuted } from './status.js';
+import { toDiscard, addLog, baseUid, cleanCard, traitOf, thetaStop, toolLimit, withThetaStop, withBenchGuard, legendPair, clearOnLeavingActive, logConditionDamage, clearSpecialConditions, effectId, evolvedFromName, isDelta, isPlasmaPokemon, evolvedHook, hasSpecialCondition, shapeshiftCard, flipCoin, inPlayDef, logTool, openBenchSlot, pokemonName, revealFaceDown, sameCards, type LogEntry, type AttackPlayerEffect, isEvolved, cardsOf, markNotByAttack, removePlayerAttackEffects, activeStadium, activeStadiumName, stadiumIs, stadiumInPlay, stadiumsMuted } from './status.js';
 import { shuffle } from './rng.js';
 import type { CpuDifficulty } from './cpu/index.js';
 
@@ -336,6 +336,10 @@ export interface PokemonEffects {
   booHoo?: number;
   /** Reflective Shield: damaged by the opponent's attack through this turn, 5 damage counters on the Attacking Pokémon (attacks.ts). */
   reflectiveShield?: number;
+  /** Shell Trap: damaged by the opponent's attack through this turn, 8 damage counters on the Attacking Pokémon (attacks.ts). */
+  shellTrap?: number;
+  /** The Wages of Fluff: Knocked Out during this turn (the attacking player's next one), 2 more Prize cards for them (takePrizes). */
+  wagesOfFluff?: number;
   /** Moon Barrier: attacks by Dragon Pokémon do nothing to it through this turn (attacks.ts' neutral). */
   dragonProof?: number;
   /**
@@ -573,6 +577,8 @@ export interface PlayerState {
    * the rest of the game, face up for both players. Missing = empty.
    */
   lostZone?: CardInstance[];
+  /** How many Prize cards this player took during turn `turn` (takePrizes; Settle the Score). */
+  prizesTaken?: { turn: number; count: number };
   /** The GX marker turned over: this player has used their GX attack this game (Sun & Moon series: 1 a game, whichever Pokémon's; `isGXAttack`). */
   gxUsed?: boolean;
   /** The Supporter card played on `supporterTurn` (Detour uses its effect while it's in play). */
@@ -1373,8 +1379,10 @@ function act(prev: GameState, playerId: PlayerId, action: GameAction): ActionRes
       if (pending.source === 'Victory Star' || pending.source === 'Trick Coin') mine.powerTurns = { ...mine.powerTurns, 'Victory Star': again.turn };
       return attackAction(again, mine, theirs, pending.attackIndex, pending.choices, { flee: pending.flee, reflipped: true });
     }
-    // A question an Ability asked: what answering it does to the opponent's Pokémon with θ Stop is undone.
-    const error = pending.abilityBy ? withThetaStop(state, pending.abilityBy, pending.source, () => resolvePending(state, me, action)) : resolvePending(state, me, action);
+    // A question an Ability asked: what answering it does to the opponent's Pokémon with θ Stop is undone. One an attack or an
+    // Ability asked: no damage counters on Daunting Pose's Bench (withBenchGuard).
+    const resolve = () => resolvePending(state, me, action);
+    const error = pending.abilityBy ? withThetaStop(state, pending.abilityBy, pending.source, resolve) : pending.attackBy ? withBenchGuard(state, pending.attackBy, pending.source, resolve) : resolve();
     if (error) return fail(error);
     if (!state.pendingChoice) nextQueued(state, afterAttack);
     // Another step may follow (Energy Spike: pick the energy, then the Pokémon to attach it to).
@@ -3154,10 +3162,14 @@ export function resolveKnockouts(state: GameState, favoured: PlayerId): PlayerId
       const virus = pokemon.knockedByAttack === state.turn && state.currentPlayer !== id && !!taker.active && !!pokemonPower(taker.active)?.spaceVirus && powerActive(taker.active, state.cards, sides) && !(pokemonPower(taker.active)?.ability && thetaStop(state.cards, pokemon)) ? 1 : 0;
       // Δ Plus (an Ancient Trait): 1 more for a Pokémon the attack of the Pokémon with it Knocked Out this turn.
       const plus = pokemon.knockedByAttack === state.turn && state.currentPlayer !== id && !!taker.active && traitOf(state.cards, taker.active) === 'deltaPlus' ? 1 : 0;
+      // The Wages of Fluff: 2 more for the Pokémon it was used on, Knocked Out during the attacking player's next turn.
+      const fluff = state.currentPlayer !== id && pokemon.effects?.wagesOfFluff === state.turn ? 2 : 0;
       // A Pokémon-ex, -EX, -GX or LEGEND gives up 2 Prize cards, a TAG TEAM 3 (prizesFor).
       // Life Dew: 1 fewer.
       const dew = toolNamed(state.cards, pokemon, 'Life Dew') ? 1 : 0;
-      for (let n = prizesFor(d) + skip + endgame + belt + fall + virus + plus - dew; n > 0; n--) {
+      // Settle the Score: how many the taker took this turn.
+      const left = taker.prizes.length;
+      for (let n = prizesFor(d) + skip + endgame + belt + fall + virus + plus + fluff - dew; n > 0; n--) {
         const prize = taker.prizes.pop();
         if (!prize) continue;
         // Greedy Dice, taken face down: played at once, while its player can play Item cards (heads, 1 more Prize card).
@@ -3170,6 +3182,8 @@ export function resolveKnockouts(state: GameState, favoured: PlayerId): PlayerId
         }
         taker.hand.push(prize);
       }
+      const took = left - taker.prizes.length;
+      if (took) taker.prizesTaken = { turn: state.turn, count: (taker.prizesTaken?.turn === state.turn ? taker.prizesTaken.count : 0) + took };
     };
     /** Knocked Out by damage from the opponent's attack this turn, with a working power reacting to it (Phoenix Turn, Energy Shift). */
     const attackKo = (pokemon: InPlayPokemon, flag: 'phoenixTurn' | 'energyShift' | 'resent' | 'faintingSpell' | 'ectoplasm') =>
