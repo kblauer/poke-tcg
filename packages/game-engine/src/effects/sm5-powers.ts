@@ -6,7 +6,7 @@
 // (`benchImmuneAll`), Magnetic Circuit as BREAKthrough Magnezone's for Metal Energy cards, Flashing Head as Mighty Shield,
 // Change Clothes as Tool Reversal once a turn, Illuminate as Sun & Moon Shiinotic's for a Fairy Pokémon, Invasion as Step In
 // (Fossil Dragonite), Rock Hiding as a Retreat Cost lift (`retreatChange`).
-// From the text: Breath of the Leaves heals a damaged Pokémon of the player's with any Energy attached, only while Leafeon-GX
+// Agreed with the user (2026-12-15), from the text: Breath of the Leaves heals a damaged Pokémon of the player's with any Energy attached, only while Leafeon-GX
 // is the Active Pokémon; Roto Motor counts the Pokémon Tool cards in the player's discard pile (`rotoMotor`, attackError);
 // Blessings of the Frost is asked as Abomasnow evolves from the hand: a Water Energy card (basic or Special) from the discard
 // pile to any of the player's Pokémon, or none; Freezing Gaze works as the Active Pokémon on the opponent's Pokémon-GX and

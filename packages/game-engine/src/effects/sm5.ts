@@ -7,7 +7,7 @@
 // Swords Dance (EX Deoxys' Scyther), Psystorm as Delphox's, Clean Hit as Cross-Cut, Abyssal Sleep as the XY promo Darkrai's
 // (2 coins between turns, `hibernation`), Spatial Control as Ultimate Zone (moveAttached from the Bench), Magical Swap as
 // Moon's Invite (moveCounters on the opponent's side), Fast Raid as Latios-EX's (`firstTurn`), Happy Turn as Gale Blade.
-// From the text: Fire Blaster's "2 Energy" is an amount (Gen 6's ruling, the user's: a Double Colorless Energy alone pays it);
+// Agreed with the user (2026-12-15), from the text: Fire Blaster's "2 Energy" is an amount (Gen 6's ruling, the user's: a Double Colorless Energy alone pays it);
 // Spike Armor is Mysterious Treasures Sandslash's with 6 damage counters (`spikeArmorCounters`); Deep Currents takes 5 Water
 // Energy cards (basic or Special; all there are with fewer), asked only when they differ; Damage Transport moves up to 4
 // damage counters from each of the player's Pokémon (all it has with fewer), the attacker too; Lightless World takes 2
@@ -24,13 +24,15 @@
 // Bomb); Snuggly Generator searches once for each Benched Pokémon with Nuzzle printed; Exeggutor's Paradise and Grand
 // Bloom-GX evolve Benched Pokémon only, under the usual limits (agreed for evolving from the deck by an attack); Royal Blades
 // needs the Supporter played from the hand this turn to be a Cynthia; Timeless-GX: the player takes the next turn too and
-// the between-turns step is skipped (`extraTurn`, endTurn); Zero Vanish-GX shuffles the Energy cards from each of the
+// the between-turns step is skipped (`extraTurn`, endTurn), the extra turn counting as the player's own (the user's ruling,
+// 2026-12-15): an effect lasting through the opponent's next turn lasts through their real next turn, and one for the
+// player's next turn is for the extra turn (engine.ts' extraTurnClock); Zero Vanish-GX shuffles the Energy cards from each of the
 // opponent's Pokémon the attack can affect; Own the Place discards the Stadium only if the opponent played it; Toss Aside
 // discards at random down to 3; Identify shows the hand (Bodyguard keeps it); Resource Management puts the cards picked on
 // the bottom, the first picked at the very bottom; Beauty-GX counts 6 less the opponent's Prize cards left (perPrizeTaken);
 // Lighting-GX puts the card picked from the opponent's shown hand on top of their Prize cards, face down; Blaster-GX turns
 // every Prize card the player has left face up for good.
-// The CPUs' GX rules (AttackEffect's `cpuGX`; mine, to confirm with the user): Grand Bloom-GX with 2 or more Benched Basic
+// The CPUs' GX rules (AttackEffect's `cpuGX`; agreed with the user, 2026-12-15): Grand Bloom-GX with 2 or more Benched Basic
 // Pokémon after the first turns, Lighting-GX while the opponent has 2 or fewer Prize cards left and cards in their hand (as
 // Symbiont-GX). The others do damage: the usual GX rule (gxWorthIt).
 import { ATTACK_TEMPLATES } from './ex-templates.js';
@@ -382,7 +384,8 @@ export const SM5: Record<string, Record<string, AttackEffect>> = {
       },
     },
   },
-  // Dialga-GX – Timeless-GX: the player takes another turn, with no between-turns step (endTurn).
+  // Dialga-GX – Timeless-GX: the player takes another turn, with no between-turns step (endTurn; the turns effects last
+  // through moved for it, extraTurnClock).
   'sm5-100': {
     'Timeless-GX': {
       run(ctx) {

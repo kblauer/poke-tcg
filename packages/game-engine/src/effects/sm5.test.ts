@@ -228,6 +228,19 @@ describe('Ultra Prism attacks', () => {
     expect(next.currentPlayer).toBe('misty');
   });
 
+  it("Timeless-GX: the extra turn is the player's own; a shield for the opponent's next turn lasts through it (the user's)", () => {
+    const s = setup(dialga, big);
+    // Set this turn: a shield through the opponent's next turn (turn + 1), a boost for the player's next turn (turn + 2).
+    ash(s).active!.effects = { preventAll: s.turn + 1, swordsDance: s.turn + 2 };
+    const extra = attack(s, 0);
+    expect([extra.currentPlayer, extra.turn, ash(extra).active!.effects?.preventAll, ash(extra).active!.effects?.swordsDance]).toEqual(['ash', s.turn + 1, s.turn + 2, s.turn + 1]);
+    const theirs = act(extra, 'ash', { type: 'END_TURN' });
+    expect([theirs.currentPlayer, theirs.turn]).toEqual(['misty', s.turn + 2]);
+    misty(theirs).active!.energy = [card({ id: 'water' })];
+    // The opponent's real next turn: the shield still works.
+    expect(ash(attack(theirs, 0, undefined, 'misty')).active!.damage).toBe(0);
+  });
+
   it('Zero Vanish-GX: every Energy on the opponent\'s Pokémon shuffled into their deck', () => {
     const s = setup(palkia, target, { oppBench: [target] });
     misty(s).active!.energy = [card({ id: 'water' })];
@@ -430,7 +443,11 @@ describe('Ultra Prism Trainers', () => {
     for (let i = 0; i < 3; i++) hand(s, 'ash', clover);
     const four = play(s, first, { pick: 1 });
     expect([ash(four).prizes.length, ash(four).hand.filter((c) => c.defId === 'sm5-129').length]).toEqual([5, 0]);
-    expect(play(s, first, { pick: 0 }).pendingChoice).toMatchObject({ kind: 'arrangeTop', count: 1 });
+    // 1 (the user's): the top card of the player's own deck, shown to them; no Prize card.
+    const one = play(s, first, { pick: 0 });
+    expect(one.pendingChoice).toMatchObject({ kind: 'arrangeTop', count: 1, player: 'ash' });
+    expect([(one.pendingChoice as { deckOwner?: string }).deckOwner, ash(one).prizes.length]).toEqual([undefined, 6]);
+    for (const end of settles(one)) expect(ash(end).deck[0]!.uid).toBe(ash(s).deck[0]!.uid);
   });
 
   it('Mt. Coronet: 2 Metal Energy cards from the discard pile', () => {

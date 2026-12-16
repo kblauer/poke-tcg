@@ -2729,11 +2729,55 @@ function promoteOrBeginTurn(state: GameState): ActionResult {
   return beginNextTurn(state);
 }
 
+/** PokemonEffects numbers that aren't turns (extraTurnClock leaves them). */
+const NOT_TURNS: readonly string[] = ['spikeArmorCounters'];
+
+/**
+ * Timeless-GX (the user's, 2026-12-15): the extra turn is the player's own, so every turn an effect was set to last through
+ * or happen on is moved for it, as the extra turn (`state.turn` + 1) is put before them: the opponent's next turn (turn + 1,
+ * set by either player) becomes turn + 2, the player's next turn (turn + 2) the extra turn, turn + 1; the turns after them
+ * alike (odd ones on, even ones back). Read where the effects keep them: the players' and their Pokémon's `…Until`/`…Turn`
+ * numbers, `powerTurns`, their effects (`until`/`turn` in objects too) and attached cards' `until`. Only turns to come (a
+ * window of 20) move: a turn already played, and a Tool's forever, stay.
+ */
+function extraTurnClock(state: GameState) {
+  const now = state.turn;
+  const move = (t: unknown) => (typeof t === 'number' && t > now && t <= now + 20 ? ((t - now) % 2 ? t + 1 : t - 1) : t);
+  const turnKey = (k: string) => /(Until|Turn)$/.test(k);
+  const moveNested = (o: Record<string, unknown>) => {
+    for (const k of ['until', 'turn']) if (typeof o[k] === 'number') o[k] = move(o[k]);
+  };
+  const moveFields = (o: Record<string, unknown>) => {
+    for (const [k, v] of Object.entries(o)) {
+      if (typeof v === 'number' && turnKey(k)) o[k] = move(v);
+      else if (v && typeof v === 'object' && !Array.isArray(v) && turnKey(k)) moveNested(v as Record<string, unknown>);
+    }
+  };
+  moveFields(state as unknown as Record<string, unknown>);
+  for (const player of Object.values(state.players)) {
+    moveFields(player as unknown as Record<string, unknown>);
+    for (const v of Object.values(player)) if (v && typeof v === 'object' && !Array.isArray(v) && ('until' in v || 'turn' in v)) moveNested(v as Record<string, unknown>);
+    if (player.powerTurns) for (const k of Object.keys(player.powerTurns)) player.powerTurns[k] = move(player.powerTurns[k]) as number;
+    for (const p of [player.active, ...player.bench]) {
+      if (!p) continue;
+      moveFields(p as unknown as Record<string, unknown>);
+      for (const a of p.attached ?? []) a.until = move(a.until) as number;
+      const e = p.effects as Record<string, unknown> | undefined;
+      if (!e) continue;
+      for (const [k, v] of Object.entries(e)) {
+        if (typeof v === 'number' && !NOT_TURNS.includes(k)) e[k] = move(v);
+        else if (v && typeof v === 'object' && !Array.isArray(v)) moveNested(v as Record<string, unknown>);
+      }
+    }
+  }
+}
+
 function beginNextTurn(state: GameState): ActionResult {
   // Timeless-GX: the same player takes the next turn.
   const again = state.players[state.currentPlayer]!.extraTurn === state.turn;
   delete state.players[state.currentPlayer]!.extraTurn;
-  if (!again) state.currentPlayer = opponentOf(state, state.currentPlayer);
+  if (again) extraTurnClock(state);
+  else state.currentPlayer = opponentOf(state, state.currentPlayer);
   state.turn += 1;
   // Hex Maniac: over at the end of the opponent's next turn.
   for (const player of Object.values(state.players)) if (player.hexManiacTurn !== undefined && player.hexManiacTurn < state.turn) delete player.hexManiacTurn;

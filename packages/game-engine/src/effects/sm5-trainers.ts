@@ -4,13 +4,13 @@
 // a Lightning Energy card; Electric Memory and Fire Memory are read by name in inPlayDef (Electric: Lightning); Ancient
 // Crystal and Escape Board are Pokémon Tools read by name where they apply (attacks.ts beside Assault Vest; retreatCost and
 // retreatError); Mt. Coronet is a Stadium used once a turn by each player (`useStadium`).
-// From the text: Cyrus ◇ needs a Water or Metal Pokémon of the player's in play; the opponent clicks Benched Pokémon to
+// Agreed with the user (2026-12-15), from the text: Cyrus ◇ needs a Water or Metal Pokémon of the player's in play; the opponent clicks Benched Pokémon to
 // shuffle into their deck, with all their cards, until 2 are left (`narrowGym`'s `toDeck`); it goes to the Lost Zone as it's
 // played (toDiscard). Gardenia heals 80 from a damaged Pokémon with Energy providing Grass attached (as Lana), and can't be
 // played without one. Looker draws the bottom 3 cards; Looker Whistle finds up to 2 Looker, shown; Mars draws 2 and, if at
 // least one card was drawn, discards a card at random from the opponent's hand; it can't be played with an empty deck.
-// Missing Clover: with 3 more in the hand the player picks 1 or 4 played at once; 1, the top card of the deck is shown to the
-// player (arrangeTop with 1 card); 4, the other 3 are discarded with it and a Prize card is taken (the last face-down one, as
+// Missing Clover: with 3 more in the hand the player picks 1 or 4 played at once; 1, the top card of the player's own deck is
+// shown to them (arrangeTop with 1 card; the user's ruling, 2026-12-15: never a Prize card); 4, the other 3 are discarded with it and a Prize card is taken (the last face-down one, as
 // Blade-GX). Mt. Coronet's Metal Energy cards are basic or Special (2, or the 1 there is). Order Pad: heads, an Item card from
 // the deck, shown. Unidentified Fossil plays as a 60-HP Colorless Basic Pokémon that can't retreat and can be discarded
 // from play (DISCARD_DOLL), but, printed with neither of Clefairy Doll's other rules, gives a Prize card when Knocked Out and
