@@ -3,8 +3,9 @@
 import { readFileSync } from 'node:fs';
 import { cardImplemented, type CardDef } from '@poke-tcg/game-engine';
 import { cardRarity, catalogCardDef, type CatalogCard } from './card-fixes.js';
+import { STAGE_FIXES, catalogStage, printedName, printedStages } from './stages.js';
 import type { PackSet } from './packs.js';
-import { GEN2_DONE_SETS, GEN2_SETS, GEN3_SETS, GEN4_SETS, GEN5_SETS, GEN6_SETS, POOL_SETS, type PoolCard } from './pool.js';
+import { GEN2_DONE_SETS, GEN2_SETS, GEN3_SETS, GEN4_SETS, GEN5_SETS, GEN6_SETS, GEN7_SETS, POOL_SETS, type PoolCard } from './pool.js';
 
 /** A snapshot card (TcgdexCard, packages/db/prisma/tcgdex.ts): the fields the seed takes out of it, the rest its Card.data. */
 export interface Row {
@@ -35,19 +36,13 @@ const tidy = (text: string | null | undefined) => (text === 'n/a' ? null : (text
 
 /**
  * A snapshot card as the seed writes it to the catalog (toCardRow in packages/db/prisma/seed.ts), as far as the tests need:
- * the printed name (Nidoran♀ without a space: printedName), its texts tidied, and the rest of its fields as Card.data. The
- * seed's other fixes (TCGDEX_FIXES, basic Energy never holo) aren't copied.
- *
- * The stage: TCGdex gives 81 Pokémon-ex (EX FireRed & LeafGreen on) no stage, and calls six of EX Dragon's evolving ones
- * Basic (Ampharos ex, from Flaaffy). The seed's stageOf tells those six apart (`exEvolving`, copied here) and works every
- * one's stage out from the Pokémon it evolves from; the API's catalog, not re-seeded with it yet, has them with no stage,
- * which catalogCardDef takes as Stage 1 (Basic with no "Evolves from"). This leaves the six without a stage too, so they get
- * the same: Stage 1 here, where a re-seeded catalog has Stage 2. It can go when a refreshed snapshot gives every Pokémon-ex
- * its stage.
+ * the printed name (Nidoran♀ without a space: printedName), its texts tidied, its stage as the seed works it out (stages.ts:
+ * catalogStage, with STAGE_FIXES; Stage 2 Pokémon-ex and Pokémon-GX TCGdex gives no stage) and the rest of its fields as
+ * Card.data. The seed's other fixes (TCGDEX_FIXES, basic Energy never holo) aren't copied.
  */
-export function toCatalog(r: Row): CatalogCard {
-  const { id, localId: _localId, name, image, category, rarity, hp, types, stage, evolveFrom, set: _set, ...rest } = r;
-  const exEvolving = category === 'Pokemon' && stage === 'Basic' && !!evolveFrom && /^ex[0-9]+-/.test(id);
+export function toCatalog(row: Row): CatalogCard {
+  const r = { ...row, ...STAGE_FIXES[row.id] };
+  const { id, localId: _localId, name, image, category, rarity, hp, types, stage: _stage, evolveFrom, set: _set, ...rest } = r;
   const data = {
     ...rest,
     effect: tidy(rest.effect),
@@ -56,13 +51,13 @@ export function toCatalog(r: Row): CatalogCard {
   };
   return {
     id,
-    name: name.replace(/^Nidoran ([♀♂])$/, 'Nidoran$1'),
+    name: printedName(name),
     kind: KIND[category],
     imageUrl: image ?? null,
     rarity,
     hp,
     types: types ?? [],
-    stage: category === 'Pokemon' && !exEvolving ? stage : null,
+    stage: category === 'Pokemon' ? catalogStage(r, id.split('-')[0]!, stages) : null,
     evolveFrom,
     data,
   };
@@ -82,6 +77,10 @@ const rarity = (r: Row) => cardRarity(toCatalog(r));
 const raw = JSON.parse(readFileSync(new URL('../../db/prisma/data/tcgdex-wotc.json', import.meta.url), 'utf8')) as Row[] | { cards: Row[] };
 const rows = Array.isArray(raw) ? raw : raw.cards;
 const sets = (Array.isArray(raw) ? [] : ((raw as { sets?: { id: string; cardCount: { official: number } }[] }).sets ?? []));
+/** Cards added by hand to the catalog (packages/db/prisma/data/custom-cards.json), in the snapshot's shape. */
+const custom = (JSON.parse(readFileSync(new URL('../../db/prisma/data/custom-cards.json', import.meta.url), 'utf8')) as { cards: Row[] }).cards;
+/** The printed stage of each Pokémon name, from the whole snapshot and the hand-made cards, as the seed's. */
+const stages = printedStages([...rows, ...custom]);
 
 export const TEST_POOL: PoolCard[] = rows
   .filter((r) => POOL_SETS.includes(r.id.split('-')[0]!))
@@ -130,8 +129,13 @@ export const GEN6_TEST_POOL: PoolCard[] = rows
     return def && cardImplemented(def) ? [{ def, rarity: rarity(r) }] : [];
   });
 
-/** Cards added by hand to the catalog (packages/db/prisma/data/custom-cards.json), in the snapshot's shape. */
-const custom = (JSON.parse(readFileSync(new URL('../../db/prisma/data/custom-cards.json', import.meta.url), 'utf8')) as { cards: Row[] }).cards;
+/** Gen 7's pool as the API will build it: the cards of GEN7_SETS (the Sun & Moon series, every one's effects done) the engine plays fully. */
+export const GEN7_TEST_POOL: PoolCard[] = rows
+  .filter((r) => GEN7_SETS.includes(r.id.split('-')[0]!))
+  .flatMap((r) => {
+    const def = toDef(r);
+    return def && cardImplemented(def) ? [{ def, rarity: rarity(r) }] : [];
+  });
 
 /** Every card in the snapshot and the hand-made ones the engine can load (any set), for checking fixed decks like the bosses'. */
 const CATALOG = new Map([...rows, ...custom].flatMap((r) => {

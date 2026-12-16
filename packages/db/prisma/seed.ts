@@ -8,6 +8,8 @@ import { assertLocalDatabase } from '../../../scripts/local-guard.mjs';
 import { prisma, type Prisma } from '../src/index.js';
 import { HOLO_ENERGY_SETS, holoEnergyCards, reverseHoloCard } from './holo-energy.js';
 import { CUSTOM_PATH, SNAPSHOT_PATH, type CardSnapshot, type TcgdexCard } from './tcgdex.js';
+// The stage rule the test pool shares (no imports of its own: the campaign's package isn't the seed's dependency).
+import { STAGE_FIXES, catalogStage, printedName, printedStages } from '../../campaign/src/stages.js';
 
 // First, before any query: a `.env` still pointing at the hosted project must not be seeded by accident (`--remote` or ALLOW_HOSTED_DB=1 opts in).
 assertLocalDatabase();
@@ -639,8 +641,8 @@ const TCGDEX_FIXES: Record<string, Partial<TcgdexCard>> = {
       { name: 'Destructive Drake-GX', cost: ['Colorless', 'Colorless', 'Colorless'], damage: '80×', effect: "Discard all basic Energy from this Pokémon. This attack does 80 damage for each card you discarded in this way. (You can't use more than 1 GX attack in a game.)" },
     ],
   },
-  // Burning Shadows' rainbow Charizard-GX: TCGdex has no stage or "Evolves from" (printed Stage 2, from Charmeleon).
-  'sm3-150': { stage: 'Stage2', evolveFrom: 'Charmeleon' },
+  // Stages and "Evolves from" TCGdex leaves out (Burning Shadows' rainbow Charizard-GX), shared with the test pool.
+  ...STAGE_FIXES,
   // Crimson Invasion's secret rare Counter Catcher: TCGdex has no text (printed as the set's other print, sm4-91).
   'sm4-120': { effect: 'You can play this card only if you have more Prize cards remaining than your opponent.\n\nSwitch 1 of your opponent’s Benched Pokémon with their Active Pokémon.' },
 };
@@ -657,35 +659,9 @@ const tidyCard = (card: TcgdexCard): TcgdexCard => ({
 /** The fixes for a card, also for its reverse-holo print ("<id>-reverse"). */
 const fixesFor = (id: string) => TCGDEX_FIXES[id] ?? TCGDEX_FIXES[id.replace(/-reverse$/, '')];
 
-/**
- * The printed name, the same in every set: Legendary Collection and the e-Card sets spell Nidoran "Nidoran ♀" (with a
- * space), unlike the earlier sets and the Nidorina and Nidorino that evolve from them. Owners' (Giovanni's Nidoran ♀)
- * keep theirs.
- */
-const printedName = (name: string) => name.replace(/^Nidoran ([♀♂])$/, 'Nidoran$1');
-
-/**
- * TCGdex has no stage for many Pokémon-ex (EX FireRed & LeafGreen on, e.g. Blastoise ex): no "Evolves from" makes it a
- * Basic Pokémon, otherwise it's a stage above the Pokémon it evolves from (Charizard ex from Charmeleon: Stage 2). In the EX
- * sets it calls some evolving Pokémon-ex Basic (EX Dragon's Ampharos ex, from Flaaffy): they get their stage the same way.
- * (A Basic Pokémon with "Evolves from" is right in the earlier sets: one that evolves from a Baby Pokémon.)
- */
-function stageOf(card: TcgdexCard): string | null {
-  const exEvolving = card.stage === 'Basic' && !!card.evolveFrom && /^ex[0-9]+$/.test(card.set.id);
-  if (card.category !== 'Pokemon' || (card.stage && !exEvolving)) return card.stage;
-  if (!card.evolveFrom) return 'Basic';
-  return printedStages().get(printedName(card.evolveFrom)) === 'Stage1' ? 'Stage2' : 'Stage1';
-}
-
-/** The printed stage of each Pokémon name (its first card's with a stage, as TCGdex gives it), built once for stageOf. */
+/** The printed stage of each Pokémon name, built once for catalogStage (the campaign's stages.ts, shared with the test pool). */
 let stages: Map<string, string> | undefined;
-function printedStages(): Map<string, string> {
-  if (!stages) {
-    stages = new Map();
-    for (const c of cards) if (c.category === 'Pokemon' && c.stage && !stages.has(printedName(c.name))) stages.set(printedName(c.name), c.stage);
-  }
-  return stages;
-}
+const stageOf = (card: TcgdexCard) => catalogStage(card, card.set.id, (stages ??= printedStages(cards)));
 
 /**
  * Basic Energy is never holo in its base form: TCGdex says EX Emerald's, Holon Phantoms' and Power Keepers' are, but the

@@ -113,7 +113,7 @@ export interface PlayerView {
     noTrainersUntil?: number;
     /** The turn they last played a Supporter card (only one each turn). */
     supporterTurn?: number;
-    /** That Supporter card (in the discard pile; Detour, Delta Support). */
+    /** That Supporter card (in the discard pile; Detour, Delta Support), while it's in the discard pile, the hand or the Lost Zone. */
     supporterUid?: string;
     /** Last turn they can't play Supporter cards (Addictive Pollen). */
     noSupportersUntil?: number;
@@ -271,7 +271,8 @@ export function getPlayerView(state: GameState, playerId: PlayerId): PlayerView 
       pendingChoice: pending,
       noTrainersUntil: me.noTrainersUntil,
       ...(me.supporterTurn !== undefined && { supporterTurn: me.supporterTurn }),
-      ...(me.supporterUid !== undefined && { supporterUid: me.supporterUid }),
+      // Only while the player can see the card: a Supporter shuffled back into the deck (Rototiller) or put among the Prize cards keeps its uid hidden.
+      ...(me.supporterUid !== undefined && [...me.discard, ...me.hand, ...(me.lostZone ?? [])].some((c) => c.uid === me.supporterUid) && { supporterUid: me.supporterUid }),
       ...(me.noSupportersUntil !== undefined && { noSupportersUntil: me.noSupportersUntil }),
       ...(me.noStadiumsUntil !== undefined && { noStadiumsUntil: me.noStadiumsUntil }),
       ...(me.noItemsUntil !== undefined && { noItemsUntil: me.noItemsUntil }),

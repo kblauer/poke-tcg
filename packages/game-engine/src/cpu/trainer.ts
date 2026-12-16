@@ -95,7 +95,7 @@ function decide(state: GameState, cpuId: PlayerId): GameAction | null {
 
 /**
  * The Trainers it plays besides its own rules (agreed with the user: the Trainer CPU gets the simple ones, by nameKey).
- * Gen 1 first, then Gen 2, then Gen 3, then Gen 4, then Gen 5, then Gen 6. By name, so a later generation's print of a name on it
+ * Gen 1 first, then Gen 2, then Gen 3, then Gen 4, then Gen 5, then Gen 6, then Gen 7. By name, so a later generation's print of a name on it
  * (Gen 4's Great Ball and Copycat, Gen 5's Poké Ball and Energy Switch) is on it too.
  */
 export const TRAINER_CPU_PLAYS = new Set([
@@ -110,6 +110,7 @@ export const TRAINER_CPU_PLAYS = new Set([
   'professoroaksnewtheory', 'pokemoncollector', 'bebessearch', 'roseannesresearch', 'quickball', 'nightmaintenance',
   'cheren', 'bianca', 'levelball', 'heavyball',
   'tierno', 'shauna',
+  'hau', 'lillie',
 ]);
 
 /** The Trainers its own rules play (steps 1, 3, 4 and 5), by nameKey. */
