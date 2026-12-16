@@ -101,6 +101,8 @@ export const onlyBenched = (s: PowerSituation, name: string) => (s.source !== 'a
 export const same = (get: () => AttackEffect | undefined): AttackEffect => ({
   sameAs: get,
   blocked: (s) => get()?.blocked?.(s) ?? null,
+  // A GX attack's CPU rule comes with it (a Shiny Vault print plays its first print's).
+  cpuGX: (s) => get()?.cpuGX?.(s) ?? false,
   choices: (s, c) => get()?.choices?.(s, c) ?? [],
   run: (ctx) => get()?.run(ctx),
 });

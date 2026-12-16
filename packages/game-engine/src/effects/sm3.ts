@@ -63,7 +63,7 @@ function damageOwn(ctx: AttackContext, t: number | 'active', amount: number) {
 }
 
 /** Every Energy card attached to the opponent's Active Pokémon discarded, as far as its effects can (Queen's Haze-GX). */
-function discardAllDefenderEnergy(ctx: AttackContext) {
+export function discardAllDefenderEnergy(ctx: AttackContext) {
   for (const e of [...(ctx.opp.active?.energy ?? [])].filter((x) => !x.provides)) ctx.discardDefenderEnergy(e.uid);
 }
 

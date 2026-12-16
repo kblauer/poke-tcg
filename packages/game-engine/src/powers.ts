@@ -1041,6 +1041,8 @@ export interface PowerEffect {
    * put damage counters on a Pokémon (Destiny Burst), so the Knock Outs are checked again.
    */
   onKnockedOutByAttack?: (state: GameState, owner: PlayerState, pokemon: InPlayPokemon, taker: PlayerState) => boolean | void;
+  /** Surrender Now (an Ability): discarded from the hand by its player's Jessie & James, the opponent discards a card (trainers.ts' discardFromHand). */
+  surrenderNow?: boolean;
   /** Unnerve (an Ability): the opponent's Item and Supporter cards do nothing to it, as Ω Barrier (refreshHideout's `unnerved`, omegaBarrier). */
   unnerve?: boolean;
   /** Silent Waves (an Ability): with its player's Azelf in play, the opponent's Pokémon have no Resistance (attacks.ts). */
@@ -2079,6 +2081,16 @@ export function cardPowerError(s: CardPowerSituation): string | null {
   const zone = effect.fromZone === 'hand' ? s.me.hand : s.me.discard;
   if (!zone.some((c) => c.uid === s.card.uid)) return `${def.name} must be in your ${effect.fromZone === 'hand' ? 'hand' : 'discard pile'}`;
   const sides: Sides = [s.me, s.opp];
+  const stopped = abilityOutOfPlayStopped(s, def);
+  if (stopped) return stopped;
+  if (effect.fromZone === 'discard' && discardsLocked(sides, s.cards)) return `Allergic Pollen: ${def.power.name} can't be used`;
+  if ((s.me.powerTurns?.[cardPowerKey(def.power.name, s.card)] ?? -1) >= s.turn) return `${def.name} has already used ${def.power.name} this turn`;
+  return effect.blockedFrom?.(s) ?? null;
+}
+
+/** Why a Pokémon card's Ability doesn't work in a hand or discard pile now (Garbotoxin, Hex Maniac, Silent Lab…), or null. */
+function abilityOutOfPlayStopped(s: Pick<CardPowerSituation, 'me' | 'opp' | 'cards' | 'stadium'>, def: PokemonCardDef): string | null {
+  const sides: Sides = [s.me, s.opp];
   if (allInPlay(sides).some((p) => !!pokemonPower(p)?.garbotoxin && (p.attached ?? []).some((a) => a.tool))) return `Garbotoxin: ${def.name} has no Abilities`;
   if (hexManiac(sides)) return `Hex Maniac: ${def.name} has no Abilities`;
   if (s.me.stitchedUntil !== undefined) return `Shadow Stitching: ${def.name} has no Abilities`;
@@ -2087,9 +2099,13 @@ export function cardPowerError(s: CardPowerSituation): string | null {
   if (frozenGaze(null, def, sides, s.cards, s.me)) return `Freezing Gaze: ${def.name} has no Abilities`;
   // Silent Lab: a Basic Pokémon card (as printed) has no Abilities in a hand or discard pile either.
   if (s.stadium && lookupCard(s.cards, s.stadium.defId).name === 'Silent Lab' && isBasicPokemon(def)) return `Silent Lab: ${def.name} has no Abilities`;
-  if (effect.fromZone === 'discard' && discardsLocked(sides, s.cards)) return `Allergic Pollen: ${def.power.name} can't be used`;
-  if ((s.me.powerTurns?.[cardPowerKey(def.power.name, s.card)] ?? -1) >= s.turn) return `${def.name} has already used ${def.power.name} this turn`;
-  return effect.blockedFrom?.(s) ?? null;
+  return null;
+}
+
+/** Whether the Ability of `me`'s Pokémon card out of play (just discarded: Surrender Now) is stopped. */
+export function cardAbilityStopped(state: GameState, me: PlayerState, opp: PlayerState, card: CardInstance): boolean {
+  const def = lookupCard(state.cards, card.defId);
+  return def.kind !== 'pokemon' || !!abilityOutOfPlayStopped({ me, opp, cards: state.cards, stadium: activeStadium(state)?.card ?? null }, def);
 }
 
 /** Uses the Ability of a card in the player's hand or discard pile (USE_CARD_POWER); an error, or null. */

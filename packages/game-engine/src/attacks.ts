@@ -1887,7 +1887,9 @@ function createContext(
     const drake = stadiumName === "Drake's Stadium" && owner.active === p && hasType(def(state.cards, p), 'colorless') && theirs ? 10 : 0;
     // Aether Paradise Conservation Area: 30 less to a Basic Grass or Lightning Pokémon, from the opponent's attack.
     const aether = stadiumName === 'Aether Paradise Conservation Area' && theirs && isBasicInPlay(def(state.cards, p)) && (hasType(def(state.cards, p), 'grass') || hasType(def(state.cards, p), 'lightning')) ? 30 : 0;
-    const less = (fat && (fat.not ? theirs && !fat.types.some((t) => hasType(attackerDef, t)) : fat.types.some((t) => hasType(attackerDef, t))) ? fat.amount : 0) + (owner === opp && attackerDef.ex && holonWith(p, state.cards, 'GL', 'lightning') ? 10 : 0) + reversed + shelled + reactive + delta + rock + armor + synergized + drake + aether;
+    // Brock's Pewter City Gym: 40 less to an Onix-GX, either player's, from the opponent's attack.
+    const pewter = stadiumName === 'Brock’s Pewter City Gym' && theirs && namesMatch(def(state.cards, p).name, 'Onix-GX') ? 40 : 0;
+    const less = (fat && (fat.not ? theirs && !fat.types.some((t) => hasType(attackerDef, t)) : fat.types.some((t) => hasType(attackerDef, t))) ? fat.amount : 0) + (owner === opp && attackerDef.ex && holonWith(p, state.cards, 'GL', 'lightning') ? 10 : 0) + reversed + shelled + reactive + delta + rock + armor + synergized + drake + aether + pewter;
     if (damage > 0 && less) {
       damage = Math.max(0, damage - less);
       log(`The damage to ${pokemonName(state, p)} was reduced by ${less}.`, owner.id);
@@ -2463,7 +2465,9 @@ function createContext(
     const electro = me.electropower?.turn === turn && hasType(attackerDef, 'lightning') ? 30 * me.electropower.count : 0;
     // Martial Arts Dojo: 10 more from a Pokémon (not an Ultra Beast) with basic Fighting Energy attached, either player's; 40 with more Prize cards left.
     const dojo = stadium === 'Martial Arts Dojo' && !isUltraBeast(attackerDef) && attacker.energy.some((e) => isEnergyCardOf(e, state.cards, 'fighting') && isBasicEnergy(lookupCard(state.cards, e.defId))) ? (me.prizes.length > opp.prizes.length ? 40 : 10) : 0;
-    for (const [label, more] of [['Electropower', electro], ['Power Connect', connect], [me.moreToActive?.source ?? 'Iris', iris], ['Silver Bangle', bangle], ['Strong Energy', strong], ['Fighting Stadium', arena], ['Devoured Field', devoured], ['Beast Energy ◇', beast], ['Martial Arts Dojo', dojo]] as const) {
+    // Misty's Cerulean City Gym: 40 more from a Starmie-GX (either player's) to the opponent's Active Pokémon.
+    const cerulean = stadium === 'Misty’s Cerulean City Gym' && namesMatch(attackerDef.name, 'Starmie-GX') ? 40 : 0;
+    for (const [label, more] of [['Electropower', electro], ['Power Connect', connect], [me.moreToActive?.source ?? 'Iris', iris], ['Silver Bangle', bangle], ['Strong Energy', strong], ['Fighting Stadium', arena], ['Devoured Field', devoured], ['Beast Energy ◇', beast], ['Martial Arts Dojo', dojo], ['Misty’s Cerulean City Gym', cerulean]] as const) {
       if (amount <= 0 || !more) continue;
       amount = noted(label, amount, amount + more);
       log(`${label}: ${more} more damage.`);
