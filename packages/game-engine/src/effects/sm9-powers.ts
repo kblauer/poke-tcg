@@ -1,7 +1,7 @@
 // Team Up (sm9) Abilities, by card id. Every Ability is a kind of its own (agreed: ABILITY). Abilities on cards that reprint an
 // SM Black Star Promo word for word are keyed on the promo, their first print (Charizard SM158, Nidoqueen SM160, Jirachi SM161).
 // From older cards: Grass Cushion plays as Shining Body with Grass (`damageReductionWith`), Unnerve as Forbidden Light Pyroar's,
-// Poison Sacs as Mysterious Treasures Toxicroak's (`poisonSacs`: evolving only, as that card's rule is built), Magic Odds as
+// Poison Sacs as Mysterious Treasures Toxicroak's (`poisonSacs`: evolving, and devolving through seaKeeps' `sacsKept`), Magic Odds as
 // Magic Evens with the odd numbers up to 250 (`magicUpTo`), Cosmic Guard as Shell Shield (`benchImmuneAll`), Fossilized Memories
 // as Sentinel, Twilight Eyes as Unruly Claw (the `unrulyClaw` question), Evolutionary Advantage as Ultra Prism's, Heatproof as Water
 // Bubble with Fire (`typeDamageProof`), Metal Symbol as Verdant Wind with Metal Energy, Royal Guard as Wall of Sand with 40
@@ -9,12 +9,13 @@
 // Ninetales's, Defensive Scales as First Law (`crystalBody`), Fast Call as Platinum's (a Supporter card, shown), Air Mail as
 // pickFromTop's `shuffleRest` with `toBottom`, Stellar Wish's look as PokéGear's (`trainer`).
 // New rules: Panic Spores (`checkup`), Floating Shell (refreshHideout's `wimpOut`: no Retreat Cost while its player has a Stadium
-// card in play), Blizzard Veil (refreshHideout's `blizzardVeiled`, read with omegaBarrier by the Supporter cards' questions:
-// trainers.ts' withoutProof), Scoop-Up Block (`scoopUpBlocked`, powers.ts, read wherever a Pokémon and its cards go into the
-// hand), Fossil Bind (trainerLockError, as Lonesome the other way round), Dark Ambition (`retreatTaxBasic`: Stages of
+// card in play), Blizzard Veil (refreshHideout's `blizzardVeiled`: read with omegaBarrier by the Supporter cards' questions,
+// trainers.ts' withoutProof, and every other effect of a Supporter undone, sm8-trainers.ts' withTrainerGuard), Scoop-Up Block
+// (`scoopUpBlocked`, powers.ts, read wherever a Pokémon and its cards go into the hand, Narrow Gym's and Seeker's question too;
+// the cards attached to such a Pokémon put back on it once each action is done, engine.ts' scoopUpKeeps), Fossil Bind (trainerLockError, as Lonesome the other way round), Dark Ambition (`retreatTaxBasic`: Stages of
 // Evolution's tax, on a Basic Active Pokémon only), Adventurous Appetite (Sandy Fear-GX's `sandyFear` question with `items`),
 // Nuzzly Gathering and Queen's Call (pickFromDeck's `attackNamed` and `pokemonNotGXorEX`).
-// From the text (to confirm with the user): Panic Spores adds up, 2 damage counters for each working Parasect (it doesn't say
+// From the text, agreed with the user (2026-12-15): Panic Spores adds up, 2 damage counters for each working Parasect (it doesn't say
 // only 1 a turn, as Sand Damage does); Roaring Resolve and Scar Charge put their damage counters on even with nothing in the deck
 // (they may Knock Out the Pokémon), and find Fire and Darkness Energy cards, basic or Special; Nine Temptations switches first,
 // then the 2 Fire Energy cards (basic or Special) are discarded, the player's pick when they differ (a held opponent's Active
@@ -23,10 +24,12 @@
 // Pokémon may include Tapu Koko ◇ itself (whose Energy card then goes with it), each gets a Lightning Energy card (basic or
 // Special) while there are any, and it can't be used with none in the discard pile; Adventurous Appetite shows the top 6 cards
 // whenever it evolves from the hand (discarding none is not using it), the opponent's deck shuffled after; Stellar Wish's
-// Asleep comes even when no Trainer card is taken; Blizzard Veil stops the questions of the opponent's Supporter cards
-// (which Pokémon) from picking the player's Benched Water Pokémon, while Articuno is Active; Scoop-Up Block stops any effect,
-// either player's, putting the opponent's damaged Pokémon or the cards on them into their hand (Super Scoop Up, Acerola, Spin
-// Storm…; a card that isn't moved stays in play).
+// Asleep comes even when no Trainer card is taken.
+// The user's rulings (2026-12-15): Blizzard Veil stops every effect of the opponent's Supporter cards (played from the hand, or
+// copied through Sabrina's Suggestion, and the questions they leave) on the player's Benched Water Pokémon, while Articuno is
+// Active; Scoop-Up Block stops any effect, either player's, putting the opponent's damaged Pokémon or any card attached to it into
+// their hand (Super Scoop Up, Acerola, Spin Storm, Seeker, Giant Whirlpool…; a card that isn't moved stays where it was); Poison
+// Sacs keeps the opponent's Pokémon Poisoned as they devolve too.
 import { lookupCard } from '../cards.js';
 import { activeLocked, afflictBetweenTurns, counts, energyPool, opponentOf } from '../engine.js';
 import { askChoice, type PowerEffect } from '../powers.js';
@@ -115,7 +118,7 @@ export const SM9_POWERS: Record<string, PowerEffect> = {
     },
   },
 
-  // Articuno – Blizzard Veil: as the Active Pokémon, the opponent's Supporter cards can't choose the player's Benched Water Pokémon.
+  // Articuno – Blizzard Veil: as the Active Pokémon, the opponent's Supporter cards do nothing to the player's Benched Water Pokémon.
   'sm9-32': { ...ABILITY, blizzardVeil: true },
 
   // Electrode – Electro Shaker: evolving from the hand, any Lightning Energy may move between the player's Pokémon.
@@ -168,7 +171,7 @@ export const SM9_POWERS: Record<string, PowerEffect> = {
   // Nidoqueen – Queen's Call: once a turn, a Pokémon (not a Pokémon-GX or Pokémon-EX) from the deck, shown.
   'smp-SM160': searchOnce("Queen's Call", { filter: 'pokemonNotGXorEX' }),
 
-  // Muk – Poison Sacs: as Mysterious Treasures Toxicroak's (the opponent's Pokémon stay Poisoned as they evolve).
+  // Muk – Poison Sacs: as Mysterious Treasures Toxicroak's (the opponent's Pokémon stay Poisoned as they evolve or devolve).
   'sm9-63': { ...DP2_POWERS['dp2-36']!, ...ABILITY },
 
   // Mr. Mime – Scoop-Up Block: the opponent's Pokémon with damage counters, and the cards on them, can't go into their hand (scoopUpBlocked).

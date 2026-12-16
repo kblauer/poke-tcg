@@ -4,7 +4,7 @@ import { isLegend, lookupCard, namesMatch, type CardLibrary, type EnergyType, ty
 import type { CardInstance, GameState, InPlayPokemon, PlayerId, PlayerState, Target } from './engine.js';
 import { nextRandom } from './rng.js';
 import { powerEffect, trainerEffect } from './effects/index.js';
-import { dauntingGuarded, gogglesGuarded } from './powers.js';
+import { dauntingGuarded, gogglesGuarded, pokemonPower, powerActive } from './powers.js';
 
 export const LOG_SIZE = 100;
 
@@ -168,9 +168,14 @@ export function removeTopCard(pokemon: InPlayPokemon): CardInstance {
  * Removes the Pokémon's highest Stage Evolution card and returns it, for the effect to put where it says. A Pokémon LV.X's card
  * on it is discarded with it (agreed). An effect that removes "the top card" (Retro Energy) takes the LV.X card itself instead.
  */
-/** Sea of Nothingness: a Pokémon devolving keeps its Special Conditions (the next clearOnLeavingActive leaves them). Every devolving calls it. */
-export function seaKeeps(state: Pick<GameState, 'stadium' | 'turn' | 'wickedWindUntil' | 'cards'>, pokemon: InPlayPokemon) {
+/** Sea of Nothingness: a Pokémon devolving keeps its Special Conditions (the next clearOnLeavingActive leaves them); Poison Sacs, its Poison. Every devolving calls it. */
+export function seaKeeps(state: Pick<GameState, 'stadium' | 'turn' | 'wickedWindUntil' | 'cards' | 'players'>, pokemon: InPlayPokemon) {
   if (stadiumIs(state, 'Sea of Nothingness') && hasSpecialCondition(pokemon)) pokemon.seaKept = true;
+  // Poison Sacs (the opponent's working Muk or Toxicroak): a devolving Pokémon stays Poisoned (the user's, 2026-12-15: clearOnLeavingActive keeps `sacsKept`).
+  const sides = Object.values(state.players);
+  const owner = sides.find((side) => side.active === pokemon || side.bench.includes(pokemon));
+  const opp = owner && sides.find((side) => side !== owner);
+  if (pokemon.poison && !pokemon.seaKept && opp && [opp.active, ...opp.bench].some((p) => !!p && !!pokemonPower(p)?.poisonSacs && powerActive(p, state.cards, sides))) pokemon.sacsKept = pokemon.poison;
 }
 
 export function removeTopEvolution(state: GameState, owner: PlayerState, pokemon: InPlayPokemon): CardInstance {
@@ -606,7 +611,10 @@ export function clearOnLeavingActive(pokemon: InPlayPokemon) {
     if (hasSpecialCondition(pokemon)) pokemon.clearedConditions = { condition, poison, burned, ...(burnDamage !== undefined && { burnDamage }), ...(paralyzedTurn !== undefined && { paralyzedTurn }) };
     else delete pokemon.clearedConditions;
     clearSpecialConditions(pokemon);
+    // Poison Sacs: a devolved Pokémon stays Poisoned (removeTopEvolution's `sacsKept`).
+    if (pokemon.sacsKept) pokemon.poison = pokemon.sacsKept;
   }
+  delete pokemon.sacsKept;
   // Knockout Reviver lasts wherever the Pokémon goes (the user's, 2026-12-15).
   const { leekSlapUsed, usedOnce, noPrizesUntil } = pokemon.effects ?? {};
   pokemon.effects = { ...(leekSlapUsed && { leekSlapUsed }), ...(usedOnce && { usedOnce }), ...(noPrizesUntil !== undefined && { noPrizesUntil }) };

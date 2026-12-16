@@ -1,6 +1,6 @@
 /// <reference path="./globals.d.ts" />
 import { applyWeaknessResistance, attackAsks, attackError, attackSituation, checkAttack, nextAttackChoice, performAttack, recallsAttacks, usableAttacks, type AttackChoices } from './attacks.js';
-import { bodyguarded, hasPowerOrBody, attachBlocked, greenAroma, stickyHold, timeAura, discardsLocked, energyFromHand, evolutionBlocked, primalBlock, retreatBodies, guardedBy, spiraledBy, poisonBarred, bindingAura, conditionBarred, conditionFree, holonWith, miraculousWind, offerChainReaction, playedFromHand, pokemonAt, powerActive, refreshTransforms, retreatAid, deepSleep, hotPlate, stickyGoo, trainerProof, primalLocked, useCardPower, usePower, powerCanceller, zoomed, type PowerChoices, type PowerEffect, pokemonPower } from './powers.js';
+import { bodyguarded, scoopUpBlocked, hasPowerOrBody, attachBlocked, greenAroma, stickyHold, timeAura, discardsLocked, energyFromHand, evolutionBlocked, primalBlock, retreatBodies, guardedBy, spiraledBy, poisonBarred, bindingAura, conditionBarred, conditionFree, holonWith, miraculousWind, offerChainReaction, playedFromHand, pokemonAt, powerActive, refreshTransforms, retreatAid, deepSleep, hotPlate, stickyGoo, trainerProof, primalLocked, useCardPower, usePower, powerCanceller, zoomed, type PowerChoices, type PowerEffect, pokemonPower } from './powers.js';
 import { stadiumGuarded, choiceAnswerer, stampControlled, evolvesFromEevee, isPokemonSP, evolveWith, swapActive, pendingChoiceView, playTrainer, resolvePending, stadiumError, trainerLockError, type PendingChoice, type TrainerChoices } from './trainers.js';
 import { energyEffect, powerEffect, trainerEffect } from './effects/index.js';
 import { withTrainerGuard } from './effects/sm8-trainers.js';
@@ -459,6 +459,8 @@ export interface InPlayPokemon {
    */
   clearedConditions?: Pick<InPlayPokemon, 'condition' | 'poison' | 'burned' | 'burnDamage' | 'paralyzedTurn'>;
   seaKept?: boolean;
+  /** Poison Sacs: a devolving Pokémon's Poison (its damage), kept through clearOnLeavingActive (removeTopEvolution). */
+  sacsKept?: number;
   /** A Pokémon LV.X: the card id of its previous level, whose Poké-Power or Poké-Body it can use too (pokemonPower), while that card is still under it. */
   levelUpFrom?: string;
   /** A Pokémon BREAK: the card id of the Evolution it was put onto, whose attacks, Ability, Weakness, Resistance and Retreat Cost it keeps (breakBase, pokemonPower), while that card is still under it. */
@@ -986,6 +988,7 @@ export function applyAction(prev: GameState, playerId: PlayerId, action: GameAct
     energyEvolution(prev, result.state, playerId);
     triggeredPoison(prev, result.state, playerId);
     healBlock(prev, result.state);
+    scoopUpKeeps(prev, result.state);
   }
   // The same-card rule: a question whose cards are all the same card is answered for its player (then any that follows),
   // but only before they've started it (the user's, 2026-11-21): the player's own answer to a question that asks again
@@ -1000,10 +1003,36 @@ export function applyAction(prev: GameState, playerId: PlayerId, action: GameAct
     energyEvolution(result.state, next.state, auto.player);
     triggeredPoison(result.state, next.state, auto.player);
     healBlock(result.state, next.state);
+    scoopUpKeeps(result.state, next.state);
     result = next;
   }
   if (result.ok) crowdedBench(result.state);
   return result;
+}
+
+/**
+ * Scoop-Up Block (the user's, 2026-12-15: every effect): the cards attached to a Pokémon with damage counters (its Energy,
+ * Tools…), whose owner's opponent has a working Mr. Mime, can't go into its owner's hand. Checked once each action is done, as
+ * Heal Block is: such a card found in the hand goes back onto its Pokémon, while that's still in play. A whole Pokémon is
+ * refused where it would be returned (scoopUpBlocked).
+ */
+function scoopUpKeeps(prev: GameState, state: GameState) {
+  if (state.phase === 'finished') return;
+  for (const id of prev.playerOrder) {
+    const owner = state.players[id]!;
+    for (const was of [prev.players[id]!.active, ...prev.players[id]!.bench]) {
+      if (!was || !scoopUpBlocked(prev, { id }, was)) continue;
+      const now = [owner.active, ...owner.bench].find((p) => p && baseUid(p) === baseUid(was));
+      if (!now) continue;
+      const inHand = (uid: string) => owner.hand.some((c) => c.uid === uid);
+      const back = [...was.energy.filter((e) => inHand(e.uid) && !now.energy.some((x) => x.uid === e.uid)), ...(was.attached ?? []).filter((a) => inHand(a.card.uid) && !(now.attached ?? []).some((x) => x.card.uid === a.card.uid)).map((a) => a.card)];
+      if (!back.length) continue;
+      owner.hand = owner.hand.filter((c) => !back.some((b) => b.uid === c.uid));
+      for (const e of was.energy) if (back.includes(e)) now.energy.push(structuredClone(e));
+      for (const a of was.attached ?? []) if (back.includes(a.card)) (now.attached ??= []).push(structuredClone(a));
+      addLog(state, `Scoop-Up Block: ${back.map((c) => lookupCard(state.cards, c.defId).name).join(', ')} stayed on ${pokemonName(state, now)}.`, id);
+    }
+  }
 }
 
 /**
@@ -4233,6 +4262,7 @@ function ok(state: GameState): ActionResult {
     for (const p of [side.active, ...side.bench]) {
       delete p?.clearedConditions;
       delete p?.seaKept;
+      delete p?.sacsKept;
     }
   }
   state.version += 1;

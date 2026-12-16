@@ -8,7 +8,7 @@
 // endTurn, `aeroUnit`), since its text attaches them first.
 // From older cards: Copycat plays as Guardians Rising Mimikyu's, Breakdown and Life Trick-GX as Celestial Storm Mr. Mime-GX's,
 // Cheer Up as Tailwind (Unfezant), Spin Storm as Hurricane (returnDefender).
-// From the text and the official rulings (to confirm with the user): Destiny Stinger Knocks Out both Active Pokémon, the
+// From the text and the official rulings, agreed with the user (2026-12-15): Destiny Stinger Knocks Out both Active Pokémon, the
 // opponent's unless the attack can't affect it; Pollen Hazard gives Burned, Confused, then Poisoned (as Guardians Rising
 // Victreebel's); Continuous Blaze Ball and Top Burner discard every Energy card providing Fire Energy (Rainbow Energy too, as Sun &
 // Moon's Discharge), and count cards; Swim's choice is offered only while one of the opponent's Pokémon has Water Energy attached;
@@ -24,9 +24,9 @@
 // Run of a Hitmonchan card, on their last turn; Payback needs exactly 1 Prize card left; Bite Off and Dump Truck Press read the
 // Defending Pokémon as the attack begins (Dump Truck Press's Evolution Pokémon is isEvolved); Spirit Compressor finds up to 4
 // Pokémon cards; Night Punishment counts Pokémon cards; Trash Crash's damage needs an Item card in the hand, discarded (the
-// player's pick when they differ); Tighten Up's 2 cards are the opponent's pick; Devilish Hands-GX: how many of the 6 go to the
-// Active Pokémon (when it's a Pokémon-GX or -EX) is asked first, then the Benched ones (the same one any number of times), each
-// Pokémon taking its 30s as one damage (to confirm with the user: one hit for each choice may be meant); Calm Strike reads the
+// player's pick when they differ); Tighten Up's 2 cards are the opponent's pick; Devilish Hands-GX (the user's ruling, 2026-12-15):
+// all 6 picks are made first, how many go to the Active Pokémon (when it's a Pokémon-GX or -EX), then the Benched ones (the same
+// one any number of times), then each Pokémon picked takes one hit of 30 times the number of times it was picked; Calm Strike reads the
 // player's GX marker; Thorn Pod Throw counts the Metal Energy provided by it, its Benched Pokémon picked first; Tool Drop counts
 // every Pokémon Tool card attached to any Pokémon in play, both players'; Paradise Draw is Ditch and Draw up to 6; Egg Splat's
 // Exeggcute cards are counted before the attack (how many), picked when they differ; Twister does its 30 before its discards, both
@@ -37,7 +37,7 @@
 // Pokémon cards among the 6, shown, and discards the rest; Iron Rule-GX stops the opponent's Pokémon attacking during their next
 // turn (PlayerState.noAttacksUntil, refreshHideout); Horror House-GX stops the opponent playing any card from their hand during their
 // next turn (Heavy Rock-GX's `noHandCardsUntil`), then each player, the attacking player first, draws up to 7.
-// The CPUs' GX rules (AttackEffect's `cpuGX`; mine, to confirm with the user): Horror House-GX while the opponent has 3 or more cards
+// The CPUs' GX rules (AttackEffect's `cpuGX`; agreed with the user, 2026-12-15): Horror House-GX while the opponent has 3 or more cards
 // in their hand, Life Trick-GX with 100 damage or more on it (as Celestial Storm's), Iron Rule-GX while the opponent has 2 or fewer
 // Prize cards left, Aero Unit-GX with 5 or more basic Energy cards in the discard pile, Devilish Hands-GX when its 180 damage would
 // Knock Out one of the opponent's Pokémon-GX or -EX, Towering Splash-GX when its bonus applies and the opponent has 2 or more

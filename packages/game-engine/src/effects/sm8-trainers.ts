@@ -46,7 +46,8 @@ import { tool } from './neo1-trainers.js';
  * it left, marked `trainerBy`). Whatever it did to a guarded Pokémon is undone afterwards, as θ Stop's are (status.ts'
  * undoGuarded), any card it put on one going to its owner's discard pile. Guarded: the player's own Pokémon under Trapping Thread
  * (from the opponent's attack, through this turn), and, for a Supporter card, the opponent's Fairy Pokémon while a working Ribombee
- * with Mysterious Buzz is on their Bench. Pokémon Tools and Stadiums are never guarded against (they aren't "played to do" things to
+ * with Mysterious Buzz is on their Bench, and the opponent's Benched Water Pokémon while their Active Articuno's Blizzard Veil works
+ * (Team Up; refreshHideout's `blizzardVeiled`; the user's, 2026-12-15). Pokémon Tools and Stadiums are never guarded against (they aren't "played to do" things to
  * it, as Ω Barrier's reading). Their questions also skip the guarded Pokémon (trainers.ts' withoutProof).
  */
 export function withTrainerGuard<T>(state: GameState, player: PlayerId, defId: string, run: () => T): T {
@@ -63,6 +64,7 @@ export function withTrainerGuard<T>(state: GameState, player: PlayerId, defId: s
   const snaps = [
     ...snap(me, 'Trapping Thread', (p) => (p.effects?.trappingThread ?? -1) >= state.turn),
     ...(buzz ? snap(opp, 'Mysterious Buzz', (p) => hasType(inPlayDef(state.cards, p), 'fairy')) : []),
+    ...(effect.supporter ? snap(opp, 'Blizzard Veil', (p) => !!p.blizzardVeiled) : []),
   ];
   const before = state.pendingChoice;
   const queued = state.queuedChoices?.length ?? 0;

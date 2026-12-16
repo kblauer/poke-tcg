@@ -10,7 +10,9 @@
 // From older cards: Pokémon Communication plays as Base Set's Pokémon Trader (HeartGold & SoulSilver's Pokémon Communication), Bill's
 // Analysis's look as PokéGear's (`trainer`, 2 cards), Sabrina's Suggestion as Supernatural's question, Lavender Town's look as
 // Psyscan's (`lookOppHand`).
-// From the text (to confirm with the user): Dangerous Drill's Darkness Pokémon is a Pokémon card of the Darkness type in the hand,
+// The user's ruling (2026-12-15): Sabrina's Suggestion's copied effect is a Supporter card's played from the hand (`played`): it
+// can't discard a ◇ Stadium (sm8's `guarded`) and does nothing to Blizzard Veil's Pokémon.
+// From the text, agreed with the user (2026-12-15): Dangerous Drill's Darkness Pokémon is a Pokémon card of the Darkness type in the hand,
 // discarded first; then a Pokémon Tool or Special Energy card on any of the opponent's Pokémon, or the Stadium in play (one card,
 // the player's pick, Ω Barrier, Unnerve, Bright Veil and Legendary Body keeping theirs out of reach); Electrocharger can't be
 // played with no Electropower card in the discard pile; Erika's Hospitality counts the opponent's Pokémon in play, Active and
@@ -261,7 +263,7 @@ export const SM9_TRAINERS: Record<string, TrainerEffect> = {
     play(ctx) {
       if (!ctx.opp.hand.length) return ctx.log("Sabrina's Suggestion: your opponent has no cards in their hand.");
       ctx.log(`Your opponent's hand: ${ctx.opp.hand.map((c) => lookupCard(ctx.state.cards, c.defId).name).join(', ')}.`);
-      ctx.pend({ kind: 'supernatural', source: "Sabrina's Suggestion" });
+      ctx.pend({ kind: 'supernatural', source: "Sabrina's Suggestion", played: true });
     },
   },
   // Viridian Forest (Stadium): once during each player's turn, a card from the hand may be discarded, then a basic Energy card from the deck, shown.

@@ -1415,6 +1415,8 @@ export type PendingChoice = {
        * (and `taken`: the cards picked so far for a question that takes several).
        */
       kind: 'supernatural';
+      /** Sabrina's Suggestion: the effect used is that of the Supporter card the player played from the hand (◇ Stadiums' `guarded`, Blizzard Veil). */
+      played?: boolean;
       /** From the opponent's discard pile instead (Chime). */
       fromDiscard?: boolean;
       /** The player's own Supporter card in play instead (Detour). */
@@ -2123,7 +2125,18 @@ function supernaturalStep(state: GameState, me: PlayerState, opp: PlayerState, c
   }
   const from = choice.fromPrizes ? 'a Prize card' : choice.ownDiscard ? 'the discard pile' : choice.own ? 'play' : `the opponent's ${choice.fromDiscard ? 'discard pile' : 'hand'}`;
   addLog(state, `${choice.source}: used the effect of ${lookupCard(state.cards, card.defId).name} from ${from}.`, me.id);
-  trainerEffect(card.defId)!.play!(trainerContext(state, me, opp, card, resolved.choices, () => {}));
+  const run = () => trainerEffect(card.defId)!.play!(trainerContext(state, me, opp, card, resolved.choices, () => {}));
+  // Sabrina's Suggestion (`played`): the effect is a Supporter card's played from the hand: a ◇ Stadium's `guarded` keeps it in
+  // play (retireStadium, `itemOrSupporter`), and the Trainer card guards (withTrainerGuard: Blizzard Veil…) keep it off the Pokémon
+  // they protect (the user's, 2026-12-15).
+  if (choice.played) {
+    state.itemOrSupporter = true;
+    try {
+      withTrainerGuard(state, me.id, card.defId, run);
+    } finally {
+      delete state.itemOrSupporter;
+    }
+  } else run();
   // Recruit: the Supporter goes from the opponent's hand into their discard pile.
   if (choice.discardIt && opp.hand.includes(card)) {
     opp.hand = opp.hand.filter((c) => c !== card);
@@ -2718,8 +2731,10 @@ export function pendingChoiceView(state: GameState, choice: PendingChoice): Pend
     const options = player.bench.flatMap((p, i) => (p ? [i] : []));
     if (choice.discard) return { kind: 'ownPokemon', purpose: 'return', prompt: `${choice.source}: no more than ${choice.limit} benched Pokémon. Click one to discard it and its cards`, options };
     if (choice.toDeck) return { kind: 'ownPokemon', purpose: 'return', prompt: `${choice.source}: keep ${choice.limit} Benched Pokémon. Click one to shuffle it and its cards into your deck`, options };
-    if (choice.returnOne) return { kind: 'ownPokemon', purpose: 'return', prompt: `${choice.source}: click one of your Benched Pokémon to return it and its cards to your hand`, options };
-    return { kind: 'ownPokemon', purpose: 'return', prompt: `${choice.source}: no more than 4 benched Pokémon. Click one to return it and its cards to your hand`, options };
+    // Scoop-Up Block (the opponent's): not one with damage counters into the hand.
+    const returnable = options.filter((i) => !scoopUpBlocked(state, player, player.bench[i]));
+    if (choice.returnOne) return { kind: 'ownPokemon', purpose: 'return', prompt: `${choice.source}: click one of your Benched Pokémon to return it and its cards to your hand`, options: returnable };
+    return { kind: 'ownPokemon', purpose: 'return', prompt: `${choice.source}: no more than 4 benched Pokémon. Click one to return it and its cards to your hand`, options: returnable };
   }
   if (choice.kind === 'quiz') {
     return { kind: 'options', prompt: `${choice.source}: your opponent put ${lookupCard(state.cards, choice.card.defId).name} face down. How long is it?`, labels: choice.lengths };
@@ -6261,7 +6276,16 @@ export function resolvePending(state: GameState, me: PlayerState, answer: { card
       delete state.pendingChoice;
       return null;
     }
+    // Scoop-Up Block (the opponent's): a Pokémon with damage counters can't go into the hand; with none that can, it's over.
+    const toHand = !choice.discard && !choice.toDeck;
+    if (toHand && me.bench.every((q) => !q || scoopUpBlocked(state, me, q))) {
+      addLog(state, `${choice.source}: Scoop-Up Block keeps every Benched Pokémon in play.`, me.id);
+      delete state.pendingChoice;
+      return null;
+    }
     if (!p) return 'Choose one of your benched Pokémon';
+    const blocked = toHand ? scoopUpBlocked(state, me, p) : null;
+    if (blocked) return blocked;
     if (choice.discard) toDiscard(me, ...cardsOf(p));
     else if (choice.toDeck) [me.deck, state.rngState] = shuffle([...me.deck, ...cardsOf(p)], state.rngState);
     else me.hand.push(...cardsOf(p));

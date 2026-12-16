@@ -3,6 +3,7 @@ import type { CardDef, PokemonCardDef } from '../cards.js';
 import { applyAction, retreatCost, type CardInstance, type GameState, type InPlayPokemon } from '../index.js';
 import { attackOptions, bestAttack } from '../cpu/shared.js';
 import { inPlayDef } from '../status.js';
+import { withTrainerGuard } from './sm8-trainers.js';
 import { act, attack, C, duel, endTurn, F, flips, G, L, mon, P, settles, W } from './test-kit.js';
 
 const M = 'metal' as const;
@@ -373,6 +374,68 @@ describe('Team Up Trainers', () => {
     for (const end of settles(act(s, 'ash', { type: 'USE_STADIUM' }))) expect(ash(end).hand.length).toBeLessThanOrEqual(1);
     misty(s).hand = [card(item), card(small)];
     settles(play(s, hand(s, 'ash', sabrina)));
+  });
+});
+
+describe("Team Up: the user's rulings (2026-12-15)", () => {
+  const kyogre = def(mon('xyp-XY41', 'Kyogre-EX', W, 180, [['Giant Whirlpool', [C], 140]], { pokemonEX: true }));
+  const muk = def(mon('sm9-63', 'Muk', P, 130, [], { stage: 'stage1', ...power('Poison Sacs') }));
+  const stage1 = def(mon('test-stage1', 'Evolved', C, 120, [['Hit', [C], 10]], { stage: 'stage1', evolvesFrom: 'Small' }));
+  const seeker = trainer('hgss4-88', 'Seeker', { supporter: true });
+  const spray = trainer('base1-72', 'Devolution Spray');
+  const delinquent = trainer('xy9-98', 'Delinquent', { supporter: true });
+
+  it('Scoop-Up Block: the cards attached to a damaged Pokémon stay on it (Giant Whirlpool)', () => {
+    const s = setup(kyogre, target, { energy: ['water', 'water', 'water'], oppBench: [mrMime] });
+    ash(s).active!.damage = 10;
+    const after = attack(s, 0);
+    expect([ash(after).active!.energy.length, ash(after).hand.some((c) => c.defId === 'water')]).toEqual([3, false]);
+    ash(s).active!.damage = 0;
+    expect(ash(attack(s, 0)).active!.energy).toHaveLength(1);
+  });
+
+  it("Scoop-Up Block: Seeker's question offers only Pokémon without damage counters, and ends with none", () => {
+    const s = setup(target, mrMime, { bench: [small, target] });
+    ash(s).bench[0]!.damage = 10;
+    misty(s).bench[0] = poke(small);
+    const asked = play(s, hand(s, 'ash', seeker));
+    expect(error(applyAction(asked, 'ash', { type: 'RESOLVE_CHOICE', target: 0 }))).toContain('Scoop-Up Block');
+    for (const end of settles(asked)) expect(ash(end).bench[0]?.card.defId).toBe('test-small');
+    ash(s).bench[1]!.damage = 10;
+    for (const end of settles(play(s, hand(s, 'ash', seeker)))) expect(ash(end).bench.filter(Boolean)).toHaveLength(2);
+  });
+
+  it('Poison Sacs: the Poisoned Pokémon stays Poisoned as it devolves', () => {
+    const s = setup(stage1, target, { bench: [muk] });
+    s.players.misty!.bench[0] = s.players.ash!.bench[0]!;
+    ash(s).bench[0] = null;
+    ash(s).active!.evolvedFrom = [card(small)];
+    ash(s).active!.poison = 10;
+    const after = play(s, hand(s, 'ash', spray), { target: 'active', stage: 'stage1' });
+    expect([ash(after).active!.card.defId, ash(after).active!.poison]).toEqual(['test-small', 10]);
+    misty(s).bench[0] = null;
+    expect(ash(play(s, hand(s, 'ash', spray), { target: 'active', stage: 'stage1' })).active!.poison ?? 0).toBe(0);
+  });
+
+  it("Blizzard Veil: every effect of the opponent's Supporter card on its Benched Water Pokémon is undone", () => {
+    const s = setup(target, articuno, { oppBench: [squirtle] });
+    const veiled = act(s, 'ash', { type: 'ATTACH_ENERGY', cardUid: hand(s, 'ash', { id: 'psychic' }), target: 'active' });
+    expect(misty(veiled).bench[0]!.blizzardVeiled).toBe(true);
+    withTrainerGuard(veiled, 'ash', 'sm3-115', () => {
+      misty(veiled).bench[0]!.damage += 30;
+      misty(veiled).bench[0]!.energy.push(card({ id: 'water' }));
+    });
+    expect([misty(veiled).bench[0]!.damage, misty(veiled).bench[0]!.energy.length]).toEqual([0, 0]);
+  });
+
+  it("Sabrina's Suggestion: a copied Delinquent can't discard a ◇ Stadium", () => {
+    const s = setup(target, target);
+    s.stadium = { card: card(blackMarket), owner: 'misty' };
+    misty(s).hand = [card(delinquent), card(small), card(small), card(small)];
+    const asked = play(s, hand(s, 'ash', sabrina));
+    const used = act(asked, 'ash', { type: 'RESOLVE_CHOICE', cardUid: misty(asked).hand[0]!.uid });
+    expect(used.stadium?.card.defId).toBe('sm9-134');
+    settles(asked);
   });
 });
 
