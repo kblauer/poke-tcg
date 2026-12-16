@@ -11,8 +11,8 @@
 // Blessings of the Frost is asked as Abomasnow evolves from the hand: a Water Energy card (basic or Special) from the discard
 // pile to any of the player's Pokémon, or none; Freezing Gaze works as the Active Pokémon on the opponent's Pokémon-GX and
 // Pokémon-EX in play, hands and discard piles, never on a Freezing Gaze (`freezingGaze`, garbotoxinStops, cardPowerError);
-// Evolutionary Advantage lets Shinx evolve on turn 2 (the first turn of the player going second), not on a Shinx played that
-// turn (`evolutionaryAdvantage`, evolveError); Chaotic Star and Nightmare Star are asked as the Pokémon is put onto the Bench
+// Evolutionary Advantage lets Shinx evolve on turn 2 (the first turn of the player going second), a Shinx played that turn too
+// (the user's, 2026-12-15, on Forbidden Light's Flabébé: `evolutionaryAdvantage`, evolveError); Chaotic Star and Nightmare Star are asked as the Pokémon is put onto the Bench
 // from the hand during the turn (not in the setup): up to 2 Psychic (Darkness) Energy cards, basic or Special, from the hand
 // to it (attachFromHand, not the turn's attachment); Precognitive Aura needs a Garchomp in play (the player's: "you have");
 // Power Huddle adds 30 for each Passimian on the Bench to the player's Passimian's attacks against an Evolution Pokémon

@@ -6,15 +6,17 @@
 // Shuriken Flurry as Sneaky Bite (any of the opponent's Pokémon, the Active one too), Abnormal Outbreak's search as Signs of
 // Evolution's, Unnerve as Ω Barrier (the opponent's Item and Supporter cards are its Trainer cards but Tools and Stadiums;
 // refreshHideout's `unnerved`).
-// From the text (to confirm with the user): Blessings of the Frost's Grass Energy card is basic or Special, to any of the
-// player's Pokémon; Abnormal Outbreak can be used only on turn 2 (the first turn of the player going second); Evolutionary
-// Advantage lifts only the first-turn rule (a Flabébé played that turn still can't evolve); Mystical Torch can't be used without
+// The user's rulings (2026-12-15, issue #311): Evolutionary Advantage lets the Pokémon evolve on turn 2 (the first turn of the
+// player going second), even one played from the hand that turn (Ultra Prism's `evolutionaryAdvantage`, evolveError, for every
+// card with it); Wondrous Gift's coin is flipped first, the Item card picked only on heads (pickFromDiscard's `item`).
+// Agreed with the user (2026-12-15): Frubbles needs Energy providing Water attached. From the text: Blessings of the Frost's
+// Grass Energy card is basic or Special, to any of the player's Pokémon; Abnormal Outbreak can be used only on turn 2 (the first
+// turn of the player going second); Mystical Torch can't be used without
 // an opponent's Active Pokémon, and their protections from Special Conditions apply; Frubbles needs Energy providing Water
 // attached; Jet Geyser's Water Energy card is basic or Special and the opponent picks the Pokémon switched in; Silent Waves needs
 // an Azelf of the player's anywhere in play; Final Hour asks the player for one of the opponent's Pokémon as it's Knocked Out;
 // Tyrannical Heart counts every Pokémon in play, Active and Benched; Princess's Cheers adds up only on the Bench (a ◇ card is
-// one a deck); Wondrous Gift's Item card is picked before the flip (nothing is learnt from it), and it can't be used with none
-// in the discard pile; Hydration heals 20 whenever a Water Energy card (basic or Special) is attached from the hand to it;
+// one a deck); Wondrous Gift can't be used with no Item card in the discard pile; Hydration heals 20 whenever a Water Energy card (basic or Special) is attached from the hand to it;
 // Sticky Membrane is 1 Colorless more for any of the opponent's Pokémon's attacks (as Nervous Seed for every Pokémon); Roto
 // Motor counts Pokémon Tool cards in the discard pile as the attack is used.
 import { lookupCard } from '../cards.js';
@@ -153,14 +155,9 @@ export const SM6_POWERS: Record<string, PowerEffect> = {
     ...ABILITY,
     oncePerTurn: true,
     blocked: (s) => (discardItems(s).length ? null : 'No Item cards in your discard pile'),
-    choices: (s) => [{ kind: 'discardCard', field: 'cardUid', options: discardItems(s), prompt: 'Wondrous Gift: if heads, which Item card goes on top of your deck?' }],
     use(ctx) {
       if (!ctx.flip()) return ctx.log('Wondrous Gift did nothing.');
-      const card = ctx.me.discard.find((c) => c.uid === ctx.choices.cardUid);
-      if (!card) return;
-      ctx.me.discard = ctx.me.discard.filter((c) => c !== card);
-      ctx.me.deck.unshift(card);
-      ctx.log(`Wondrous Gift: put ${lookupCard(ctx.state.cards, card.defId).name} on top of the deck.`);
+      ctx.pend({ kind: 'pickFromDiscard', source: 'Wondrous Gift', filter: 'item' });
     },
   },
   // Goomy – Sticky Membrane: as the Active Pokémon, the opponent's attacks cost 1 Colorless more (attackError).

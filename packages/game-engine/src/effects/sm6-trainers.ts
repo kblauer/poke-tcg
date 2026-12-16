@@ -5,7 +5,9 @@
 // Pokémon Tool, refreshHideout's `toolsMuted`). Judge plays as BREAKpoint's (Phantom Forces' xy8-143: the same text). Unit Energy
 // FDY is engine.ts' BLEND_ENERGY (1 Energy, one of its 3 types, while attached); Beast Energy ◇ is cardEnergy's (every type, 1 at a
 // time, on an Ultra Beast) and attacks.ts' 30 more to the opponent's Active Pokémon from its Ultra Beast.
-// From the text (to confirm with the user): Beast Ring's 2 basic Energy cards go onto 1 Ultra Beast picked first, and it can't
+// The user's ruling (2026-12-15, issue #311): Diantha counts a Fairy Pokémon Knocked Out by anything during the opponent's last
+// turn (`knockedOutTypes`), not only by an attack. Agreed with the user (2026-12-15): Lysandre ◇ and Ultra Recon Squad can't be
+// played when they'd do nothing; Bonnie discards either player's Stadium. From the text: Beast Ring's 2 basic Energy cards go onto 1 Ultra Beast picked first, and it can't
 // be played without one in play; Bonnie discards whichever Stadium is in play (either player's) and lets the player's Zygarde-GX
 // use its GX attack this turn with the marker turned (attackSituation); Crasher Wake must discard exactly 2 Water Energy cards
 // (basic or Special); Diantha reads a Fairy Pokémon Knocked Out during the opponent's last turn, by anything (`knockedOutTypes`),

@@ -639,8 +639,8 @@ export type PendingChoice = {
       kind: 'pickFromDiscard';
       /** The card that started it, still being played: not an option. */
       excludeUid?: string;
-      /** Only a Pokémon or only a Trainer card (Good Rod). */
-      filter?: 'pokemon' | 'trainer';
+      /** Only a Pokémon or only a Trainer card (Good Rod); only an Item card (Wondrous Gift). */
+      filter?: 'pokemon' | 'trainer' | 'item';
     }
   | {
       /** Put up to `count` Pokémon cards from the player's discard pile into their hand, one at a time (Reel In). */
@@ -2983,7 +2983,7 @@ const deckFilter = (cards: CardLibrary, choice: Extract<PendingChoice, { kind: '
 };
 
 const discardOptions = (cards: CardLibrary, player: PlayerState, choice: Extract<PendingChoice, { kind: 'pickFromDiscard' }>) =>
-  player.discard.filter((c) => c.uid !== choice.excludeUid && (!choice.filter || (choice.filter === 'pokemon' ? isPokemonCard(lookupCard(cards, c.defId)) : isTrainerCard(lookupCard(cards, c.defId)))));
+  player.discard.filter((c) => c.uid !== choice.excludeUid && (!choice.filter || (choice.filter === 'pokemon' ? isPokemonCard(lookupCard(cards, c.defId)) : choice.filter === 'item' ? isItemCard(cards, c) : isTrainerCard(lookupCard(cards, c.defId)))));
 
 /** Whether a card in the opponent's hand can be chosen (Sneak Attack: a Trainer card; Carry Off: a Pokémon card; Sudden Swipe: an Energy card). */
 const oppHandFits = (cards: CardLibrary, choice: Extract<PendingChoice, { kind: 'oppHandTrainer' }>, c: CardInstance) => {

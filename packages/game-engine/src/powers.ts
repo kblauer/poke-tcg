@@ -987,7 +987,7 @@ export interface PowerEffect {
   brightVeil?: boolean;
   /** Adaptive Evolution (an Ability): it can evolve during its player's first turn or the turn it's played (evolveError). */
   adaptiveEvolution?: boolean;
-  /** Evolutionary Advantage (an Ability): it can evolve during its player's first turn when they went second (turn 2; evolveError). */
+  /** Evolutionary Advantage (an Ability): it can evolve during its player's first turn when they went second (turn 2; evolveError), even the turn it was played (the user's). */
   evolutionaryAdvantage?: boolean;
   /** Roto Motor (an Ability): with 9 or more Pokémon Tool cards in its player's discard pile, its attacks cost no Energy (attackError). */
   rotoMotor?: boolean;

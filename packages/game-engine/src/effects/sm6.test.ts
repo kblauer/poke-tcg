@@ -3,6 +3,7 @@ import type { CardDef, EnergyType, PokemonCardDef } from '../cards.js';
 import { applyAction, energyPool, type CardInstance, type GameState, type InPlayPokemon } from '../index.js';
 import { attackOptions, bestAttack } from '../cpu/shared.js';
 import { evolveError } from '../engine.js';
+import { clearOnLeavingActive } from '../status.js';
 import { act, attack, C, duel, F, FI, flips, G, L, mon, P, settles, W } from './test-kit.js';
 
 // Forbidden Light (README: Generation 7, step 3): sm6's attacks, Abilities, Trainers and Special Energy. The cards are set up
@@ -130,6 +131,17 @@ describe('Forbidden Light attacks', () => {
     expect(attack(flips(setup(scatterbug, target), false), 0).pendingChoice).toBeFalsy();
   });
 
+  it("Ultra Evolution: on turn 2, despite the usual limits (the user's), a Scatterbug played that turn too", () => {
+    const s = flips({ ...setup(scatterbug, target), turn: 2 }, true);
+    ash(s).active!.playedTurn = 2;
+    ash(s).deck = [card(vivillon), card(small)];
+    expect(attack(s, 0).pendingChoice).toMatchObject({ kind: 'evolveFromDeck', names: ['Vivillon'] });
+    const later = flips(setup(scatterbug, target), true);
+    ash(later).active!.playedTurn = later.turn;
+    ash(later).deck = [card(vivillon)];
+    expect(attack(later, 0).pendingChoice).toBeFalsy();
+  });
+
   it('Dominating Fangs: 60 more with Lysandre Labs in play', () => {
     const s = setup(pyroar, target);
     expect(misty(attack(s, 0)).active!.damage).toBe(80);
@@ -207,6 +219,19 @@ describe('Forbidden Light attacks', () => {
     misty(s).bench[0] = poke(small);
     const prizes = ash(s).prizes.length;
     expect(ash(attack(s, 0)).prizes).toHaveLength(prizes);
+  });
+
+  it("Knockout Reviver: moved to the Bench, it still gives no Prize cards (the user's)", () => {
+    const s = setup(target, poipole, { energy: ['water'] });
+    misty(s).active!.effects = { noPrizesUntil: s.turn };
+    clearOnLeavingActive(misty(s).active!);
+    expect(misty(s).active!.effects?.noPrizesUntil).toBe(s.turn);
+    const sniper = setup(clawitzer, target, { oppBench: [poipole] });
+    ash(sniper).active!.effects = { swordsDance: sniper.turn };
+    misty(sniper).bench[0]!.effects = { noPrizesUntil: sniper.turn };
+    const prizes = ash(sniper).prizes.length;
+    const after = attack(sniper, 1, { oppTarget: 0 });
+    expect([misty(after).bench[0], ash(after).prizes.length]).toEqual([null, prizes]);
   });
 
   it('Beast Raid: 20 for each Ultra Beast in play; Stinger-GX: both players down to 3 Prize cards', () => {
@@ -392,11 +417,25 @@ describe('Forbidden Light Abilities', () => {
     expect(evolveError(floette, p, s.cards, 1, [ash(s), misty(s)], null, true)).toContain('first turn');
   });
 
-  it('Wondrous Gift: heads, an Item card from the discard pile on top of the deck', () => {
+  it("Evolutionary Advantage: on turn 2, even a Pokémon played that turn may evolve (the user's)", () => {
+    const s = setup(target, target, { bench: [flabebe] });
+    const p = ash(s).bench[0]!;
+    p.playedTurn = 2;
+    expect(evolveError(floette, p, s.cards, 2, [ash(s), misty(s)], null, true)).toBeNull();
+    p.playedTurn = 4;
+    expect(evolveError(floette, p, s.cards, 4, [ash(s), misty(s)], null, true)).toContain('played');
+  });
+
+  it("Wondrous Gift: the coin first; heads, then an Item card picked to go on top of the deck (the user's)", () => {
     const s = flips(setup(target, target, { bench: [florges] }), true);
-    ash(s).discard = [card(potion)];
+    ash(s).discard = [card(potion), card(treasure), card(small)];
     const uid = ash(s).discard[0]!.uid;
-    expect(ash(use(s, 0, { cardUid: uid })).deck[0]!.uid).toBe(uid);
+    const asked = use(s, 0);
+    expect(asked.pendingChoice).toMatchObject({ kind: 'pickFromDiscard', filter: 'item' });
+    expect(ash(act(asked, 'ash', { type: 'RESOLVE_CHOICE', cardUid: uid })).deck[0]!.uid).toBe(uid);
+    settles(asked);
+    const tails = use(flips(s, false), 0);
+    expect(tails.pendingChoice).toBeFalsy();
   });
 
   it("Sticky Membrane: as the Active Pokémon, the opponent's attacks cost 1 Colorless more", () => {
@@ -453,6 +492,15 @@ describe('Forbidden Light Trainers and Energy', () => {
     expect(error(applyAction(s, 'ash', { type: 'PLAY_TRAINER', cardUid: hand(s, 'ash', diantha), choices: {} }))).toContain('Fairy');
     ash(s).knockedOutTypes = { turn: s.turn - 1, types: ['fairy'] };
     for (const end of settles(play(s, hand(s, 'ash', diantha)))) expect(ash(end).hand.some((c) => c.defId === 'test-small')).toBe(true);
+  });
+
+  it("Diantha: a Fairy Pokémon Knocked Out by anything counts (the user's): a Knock Out by Poison is recorded", () => {
+    const s = setup(target, target, { bench: [small] });
+    ash(s).active = poke(florges);
+    ash(s).active!.damage = 110;
+    ash(s).active!.poison = 10;
+    const after = act(s, 'ash', { type: 'END_TURN' });
+    expect(ash(after).knockedOutTypes?.types).toContain('fairy');
   });
 
   it("Eneporter: a Special Energy moved between the opponent's Pokémon", () => {

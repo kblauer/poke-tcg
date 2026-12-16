@@ -177,7 +177,7 @@ export interface PokemonEffects {
   dragonDamageProof?: number;
   /** Ticking Knock Out: damaged by an attack during this turn, it's Knocked Out (attacks.ts' ko). */
   tickingKnockOut?: number;
-  /** Knockout Reviver: Knocked Out through this turn, the opponent takes no Prize cards for it (resolveKnockouts). */
+  /** Knockout Reviver: Knocked Out through this turn, the opponent takes no Prize cards for it (resolveKnockouts); kept as it leaves the Active Spot (the user's). */
   noPrizesUntil?: number;
   /** Attack damage to it is `amount` less, before Weakness and Resistance, through turn `until` (Delta Reduction). */
   reduceBefore?: { amount: number; until: number };
@@ -2310,6 +2310,8 @@ export function evolveError(
   // Turns 1 and 2 are each player's first turn. Evolutionary Advantage (an Ability): the second player's first turn doesn't stop it.
   const advantage = turn === 2 && !!pokemonPower(target)?.evolutionaryAdvantage && powerActive(target, cards, sides);
   if (turn <= 2 && !advantage) return "You can't evolve on your first turn";
+  // The user's (2026-12-15, issue #311): on that turn it may evolve even if it was played that turn.
+  if (advantage) return null;
   // Broken Time-Space: a Pokémon played or evolved this turn may evolve again.
   // Cloak Evolution: Burmy can evolve the turn it's played.
   const cloak = !!pokemonPower(target)?.cloakEvolution && powerActive(target, cards, sides);

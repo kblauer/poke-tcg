@@ -7,16 +7,21 @@
 // Sound as Plasma Freeze's, Cantankerous Beatdown-GX as Mad Bull-GX, Frost Wall as Crystal Ray (`evolvedDamageProof`) with 50,
 // Haze Slash as Gale Blade with 110, Standing By as Swords Dance (`swordsDance`, read by Sharpshooting), Secret Blessings as
 // Super Rod's shuffle (3, the player's pick, one at a time).
-// From the text (to confirm with the user): Tropical Shake counts the types of the basic Energy cards in the discard pile (at
-// most 5 types' 100); Ultra Evolution puts Vivillon straight onto Scatterbug (as printed, skipping Spewpa) under the usual
-// turn limits (not on the player's first turn nor the turn Scatterbug was played, as Waterfall Evolution); Growth's "Grass
+// The user's rulings (2026-12-15, issue #311): Ultra Evolution puts Vivillon straight onto Scatterbug (as printed, skipping
+// Spewpa), and on turn 2 (the first turn of the player going second) despite the usual limits, a Scatterbug played that turn
+// too; otherwise not on the player's first turn nor the turn Scatterbug was played (as Waterfall Evolution); Knockout
+// Reviver lasts through the opponent's next turn wherever Poipole is (moved to the Bench too: `noPrizesUntil` stays as it
+// leaves the Active Spot, clearOnLeavingActive).
+// Agreed with the user (2026-12-15): Ticking Knock Out, Sanctuary-GX and Doom Count-GX, Exact Revenge, Break Open, Trinity Star
+// and the CPUs' GX rules below, as read here. From the text: Tropical Shake counts the types of the basic Energy cards in the
+// discard pile (at most 5 types' 100); Growth's "Grass
 // Energy card" is basic or Special; Alolan Club counts the player's Pokémon with "Alolan" in their names, itself too; Break Open
 // discards only a Stadium the opponent played; Frozen Ground is a Stadium lock on the opponent's next turn; Bubble Trap reads the
 // player's attack during their last turn (whichever Pokémon used Bubble); Psychic Abduction needs the player to have gone
 // second, on turn 2; Energy Teaser moves an Energy card the player picks; Curse of the Blade counts any Pokémon Tool attached,
 // working or not; Ticking Knock Out Knocks Out the Defending Pokémon the first time any attack damages it during the player's
 // next turn (ended, as any effect on it, when it leaves the Active Spot); Twister's damage comes before its discards, both
-// tails doing nothing; Knockout Reviver lasts through the opponent's next turn, while Poipole stays Active; Stinger-GX leaves
+// tails doing nothing; Stinger-GX leaves
 // each player with the top 3 cards (fewer if the deck has fewer) as face-down Prize cards; Exact Revenge reads a Psychic
 // Pokémon Knocked Out by the opponent's attack's damage during their last turn (Ultra Prism's `knockedOutByAttackTypes`, as its Toxicroak's); Seven Shock counts the hand
 // as the attack is used; Sky Drop reads the opponent's Active Pokémon's Retreat Cost as it is now (retreatCost), never below
@@ -26,7 +31,7 @@
 // Sanctuary-GX moves every damage counter (Heal Block's countersMoved) and does nothing while the Defending Pokémon is protected
 // from effects; Doom Count-GX is an effect (nothing when the Defending Pokémon is protected from effects); Trinity Star needs a
 // Grass, a Water and a Lightning Pokémon on the Bench (one with two of the types counts for both).
-// The CPUs' GX rules (AttackEffect's `cpuGX`, mine, to confirm): Doom Count-GX when the Defending Pokémon has exactly 4 damage
+// The CPUs' GX rules (AttackEffect's `cpuGX`, agreed with the user, 2026-12-15): Doom Count-GX when the Defending Pokémon has exactly 4 damage
 // counters; Stinger-GX while the player has more Prize cards left than the opponent; Sky-Scorching Light-GX when it Knocks Out
 // one of the opponent's Pokémon; Sanctuary-GX with 100 damage or more on the player's Pokémon, or when it Knocks Out the
 // Defending Pokémon. Verdict-GX, Cantankerous Beatdown-GX and Shadowy Hunter-GX do damage: the usual GX rule (gxWorthIt).
@@ -104,12 +109,12 @@ export const SM6: Record<string, Record<string, AttackEffect>> = {
       },
     },
   },
-  // Scatterbug – Ultra Evolution: heads, a Vivillon from the deck onto it, under the usual turn limits.
+  // Scatterbug – Ultra Evolution: heads, a Vivillon from the deck onto it, under the usual turn limits but on turn 2 (the user's).
   'sm6-6': {
     'Ultra Evolution': {
       run(ctx) {
         if (!ctx.flip()) return ctx.log('Ultra Evolution did nothing.');
-        if (ctx.turn <= 2 || ctx.attacker.playedTurn === ctx.turn) return ctx.log("Ultra Evolution: Scatterbug can't evolve this turn.");
+        if (ctx.turn !== 2 && (ctx.turn <= 2 || ctx.attacker.playedTurn === ctx.turn)) return ctx.log("Ultra Evolution: Scatterbug can't evolve this turn.");
         if (ctx.me.deck.some((c) => lookupCard(ctx.state.cards, c.defId).name === 'Vivillon')) return ctx.pend({ kind: 'evolveFromDeck', source: 'Ultra Evolution', target: 'active', names: ['Vivillon'] });
         [ctx.me.deck, ctx.state.rngState] = shuffle(ctx.me.deck, ctx.state.rngState);
         ctx.log('Ultra Evolution: there is no Vivillon in the deck.');
@@ -274,7 +279,7 @@ export const SM6: Record<string, Record<string, AttackEffect>> = {
   },
   // Hoopa – Hyperspace Ring: up to 2 Item cards from the deck, shown.
   'sm6-54': { 'Hyperspace Ring': { run: (ctx) => void (ctx.me.deck.length && ctx.pend({ kind: 'pickFromDeck', source: 'Hyperspace Ring', filter: 'item', count: 2, reveal: true, optional: true })) } },
-  // Poipole – Knockout Reviver: Knocked Out during the opponent's next turn, no Prize cards for it (resolveKnockouts).
+  // Poipole – Knockout Reviver: Knocked Out during the opponent's next turn, even on the Bench, no Prize cards for it (resolveKnockouts).
   'sm6-55': {
     'Knockout Reviver': {
       run(ctx) {

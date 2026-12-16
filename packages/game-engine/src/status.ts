@@ -602,8 +602,9 @@ export function clearOnLeavingActive(pokemon: InPlayPokemon) {
     else delete pokemon.clearedConditions;
     clearSpecialConditions(pokemon);
   }
-  const { leekSlapUsed, usedOnce } = pokemon.effects ?? {};
-  pokemon.effects = { ...(leekSlapUsed && { leekSlapUsed }), ...(usedOnce && { usedOnce }) };
+  // Knockout Reviver lasts wherever the Pokémon goes (the user's, 2026-12-15).
+  const { leekSlapUsed, usedOnce, noPrizesUntil } = pokemon.effects ?? {};
+  pokemon.effects = { ...(leekSlapUsed && { leekSlapUsed }), ...(usedOnce && { usedOnce }), ...(noPrizesUntil !== undefined && { noPrizesUntil }) };
 }
 
 // Lasting effects of attacks (Pokémon Ranger removes them, on both players and their Pokémon; Bodyguard keeps the
