@@ -72,7 +72,7 @@ export function useAttack({ view, send, busy, confirm = (go) => go() }: { view: 
   }, [questionKey]);
   /** How many Energy cards the question takes, at least and at most. */
   // An amount of Energy (Dual Blizzard, `amounts`): 1 card up to `count`, the answer checked as a whole (energyOk).
-  const energyRange = spec?.kind === 'ownEnergy' ? (spec.amounts ? { min: 1, max: spec.count } : { min: spec.count, max: spec.count }) : spec?.kind === 'ownEnergyUpTo' ? { min: 0, max: spec.max ?? spec.options.length } : spec?.kind === 'ownEnergyAny' ? { min: 0, max: spec.options.length } : null;
+  const energyRange = spec?.kind === 'ownEnergy' ? (spec.amounts ? { min: 1, max: spec.count } : { min: spec.count, max: spec.count }) : spec?.kind === 'ownEnergyUpTo' ? { min: 0, max: spec.max ?? spec.options.length } : spec?.kind === 'ownEnergyAny' ? { min: 0, max: spec.max ?? spec.options.length } : null;
 
   return {
     /** Index of the attack whose questions are being asked. */

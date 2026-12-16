@@ -112,7 +112,7 @@ export type ChoiceSpec = { prompt: string } & (
   /** Any number (0 to all, or to `max`) of the attacker's energy, as part of the attack (Wildfire). */
   | { kind: 'ownEnergyUpTo'; options: CardInstance[]; max?: number }
   /** Any number of the Energy cards attached to any of the attacking player's Pokémon (Rushing Flames). */
-  | { kind: 'ownEnergyAny'; options: CardInstance[] }
+  | { kind: 'ownEnergyAny'; options: CardInstance[]; /** At most this many (Fabled Flarebolts). */ max?: number }
   | { kind: 'ownDiscard'; min: number; max: number; options: CardInstance[] }
   /** `count` of them, or all if there are fewer. `repeat`: exactly `count` picks, the same one any number of times (Rock Blast). */
   | { kind: 'opponentBenchMany'; count: number; options: number[]; repeat?: boolean }
@@ -179,6 +179,8 @@ export interface AttackSituation {
   ownLastAttack?: { attack: Attack; source: string; turn: number };
   /** The attacking player has used their GX attack this game (PlayerState's `gxUsed`): no other GX attack. */
   gxUsed?: boolean;
+  /** Solar Power (PlayerState's `solarPowerTurn`): this turn the player's Grass and Fire Pokémon's attacks cost no Energy. */
+  costFree?: boolean;
 }
 
 /** An attack the Pokémon can use, and the card it's printed on (its effect's card id). */
@@ -658,7 +660,9 @@ export function attackError(s: AttackSituation, attackIndex: number): string | n
   const valley = s.stadium && lookupCard(s.cards, s.stadium.defId).name === 'Dimension Valley' && hasType(attackerDef, 'psychic') ? 1 : 0;
   // Counter Gain: 1 Colorless less while its player has more Prize cards left than the opponent.
   const counterGain = toolNamed(s.cards, s.attacker, 'Counter Gain') && (s.ownPrizes ?? 0) > (s.opponentPrizes ?? 0) ? 1 : 0;
-  const pheromone = (NIDO_LINE.some((n) => namesMatch(attackerDef.name, n)) ? [s.attacker, ...s.ownBench].filter((p) => p && working(p)?.motherPheromone).length : 0) + regi + gain + balloon + valley + counterGain;
+  // Speed Cheer (only 1): 1 Colorless less for the player's Pokémon-GX that evolve from Eevee.
+  const speedCheer = isPokemonGX(attackerDef) && !!attackerDef.evolvesFrom && namesMatch(attackerDef.evolvesFrom, 'Eevee') && [s.attacker, ...s.ownBench].some((p) => p && working(p)?.speedCheer) ? 1 : 0;
+  const pheromone = (NIDO_LINE.some((n) => namesMatch(attackerDef.name, n)) ? [s.attacker, ...s.ownBench].filter((p) => p && working(p)?.motherPheromone).length : 0) + regi + gain + balloon + valley + counterGain + speedCheer;
   // Thunder Mountain ◇: 1 Lightning Energy less for a Lightning Pokémon, either player's.
   const thunder = s.stadium && lookupCard(s.cards, s.stadium.defId).name === 'Thunder Mountain ◇' && hasType(attackerDef, 'lightning') ? 1 : 0;
   // Graffiti: 1 Colorless more for a while. Headwind: 2 more. Head Ringer (a Pokémon Tool's `costMore`): its Colorless more.
@@ -689,7 +693,9 @@ export function attackError(s: AttackSituation, attackIndex: number): string | n
   const roto = !!working(s.attacker)?.rotoMotor && s.ownDiscard.filter((c) => !!trainerEffect(c.defId)?.tool).length >= 9;
   // Gathering of Cats (any of the player's working ones): none for a Pokémon with the Caturday attack printed.
   const cats = attackerDef.attacks.some((a) => a.name === 'Caturday') && [s.attacker, ...s.ownBench].some((p) => p && working(p)?.gatheringOfCats);
-  const cold = roto || cats || (working(s.attacker)?.coldFeet && hasSpecialCondition(s.attacker)) || (working(s.attacker)?.sonicVision && s.ownHand?.length === 4) ||(working(s.attacker)?.insight && s.ownHand !== undefined && s.ownHand.length === s.opponentHandCount) || toolsOf(s.cards, s.attacker).some((t) => !!trainerEffect(t.tool.card.defId)?.freeAttacks?.(def(s.cards, s.attacker)));
+  // Solar Power: none either, for the player's Grass and Fire Pokémon, this turn (attackSituation's `costFree`).
+  const solar = !!s.costFree && (hasType(attackerDef, 'grass') || hasType(attackerDef, 'fire'));
+  const cold = solar || roto || cats ||(working(s.attacker)?.coldFeet && hasSpecialCondition(s.attacker)) || (working(s.attacker)?.sonicVision && s.ownHand?.length === 4) ||(working(s.attacker)?.insight && s.ownHand !== undefined && s.ownHand.length === s.opponentHandCount) || toolsOf(s.cards, s.attacker).some((t) => !!trainerEffect(t.tool.card.defId)?.freeAttacks?.(def(s.cards, s.attacker)));
   if (!cold && !canPayCost(s.attacker, { ...attack, cost: fewer([...cost, ...more]) }, s.cards)) return more.length ? `Not enough energy (${[pulled && 'Primal Pull', liquid && 'Extra Liquid'].filter(Boolean).join(', ')}: ${more.length} more Colorless Energy)` : 'Not enough energy';
   const discard = effect?.discard;
   if (discard && discard.count !== 'all' && (discard.amount ? discardAmounts(s, discard.type).reduce((n, a) => n + a, 0) : discardOptions(s, discard.type).length) < discard.count) {
@@ -883,7 +889,7 @@ function validAnswer(spec: ChoiceSpec, value: unknown): boolean {
       return pickedIds(value, spec.options.map((c) => c.uid), 1, 1);
     case 'ownEnergyUpTo':
     case 'ownEnergyAny':
-      return pickedIds(value, spec.options.map((e) => e.uid), 0, (spec.kind === 'ownEnergyUpTo' && spec.max) || spec.options.length);
+      return pickedIds(value, spec.options.map((e) => e.uid), 0, spec.max || spec.options.length);
     case 'ownDiscard':
       return pickedIds(value, spec.options.map((c) => c.uid), spec.min, spec.max);
     case 'opponentBenchMany': {
@@ -1141,8 +1147,10 @@ export const attackSituation = (state: GameState, me: PlayerState, opp: PlayerSt
   ...(opp.attackedWith && { opponentLastAttack: opp.attackedWith }),
   ...(me.attackedWith && { ownLastAttack: me.attackedWith }),
   // Bonnie: this turn, the player's Zygarde-GX may use its GX attack with the GX marker turned.
-  // Clear Vision-GX: no GX attack for the rest of the game, whatever Bonnie lets Zygarde-GX do.
-  ...(((me.gxUsed && !(me.bonnieTurn === state.turn && !!me.active && namesMatch(def(state.cards, me.active).name, 'Zygarde-GX'))) || me.noGXAttacks) && { gxUsed: true }),
+  // Clear Vision-GX: no GX attack for the rest of the game, whatever Bonnie (Zygarde-GX) or Misty & Lorelei (Water Pokémon) let them do.
+  ...(((me.gxUsed && !(me.bonnieTurn === state.turn && !!me.active && namesMatch(def(state.cards, me.active).name, 'Zygarde-GX')) && !(me.mistyLoreleiTurn === state.turn && !!me.active && hasType(def(state.cards, me.active), 'water'))) || me.noGXAttacks) && { gxUsed: true }),
+  // Solar Power: this turn the player's Grass and Fire Pokémon attack for no Energy.
+  ...(me.solarPowerTurn === state.turn && { costFree: true }),
 });
 
 /** Whether the attack can be used with these answers: the complete choices, or why not. */
@@ -1341,6 +1349,8 @@ function createContext(
     if (from === 'mega') return theirs && attackerDef.stage === 'mega';
     // Luminous Barrier ('gxOrEX'): nor by Pokémon-GX or Pokémon-EX (never Pokémon-ex).
     if (from === 'gxOrEX') return theirs && (isPokemonGX(attackerDef) || !!attackerDef.pokemonEX);
+    // Smug Face ('smugFace'): nor by TAG TEAM Pokémon, Ultra Beasts, or Pokémon with a Special Energy card attached.
+    if (from === 'smugFace') return theirs && (!!attackerDef.tagTeam || isUltraBeast(attackerDef) || attacker.energy.some((e) => isSpecialEnergy(state.cards, e)));
     // Iceberg Shield ('stage2', with its partner Regirock): nor by Stage 2 Pokémon.
     if (from === 'stage2') return theirs && attackerDef.stage === 'stage2';
     if (theirs && !def(state.cards, p).pokemonEX && toolNamed(state.cards, p, 'Silver Mirror') && isPlasmaPokemon(state.cards, attacker)) return true;
@@ -1697,6 +1707,14 @@ function createContext(
     if (damage > 0 && ultraWall) {
       damage = noted('Ultra Wall', damage, Math.max(0, damage - ultraWall));
       log(`Ultra Wall reduced the damage to ${pokemonName(state, p)} by ${ultraWall}.`, owner.id);
+    }
+    // Dusty Defense: 30 less from the opponent's attacks to its player's Pokémon while it's their Active Pokémon. Armor of the
+    // Sunne (only 1): 50 less to its player's Solgaleo and Lunala while they have a Lunala in play.
+    const dusty = owner !== me && !!owner.active && !!passive(owner.active)?.dustyDefense ? 30 : 0;
+    const sunne = owner !== me && ['Solgaleo', 'Lunala'].some((n) => namesMatch(def(state.cards, p).name, n)) && [owner.active, ...owner.bench].some((q) => q && namesMatch(def(state.cards, q).name, 'Lunala')) && [owner.active, ...owner.bench].some((q) => q && passive(q)?.armorOfTheSunne) ? 50 : 0;
+    if (damage > 0 && dusty + sunne) {
+      damage = noted(dusty ? 'Dusty Defense' : 'Armor of the Sunne', damage, Math.max(0, damage - dusty - sunne));
+      log(`The damage to ${pokemonName(state, p)} was reduced by ${dusty + sunne}.`, owner.id);
     }
     // Hair Wall: less from the opponent's attacks to its player's Pokémon of its type, for each. Full Metal Wall-GX: 30 less to
     // its player's Metal Pokémon for the rest of the game.
@@ -2427,7 +2445,12 @@ function createContext(
     // Echoed Voice, Leaf Wallop: more for the attack named, the turn after.
     const echo = attacker.effects?.attackMore?.turn === turn && attacker.effects.attackMore.attack === attackName ? attacker.effects.attackMore.amount : 0;
     // Strong Cheer: 30 more from any of the attacking player's Pokémon while one has it working (only 1 Strong Cheer).
-    const cheer = Math.max(0, ...mine.map((q) => (q ? (passive(q)?.strongCheer ?? 0) : 0)));
+    // Power Cheer (only 1): 30 more for the attacking player's Pokémon-GX that evolve from Eevee. Beast Boost: 20 more for each
+    // Prize card the player has taken; Beastite (an Ultra Beast's Tool): 10 more for each. Altered Creation-GX: 30 more for the rest of the game.
+    const taken = Math.max(0, 6 - me.prizes.length);
+    const powerCheer = isPokemonGX(attackerDef) && !!attackerDef.evolvesFrom && namesMatch(attackerDef.evolvesFrom, 'Eevee') && mine.some((q) => q && passive(q)?.powerCheer) ? 30 : 0;
+    const boosted = (fromAttacker(defender)?.beastBoost ? 20 * taken : 0) + (isUltraBeast(attackerDef) ? 10 * taken * toolsOf(state.cards, attacker).filter((t) => t.name === 'Beastite').length : 0) + (me.alteredCreation ? 30 : 0);
+    const cheer = Math.max(0, ...mine.map((q) => (q ? (passive(q)?.strongCheer ?? 0) : 0))) + powerCheer + boosted;
     const boost = cheer + (low && attackerDef.hp - attacker.damage <= low.hpLeft ? low.more : 0) + echo + aura + pivot + (fromAttacker(defender)?.attackMore ?? 0) + rage + reversal + conditional + reactor + laser + allies + dna + scale + fury + rivalry + revenge + enthused + buck + sunny + dignity + noGuard;
     if (amount > 0 && boost) {
       amount = noted(attackerDef.power?.name ?? 'More damage', amount, amount + boost);

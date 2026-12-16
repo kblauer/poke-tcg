@@ -228,7 +228,7 @@ function answers(spec: ChoiceSpec, s: AttackSituation): AttackChoices[keyof Atta
     // Keeping energy first: on a tie the first choice wins.
     case 'ownEnergyUpTo':
     case 'ownEnergyAny': {
-      const most = Math.min((spec.kind === 'ownEnergyUpTo' && spec.max) || spec.options.length, spec.options.length);
+      const most = Math.min(spec.max || spec.options.length, spec.options.length);
       return Array.from({ length: most + 1 }, (_, n) => combinations(spec.options, n)).flat().map((picked) => picked.map((e) => e.uid));
     }
     // Taking the most cards first.

@@ -446,7 +446,7 @@ export interface PowerEffect {
   /** Primal Stare: as its owner's Active Pokémon, the opponent can't play Evolution cards from the hand onto their Active Pokémon (primalBlock). */
   primalStare?: boolean;
   /** Safeguard ('ex'), Wonder Guard ('evolvedOrEx'): attacks by the opponent's Pokémon-ex (and Evolved Pokémon) don't affect it (attacks.ts). Safeguard (Black & White series, 'pokemonEX'): nor Pokémon-EX. */
-  guardFrom?: 'ex' | 'evolvedOrEx' | 'dark' | 'pokemonEX' | /** Bright Down: Pokémon with Abilities. */ 'ability' | /** Renegade Pulse: Mega Evolution Pokémon. */ 'mega' | /** Luminous Barrier: Pokémon-GX and Pokémon-EX. */ 'gxOrEX' | /** Iceberg Shield: Stage 2 Pokémon. */ 'stage2';
+  guardFrom?: 'ex' | 'evolvedOrEx' | 'dark' | 'pokemonEX' | /** Bright Down: Pokémon with Abilities. */ 'ability' | /** Renegade Pulse: Mega Evolution Pokémon. */ 'mega' | /** Luminous Barrier: Pokémon-GX and Pokémon-EX. */ 'gxOrEX' | /** Iceberg Shield: Stage 2 Pokémon. */ 'stage2' | /** Smug Face: TAG TEAM Pokémon, Ultra Beasts and Pokémon with Special Energy. */ 'smugFace';
   /** Submerge: while it's on the Bench, the opponent's attacks do no damage to it (attacks.ts). */
   benchImmune?: boolean;
   /** Energy Guard: with a basic Energy card attached, the opponent's attack damage to it is this much less, after Weakness and Resistance. */
@@ -815,6 +815,26 @@ export interface PowerEffect {
   pathOfLife?: boolean;
   /** Mysterious Buzz: on its player's Bench, the opponent's Supporter cards do nothing to their Fairy Pokémon (trainers.ts' withoutProof). */
   mysteriousBuzz?: boolean;
+  /** Obnoxious Whirring: the opponent's Supporter cards do nothing to it (trainers.ts' withoutProof, as Mysterious Buzz). */
+  obnoxiousWhirring?: boolean;
+  /** Swaying Strangle: the opponent's Active Pokémon affected by a Special Condition can't retreat (poisonBarred). */
+  swayingStrangle?: boolean;
+  /** Beast Boost: its attacks do 20 more to the opponent's Active Pokémon for each Prize card its player has taken (attacks.ts). */
+  beastBoost?: boolean;
+  /** Power Cheer, Speed Cheer, Vitality Cheer (only 1 each): its player's Pokémon-GX that evolve from Eevee do 30 more (attacks.ts), pay 1 Colorless less (attackError), have 60 more HP (refreshHideout). */
+  powerCheer?: boolean;
+  speedCheer?: boolean;
+  vitalityCheer?: boolean;
+  /** Dusty Defense: as its player's Active Pokémon, their Pokémon take 30 less from the opponent's attacks (attacks.ts). */
+  dustyDefense?: boolean;
+  /** Armor of the Sunne (only 1): with a Lunala in play, its player's Solgaleo and Lunala take 50 less from the opponent's attacks (attacks.ts). */
+  armorOfTheSunne?: boolean;
+  /** Shadow Box: Pokémon-GX with damage counters, both players', have no Abilities (garbotoxinStops). */
+  shadowBox?: boolean;
+  /** Fighter's Roar: it may evolve the turn it's played while the opponent's Active Pokémon is a Pokémon-GX or -EX (evolveError). */
+  fightersRoar?: boolean;
+  /** Blow-Away Bomb: discarded from the hand by Roxie, 1 damage counter on each of the opponent's Pokémon (sm12-trainers.ts). */
+  blowAwayBomb?: boolean;
   /** Charmed Charm: a Fairy Charm attached to it from the hand may leave the opponent's Active Pokémon Confused (sm8-trainers.ts' fairyCharm). */
   charmedCharm?: boolean;
   /** Ultra Wall: its player's Ultra Beasts take this much less from the opponent's attacks, after Weakness and Resistance, for each (attacks.ts). */
@@ -1286,7 +1306,11 @@ export const toxicGas = (sides: Sides) =>
  * itself excepted). Gastro Acid: it has no Abilities for a while (`noAbilities`). Silent Lab: a Basic Pokémon has none (refreshHideout).
  */
 export const garbotoxinStops = (pokemon: InPlayPokemon, sides: Sides, cards: CardLibrary) =>
-  pokemon.effects?.noAbilities !== undefined || !!pokemon.silentLab || hexManiac(sides) || stitched(pokemon, sides) || garbotoxinWorks(pokemon, thetaSides(pokemon, sides, cards)) || (!hasType(inPlayDef(cards, pokemon), 'psychic') && bideBarricaded(thetaSides(pokemon, sides, cards))) || devoured(pokemon, thetaSides(pokemon, sides, cards), cards) || alchemized(pokemon, thetaSides(pokemon, sides, cards), cards) || frozenGaze(pokemon, inPlayDef(cards, pokemon), sides, cards) || solShaded(pokemon, thetaSides(pokemon, sides, cards), cards) || lazyStopped(pokemon, thetaSides(pokemon, sides, cards), cards) || shadyTailed(pokemon, thetaSides(pokemon, sides, cards), cards);
+  pokemon.effects?.noAbilities !== undefined || !!pokemon.silentLab || hexManiac(sides) || stitched(pokemon, sides) || garbotoxinWorks(pokemon, thetaSides(pokemon, sides, cards)) || (!hasType(inPlayDef(cards, pokemon), 'psychic') && bideBarricaded(thetaSides(pokemon, sides, cards))) || devoured(pokemon, thetaSides(pokemon, sides, cards), cards) || alchemized(pokemon, thetaSides(pokemon, sides, cards), cards) || frozenGaze(pokemon, inPlayDef(cards, pokemon), sides, cards) || solShaded(pokemon, thetaSides(pokemon, sides, cards), cards) || lazyStopped(pokemon, thetaSides(pokemon, sides, cards), cards) || shadyTailed(pokemon, thetaSides(pokemon, sides, cards), cards) || shadowBoxed(pokemon, thetaSides(pokemon, sides, cards), cards);
+
+/** Shadow Box: a Pokémon-GX with damage counters, while a working Mimikyu with it is in play (never a Pokémon-GX, so it never waits on itself). */
+const shadowBoxed = (pokemon: InPlayPokemon, sides: Sides, cards: CardLibrary) =>
+  pokemon.damage > 0 && isPokemonGX(inPlayDef(cards, pokemon)) && allInPlay(sides).some((p) => p !== pokemon && !!pokemonPower(p)?.shadowBox && powerActive(p, cards, sides));
 
 /**
  * Shady Tail: a ◇ (Prism Star) Pokémon, while a working Wobbuffet with it is on either player's Bench (never a ◇ Pokémon itself,
@@ -1639,12 +1663,21 @@ export function spiraledBy(sides: Sides, cards: CardLibrary): string | null {
 /** The opponent's (`sides[1]`'s) working Poison Barrier keeping `sides[0]`'s Poisoned Active Pokémon from retreating: its name, or null. */
 export function poisonBarred(sides: Sides, cards: CardLibrary): string | null {
   const [owner, opponent] = sides;
-  if (!owner?.active?.poison || !opponent) return null;
+  if (!owner?.active || !opponent) return null;
+  // Swaying Strangle (an Ability; θ Stop keeps it off): any Special Condition.
+  if (!owner.active.poison) {
+    const strangle = !thetaStop(cards, owner.active) && strangledBy(owner.active, opponent, sides, cards);
+    return strangle ? powerOf(strangle, cards)!.name : null;
+  }
   // θ Stop: Poison Barrier (an Ability) doesn't keep it from retreating.
   if (thetaStop(cards, owner.active)) return null;
-  const barrier = [opponent.active, ...opponent.bench].find((p) => p && pokemonPower(p)?.poisonBarrier && powerActive(p, cards, sides));
+  const barrier = [opponent.active, ...opponent.bench].find((p) => p && pokemonPower(p)?.poisonBarrier && powerActive(p, cards, sides)) ?? strangledBy(owner.active, opponent, sides, cards);
   return barrier ? powerOf(barrier, cards)!.name : null;
 }
+
+/** Swaying Strangle: the opponent's working Pokémon with it, while `active` has a Special Condition. */
+const strangledBy = (active: InPlayPokemon, opponent: Pick<PlayerState, 'active' | 'bench'>, sides: Sides, cards: CardLibrary) =>
+  hasSpecialCondition(active) ? ([opponent.active, ...opponent.bench].find((p) => p && pokemonPower(p)?.swayingStrangle && powerActive(p, cards, sides)) ?? undefined) : undefined;
 
 /** Enervating Pollen is working: a Pokémon with it anywhere in play. */
 export const enervatingPollen = (sides: Sides, cards: CardLibrary) => anyWorking(sides, cards, (e) => e.enervatingPollen);

@@ -7,7 +7,7 @@ import { catalogDef } from './test-pool.js';
 
 /**
  * Attack names the tables have under the name the seed gives the card, which the test pool doesn't copy (TCGDEX_FIXES:
- * Southern Islands Marill's and Shining Tyranitar's attacks, Legendary Collection's two misspelt ones, the unnamed ones of four EX Legend Maker Pokémon-ex, Piplup DP03, Buizel DP13 and
+ * Southern Islands Marill's and Shining Tyranitar's attacks, Cosmic Eclipse's rainbow and gold Vileplume-GX (sm12-211, sm12-250), Legendary Collection's two misspelt ones, the unnamed ones of four EX Legend Maker Pokémon-ex, Piplup DP03, Buizel DP13 and
  * Majestic Dawn Glameow, re-seed for them),
  * and EX FireRed & LeafGreen's 107, whose effect is keyed on the printed spelling TCGdex doesn't use.
  */
@@ -25,6 +25,8 @@ const KNOWN: Record<string, string[]> = {
   'dpp-DP03': ['Water Splash'],
   'dpp-DP13': ['Splash About'],
   'dp5-65': ['Call for Family', 'Rip Claw'],
+  'sm12-211': ['Allergic Explosion-GX'],
+  'sm12-250': ['Allergic Explosion-GX'],
 };
 
 const has = (id: string) => {

@@ -211,7 +211,9 @@ export type PendingChoice = {
         /** Net Ball: a Basic Pokémon of `type` or an Energy card of it (basic or Special). */
         | 'basicTypeOrEnergy'
         /** Electromagnetic Radar: a Pokémon-GX or Pokémon-EX of any of `types`. */
-        | 'gxOrEX';
+        | 'gxOrEX'
+        /** Tag Call, Dual Calling: a TAG TEAM card (Pokémon-GX, or Supporter: TrainerEffect's `tagTeam`). */
+        | 'tagTeam';
       /** 'basicMaxHp': the most HP the Basic Pokémon may have (Holon Mentor; 'pokemonMaxHp': any Pokémon, Level Ball). */
       maxHp?: number;
       /** 'minRetreat': the least printed Retreat Cost the Pokémon may have (Heavy Ball); `maxRetreat` the most (Poké Maniac: exactly 4). */
@@ -262,7 +264,7 @@ export type PendingChoice = {
       attachApart?: boolean;
       attachedTo?: string[];
       /** With `attach`: only to one of these (attachCard's `only`). */
-      attachOnly?: { type?: EnergyType; name?: string; bench?: boolean; notEx?: boolean; /** Team Plasma Pokémon only (Colress Machine). */ plasma?: boolean; /** Pokémon-GX and Pokémon-EX only (Hurricane Call). */ gxOrEX?: boolean };
+      attachOnly?: { type?: EnergyType; name?: string; /** Any of these names (namesMatch: Blessing of the Moone). */ names?: string[]; bench?: boolean; notEx?: boolean; /** Team Plasma Pokémon only (Colress Machine). */ plasma?: boolean; /** Pokémon-GX and Pokémon-EX only (Hurricane Call). */ gxOrEX?: boolean };
       /** The card found is attached to the player's Active Pokémon, the attacker (Recharge), instead of going to the hand. */
       attachToActive?: boolean;
       /** With `attachToActive`: if a card was attached, the player then switches their Active Pokémon with a Benched one (Energy Glide). */
@@ -787,7 +789,7 @@ export type PendingChoice = {
        */
       kind: 'attachCard';
       card: CardInstance;
-      only?: { type?: EnergyType; name?: string; bench?: boolean; notEx?: boolean; plasma?: boolean; /** Pokémon-EX only (Energy Hunt). */ pokemonEX?: boolean; /** Not a Pokémon-GX or Pokémon-EX (Extra Energy Bomb). */ notGXorEX?: boolean; /** A Pokémon-GX or Pokémon-EX only (Hurricane Call). */ gxOrEX?: boolean };
+      only?: { type?: EnergyType; name?: string; names?: string[]; bench?: boolean; notEx?: boolean; plasma?: boolean; /** Pokémon-EX only (Energy Hunt). */ pokemonEX?: boolean; /** Not a Pokémon-GX or Pokémon-EX (Extra Energy Bomb). */ notGXorEX?: boolean; /** A Pokémon-GX or Pokémon-EX only (Hurricane Call). */ gxOrEX?: boolean };
       /** Not to these Pokémon (their cards' uids): they had one already (Colorful Spores). */
       notOn?: string[];
       /** The search to go on with once it's attached (more cards to find: Attract Current). */
@@ -817,6 +819,8 @@ export type PendingChoice = {
       /** Put a card from the player's hand on top of their deck (Special Delivery), or on the bottom (Professor Oak's Visit). */
       kind: 'handToDeck';
       bottom?: boolean;
+      /** Once the last card is in, the deck is shuffled (Lillie's Full Force). */
+      shuffle?: boolean;
       /** Cosmic Power: up to this many, one at a time (the player may stop: `optional`), then, if any went, cards drawn until the hand has `drawTo`. */
       count?: number;
       optional?: boolean;
@@ -894,6 +898,8 @@ export type PendingChoice = {
       /** One of the player's benched Pokémon, chosen on the board, takes `amount` damage from the opponent's attack (Cat Punch). */
       kind: 'benchDamage';
       amount: number;
+      /** Charming Stamp: any of the player's Pokémon, the Active one too (with Weakness and Resistance). */
+      orActive?: boolean;
     }
   | {
       /**
@@ -1477,9 +1483,13 @@ export interface TrainerEffect {
     alsoTrainer?: boolean;
     /** It gives Prize cards when Knocked Out and Special Conditions affect it (the def's `fullPokemon`: Unidentified Fossil). */
     full?: boolean;
+    /** With `full`, Lillie's Poké Doll: no Prize cards for it after all (resolveKnockouts), and DISCARD_DOLL puts it on the bottom of the deck, only as the Active Pokémon. */
+    pokeDoll?: boolean;
   };
   /** A Supporter card: only one can be played each turn (PlayerState.supporterTurn). */
   supporter?: boolean;
+  /** A TAG TEAM Supporter (Cosmic Eclipse's; TCGdex doesn't mark them): Tag Call, Beloved Pulse. */
+  tagTeam?: boolean;
   /** A Technical Machine: the Pokémon it's attached to can use this attack instead of its own (usableAttacks). */
   technicalMachine?: Attack;
   /** A Pokémon Tool (Gift searches for one). */
@@ -1714,7 +1724,9 @@ function withoutProof(s: TrainerSituation, spec: TrainerChoiceSpec): TrainerChoi
   // Mysterious Buzz: nor the opponent's Supporter cards their Fairy Pokémon while a working Ribombee is on their Bench.
   if (!effect?.tool) {
     const buzz = !!effect?.supporter && s.opp.bench.some((p) => !!p && !!pokemonPower(p)?.mysteriousBuzz && powerActive(p, s.cards, sides));
-    const veil = (p: InPlayPokemon | null | undefined) => omegaBarrier(s.cards, p) || (!!effect?.supporter && !!p?.blizzardVeiled) || (buzz && !!p && hasType(inPlayDef(s.cards, p), 'fairy'));
+    // Obnoxious Whirring: nor the opponent's Supporter cards the working Pokémon with it.
+    const whirring = (p: InPlayPokemon) => !!effect?.supporter && !!pokemonPower(p)?.obnoxiousWhirring && powerActive(p, s.cards, sides);
+    const veil = (p: InPlayPokemon | null | undefined) => omegaBarrier(s.cards, p) || (!!effect?.supporter && !!p?.blizzardVeiled) || (buzz && !!p && hasType(inPlayDef(s.cards, p), 'fairy')) || (!!p && whirring(p));
     const barrier = (t: Target) => veil(atTarget(s.opp, t));
     if (spec.kind === 'pokemon' && spec.side === 'opp' && spec.options.some(barrier)) spec = { ...spec, options: spec.options.filter((t) => !barrier(t)) };
     const shielded = [s.opp.active, ...s.opp.bench].flatMap((p) => (p && veil(p) ? p.energy.map((e) => e.uid) : []));
@@ -1848,9 +1860,11 @@ export function playTrainer(state: GameState, me: PlayerState, opp: PlayerState,
   const poisoned = [me, opp].map((side) => (side.active?.poison ? side.active : null));
   // Black Market ◇, Wondrous Labyrinth ◇: an Item or Supporter card played from the hand does nothing to them (retireStadium).
   if (!effect.stadium) state.itemOrSupporter = true;
+  // Chaotic Swell (the Stadium in play): a Stadium card played from the hand is discarded after it, and does nothing.
+  const swell = !!effect.stadium && !state.borrowed && activeStadiumName(state) === 'Chaotic Swell';
   try {
     // Trapping Thread, Mysterious Buzz: whatever the card does to a Pokémon they guard is undone (withTrainerGuard).
-    if (!(effect.stadium && stadiumsMuted(state))) withTrainerGuard(state, me.id, card.defId, () => effect.play?.(ctx));
+    if (!(effect.stadium && (stadiumsMuted(state) || swell))) withTrainerGuard(state, me.id, card.defId, () => effect.play?.(ctx));
   } finally {
     delete state.itemOrSupporter;
   }
@@ -1859,6 +1873,12 @@ export function playTrainer(state: GameState, me: PlayerState, opp: PlayerState,
   if (effect.supporter && !state.borrowed && [opp.active, ...opp.bench].some((p) => p && pokemonPower(p)?.jamming && powerActive(p, state.cards, [opp, me]))) {
     for (const p of [me.active, ...me.bench]) if (p) p.damage += 10;
     addLog(state, 'Jamming put a damage counter on each of your Pokémon.', opp.id);
+  }
+  if (effect.stadium && swell) {
+    retireStadium(state);
+    toDiscard(me, card);
+    ctx.log(`Chaotic Swell: ${lookupCard(state.cards, card.defId).name} was discarded.`);
+    return null;
   }
   if (effect.stadium) {
     // It replaces the Stadium in play, which goes to its owner's discard pile (Ectoplasm's Dusknoir LV.X to their hand).
@@ -2538,8 +2558,8 @@ export function pendingChoiceView(state: GameState, choice: PendingChoice): Pend
     return { kind: 'ownPokemon', purpose: 'switchIn', prompt: `${choice.source}: ${choice.optional ? 'you may click' : 'click'} one of your benched Pokémon to switch in`, options, ...(choice.optional && { optional: true }) };
   }
   if (choice.kind === 'benchDamage') {
-    const options = player.bench.flatMap((p, i) => (p ? [i] : []));
-    return { kind: 'ownPokemon', purpose: 'benchDamage', prompt: `${choice.source}: click one of your benched Pokémon to take ${choice.amount} damage`, options };
+    const options: Target[] = [...(choice.orActive && player.active ? (['active'] as const) : []), ...player.bench.flatMap((p, i) => (p ? [i] : []))];
+    return { kind: 'ownPokemon', purpose: 'benchDamage', prompt: `${choice.source}: click one of your ${choice.orActive ? '' : 'benched '}Pokémon to take ${choice.amount} damage`, options };
   }
   if (choice.kind === 'discardAttached') {
     const p = atTarget(player, choice.target)!;
@@ -2852,6 +2872,8 @@ export function pendingChoiceView(state: GameState, choice: PendingChoice): Pend
         ? 'a Pokémon-GX'
       : choice.filter === 'gxOrEX'
         ? `a ${(choice.types ?? []).map(typeName).join(' or ')} Pokémon-GX or Pokémon-EX`
+      : choice.filter === 'tagTeam'
+        ? 'a TAG TEAM card'
       : choice.filter === 'ultraBeast'
         ? 'an Ultra Beast'
       : choice.filter === 'pokemonTypes'
@@ -2995,6 +3017,8 @@ const deckFilter = (cards: CardLibrary, choice: Extract<PendingChoice, { kind: '
   if (choice.filter === 'typedEnergies') return d.kind === 'energy' && !d.anyType && (choice.types ?? []).includes(d.energyType);
   if (choice.filter === 'basicTypeOrEnergy') return (isBasicPokemon(d) && hasType(d, choice.type!)) || (d.kind === 'energy' && !d.anyType && d.energyType === choice.type);
   if (choice.filter === 'gxOrEX') return d.kind === 'pokemon' && !d.trainerText && (!!d.pokemonGX || !!d.pokemonEX) && (choice.types ?? []).some((t) => hasType(d, t));
+  // Tag Call, Dual Calling: a TAG TEAM card (a TAG TEAM Pokémon-GX, or a TAG TEAM Supporter: TrainerEffect's `tagTeam`).
+  if (choice.filter === 'tagTeam') return (d.kind === 'pokemon' && !d.trainerText && !!d.tagTeam) || !!trainerEffect(c.defId)?.tagTeam;
   // "A Lightning Energy card": basic or Special of the type (as energyCardOf, agreed for the EX sets). A Stadium card (Spacial Rend).
   if (choice.filter === 'typedEnergy') return d.kind === 'energy' && !d.anyType && d.energyType === choice.type;
   if (choice.filter === 'stadium') return d.kind === 'trainer' && !!trainerEffect(c.defId)?.stadium;
@@ -5062,7 +5086,7 @@ const attachTargets = (state: Pick<GameState, 'players' | 'cards'>, choice: Extr
     const d = inPlayDef(state.cards, p);
     if (tool && (!toolRoom(state.cards, p) || (tool.toolFor && !tool.toolFor(d)))) return false;
     if (choice.notOn?.includes(p.card.uid)) return false;
-    return (!choice.only?.type || hasType(d, choice.only.type)) && (!choice.only?.name || (choice.only.name === 'δ' ? isDelta(state.cards, p) : d.name.includes(choice.only.name))) && (!choice.only?.bench || t !== 'active') && (!choice.only?.notEx || !d.ex) && (!choice.only?.plasma || isPlasmaPokemon(state.cards, p)) && (!choice.only?.pokemonEX || !!d.pokemonEX) && (!choice.only?.notGXorEX || !(d.pokemonGX || d.pokemonEX)) && (!choice.only?.gxOrEX || !!(d.pokemonGX || d.pokemonEX));
+    return (!choice.only?.type || hasType(d, choice.only.type)) && (!choice.only?.name || (choice.only.name === 'δ' ? isDelta(state.cards, p) : d.name.includes(choice.only.name))) && (!choice.only?.names || choice.only.names.some((n) => namesMatch(d.name, n))) && (!choice.only?.bench || t !== 'active') && (!choice.only?.notEx || !d.ex) && (!choice.only?.plasma || isPlasmaPokemon(state.cards, p)) && (!choice.only?.pokemonEX || !!d.pokemonEX) && (!choice.only?.notGXorEX || !(d.pokemonGX || d.pokemonEX)) && (!choice.only?.gxOrEX || !!(d.pokemonGX || d.pokemonEX));
   });
 };
 
@@ -5590,7 +5614,9 @@ export function resolvePending(state: GameState, me: PlayerState, answer: { card
       return null;
     }
   } else if (choice.kind === 'benchDamage') {
-    if (!me.bench.some(Boolean)) addLog(state, `${choice.source}: no benched Pokémon to take the damage.`, me.id);
+    if (choice.orActive && answer.target === 'active' && me.active) damageChosenActive(state, choice.amount);
+    else if (choice.orActive && !me.bench.some(Boolean) && me.active) return 'Choose one of your Pokémon';
+    else if (!me.bench.some(Boolean)) addLog(state, `${choice.source}: no benched Pokémon to take the damage.`, me.id);
     else if (typeof answer.target !== 'number' || !me.bench[answer.target]) return 'Choose one of your benched Pokémon';
     else damageChosenBenched(state, answer.target, choice.amount);
   } else if (choice.kind === 'switchIn') {
@@ -5677,6 +5703,8 @@ export function resolvePending(state: GameState, me: PlayerState, answer: { card
       return null;
     }
     if (choice.drawTo) drawUpTo(state, me, choice.drawTo, choice.source);
+    // Lillie's Full Force: then the deck is shuffled.
+    if (choice.shuffle) [me.deck, state.rngState] = shuffle(me.deck, state.rngState);
   } else if (choice.kind === 'discardAttached') {
     const p = atTarget(me, choice.target);
     // Time Shard ("up to"): nothing chosen, and it's done.

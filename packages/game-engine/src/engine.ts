@@ -173,7 +173,7 @@ export interface PokemonEffects {
   /** Tag Purge: no damage to it from the attacks of TAG TEAM Pokémon, through this turn (attacks.ts). */
   tagTeamDamageProof?: number;
   /** Aero Unit-GX, used on `turn` with this cost: as that turn ends, with 1 extra Energy on it then, every effect of attacks prevented on it (endTurn). */
-  aeroUnit?: { turn: number; cost: EnergyType[] };
+  aeroUnit?: { turn: number; cost: EnergyType[]; /** Crimson Flame Pillar-GX: with the extra Energy, the opponent's Active Pokémon Burned and Confused instead. */ then?: 'burnConfuse' };
   /** Mist Guard: no damage to it from the attacks of Dragon Pokémon, through this turn (attacks.ts). */
   dragonDamageProof?: number;
   /** Ticking Knock Out: damaged by an attack during this turn, it's Knocked Out (attacks.ts' ko). */
@@ -645,6 +645,16 @@ export interface PlayerState {
   knockedOutTypes?: { turn: number; types: EnergyType[] };
   /** Bonnie: the turn its Zygarde-GX may use its GX attack even with the GX marker turned (attackSituation). */
   bonnieTurn?: number;
+  /** Misty & Lorelei (with 5 cards discarded): on this turn the player's Water Pokémon may use their GX attacks with the GX marker turned (attackSituation). */
+  mistyLoreleiTurn?: number;
+  /** Solar Power: on this turn the player's Grass and Fire Pokémon's attacks cost no Energy (attackSituation's `costFree`). */
+  solarPowerTurn?: number;
+  /** Altered Creation-GX: for the rest of the game the player's attacks do 30 more to the opponent's Active Pokémon (attacks.ts); `prize`: 1 more Prize card when their damage Knocks it Out (takePrizes). */
+  alteredCreation?: { prize: boolean };
+  /** Lillie's Full Force: as this turn ends, cards from the hand shuffled into the deck until 2 are left (betweenTurns). */
+  fullForceTurn?: number;
+  /** Will: on this turn, the first coin of the player's next flip for an attack, Ability or Trainer card is heads (flipCoin). */
+  willTurn?: number;
   /**
    * Cards put in the Lost Zone (Darkness Lost; every Prism Star card that would be discarded, `toDiscard`): out of play for
    * the rest of the game, face up for both players. Missing = empty.
@@ -1940,6 +1950,15 @@ function act(prev: GameState, playerId: PlayerId, action: GameAction): ActionRes
       const def = target && card(target.card);
       if (!target || def?.kind !== 'pokemon' || !def.trainerText) return fail('Choose a Clefairy Doll in play');
       if (!hasBenched(me)) return fail("You can't discard your only Pokémon in play");
+      // Lillie's Poké Doll: only as the Active Pokémon; its cards discarded and the Doll put on the bottom of the deck.
+      if (trainerEffect(def.id)?.asPokemon?.pokeDoll) {
+        if (action.target !== 'active') return fail(`${def.name} must be your Active Pokémon`);
+        toDiscard(me, ...target.energy.map(cleanCard), ...(target.attached ?? []).map((a) => a.card), ...target.evolvedFrom);
+        me.deck.push(target.card);
+        me.active = null;
+        addLog(state, `Put ${def.name} on the bottom of the deck.`, me.id);
+        return afterOwnMove(state, me, opp);
+      }
       toDiscard(me, target.card, ...target.energy.map(cleanCard), ...(target.attached ?? []).map((a) => a.card));
       if (action.target === 'active') me.active = null;
       else me.bench[action.target] = null;
@@ -2346,6 +2365,10 @@ export function evolveError(
   // Broken Time-Space: a Pokémon played or evolved this turn may evolve again.
   // Cloak Evolution: Burmy can evolve the turn it's played.
   const cloak = !!pokemonPower(target)?.cloakEvolution && powerActive(target, cards, sides);
+  // Fighter's Roar: it may evolve the turn it's played while the opponent's Active Pokémon is a Pokémon-GX or -EX.
+  const theirActive = sides.find((s) => s.active !== target && !s.bench.includes(target))?.active;
+  const roar = !!pokemonPower(target)?.fightersRoar && !!theirActive && (isPokemonGX(inPlayDef(cards, theirActive)) || !!inPlayDef(cards, theirActive).pokemonEX) && powerActive(target, cards, sides);
+  if (roar) return null;
   if (target.playedTurn === turn && !cloak && !(stadium && lookupCard(cards, stadium.defId).name === 'Broken Time-Space')) return `${current.name} was played or evolved this turn`;
   return null;
 }
@@ -2678,6 +2701,15 @@ function endTurn(state: GameState): ActionResult {
     if (!p || !aero || aero.turn !== state.turn) continue;
     delete p.effects!.aeroUnit;
     if (!hasExtraEnergy(p, aero.cost, ['colorless'], state.cards)) continue;
+    // Crimson Flame Pillar-GX: the opponent's Active Pokémon Burned and Confused.
+    if (aero.then === 'burnConfuse') {
+      const opp = state.players[opponentOf(state, ending.id)]!;
+      if (!opp.active) continue;
+      addLog(state, `Crimson Flame Pillar-GX: ${pokemonName(state, opp.active)} is Burned and Confused.`, ending.id);
+      afflictBetweenTurns(state, opp.id, opp.active, 'burned');
+      afflictBetweenTurns(state, opp.id, opp.active, 'confused');
+      continue;
+    }
     p.effects!.preventAll = state.turn + 1;
     addLog(state, `Aero Unit-GX: every effect of attacks, damage too, is prevented on ${pokemonName(state, p)} during your opponent's next turn.`, ending.id);
   }
@@ -2845,6 +2877,9 @@ function beginNextTurn(state: GameState): ActionResult {
  * both actives, in this order: Poisoned, Burned, Asleep, Paralyzed.
  */
 function betweenTurns(state: GameState) {
+  // Lillie's Full Force: as the turn ends, cards from the hand shuffled into the deck until 2 are left.
+  const forced = state.players[state.currentPlayer]!;
+  if (forced.fullForceTurn === state.turn && forced.hand.length >= 3) (state.queuedChoices ??= []).push({ player: forced.id, source: "Lillie's Full Force", kind: 'handToDeck', count: forced.hand.length - 2, shuffle: true, betweenTurns: true });
   // Dig Trap: the Pokémon that used it, still its player's Active Pokémon, puts 6 damage counters on one of the opponent's Benched Pokémon.
   for (const id of state.playerOrder) {
     const active = state.players[id]!.active;
@@ -3471,10 +3506,14 @@ export function resolveKnockouts(state: GameState, favoured: PlayerId): PlayerId
       const market = pokemon.knockedByAttack === state.turn && state.currentPlayer !== id && stadiumIs(state, 'Black Market ◇') && hasType(inPlayDef(state.cards, pokemon), 'darkness') && energyPool(pokemon, state.cards).some((e) => counts(e, 'darkness')) ? 1 : 0;
       // Vessel of Life: Shedinja attached as a Pokémon Tool, 1 fewer.
       const vessel = toolNamed(state.cards, pokemon, 'Shedinja') ? 1 : 0;
+      // Island Challenge Amulet: 1 fewer for its Pokémon-GX or -EX, Knocked Out by the opponent's attack's damage.
+      const amulet = pokemon.knockedByAttack === state.turn && state.currentPlayer !== id && (isPokemonGX(ko) || !!ko.pokemonEX) && toolNamed(state.cards, pokemon, 'Island Challenge Amulet') ? 1 : 0;
+      // Altered Creation-GX (with its extra Water Energy): 1 more for the opponent's Active Pokémon its attack's damage Knocked Out.
+      const altered = pokemon.knockedByAttack === state.turn && state.currentPlayer !== id && owner.active === pokemon && !!taker.alteredCreation?.prize ? 1 : 0;
       // Settle the Score: how many the taker took this turn.
       const left = taker.prizes.length;
       if (market) addLog(state, `Black Market ◇: 1 fewer Prize card for ${pokemonName(state, pokemon)}.`, id);
-      for (let n = prizesFor(d) + skip + endgame + glutton + beastGame + bringer + belt + fall + virus + plus + fluff - dew - market - vessel; n > 0; n--) {
+      for (let n = prizesFor(d) + skip + endgame + glutton + beastGame + bringer + belt + fall + virus + plus + fluff + altered - dew - market - vessel - amulet; n > 0; n--) {
         const prize = taker.prizes.pop();
         if (!prize) continue;
         // Greedy Dice, taken face down: played at once, while its player can play Item cards (heads, 1 more Prize card).
@@ -3635,6 +3674,8 @@ export function resolveKnockouts(state: GameState, favoured: PlayerId): PlayerId
       // A Trainer played as a Pokémon (Clefairy Doll) doesn't count as a Knocked Out Pokémon: no prize.
       const def = lookupCard(state.cards, pokemon.card.defId);
       if (def.kind === 'pokemon' && def.trainerText && !def.fullPokemon) return;
+      // Lillie's Poké Doll: no Prize cards for it, though Special Conditions affect it (asPokemon's `full` and `pokeDoll`).
+      if (trainerEffect(pokemon.card.defId)?.asPokemon?.pokeDoll) return addLog(state, `No Prize cards for ${pokemonName(state, pokemon)}.`, id);
       // Empty Shell: the opponent takes no Prize cards for Shedinja, while the body works (Ancient Wind, Imprison and Stadiums turn it off).
       if (pokemonPower(pokemon)?.noPrizes && powerActive(pokemon, state.cards, sides)) return addLog(state, `Empty Shell: no Prize cards for ${pokemonName(state, pokemon)}.`, id);
       if (leap) return addLog(state, `Leap Through Time: no Prize cards for ${pokemonName(state, pokemon)}.`, id);
@@ -4012,6 +4053,10 @@ function refreshHideout(state: GameState) {
       const floating = !!pokemonPower(p)?.floatingShell && stadiumInPlay(state)?.owner === player.id;
       if ((pokemonPower(p)?.wimpOut && state.turn <= 2 && state.currentPlayer === player.id) || floating ? powerActive(p, state.cards, sides) : false) p.wimpOut = true;
       else delete p.wimpOut;
+      // Island Challenge Amulet: 100 less HP for a Pokémon-GX or -EX. Vitality Cheer (only 1): 60 more for its player's Pokémon-GX that evolve from Eevee.
+      const hpDef = inPlayDef(state.cards, p);
+      if (toolNamed(state.cards, p, 'Island Challenge Amulet') && (isPokemonGX(hpDef) || !!hpDef.pokemonEX)) p.hpPlus = (p.hpPlus ?? 0) - 100;
+      if (isPokemonGX(hpDef) && !!hpDef.evolvesFrom && namesMatch(hpDef.evolvesFrom, 'Eevee') && [player.active, ...player.bench].some((q) => q && pokemonPower(q)?.vitalityCheer && powerActive(q, state.cards, sides))) p.hpPlus = (p.hpPlus ?? 0) + 60;
       // Fighting Fury Belt: 40 more HP for a Basic Pokémon.
       if (toolNamed(state.cards, p, 'Fighting Fury Belt') && isBasicInPlay(inPlayDef(state.cards, p))) p.hpPlus = (p.hpPlus ?? 0) + 40;
       // Antibodies, Immunity (an Ability's `noConditions`): its Special Conditions are removed (conditionFree keeps new ones off).

@@ -56,7 +56,11 @@ export function flipCoin(state: GameState, reason: string, player: PlayerId | nu
   // Hidden Power: every coin the player flips is tails for a turn.
   // Unlucky Wind: the opponent's working Active Shiftry makes the player's coins during their own turn tails.
   const tails = player !== null && ((state.players[player]?.tailsUntil ?? 0) >= state.turn || (state.unluckyWind === player && state.currentPlayer === player && !state.checkingUp));
-  const heads = !tails && (!!lucky || r < 0.5);
+  // Will: the player's first coin this turn is heads (their pick; agreed reading pending: always heads), then it's used up.
+  const who = player === null ? undefined : state.players[player];
+  const will = !!who && who.willTurn === state.turn;
+  if (will) delete who!.willTurn;
+  const heads = will || (!tails && (!!lucky || r < 0.5));
   addLog(state, `${reason}: ${heads ? 'heads' : 'tails'}.`, player, { reason, heads });
   return heads;
 }
