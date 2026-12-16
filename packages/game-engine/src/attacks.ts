@@ -30,7 +30,7 @@ import {
 } from './engine.js';
 import { shadyTailed, askChoice, bodyguarded, scoopUpBlocked, hasPowerOrBody, greenAroma, stickyHold, conditionBarred, conditionFree, hasReact, holonWith, reactCount, energyKept, enervatingPollen, powerActive, prehistoricMemory, scaredBy, type Sides, pokemonPower } from './powers.js';
 import { shuffle } from './rng.js';
-import { toDiscard, addLog, baseUid, breakBase, traitOf, thetaStop, withThetaStop, withBenchGuard, clearOnLeavingActive, hasSpecialCondition, effectId, evolvedFromName, isDelta, isPlasmaPokemon, energyProtected, flipCoin, inPlayDef, lakeTrio, pokemonName, previousLevel, revealFaceDown, sameCards, shapeshiftCard, isEvolved, cardsOf, ATTACK_PLAYER_EFFECTS, activeStadium, activeStadiumName, stadiumIs, stadiumInPlay, stadiumInPlayName, noteAttackDamage } from './status.js';
+import { toDiscard, addLog, baseUid, breakBase, traitOf, thetaStop, withThetaStop, withBenchGuard, clearOnLeavingActive, hasSpecialCondition, effectId, evolvedFromName, isDelta, isPlasmaPokemon, energyProtected, flipCoin, inPlayDef, lakeTrio, pokemonName, previousLevel, revealFaceDown, sameCards, shapeshiftCard, isEvolved, cardsOf, ATTACK_PLAYER_EFFECTS, activeStadium, activeStadiumName, stadiumIs, stadiumInPlay, stadiumInPlayName, noteAttackDamage, opponentsLastTurn } from './status.js';
 import { isPokemonSP, swapActive, type PendingChoice, type PendingChoiceInput } from './trainers.js';
 
 /** Answers to an attack's questions. Each field belongs to one kind of ChoiceSpec. */
@@ -173,6 +173,8 @@ export interface AttackSituation {
   opponentPrizes?: number;
   /** How many Prize cards the attacking player has left (Rage Aura). Missing = not known. */
   ownPrizes?: number;
+  /** The opponent's last turn (their `lastTurnPlayed`: opponentsLastTurn). Missing = turn - 1. */
+  opponentLastTurn?: number;
   /** The attack the opponent's Pokémon last used, by name and card, and when (Watch and Learn). */
   opponentLastAttack?: { attack: Attack; source: string; turn: number };
   /** The attack the attacking player's Pokémon last used, by name and card, and when (Barrier). */
@@ -1144,6 +1146,7 @@ export const attackSituation = (state: GameState, me: PlayerState, opp: PlayerSt
   powersOff: me.powersOffUntil !== undefined || opp.powersOffUntil !== undefined,
   opponentPrizes: opp.prizes.length,
   ownPrizes: me.prizes.length,
+  ...(opp.lastTurnPlayed !== undefined && { opponentLastTurn: opp.lastTurnPlayed }),
   ...(opp.attackedWith && { opponentLastAttack: opp.attackedWith }),
   ...(me.attackedWith && { ownLastAttack: me.attackedWith }),
   // Bonnie: this turn, the player's Zygarde-GX may use its GX attack with the GX marker turned.
@@ -2445,7 +2448,7 @@ function createContext(
     // Sunny Day: 10 more for Grass and Fire Pokémon. Green Dignity: 10 more for each Grass Pokémon on the Bench while behind on Prize cards. No Guard: 60 more.
     const sunny = (hasType(attackerDef, 'grass') || hasType(attackerDef, 'fire')) && team.some((q) => q && passive(q)?.sunnyDay) ? 10 : 0;
     const dignity = fromAttacker(defender)?.greenDignity && me.prizes.length > opp.prizes.length ? 10 * me.bench.filter((q) => q && hasType(def(state.cards, q), 'grass')).length : 0;
-    const noGuard = (fromAttacker(defender)?.noGuard ? 60 : 0) + (fromAttacker(defender)?.revengeSeed && me.grassKnockedOutTurn === turn - 1 ? 60 : 0) + (attacker.effects?.cheerfulVoice === turn ? 60 : 0) + (fromAttacker(defender)?.overgrow && inPlayDef(state.cards, attacker).hp - attacker.damage <= 60 ? 30 : 0) + (fromAttacker(defender)?.compoundEyes && !!opp.active && !!def(state.cards, opp.active).power && !!pokemonPower(opp.active)?.body ? 30 : 0) + (fromAttacker(defender)?.fireFormation ? 10 * me.bench.filter((q) => q && hasType(def(state.cards, q), 'fire')).length : 0) + (fromAttacker(defender)?.competitiveness && me.supporterTurn !== turn ? 30 : 0) + (toolNamed(state.cards, attacker, 'Expert Belt') ? 20 : 0) + (toolNamed(state.cards, attacker, 'Dark Claw') && hasType(attackerDef, 'darkness') ? 20 : 0) + (fromAttacker(defender)?.berserk && attacker.damage > 0 ? 60 : 0) + (me.blackBeltTurn === turn ? 40 : 0) + (me.schemeTurn === turn ? 20 : 0) + (attacker.effects?.danceBoost ? 100 : 0) + (me.steamUp?.turn === turn && isBasicInPlay(attackerDef) && hasType(attackerDef, 'fire') ? 30 * me.steamUp.count : 0);
+    const noGuard = (fromAttacker(defender)?.noGuard ? 60 : 0) + (fromAttacker(defender)?.revengeSeed && me.grassKnockedOutTurn === opponentsLastTurn(turn, opp.lastTurnPlayed) ? 60 : 0) + (attacker.effects?.cheerfulVoice === turn ? 60 : 0) + (fromAttacker(defender)?.overgrow && inPlayDef(state.cards, attacker).hp - attacker.damage <= 60 ? 30 : 0) + (fromAttacker(defender)?.compoundEyes && !!opp.active && !!def(state.cards, opp.active).power && !!pokemonPower(opp.active)?.body ? 30 : 0) + (fromAttacker(defender)?.fireFormation ? 10 * me.bench.filter((q) => q && hasType(def(state.cards, q), 'fire')).length : 0) + (fromAttacker(defender)?.competitiveness && me.supporterTurn !== turn ? 30 : 0) + (toolNamed(state.cards, attacker, 'Expert Belt') ? 20 : 0) + (toolNamed(state.cards, attacker, 'Dark Claw') && hasType(attackerDef, 'darkness') ? 20 : 0) + (fromAttacker(defender)?.berserk && attacker.damage > 0 ? 60 : 0) + (me.blackBeltTurn === turn ? 40 : 0) + (me.schemeTurn === turn ? 20 : 0) + (attacker.effects?.danceBoost ? 100 : 0) + (me.steamUp?.turn === turn && isBasicInPlay(attackerDef) && hasType(attackerDef, 'fire') ? 30 * me.steamUp.count : 0);
     const buck = me.supporterTurn === turn && me.supporterUid && me.discard.concat(me.hand).some((c) => c.uid === me.supporterUid && lookupCard(state.cards, c.defId).name === "Buck's Training") ? 10 : 0;
     // Echoed Voice, Leaf Wallop: more for the attack named, the turn after.
     const echo = attacker.effects?.attackMore?.turn === turn && attacker.effects.attackMore.attack === attackName ? attacker.effects.attackMore.amount : 0;

@@ -20,7 +20,7 @@
 import { type AttackContext, type AttackEffect, type ChoiceSpec } from '../attacks.js';
 import { isBasicInPlay, namesMatch, typeName, type EnergyType } from '../cards.js';
 import { isSpecialEnergy } from '../engine.js';
-import { toDiscard, baseUid, cleanCard, inPlayDef } from '../status.js';
+import { toDiscard, baseUid, cleanCard, inPlayDef, opponentsLastTurn } from '../status.js';
 import { benchedSlots, damageChosen, energyCardOf, inPlay, lure, opponentTargets } from './common.js';
 
 /** "Switch this Pokémon with 1 of your Benched Pokémon": the Benched Pokémon, asked first, when there is one. */
@@ -32,7 +32,7 @@ const switchChoice = (s: { ownBench: Parameters<typeof benchedSlots>[0] }): Choi
 /** The damage an attack did to the attacker during the opponent's last turn (0 if none). */
 const damagedLastTurn = (ctx: AttackContext) => {
   const last = ctx.attacker.effects?.attackedOn;
-  return last && last.turn === ctx.turn - 1 ? last.damage : 0;
+  return last && last.turn === opponentsLastTurn(ctx.turn, ctx.opp.lastTurnPlayed) ? last.damage : 0;
 };
 
 /** It came in from the Bench this turn (Surprise Strike's reading: also when it went to the Bench and came back). */

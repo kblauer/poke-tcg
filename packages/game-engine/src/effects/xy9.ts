@@ -32,7 +32,7 @@
 import { type AttackContext, type AttackEffect, type AttackSituation, type ChoiceSpec } from '../attacks.js';
 import { isTrainerCard, lookupCard, namesMatch, type Attack } from '../cards.js';
 import { counts, discardTool, energyPool, isEnergyCardOf, isSpecialEnergy, retireStadium, retreatCost } from '../engine.js';
-import { toDiscard, baseUid, cleanCard, inPlayDef, pokemonName, activeStadium, stadiumInPlay, stadiumInPlayName } from '../status.js';
+import { toDiscard, baseUid, cleanCard, inPlayDef, pokemonName, activeStadium, stadiumInPlay, stadiumInPlayName, opponentsLastTurn } from '../status.js';
 import { benchedSlots, damageChosen, energyCardOf, headsUntilTails, inPlay, targetOf } from './common.js';
 import { putCounters } from './ex2.js';
 import { attackEffect } from './index.js';
@@ -63,9 +63,9 @@ function benchFromHand(ctx: AttackContext, count: number, source: string) {
 }
 
 /** Watch and Learn: the attack the opponent's Pokémon used on their last turn (never Watch and Learn itself). */
-function watched(s: Pick<AttackSituation, 'opponentLastAttack' | 'turn'>): { attack: Attack; source: string } | undefined {
+function watched(s: Pick<AttackSituation, 'opponentLastAttack' | 'turn' | 'opponentLastTurn'>): { attack: Attack; source: string } | undefined {
   const last = s.opponentLastAttack;
-  return last && last.turn === s.turn - 1 && last.attack.name !== 'Watch and Learn' ? last : undefined;
+  return last && last.turn === opponentsLastTurn(s.turn, s.opponentLastTurn) && last.attack.name !== 'Watch and Learn' ? last : undefined;
 }
 
 /** Moonlight Slash: the Energy cards on it providing Water. */

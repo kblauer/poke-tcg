@@ -75,6 +75,7 @@ const looker = trainer('sm5-126', 'Looker', { supporter: true });
 const mars = trainer('sm5-128', 'Mars', { supporter: true });
 const clover = trainer('sm5-129', 'Missing Clover');
 const coronet = trainer('sm5-130', 'Mt. Coronet');
+const fullForce = trainer('sm12-196', 'Lillie’s Full Force', { supporter: true });
 const volkner = trainer('sm5-135', 'Volkner', { supporter: true });
 const toolCard = trainer('sm4-92', 'Dashing Pouch');
 const stadiumCard = trainer('sm4-93', 'Devoured Field');
@@ -226,6 +227,34 @@ describe('Ultra Prism attacks', () => {
     expect(ash(after).extraTurn).toBeUndefined();
     const next = act(after, 'ash', { type: 'END_TURN' });
     expect(next.currentPlayer).toBe('misty');
+  });
+
+  it("Timeless-GX: on the extra turn, the opponent's last turn is the one they played (Exact Revenge; the user's, 2026-12-16)", () => {
+    const s = setup(dialga, big, { bench: [toxicroak] });
+    // Misty's last turn (turn 2) Knocked Out a Fighting Pokémon of Ash's.
+    Object.assign(ash(s), { knockedOutByAttack: s.turn - 1, knockedOutByAttackTypes: ['fighting'] });
+    misty(s).lastTurnPlayed = s.turn - 1;
+    const extra = attack(s, 0);
+    expect([extra.currentPlayer, extra.turn, misty(extra).lastTurnPlayed]).toEqual(['ash', s.turn + 1, s.turn - 1]);
+    // Toxicroak comes in for the extra turn: Misty's last turn is still turn 2, not turn 3 (Ash's own).
+    [ash(extra).active, ash(extra).bench[0]] = [ash(extra).bench[0]!, ash(extra).active];
+    ash(extra).active!.energy = [card({ id: 'psychic' })];
+    expect(misty(attack(extra, 0)).active!.damage).toBe(150 + 120);
+  });
+
+  it("Timeless-GX: Lillie's Full Force's trim still happens before the extra turn (the user's, 2026-12-16)", () => {
+    const s = setup(dialga, big);
+    const lillie = hand(s, 'ash', fullForce);
+    const played = play(s, lillie);
+    expect(ash(played).hand.length).toBeGreaterThan(2);
+    // The hand's cards all the same: trimmed at once (the same-card rule): 2 kept, and the extra turn's draw.
+    const same = attack(played, 0);
+    expect([same.currentPlayer, same.turn, ash(same).hand.length]).toEqual(['ash', s.turn + 1, 3]);
+    // Cards that differ: asked.
+    hand(played, 'ash', { id: 'water' });
+    const asked = attack(played, 0);
+    expect(asked.pendingChoice).toMatchObject({ player: 'ash', source: "Lillie's Full Force", kind: 'handToDeck' });
+    for (const end of settles(asked)) expect([end.currentPlayer, end.turn, ash(end).hand.length]).toEqual(['ash', s.turn + 1, 3]);
   });
 
   it("Timeless-GX: the extra turn is the player's own; a shield for the opponent's next turn lasts through it (the user's)", () => {

@@ -39,6 +39,7 @@ export function useAttack({ view, send, busy, confirm = (go) => go() }: { view: 
           powersOff: self.powersOffUntil !== undefined || opponent.powersOffUntil !== undefined,
           opponentPrizes: opponent.prizeCount,
           ownPrizes: self.prizeCount,
+          ...(opponent.lastTurnPlayed !== undefined && { opponentLastTurn: opponent.lastTurnPlayed }),
           ...(opponent.attackedWith && { opponentLastAttack: opponent.attackedWith }),
           ...(self.attackedWith && { ownLastAttack: self.attackedWith }),
           ...(self.gxUsed && { gxUsed: true }),

@@ -147,6 +147,8 @@ export interface PlayerView {
     lostZone?: CardInstance[];
     /** Its GX marker is turned over: it has used its GX attack this game (PlayerState's `gxUsed`). */
     gxUsed?: boolean;
+    /** The last turn it played: "your opponent's last turn" (opponentsLastTurn, after an extra turn). */
+    lastTurnPlayed?: number;
     /** Last turn no Pokémon Powers work (Goop Gas Attack). */
     powersOffUntil?: number;
     /** Ancient Wind: every Poké-Body is ignored this turn. */
@@ -292,6 +294,7 @@ export function getPlayerView(state: GameState, playerId: PlayerId): PlayerView 
       discard: opp.discard,
       ...(opp.lostZone?.length && { lostZone: opp.lostZone }),
       ...(opp.gxUsed && { gxUsed: true }),
+      ...(opp.lastTurnPlayed !== undefined && { lastTurnPlayed: opp.lastTurnPlayed }),
       ...(opp.powersOffUntil !== undefined && { powersOffUntil: opp.powersOffUntil }),
       ...(opp.bodiesOffTurn !== undefined && { bodiesOffTurn: opp.bodiesOffTurn }),
       ...(opp.hexManiacTurn !== undefined && { hexManiacTurn: opp.hexManiacTurn }),

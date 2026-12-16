@@ -641,6 +641,8 @@ export interface PlayerState {
   grassKnockedOutTurn?: number;
   /** Timeless-GX: the turn it was used; this player takes the next turn too, with no between-turns step (endTurn, beginNextTurn). */
   extraTurn?: number;
+  /** The last turn this player played (beginNextTurn): "your opponent's last turn" for the other player (opponentsLastTurn). */
+  lastTurnPlayed?: number;
   /** The types of its Pokémon Knocked Out during turn `turn`, by anything (Diantha; by the opponent's attack's damage: `knockedOutByAttackTypes`). */
   knockedOutTypes?: { turn: number; types: EnergyType[] };
   /** Bonnie: the turn its Zygarde-GX may use its GX attack even with the GX marker turned (attackSituation). */
@@ -2713,8 +2715,14 @@ function endTurn(state: GameState): ActionResult {
     p.effects!.preventAll = state.turn + 1;
     addLog(state, `Aero Unit-GX: every effect of attacks, damage too, is prevented on ${pokemonName(state, p)} during your opponent's next turn.`, ending.id);
   }
-  // Timeless-GX: the between-turns step is skipped before the player's extra turn (beginNextTurn).
-  if (ending.extraTurn === state.turn) return promoteOrBeginTurn(state);
+  // Timeless-GX: the between-turns step is skipped before the player's extra turn (beginNextTurn). Lillie's Full Force's trim
+  // still happens (the user's, 2026-12-16).
+  if (ending.extraTurn === state.turn) {
+    const trim = fullForceTrim(state);
+    if (!trim) return promoteOrBeginTurn(state);
+    state.pendingChoice = trim;
+    return ok(state);
+  }
   onCheckup?.(state, 'start');
   // Between turns no player's turn is under way (Unlucky Wind).
   state.checkingUp = true;
@@ -2839,6 +2847,8 @@ function beginNextTurn(state: GameState): ActionResult {
   // Timeless-GX: the same player takes the next turn.
   const again = state.players[state.currentPlayer]!.extraTurn === state.turn;
   delete state.players[state.currentPlayer]!.extraTurn;
+  // "Your opponent's last turn" (opponentsLastTurn) is the last one a player played: an extra turn puts it further back.
+  state.players[state.currentPlayer]!.lastTurnPlayed = state.turn;
   if (again) extraTurnClock(state);
   else state.currentPlayer = opponentOf(state, state.currentPlayer);
   state.turn += 1;
@@ -2873,13 +2883,21 @@ function beginNextTurn(state: GameState): ActionResult {
 }
 
 /**
+ * Lillie's Full Force: as the turn it was played ends, cards from the hand shuffled into the deck until 2 are left (asked
+ * between turns, and before an extra turn too: endTurn).
+ */
+function fullForceTrim(state: GameState): PendingChoice | null {
+  const forced = state.players[state.currentPlayer]!;
+  return forced.fullForceTurn === state.turn && forced.hand.length >= 3 ? { player: forced.id, source: "Lillie's Full Force", kind: 'handToDeck', count: forced.hand.length - 2, shuffle: true, betweenTurns: true } : null;
+}
+
+/**
  * 1999 rules Pokémon Checkup, run after every turn. Conditions are handled one at a time for
  * both actives, in this order: Poisoned, Burned, Asleep, Paralyzed.
  */
 function betweenTurns(state: GameState) {
-  // Lillie's Full Force: as the turn ends, cards from the hand shuffled into the deck until 2 are left.
-  const forced = state.players[state.currentPlayer]!;
-  if (forced.fullForceTurn === state.turn && forced.hand.length >= 3) (state.queuedChoices ??= []).push({ player: forced.id, source: "Lillie's Full Force", kind: 'handToDeck', count: forced.hand.length - 2, shuffle: true, betweenTurns: true });
+  const trim = fullForceTrim(state);
+  if (trim) (state.queuedChoices ??= []).push(trim);
   // Dig Trap: the Pokémon that used it, still its player's Active Pokémon, puts 6 damage counters on one of the opponent's Benched Pokémon.
   for (const id of state.playerOrder) {
     const active = state.players[id]!.active;

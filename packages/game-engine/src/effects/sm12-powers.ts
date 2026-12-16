@@ -26,7 +26,7 @@ import { isPokemonCard, isPokemonGX, lookupCard, namesMatch, type CardLibrary } 
 import { afflictBetweenTurns, evolvesOnto, opponentOf, type InPlayPokemon, type PlayerState } from '../engine.js';
 import { pokemonAt, type PowerEffect, type PowerSituation } from '../powers.js';
 import { shuffle } from '../rng.js';
-import { addLog, cardsOf, evolvedFromHand, flipCoin, inPlayDef, pokemonName, toDiscard } from '../status.js';
+import { addLog, cardsOf, evolvedFromHand, flipCoin, inPlayDef, pokemonName, toDiscard, opponentsLastTurn } from '../status.js';
 import { ABILITY, energyCardOf, inPlay, onlyBenched, targetOf } from './common.js';
 import { BW8_POWERS } from './bw8-powers.js';
 import { SM7_POWERS } from './sm7-powers.js';
@@ -275,7 +275,7 @@ export const SM12_POWERS: Record<string, PowerEffect> = {
   'sm12-95': {
     ...ABILITY,
     oncePerTurn: true,
-    blocked: (s) => usedThisTurn(s, 'Dance of Tribute') ?? (s.me.knockedOutTurn === s.turn - 1 ? null : "None of your Pokémon were Knocked Out during your opponent's last turn"),
+    blocked: (s) => usedThisTurn(s, 'Dance of Tribute') ?? (s.me.knockedOutTurn === opponentsLastTurn(s.turn, s.opp.lastTurnPlayed) ? null : "None of your Pokémon were Knocked Out during your opponent's last turn"),
     use(ctx) {
       ctx.me.powerTurns = { ...ctx.me.powerTurns, 'Dance of Tribute': ctx.state.turn };
       const drawn = ctx.me.deck.splice(0, 3);

@@ -24,12 +24,12 @@
 // Rosa searches a Pokémon, then a Trainer card, then a basic Energy card, each shown, up to 1; Roxie discards 1 or 2 Pokémon that
 // aren't Pokémon-GX or -EX (it can't be played with none), and Blow-Away Bomb's counters are put whenever a Koffing or Weezing
 // is discarded so (each card once; no question asked); Will makes the first coin heads (the player's choice taken as heads, the
-// usual pick), for any of the player's flips this turn; Lillie's Full Force's trim is skipped after an extra turn (Timeless-GX,
-// Supreme Puff-GX skip the between-turns step; `extraTurnClock` exists, but the user hasn't ruled: #114).
+// usual pick), for any of the player's flips this turn; Lillie's Full Force's trim happens before an extra turn too (the user's ruling,
+// 2026-12-16, #114: Timeless-GX and Supreme Puff-GX skip the between-turns step, not the trim; engine.ts' fullForceTrim).
 import { hasType, isPokemonCard, isPokemonGX, lookupCard, type CardLibrary } from '../cards.js';
 import { activeLock, evolveError, type CardInstance } from '../engine.js';
 import { trainerProof } from '../powers.js';
-import { addLog, inPlayDef, omegaBarrier, pokemonName, toDiscard } from '../status.js';
+import { addLog, inPlayDef, omegaBarrier, pokemonName, toDiscard, opponentsLastTurn } from '../status.js';
 import { isItemCard, swapActive, targetsOf, type TrainerChoiceSpec, type TrainerContext, type TrainerEffect, type TrainerSituation } from '../trainers.js';
 import { inPlay } from './common.js';
 import { tool } from './neo1-trainers.js';
@@ -289,7 +289,7 @@ export const SM12_TRAINERS: Record<string, TrainerEffect> = {
   // card and a basic Energy card from the deck, shown.
   'sm12-204': {
     supporter: true,
-    blocked: (s) => (s.me.knockedOutTurn === s.turn - 1 ? (s.deckCount ? null : 'Your deck is empty') : "You can play Rosa only if one of your Pokémon was Knocked Out during your opponent's last turn"),
+    blocked: (s) => (s.me.knockedOutTurn === opponentsLastTurn(s.turn, s.opp.lastTurnPlayed) ? (s.deckCount ? null : 'Your deck is empty') : "You can play Rosa only if one of your Pokémon was Knocked Out during your opponent's last turn"),
     play(ctx) {
       ctx.pend({ source: 'Rosa', kind: 'pickFromDeck', filter: 'pokemon', reveal: true, optional: true });
       (ctx.state.queuedChoices ??= []).push({ player: ctx.me.id, source: 'Rosa', kind: 'pickFromDeck', filter: 'trainer', reveal: true, optional: true }, { player: ctx.me.id, source: 'Rosa', kind: 'pickFromDeck', filter: 'basicEnergy', reveal: true, optional: true });

@@ -20,7 +20,7 @@
 // anyway is allowed: the deck is shuffled).
 import { hasType, isUltraBeast, lookupCard } from '../cards.js';
 import { isSpecialEnergy, retireStadium, type InPlayPokemon, type Target } from '../engine.js';
-import { energyProtected, inPlayDef, omegaBarrier, pokemonName, toDiscard } from '../status.js';
+import { energyProtected, inPlayDef, omegaBarrier, pokemonName, toDiscard, opponentsLastTurn } from '../status.js';
 import { trainerProof } from '../powers.js';
 import { otherHandCards, targetsOf, theirs, type EnergyEffect, type TrainerEffect, type TrainerSituation } from '../trainers.js';
 import { energyCardOf } from './common.js';
@@ -87,7 +87,7 @@ export const SM6_TRAINERS: Record<string, TrainerEffect> = {
   'sm6-105': {
     supporter: true,
     blocked: (s) =>
-      s.me.knockedOutTypes?.turn !== s.turn - 1 || !s.me.knockedOutTypes.types.includes('fairy')
+      s.me.knockedOutTypes?.turn !== opponentsLastTurn(s.turn, s.opp.lastTurnPlayed) || !s.me.knockedOutTypes.types.includes('fairy')
         ? "You can play Diantha only if 1 of your Fairy Pokémon was Knocked Out during your opponent's last turn"
         : s.me.discard.length
           ? null

@@ -11,7 +11,7 @@ import type { AttackContext, AttackEffect, ChoiceSpec } from '../attacks.js';
 import { hasType, isBasicEnergy, isBasicInPlay, lookupCard, namesMatch, type CardLibrary } from '../cards.js';
 import { retireStadium, counts, discardTool, energyPool, isEnergyCardOf, isSpecialEnergy, type CardInstance, type InPlayPokemon, type Target } from '../engine.js';
 import { shuffle } from '../rng.js';
-import { toDiscard, evolvedFromName, inPlayDef, pokemonName, isEvolved, stadiumInPlay } from '../status.js';
+import { toDiscard, evolvedFromName, inPlayDef, pokemonName, isEvolved, stadiumInPlay, opponentsLastTurn } from '../status.js';
 import { attachFromDiscard } from './neo3.js';
 import { benchedSlots, damageChosen, energyCards, headsUntilTails, inPlay, opponentBenchChoice, opponentTargets, same, targetOf } from './common.js';
 import { DP1, removeDefenderEnergy, shuffleIntoDeck } from './dp1.js';
@@ -44,7 +44,7 @@ const basicEnergy = (cards: CardLibrary, p: InPlayPokemon) => p.energy.filter((e
 /** The damage an attack did to the attacker during the opponent's last turn (0 if none). */
 const damagedLastTurn = (ctx: AttackContext) => {
   const last = ctx.attacker.effects?.attackedOn;
-  return last && last.turn === ctx.turn - 1 ? last.damage : 0;
+  return last && last.turn === opponentsLastTurn(ctx.turn, ctx.opp.lastTurnPlayed) ? last.damage : 0;
 };
 
 /** The player has a Pokémon of each name in play. */

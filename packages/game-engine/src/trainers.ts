@@ -51,7 +51,7 @@ export interface TrainerSituation {
   /** The Trainer card being played. */
   card: CardInstance;
   me: Side & Pick<PlayerState, 'hand' | 'noTrainersUntil' | 'supporterTurn' | 'noSupportersUntil' | 'noItemsUntil' | 'noItemCardsUntil' | 'secondSupporterTurn' | 'knockedOutTurn' | 'noToolsStadiumsUntil' | 'noStadiumsUntil' | 'attackEffects'> & Partial<Pick<PlayerState, 'noHandCardsUntil' | 'knockedOutTypes' | 'surgeTurn' | 'supportersPlayed'>>;
-  opp: Side & Pick<PlayerState, 'attackEffects'>;
+  opp: Side & Pick<PlayerState, 'attackEffects'> & Partial<Pick<PlayerState, 'lastTurnPlayed'>>;
   deckCount: number;
   cards: CardLibrary;
   turn: number;

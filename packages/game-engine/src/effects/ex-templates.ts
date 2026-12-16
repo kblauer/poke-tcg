@@ -10,7 +10,7 @@ import { hasType, isBasicEnergy, isBasicPokemon, lookupCard, namesMatch, typesOf
 import type { PendingChoice } from '../trainers.js';
 import { retireStadium, counts, discardTool, energyPool, isSpecialEnergy, newInPlay, PRIZE_COUNT, retreatCost, type Affliction, type CardInstance, type InPlayPokemon, type Target } from '../engine.js';
 import { nextRandom, shuffle } from '../rng.js';
-import { toDiscard, clearSpecialConditions, devolvable, evolvedFromName, hasSpecialCondition, inPlayDef, openBenchSlot, pokemonName, isEvolved, activeStadium, stadiumInPlay } from '../status.js';
+import { toDiscard, clearSpecialConditions, devolvable, evolvedFromName, hasSpecialCondition, inPlayDef, openBenchSlot, pokemonName, isEvolved, activeStadium, stadiumInPlay, opponentsLastTurn } from '../status.js';
 import { askAfter, benchedSlots, benchSearch, benchTarget, charmFor, discardOwn, discardOwnEnergy, discardToUse, energyCardOf, energyCanMove, extraEnergy, flipToInflict, flipToProtect, guardNext, headsUntilTails, inflicts, inPlay, lure, opponentSwitches, perHeads, recoil, tailsSelfDamage } from './common.js';
 import { copyAttack, discardDefenderTrainers } from './ecard2.js';
 import { discardAtRandom, eachDefending, energyAmount, restNextTurn } from './ex1.js';
@@ -707,7 +707,7 @@ const defenderRetreat = (ctx: AttackContext) => retreatCost(ctx.defender, ctx.st
 /** The damage an attack did to the attacker during the opponent's last turn (0 if none). */
 const damagedLastTurn = (ctx: AttackContext) => {
   const last = ctx.attacker.effects?.attackedOn;
-  return last && last.turn === ctx.turn - 1 ? last.damage : 0;
+  return last && last.turn === opponentsLastTurn(ctx.turn, ctx.opp.lastTurnPlayed) ? last.damage : 0;
 };
 
 /** All the Energy cards of `type` attached to the attacker, discarded. */
@@ -1157,7 +1157,7 @@ const BW_TEMPLATES: Record<string, AttackTemplate> = {
   revenge: {
     pattern: re("if any of your pokemon were knocked out by damage from an opponent's attack during his or her last turn, this attack does (\\d+) damage plus (\\d+) more damage"),
     fits: sameBase(0),
-    make: (_, [base, more]) => bonusIf(num(base), num(more), (ctx) => ctx.me.knockedOutByAttack === ctx.turn - 1),
+    make: (_, [base, more]) => bonusIf(num(base), num(more), (ctx) => ctx.me.knockedOutByAttack === opponentsLastTurn(ctx.turn, ctx.opp.lastTurnPlayed)),
   },
   // Round: each of the player's Pokémon in play with an attack called Round, the attacker too.
   round: {

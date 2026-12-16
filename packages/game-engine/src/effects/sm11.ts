@@ -86,7 +86,7 @@ import type { AttackContext, AttackEffect, AttackSituation, ChoiceSpec } from '.
 import { hasType, isGXAttack, isPokemonCard, isPokemonGX, isUltraBeast, lookupCard, namesMatch, typesOf, type CardLibrary, type EnergyType, type PokemonCardDef } from '../cards.js';
 import { energyPool, energyProvided, retreatCost, type CardInstance, type InPlayPokemon, type Target } from '../engine.js';
 import { shuffle } from '../rng.js';
-import { activeStadium, baseUid, benchRoom, cleanCard, inPlayDef, isEvolved, pokemonName, toDiscard } from '../status.js';
+import { activeStadium, baseUid, benchRoom, cleanCard, inPlayDef, isEvolved, pokemonName, toDiscard, opponentsLastTurn } from '../status.js';
 import { isItemCard } from '../trainers.js';
 import { template } from './bw2.js';
 import { shuffleSelf } from './bw5.js';
@@ -577,7 +577,7 @@ const SM11_B: Record<string, Record<string, AttackEffect>> = {
     'Turn the Tables': {
       run(ctx) {
         const last = ctx.opp.attackedWith;
-        if (!last || last.turn !== ctx.turn - 1 || !isGXAttack(last.attack)) return ctx.log("Turn the Tables did nothing: your opponent's Pokémon didn't use a GX attack during their last turn.");
+        if (!last || last.turn !== opponentsLastTurn(ctx.turn, ctx.opp.lastTurnPlayed) || !isGXAttack(last.attack)) return ctx.log("Turn the Tables did nothing: your opponent's Pokémon didn't use a GX attack during their last turn.");
         if (ctx.opp.active && reachesDefender(ctx)) shuffleIntoDeck(ctx, ctx.opp, ctx.opp.active);
       },
     },
@@ -911,7 +911,7 @@ const SM11_B: Record<string, Record<string, AttackEffect>> = {
   'sm11-184': {
     'Avenging Heart': {
       run(ctx) {
-        const taken = ctx.opp.prizesTaken?.turn === ctx.turn - 1 ? ctx.opp.prizesTaken.count : 0;
+        const taken = ctx.opp.prizesTaken?.turn === opponentsLastTurn(ctx.turn, ctx.opp.lastTurnPlayed) ? ctx.opp.prizesTaken.count : 0;
         ctx.hit(30 + 50 * taken);
       },
     },

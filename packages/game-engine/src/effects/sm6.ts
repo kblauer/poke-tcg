@@ -39,7 +39,7 @@ import type { AttackEffect, AttackSituation, ChoiceSpec } from '../attacks.js';
 import { hasType, isBasicEnergy, isUltraBeast, lookupCard, namesMatch, type EnergyType } from '../cards.js';
 import { heldTools, retireStadium, retreatCost, type InPlayPokemon, type Target } from '../engine.js';
 import { shuffle } from '../rng.js';
-import { activeStadium, countersMoved, inPlayDef, pokemonName, stadiumInPlay, stadiumInPlayName, toDiscard } from '../status.js';
+import { activeStadium, countersMoved, inPlayDef, pokemonName, stadiumInPlay, stadiumInPlayName, toDiscard, opponentsLastTurn } from '../status.js';
 import { BW7 } from './bw7.js';
 import { BW8 } from './bw8.js';
 import { shuffleSelf } from './bw5.js';
@@ -308,7 +308,7 @@ export const SM6: Record<string, Record<string, AttackEffect>> = {
   'sm6-64': {
     'Exact Revenge': {
       run(ctx) {
-        ctx.hit(ctx.me.knockedOutByAttack === ctx.turn - 1 && !!ctx.me.knockedOutByAttackTypes?.includes('psychic') ? 120 : 50);
+        ctx.hit(ctx.me.knockedOutByAttack === opponentsLastTurn(ctx.turn, ctx.opp.lastTurnPlayed) && !!ctx.me.knockedOutByAttackTypes?.includes('psychic') ? 120 : 50);
       },
     },
   },

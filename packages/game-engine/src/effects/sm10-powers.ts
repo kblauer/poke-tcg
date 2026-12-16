@@ -32,7 +32,7 @@ import { hasType, isPokemonGX, lookupCard, namesMatch, type CardLibrary } from '
 import { afflictBetweenTurns, evolvesOnto, opponentOf, retireStadium, type InPlayPokemon, type PlayerState } from '../engine.js';
 import { pokemonAt, type PowerEffect, type PowerSituation } from '../powers.js';
 import { shuffle } from '../rng.js';
-import { cardsOf, evolvedFromHand, inPlayDef, openBenchSlot, pokemonName, stadiumInPlay, toDiscard } from '../status.js';
+import { cardsOf, evolvedFromHand, inPlayDef, openBenchSlot, pokemonName, stadiumInPlay, toDiscard, opponentsLastTurn } from '../status.js';
 import { energyEffect, trainerEffect } from './index.js';
 import { ABILITY, energyCardOf, inPlay, onEvolveMay, onlyBenched, targetOf } from './common.js';
 
@@ -358,7 +358,7 @@ export const SM10_POWERS: Record<string, PowerEffect> = {
   'sm10-149': {
     ...ABILITY,
     oncePerTurn: true,
-    blocked: (s) => usedThisTurn(s, 'Cat Walk') ?? (s.me.gxKnockedOutTurn === s.turn - 1 ? (s.counts.deck ? null : 'Your deck is empty') : 'None of your Pokémon-GX or Pokémon-EX was Knocked Out during your opponent\'s last turn'),
+    blocked: (s) => usedThisTurn(s, 'Cat Walk') ?? (s.me.gxKnockedOutTurn === opponentsLastTurn(s.turn, s.opp.lastTurnPlayed) ? (s.counts.deck ? null : 'Your deck is empty') : 'None of your Pokémon-GX or Pokémon-EX was Knocked Out during your opponent\'s last turn'),
     use(ctx) {
       ctx.me.powerTurns = { ...ctx.me.powerTurns, 'Cat Walk': ctx.state.turn };
       ctx.pend({ kind: 'pickFromDeck', source: 'Cat Walk', filter: 'any', count: 2, optional: true });

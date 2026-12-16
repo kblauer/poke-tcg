@@ -39,7 +39,7 @@ import { type AttackContext, type AttackEffect, type AttackSituation, type Choic
 import { scoopUpBlocked } from '../powers.js';
 import { isBasicInPlay, isBasicPokemon, isGXAttack, isPokemonCard, isPokemonGX, lookupCard, type CardLibrary } from '../cards.js';
 import { counts, energyPool, newInPlay, retreatCost, type CardInstance, type InPlayPokemon } from '../engine.js';
-import { activeStadium, cardsOf, countersMoved, openBenchSlot, pokemonName, stadiumInPlay, toDiscard } from '../status.js';
+import { activeStadium, cardsOf, countersMoved, openBenchSlot, pokemonName, stadiumInPlay, toDiscard, opponentsLastTurn } from '../status.js';
 import { isItemCard } from '../trainers.js';
 import { attackEffect } from './index.js';
 import { benchedSlots, discardOwnEnergy, energyCardOf, energyCards, headsUntilTails, inPlay, same } from './common.js';
@@ -52,9 +52,9 @@ import { PL3 } from './pl3.js';
 import { snipeChosen, template } from './bw2.js';
 
 /** The opponent's Pokémon used an attack that isn't a GX attack (nor Copycat) during their last turn: that attack (Copycat). */
-const copied = (s: Pick<AttackSituation, 'opponentLastAttack' | 'turn'>) => {
+const copied = (s: Pick<AttackSituation, 'opponentLastAttack' | 'turn' | 'opponentLastTurn'>) => {
   const last = s.opponentLastAttack;
-  return last && last.turn === s.turn - 1 && !isGXAttack(last.attack) && last.attack.name !== 'Copycat' ? last : undefined;
+  return last && last.turn === opponentsLastTurn(s.turn, s.opponentLastTurn) && !isGXAttack(last.attack) && last.attack.name !== 'Copycat' ? last : undefined;
 };
 
 /** The Pokémon cards in a discard pile. */
@@ -390,7 +390,7 @@ export const SM2: Record<string, Record<string, AttackEffect>> = {
   'sm2-65': {
     'Settle the Score': {
       run(ctx) {
-        const taken = ctx.opp.prizesTaken?.turn === ctx.turn - 1 ? ctx.opp.prizesTaken.count : 0;
+        const taken = ctx.opp.prizesTaken?.turn === opponentsLastTurn(ctx.turn, ctx.opp.lastTurnPlayed) ? ctx.opp.prizesTaken.count : 0;
         ctx.hit(20 + 80 * taken);
       },
     },

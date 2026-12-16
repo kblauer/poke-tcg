@@ -35,7 +35,7 @@
 import { hasType, isPokemonGX, lookupCard, type CardLibrary, type EnergyType } from '../cards.js';
 import { discardTheirEnergy, isSpecialEnergy, retireStadium, type GameState, type InPlayPokemon, type PlayerId, type PlayerState, type Target } from '../engine.js';
 import { askChoice, energyKept, pokemonAt, powerActive, pokemonPower, trainerProof } from '../powers.js';
-import { baseUid, cleanCard, clearSpecialConditions, energyProtected, hasSpecialCondition, inPlayDef, omegaBarrier, pokemonName, stadiumInPlay, toDiscard, undoGuarded } from '../status.js';
+import { baseUid, cleanCard, clearSpecialConditions, energyProtected, hasSpecialCondition, inPlayDef, omegaBarrier, pokemonName, stadiumInPlay, toDiscard, undoGuarded, opponentsLastTurn } from '../status.js';
 import { swapActive, targetsOf, type TrainerEffect, type TrainerSituation } from '../trainers.js';
 import { trainerEffect } from './index.js';
 import { tool } from './neo1-trainers.js';
@@ -347,7 +347,7 @@ export const SM8_TRAINERS: Record<string, TrainerEffect> = {
   // the opponent's hand shuffled into their deck.
   'sm8-186': {
     supporter: true,
-    blocked: (s) => (s.me.knockedOutTypes?.turn === s.turn - 1 && s.me.knockedOutTypes.types.includes('psychic') ? null : 'You can play Morty only if one of your Psychic Pokémon was Knocked Out during your opponent\'s last turn'),
+    blocked: (s) => (s.me.knockedOutTypes?.turn === opponentsLastTurn(s.turn, s.opp.lastTurnPlayed) && s.me.knockedOutTypes.types.includes('psychic') ? null : 'You can play Morty only if one of your Psychic Pokémon was Knocked Out during your opponent\'s last turn'),
     play(ctx) {
       if (!ctx.opp.hand.length) return ctx.log("Morty: your opponent's hand is empty.");
       ctx.log(`Morty: your opponent's hand is ${ctx.opp.hand.map((c) => lookupCard(ctx.state.cards, c.defId).name).join(', ')}.`);

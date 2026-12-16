@@ -589,6 +589,13 @@ export function benchRoom(of: BenchOf, cards: CardLibrary, stadium?: CardInstanc
 }
 
 /** Damage counters moved off a Pokémon, not removed: Heal Block lets them go (engine.ts). */
+/**
+ * "Your opponent's last turn" (the user's, 2026-12-16): the last turn the opponent played (their `lastTurnPlayed`), which an
+ * extra turn (Timeless-GX, Supreme Puff-GX) puts further back than turn - 1; turn - 1 when it isn't known (a view, a test).
+ * Every "during your opponent's last turn" reads it (rules-lint fails on `turn - 1` by hand).
+ */
+export const opponentsLastTurn = (turn: number, lastTurnPlayed?: number) => lastTurnPlayed ?? turn - 1;
+
 export function countersMoved(state: Pick<GameState, 'countersMoved'>, from: InPlayPokemon, amount: number) {
   if (amount <= 0) return;
   const moved = (state.countersMoved ??= {});

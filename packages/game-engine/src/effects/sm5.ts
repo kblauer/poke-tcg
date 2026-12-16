@@ -26,7 +26,9 @@
 // needs the Supporter played from the hand this turn to be a Cynthia; Timeless-GX: the player takes the next turn too and
 // the between-turns step is skipped (`extraTurn`, endTurn), the extra turn counting as the player's own (the user's ruling,
 // 2026-12-15): an effect lasting through the opponent's next turn lasts through their real next turn, and one for the
-// player's next turn is for the extra turn (engine.ts' extraTurnClock); Zero Vanish-GX shuffles the Energy cards from each of the
+// player's next turn is for the extra turn (engine.ts' extraTurnClock); and "your opponent's last turn", on the extra
+// turn, is the turn the opponent last played (the user's ruling, 2026-12-16, #105: opponentsLastTurn, status.ts), Lillie's
+// Full Force's trim still happening before it (the user's, #114: fullForceTrim); Zero Vanish-GX shuffles the Energy cards from each of the
 // opponent's Pokémon the attack can affect; Own the Place discards the Stadium only if the opponent played it; Toss Aside
 // discards at random down to 3; Identify shows the hand (Bodyguard keeps it); Resource Management puts the cards picked on
 // the bottom, the first picked at the very bottom; Beauty-GX counts 6 less the opponent's Prize cards left (perPrizeTaken);
@@ -41,7 +43,7 @@ import { hasType, isBasicInPlay, lookupCard, namesMatch, typesOf } from '../card
 import { energyPool, PRIZE_COUNT, retireStadium, type CardInstance, type InPlayPokemon } from '../engine.js';
 import { pokemonPower } from '../powers.js';
 import { shuffle } from '../rng.js';
-import { activeStadium, cleanCard, countersMoved, inPlayDef, openBenchSlot, pokemonName, stadiumInPlay, toDiscard } from '../status.js';
+import { activeStadium, cleanCard, countersMoved, inPlayDef, openBenchSlot, pokemonName, stadiumInPlay, toDiscard, opponentsLastTurn } from '../status.js';
 import { askAfter, benchedSlots, discardOwnEnergy, energyCardOf, energyCards, energyCanMove, headsUntilTails, inPlay, same } from './common.js';
 import { discardOppEnergy, oppEnergyChoices } from './bw2.js';
 import { shuffleSelf } from './bw5.js';
@@ -233,7 +235,7 @@ export const SM5: Record<string, Record<string, AttackEffect>> = {
   },
   // Toxicroak – Exact Revenge: 70 more if a Fighting Pokémon of the player's was Knocked Out by the opponent's attack last turn.
   'sm5-57': {
-    'Exact Revenge': { run: (ctx) => void ctx.hit(ctx.me.knockedOutByAttack === ctx.turn - 1 && !!ctx.me.knockedOutByAttackTypes?.includes('fighting') ? 120 : 50) },
+    'Exact Revenge': { run: (ctx) => void ctx.hit(ctx.me.knockedOutByAttack === opponentsLastTurn(ctx.turn, ctx.opp.lastTurnPlayed) && !!ctx.me.knockedOutByAttackTypes?.includes('fighting') ? 120 : 50) },
   },
   // Cresselia – Lunar Payback: an Energy discarded from it, then its damage counters and the Defending Pokémon's swapped.
   'sm5-59': {

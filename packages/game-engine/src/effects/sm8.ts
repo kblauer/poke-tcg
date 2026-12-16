@@ -50,7 +50,7 @@ import { pokemonOn, targetsIn, type AttackContext, type AttackEffect, type Choic
 import { hasType, isBasicEnergy, isBasicInPlay, isPokemonCard, isPokemonGX, isTrainerCard, isUltraBeast, lookupCard, type CardLibrary } from '../cards.js';
 import { counts, discardTool, energyPool, energyProvided, isSpecialEnergy, retireStadium, toolsOf, type InPlayPokemon, type PlayerState } from '../engine.js';
 import { shuffle } from '../rng.js';
-import { activeStadium, benchRoom, cardsOf, cleanCard, effectId, inPlayDef, isEvolved, pokemonName, stadiumInPlay, toDiscard } from '../status.js';
+import { activeStadium, benchRoom, cardsOf, cleanCard, effectId, inPlayDef, isEvolved, pokemonName, stadiumInPlay, toDiscard, opponentsLastTurn } from '../status.js';
 import { isItemCard } from '../trainers.js';
 import { attackEffect } from './index.js';
 import { template } from './bw2.js';
@@ -599,7 +599,7 @@ export const SM8: Record<string, Record<string, AttackEffect>> = {
     'Reply Strongly': {
       run(ctx) {
         const last = ctx.attacker.effects?.attackedOn;
-        ctx.hit(last && last.turn === ctx.turn - 1 && last.damage > 0 ? 100 : 20);
+        ctx.hit(last && last.turn === opponentsLastTurn(ctx.turn, ctx.opp.lastTurnPlayed) && last.damage > 0 ? 100 : 20);
       },
     },
   },

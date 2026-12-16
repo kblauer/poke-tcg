@@ -58,6 +58,12 @@ const TYPE = '#204 area 3: one printed type compared (dual types, Kecleon)';
 
 const RULES: Rule[] = [
   {
+    name: "\"Your opponent's last turn\" by hand: use opponentsLastTurn (status.ts: an extra turn puts it further back; the user's, 2026-12-16)",
+    pattern: /\bturn - 1\b/i,
+    skip: /^status\.ts$/,
+    allowed: {},
+  },
+  {
     name: 'Bench room by hand: use openBenchSlot/benchRoom (they know Narrow Gym, Giant Stump and Dittobolic)',
     pattern: /bench\.(?:indexOf\(null\)|includes\(null\)|some\(\((\w+)\) => !\1\)|findIndex\(\((\w+)\) => !\2\)|every\(Boolean\)|every\(\((\w+)\) => \3\))/,
     allowed: {

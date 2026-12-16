@@ -10,7 +10,7 @@
 import { hasType, isBasicEnergy, lookupCard, type CardLibrary } from '../cards.js';
 import { afflictBetweenTurns, counts, energyPool, isEnergyCardOf, opponentOf, type GameState, type InPlayPokemon, type PlayerId } from '../engine.js';
 import { discardsLocked, ownTargets, pokemonAt, type PowerChoiceSpec, type PowerEffect, type PowerSituation } from '../powers.js';
-import { toDiscard, addLog, countersMoved, inPlayDef, pokemonName, cleanCard } from '../status.js';
+import { toDiscard, addLog, countersMoved, inPlayDef, pokemonName, cleanCard, opponentsLastTurn } from '../status.js';
 import { swapActive } from '../trainers.js';
 import { inPlay, onlyActive, onlyBenched, POKE_BODY, targetOf } from './common.js';
 import { roughSkin } from './ex1-powers.js';
@@ -24,7 +24,7 @@ const usedThisTurn = (s: PowerSituation, name: string) => ((s.me.powerTurns?.[na
 /** Marks a once-a-turn-for-the-player power as used. */
 const markUsed = (ctx: Parameters<NonNullable<PowerEffect['use']>>[0], name: string) => void (ctx.me.powerTurns = { ...ctx.me.powerTurns, [name]: ctx.state.turn });
 /** One of the player's Pokémon was Knocked Out during the opponent's last turn (Minus Charge, Plus Charge). */
-const lostOne = (s: PowerSituation) => (s.me.knockedOutTurn === s.turn - 1 ? null : "None of your Pokémon were Knocked Out during your opponent's last turn");
+const lostOne = (s: PowerSituation) => (s.me.knockedOutTurn === opponentsLastTurn(s.turn, s.opp.lastTurnPlayed) ? null : "None of your Pokémon were Knocked Out during your opponent's last turn");
 /** Energy cards in the player's discard pile (SET), or basic ones of a type (Wear Cloak). */
 const discardEnergy = (s: PowerSituation) => s.me.discard.filter((c) => lookupCard(s.cards, c.defId).kind === 'energy');
 /** Damage counters off one of the player's Pokémon, logged. */

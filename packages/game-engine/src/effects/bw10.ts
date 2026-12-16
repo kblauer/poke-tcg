@@ -10,7 +10,7 @@
 import type { AttackEffect, ChoiceSpec } from '../attacks.js';
 import { lookupCard, namesMatch } from '../cards.js';
 import { counts, discardTool, energyPool, isSpecialEnergy, retireStadium, retreatCost, heldTool, type CardInstance } from '../engine.js';
-import { toDiscard, inPlayDef, isPlasmaPokemon, openBenchSlot, pokemonName, cleanCard, activeStadium } from '../status.js';
+import { toDiscard, inPlayDef, isPlasmaPokemon, openBenchSlot, pokemonName, cleanCard, activeStadium, opponentsLastTurn } from '../status.js';
 import { isItemCard } from '../trainers.js';
 import { benchedSlots, energyCanMove, energyCards, inPlay, opponentBenchChoice } from './common.js';
 import { energyCardOf } from './ex2.js';
@@ -46,7 +46,7 @@ export const BW10: Record<string, Record<string, AttackEffect>> = {
     Retribution: {
       run(ctx) {
         ctx.hit(20);
-        const avenged = ctx.me.knockedOutByAttack === ctx.turn - 1 && (ctx.me.knockedOutByAttackNames ?? []).some((n) => namesMatch(n, 'Escavalier'));
+        const avenged = ctx.me.knockedOutByAttack === opponentsLastTurn(ctx.turn, ctx.opp.lastTurnPlayed) && (ctx.me.knockedOutByAttackNames ?? []).some((n) => namesMatch(n, 'Escavalier'));
         const defender = ctx.opp.active;
         if (!avenged || !defender || !defender.energy.length || !reachesDefender(ctx) || !energyCanMove(ctx, defender)) return;
         const energy = defender.energy.map(cleanCard);

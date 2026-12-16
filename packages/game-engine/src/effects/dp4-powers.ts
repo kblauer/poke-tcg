@@ -9,7 +9,7 @@ import { isBasicEnergy, lookupCard, namesMatch } from '../cards.js';
 import { afflictBetweenTurns, type InPlayPokemon } from '../engine.js';
 import { discardsLocked, ownTargets, pokemonAt, type PowerEffect, type PowerSituation } from '../powers.js';
 import { nextRandom } from '../rng.js';
-import { toDiscard, addLog, clearSpecialConditions, hasSpecialCondition, inPlayDef, openBenchSlot, pokemonName, cleanCard } from '../status.js';
+import { toDiscard, addLog, clearSpecialConditions, hasSpecialCondition, inPlayDef, openBenchSlot, pokemonName, cleanCard, opponentsLastTurn } from '../status.js';
 import { inPlay, onlyActive, onlyBenched, POKE_BODY, targetOf } from './common.js';
 import { ECARD1_POWERS } from './ecard1-powers.js';
 import { EX12_POWERS } from './ex12-powers.js';
@@ -89,7 +89,7 @@ export const DP4_POWERS: Record<string, PowerEffect> = {
   // Slowking – Trump Card: one of the player's Pokémon Knocked Out last turn, any card from the deck.
   'dp4-28': {
     oncePerTurn: true,
-    blocked: (s) => (s.me.knockedOutTurn !== s.turn - 1 ? "None of your Pokémon were Knocked Out during your opponent's last turn" : s.counts.deck ? null : 'Your deck is empty'),
+    blocked: (s) => (s.me.knockedOutTurn !== opponentsLastTurn(s.turn, s.opp.lastTurnPlayed) ? "None of your Pokémon were Knocked Out during your opponent's last turn" : s.counts.deck ? null : 'Your deck is empty'),
     use: (ctx) => ctx.pend({ kind: 'pickFromDeck', source: 'Trump Card', filter: 'any', optional: true }),
   },
   // Unown H – HEAL: with Unown H, E, A and L on the Bench, every Special Condition off the Active Pokémon.

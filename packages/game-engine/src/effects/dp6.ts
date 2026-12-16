@@ -13,7 +13,7 @@ import { scoopUpBlocked } from '../powers.js';
 import { isBasicEnergy, lookupCard, namesMatch } from '../cards.js';
 import { counts, energyPool, type InPlayPokemon, type Target } from '../engine.js';
 import { shuffle } from '../rng.js';
-import { toDiscard, baseUid, countersMoved, devolvable, evolvedFromName, inPlayDef, pokemonName, removeTopEvolution, isEvolved, cardsOf, stadiumInPlay } from '../status.js';
+import { toDiscard, baseUid, countersMoved, devolvable, evolvedFromName, inPlayDef, pokemonName, removeTopEvolution, isEvolved, cardsOf, stadiumInPlay, opponentsLastTurn } from '../status.js';
 import { BASE1 } from './base1.js';
 import { benchedSlots, damageChosen, energyCards, inPlay, opponentBenchChoice, opponentSwitches, opponentTargets, same } from './common.js';
 import { discardOwnEnergy } from './dp1.js';
@@ -310,7 +310,7 @@ export const DP6: Record<string, Record<string, AttackEffect>> = {
     'Focus Punch': {
       run(ctx) {
         const hurt = ctx.attacker.effects?.attackedOn;
-        if (hurt && hurt.turn === ctx.turn - 1 && hurt.damage > 0) return ctx.log('Focus Punch did nothing.');
+        if (hurt && hurt.turn === opponentsLastTurn(ctx.turn, ctx.opp.lastTurnPlayed) && hurt.damage > 0) return ctx.log('Focus Punch did nothing.');
         ctx.hit(60);
       },
     },

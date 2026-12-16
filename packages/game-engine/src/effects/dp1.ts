@@ -10,7 +10,7 @@ import type { AttackContext, AttackEffect, ChoiceSpec } from '../attacks.js';
 import { hasType, lookupCard, type CardLibrary, type EnergyType } from '../cards.js';
 import { retireStadium, counts, discardTheirEnergy, energyPool, isSpecialEnergy, PRIZE_COUNT, retreatCost, type CardInstance, type InPlayPokemon, type PlayerState, type Target } from '../engine.js';
 import { shuffle } from '../rng.js';
-import { clearOnLeavingActive, countersMoved, devolvable, evolvedFromName, inPlayDef, pokemonName, removeTopEvolution, sameCards, cardsOf, activeStadium } from '../status.js';
+import { clearOnLeavingActive, countersMoved, devolvable, evolvedFromName, inPlayDef, pokemonName, removeTopEvolution, sameCards, cardsOf, activeStadium, opponentsLastTurn } from '../status.js';
 import { amnesia } from './base1.js';
 import { askAfter, benchedSlots, discardOwnEnergy, energyCanMove, energyCards, headsUntilTails, inPlay, leechSeed, opponentBenchChoice, opponentSwitches, opponentTargets, same } from './common.js';
 import { copyAttack } from './ecard2.js';
@@ -274,7 +274,7 @@ export const DP1: Record<string, Record<string, AttackEffect>> = {
     },
   },
   // Machamp – Revenge: 50 more if one of the player's Pokémon was Knocked Out by damage from the opponent's attack last turn.
-  'dp1-31': { Revenge: { run: (ctx) => void ctx.hit(ctx.me.knockedOutByAttack === ctx.turn - 1 ? 70 : 20) } },
+  'dp1-31': { Revenge: { run: (ctx) => void ctx.hit(ctx.me.knockedOutByAttack === opponentsLastTurn(ctx.turn, ctx.opp.lastTurnPlayed) ? 70 : 20) } },
   // Medicham – Force Palm: as many damage counters as Medicham has, on one of the opponent's Pokémon.
   'dp1-32': {
     'Force Palm': {

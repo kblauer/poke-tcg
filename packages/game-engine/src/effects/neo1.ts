@@ -16,7 +16,7 @@ import { lookupCard, namesMatch } from '../cards.js';
 import { isEnergyCardOf, type CardInstance, type InPlayPokemon, type PlayerState, type Target } from '../engine.js';
 import { hasPowerOrBody, powerActive } from '../powers.js';
 import { shuffle } from '../rng.js';
-import { toDiscard, baseUid, effectId, inPlayDef, pokemonName } from '../status.js';
+import { toDiscard, baseUid, effectId, inPlayDef, pokemonName, opponentsLastTurn } from '../status.js';
 import { attackEffect } from './index.js';
 import { amnesia } from './base1.js';
 import {
@@ -710,7 +710,7 @@ export const NEO1: Record<string, Record<string, AttackEffect>> = {
     'Fin Slap': {
       run(ctx) {
         const last = ctx.attacker.effects?.attackedOn;
-        ctx.hit(last && last.turn === ctx.turn - 1 && last.damage > 0 ? 30 : 20);
+        ctx.hit(last && last.turn === opponentsLastTurn(ctx.turn, ctx.opp.lastTurnPlayed) && last.damage > 0 ? 30 : 20);
       },
     },
   },
