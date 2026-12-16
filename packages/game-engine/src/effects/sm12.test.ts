@@ -64,6 +64,8 @@ const koffing = def(mon('sm12-76', 'Koffing', P, 60, [], power('Blow-Away Bomb')
 const swell = trainer('sm12-187', 'Chaotic Swell');
 const otherStadium = trainer('sm9-147', 'Lavender Town');
 const will = trainer('sm12-208', 'Will', { supporter: true });
+const guzma = trainer('sm3-115', 'Guzma', { supporter: true });
+const vibrava = def(mon('sm12-109', 'Vibrava', FI, 80, [['Flap', [FI, C], 40]], { stage: 'stage1', ...power('Obnoxious Whirring') }));
 
 let n = 0;
 const card = (d: CardDef | { id: string }): CardInstance => ({ uid: `${d.id}-${n++}`, defId: d.id });
@@ -239,6 +241,16 @@ describe('Cosmic Eclipse Abilities', () => {
     expect(applyAction(s, 'ash', { type: 'EVOLVE', cardUid: uid, target: 'active' }).ok).toBe(true);
     misty(s).active = poke(target);
     expect(error(applyAction(s, 'ash', { type: 'EVOLVE', cardUid: uid, target: 'active' }))).toMatch(/this turn/);
+  });
+
+  it("Obnoxious Whirring: every effect of the opponent's Supporter on it is undone (the user's, #311)", () => {
+    // Ash's Guzma switches Misty's Active Vibrava out: the switch is undone on Vibrava, while Ash's own Pokémon is switched.
+    const s = setup(target, vibrava, { bench: [small], oppBench: [small] });
+    const played = play(s, hand(s, 'ash', guzma), { oppTarget: 0, target: 0 });
+    expect([misty(played).active!.card.defId, ash(played).active!.card.defId]).toEqual(['sm12-109', 'test-small']);
+    // Without it, Guzma switches the opponent's Active Pokémon.
+    const plain = setup(target, small, { bench: [small], oppBench: [target] });
+    expect(misty(play(plain, hand(plain, 'ash', guzma), { oppTarget: 0, target: 0 })).active!.card.defId).toBe('test-target');
   });
 
   it('Ultra Burst: no attack until the opponent has 2 or fewer Prize cards left', () => {

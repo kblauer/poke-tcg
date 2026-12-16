@@ -47,7 +47,8 @@ import { tool } from './neo1-trainers.js';
  * undoGuarded), any card it put on one going to its owner's discard pile. Guarded: the player's own Pokémon under Trapping Thread
  * (from the opponent's attack, through this turn), and, for a Supporter card, the opponent's Fairy Pokémon while a working Ribombee
  * with Mysterious Buzz is on their Bench, and the opponent's Benched Water Pokémon while their Active Articuno's Blizzard Veil works
- * (Team Up; refreshHideout's `blizzardVeiled`; the user's, 2026-12-15). Pokémon Tools and Stadiums are never guarded against (they aren't "played to do" things to
+ * (Team Up; refreshHideout's `blizzardVeiled`; the user's, 2026-12-15), and the opponent's Pokémon with a working Obnoxious Whirring (Cosmic
+ * Eclipse Vibrava; the user's, 2026-12-16). Pokémon Tools and Stadiums are never guarded against (they aren't "played to do" things to
  * it, as Ω Barrier's reading). Their questions also skip the guarded Pokémon (trainers.ts' withoutProof).
  */
 export function withTrainerGuard<T>(state: GameState, player: PlayerId, defId: string, run: () => T): T {
@@ -65,6 +66,8 @@ export function withTrainerGuard<T>(state: GameState, player: PlayerId, defId: s
     ...snap(me, 'Trapping Thread', (p) => (p.effects?.trappingThread ?? -1) >= state.turn),
     ...(buzz ? snap(opp, 'Mysterious Buzz', (p) => hasType(inPlayDef(state.cards, p), 'fairy')) : []),
     ...(effect.supporter ? snap(opp, 'Blizzard Veil', (p) => !!p.blizzardVeiled) : []),
+    // Obnoxious Whirring (Cosmic Eclipse Vibrava): the opponent's working Pokémon with it (the user's, 2026-12-16, #311).
+    ...(effect.supporter ? snap(opp, 'Obnoxious Whirring', (p) => !!pokemonPower(p)?.obnoxiousWhirring && powerActive(p, state.cards, [me, opp])) : []),
   ];
   const before = state.pendingChoice;
   const queued = state.queuedChoices?.length ?? 0;

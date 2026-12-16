@@ -6,7 +6,8 @@
 // Little Grudge (onKnockedOutByAttack, a question between turns), Shining Vine as Red Signal (oppBenchPick's 'gust').
 // New rules: Swaying Strangle (poisonBarred), Power Cheer, Speed Cheer and Vitality Cheer (attacks.ts, attackError, refreshHideout;
 // only 1 of each), Beast Boost and Dusty Defense, Armor of the Sunne, Smug Face (guardFrom 'smugFace') in attacks.ts, Shadow Box
-// (garbotoxinStops), Obnoxious Whirring (withoutProof, as Mysterious Buzz), Fighter's Roar (evolveError), Blow-Away Bomb (Roxie,
+// (garbotoxinStops), Obnoxious Whirring (as Mysterious Buzz, the user's, 2026-12-16: every effect of the opponent's Supporter
+// cards on it undone, sm8-trainers.ts' withTrainerGuard, and their questions skip it, withoutProof), Fighter's Roar (evolveError), Blow-Away Bomb (Roxie,
 // sm12-trainers.ts), Blessing of the Moone (attachCard's `names`).
 // From the text (to confirm with the user): Shining Vine is once a turn for each Pokémon with it, for a Grass Energy card (basic
 // or Special) attached from the hand by any means while it's the Active Pokémon on its player's turn; Scatter flips at the end of
@@ -297,7 +298,7 @@ export const SM12_POWERS: Record<string, PowerEffect> = {
     use: (ctx) => ctx.pend({ kind: 'pickFromDeck', source: 'Blessing of the Moone', filter: 'energy', count: 2, optional: true, attach: true, attachOnly: { names: ['Solgaleo', 'Lunala'] } }),
   },
 
-  // Vibrava – Obnoxious Whirring: the opponent's Supporter cards do nothing to it (trainers.ts' withoutProof).
+  // Vibrava – Obnoxious Whirring: the opponent's Supporter cards do nothing to it (withTrainerGuard, withoutProof).
   'sm12-109': { ...ABILITY, obnoxiousWhirring: true },
 
   // Flygon-GX – Dusty Defense: as the Active Pokémon, its player's Pokémon take 30 less (attacks.ts).

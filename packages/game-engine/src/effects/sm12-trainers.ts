@@ -1,7 +1,7 @@
 // Cosmic Eclipse (sm12) Trainer cards, by card id. Its full arts and secret rares play as these (bw-reprints.ts); Giant Hearth's
-// gold print (sm12-263) plays as Unified Minds' card (sm11-197, the reprint table). Obnoxious Whirring (sm12-powers.ts) only
-// keeps the opponent's Supporter cards from choosing it (withoutProof); it belongs with Mysterious Buzz's withTrainerGuard
-// family (every effect undone), left for the user to rule.
+// gold print (sm12-263) plays as Unified Minds' card (sm11-197, the reprint table). Obnoxious Whirring (sm12-powers.ts) is
+// in Mysterious Buzz's guard (the user's, 2026-12-16, #311): every effect of the opponent's Supporter card on the Pokémon with it
+// is undone (sm8-trainers.ts' withTrainerGuard), and the card's questions skip it (withoutProof).
 // TAG TEAM Supporters (TCGdex doesn't mark them: TrainerEffect's `tagTeam`, read by Tag Call, Dual Calling and Beloved Pulse):
 // "When you play this card, you may discard N other cards from your hand" is asked before the card is played (`tagSupporter`:
 // don't first, then the cards), the bonus done before the card's own effect, as printed first.
