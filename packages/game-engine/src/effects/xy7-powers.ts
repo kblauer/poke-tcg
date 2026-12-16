@@ -16,7 +16,7 @@
 import { hasType } from '../cards.js';
 import { afflictBetweenTurns, type InPlayPokemon } from '../engine.js';
 import type { PowerEffect, PowerSituation } from '../powers.js';
-import { addLog, cardsOf, inPlayDef, openBenchSlot, pokemonName, activeStadium } from '../status.js';
+import { toDiscard, addLog, cardsOf, inPlayDef, openBenchSlot, pokemonName, activeStadium } from '../status.js';
 import { swapActive, type PendingChoice } from '../trainers.js';
 import { ABILITY, benchedSlots, energyCardOf } from './common.js';
 
@@ -56,7 +56,7 @@ export const XY7_POWERS: Record<string, PowerEffect> = {
       const slot = ctx.sourceTarget;
       if (slot === 'active' || ctx.me.bench[slot] !== ctx.source) return;
       ctx.me.bench[slot] = null;
-      ctx.me.discard.push(...cardsOf(ctx.source));
+      toDiscard(ctx.me, ...cardsOf(ctx.source));
       ctx.log(`Farewell Letter: discarded ${pokemonName(ctx.state, ctx.source)} and all cards attached to it.`);
       const drawn = ctx.me.deck.shift();
       if (!drawn) return ctx.log('The deck is empty.');

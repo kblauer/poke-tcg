@@ -14,7 +14,7 @@
 import { isBasicEnergy, lookupCard, type CardLibrary } from '../cards.js';
 import { activeLocked, afflictBetweenTurns, type CardInstance, type PlayerState } from '../engine.js';
 import { itemVeiled, trainerProof } from '../powers.js';
-import { isPlasmaPokemon } from '../status.js';
+import { toDiscard, isPlasmaPokemon } from '../status.js';
 import type { EnergyEffect, PendingChoice, TrainerContext, TrainerEffect } from '../trainers.js';
 import { otherHandCards, swapActive, targetsOf } from '../trainers.js';
 import { BASE1_TRAINERS } from './base1-trainers.js';
@@ -108,7 +108,7 @@ export const BW8_TRAINERS: Record<string, TrainerEffect> = {
     choices: (s) => [{ kind: 'cards', field: 'handUids', min: 1, max: 1, options: otherHandCards(s).filter((c) => isTeamPlasma(s.cards, c)), prompt: 'Choose a Team Plasma card to discard' }],
     play(ctx) {
       const gone = ctx.fromHand(ctx.me, ctx.choices.handUids!);
-      ctx.me.discard.push(...gone);
+      toDiscard(ctx.me, ...gone);
       ctx.log(`Discarded ${gone.map((c) => lookupCard(ctx.state.cards, c.defId).name).join(', ')}.`);
       ctx.draw(ctx.me, 4);
     },

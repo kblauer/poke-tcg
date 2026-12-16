@@ -13,7 +13,7 @@ import { targetsIn } from '../attacks.js';
 import { isBasicEnergy, lookupCard, namesMatch, type EnergyType } from '../cards.js';
 import { counts, discardTheirEnergy, energyPool, energyProvided, isEnergyCardOf, type CardInstance, type Target } from '../engine.js';
 import { shuffle } from '../rng.js';
-import { inPlayDef, openBenchSlot, pokemonName, isEvolved } from '../status.js';
+import { toDiscard, inPlayDef, openBenchSlot, pokemonName, isEvolved } from '../status.js';
 import { handTrainerFits } from '../trainers.js';
 import { benchedSlots, headsUntilTails, opponentBenchChoice, same } from './common.js';
 import { copyAttack } from './ecard2.js';
@@ -158,7 +158,7 @@ const crushAndBurn: AttackEffect = {
       const gone = p.energy.filter((e) => uids.has(e.uid));
       if (!gone.length) continue;
       p.energy = p.energy.filter((e) => !gone.includes(e));
-      ctx.me.discard.push(...gone);
+      toDiscard(ctx.me, ...gone);
       n += gone.length;
       ctx.log(`Discarded ${gone.map((c) => lookupCard(ctx.state.cards, c.defId).name).join(', ')} from ${pokemonName(ctx.state, p)}.`);
     }

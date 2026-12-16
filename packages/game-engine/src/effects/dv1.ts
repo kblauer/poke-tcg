@@ -4,7 +4,7 @@
 // namesMatch); Axe Slugger's Colorless Pokémon is one of that type (hasType).
 import type { AttackContext, AttackEffect } from '../attacks.js';
 import { hasType, namesMatch } from '../cards.js';
-import { inPlayDef } from '../status.js';
+import { toDiscard, inPlayDef } from '../status.js';
 import { healUpTo } from './si1.js';
 
 /** The player has a Pokémon with this name on their Bench. */
@@ -15,7 +15,7 @@ const dragonPulse = (damage: number): AttackEffect => ({
   run(ctx) {
     ctx.hit(damage);
     const top = ctx.me.deck.splice(0, 1);
-    ctx.me.discard.push(...top);
+    toDiscard(ctx.me, ...top);
     if (top.length) ctx.log('Discarded the top card of the deck.');
   },
 });

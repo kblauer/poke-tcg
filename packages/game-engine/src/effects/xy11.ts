@@ -39,7 +39,7 @@ import { type AttackContext, type AttackEffect, type ChoiceSpec } from '../attac
 import { isBasicEnergy, lookupCard, namesMatch, type EnergyType } from '../cards.js';
 import { retreatCost, type InPlayPokemon, type Target } from '../engine.js';
 import { shuffle } from '../rng.js';
-import { cardsOf, inPlayDef, isEvolved, pokemonName, activeStadium } from '../status.js';
+import { toDiscard, cardsOf, inPlayDef, isEvolved, pokemonName, activeStadium } from '../status.js';
 import { benchedSlots, benchSearch, energyCardOf, inPlay, same } from './common.js';
 import { removeDefenderEnergy } from './dp1.js';
 import { DP6 } from './dp6.js';
@@ -71,7 +71,7 @@ const hitBenched = (ctx: AttackContext, amount: number, weakness = false) => {
 /** Discards the top `n` cards of a player's deck, logged; returns them. */
 const millTop = (ctx: AttackContext, side: AttackContext['me'], n: number) => {
   const top = side.deck.splice(0, n);
-  side.discard.push(...top);
+  toDiscard(side, ...top);
   ctx.log(top.length ? `Discarded ${top.map((c) => lookupCard(ctx.state.cards, c.defId).name).join(', ')} from the top of the deck.` : 'The deck is empty.', side.id);
   return top;
 };
@@ -343,7 +343,7 @@ export const XY11: Record<string, Record<string, AttackEffect>> = {
         const gone = ctx.choices.amount ? (ctx.choices.ownBenchSlots ?? []).filter((slot) => ctx.me.bench[slot]) : [];
         for (const slot of gone) {
           const p = ctx.me.bench[slot]!;
-          ctx.me.discard.push(...cardsOf(p));
+          toDiscard(ctx.me, ...cardsOf(p));
           ctx.me.bench[slot] = null;
           ctx.log(`Discarded ${pokemonName(ctx.state, p)} and all cards attached to it.`);
         }

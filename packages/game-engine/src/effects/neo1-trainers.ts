@@ -12,9 +12,9 @@
 // player's only Pokémon in play. Mind Games (Slowking) applies to all of these, Stadiums and Tools too.
 import { isBasicEnergy, isPokemonCard, lookupCard } from '../cards.js';
 import { activeLock, type CardInstance, type InPlayPokemon } from '../engine.js';
-import { pokemonAt, trainerProof } from '../powers.js';
+import { pokemonAt, trainerProof, scoopUpBlocked } from '../powers.js';
 import { shuffle } from '../rng.js';
-import { openBenchSlot, pokemonName, cardsOf, toolRoom, activeStadium } from '../status.js';
+import { toDiscard, openBenchSlot, pokemonName, cardsOf, toolRoom, activeStadium } from '../status.js';
 import { def, otherHandCards, swapActive, targetsOf, timeCapsuleCards, type EnergyEffect, type PendingChoice, type TrainerContext, type TrainerEffect, type TrainerSituation } from '../trainers.js';
 
 const at = (side: { active: InPlayPokemon | null; bench: (InPlayPokemon | null)[] }, t: 'active' | number) => pokemonAt(side, t)!;
@@ -40,6 +40,8 @@ const toolTargets = (s: TrainerSituation) => targetsOf(s.me).filter((t) => toolR
 /** Returns one of the player's Pokémon and every card with it to the hand (Super Scoop Up). */
 function returnToHand(ctx: TrainerContext, t: 'active' | number) {
   const p = at(ctx.me, t);
+  const blocked = scoopUpBlocked(ctx.state, ctx.me, p);
+  if (blocked) return ctx.log(blocked);
   ctx.me.hand.push(...cardsOf(p));
   if (t === 'active') ctx.me.active = null;
   else ctx.me.bench[t] = null;
@@ -129,7 +131,7 @@ export const NEO1_TRAINERS: Record<string, TrainerEffect> = {
     play(ctx) {
       const taken = ctx.me.discard.filter((c) => ctx.choices.discardUids!.includes(c.uid));
       ctx.me.discard = ctx.me.discard.filter((c) => !taken.includes(c));
-      ctx.me.discard.push(...ctx.fromHand(ctx.me, ctx.choices.handUids!));
+      toDiscard(ctx.me, ...ctx.fromHand(ctx.me, ctx.choices.handUids!));
       ctx.me.hand.push(...taken);
       ctx.log(`Took ${taken.length} Energy from the discard pile.`);
     },

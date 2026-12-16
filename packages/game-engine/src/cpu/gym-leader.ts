@@ -44,7 +44,7 @@ import {
   controlledAnswer,
   isControlled,
 } from './shared.js';
-import { energyPool, hasBenched, isEnergyCardOf, retreatCost, type CardInstance, type GameAction, type GameState, type InPlayPokemon, type PlayerId, type Target } from '../engine.js';
+import { energyPool, handLock, hasBenched, isEnergyCardOf, retreatCost, type CardInstance, type GameAction, type GameState, type InPlayPokemon, type PlayerId, type Target } from '../engine.js';
 import { powerError, usedPower, type PowerChoices } from '../powers.js';
 import { attackBoost, bestMove, plainEnergy, powerChoiceSets, powerSituation, specialAttachment, survive, type Allowed } from './evaluate.js';
 
@@ -302,7 +302,7 @@ function develop(t: Turn): GameAction | null {
   // A Clefairy Doll only as a stand-in, so a Knock Out of the active can't leave nothing in play.
   const doll = t.me.hand.find((c) => isBenchable(t.def(c)) && isTrainerCard(t.def(c)));
   const empty = openBenchSlot(t.me, t.state.cards, activeStadium(t.state)?.card);
-  if (empty >= 0 && doll && !hasBenched(t.me)) return { type: 'PLAY_BENCH', cardUid: doll.uid, slot: empty };
+  if (empty >= 0 && doll && !hasBenched(t.me) && !handLock(t.def(doll), t.me, t.state.turn)) return { type: 'PLAY_BENCH', cardUid: doll.uid, slot: empty };
   return null;
 }
 

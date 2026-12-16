@@ -9,7 +9,7 @@ import type { AttackContext, AttackEffect, AttackSituation, ChoiceSpec } from '.
 import { hasType, isBasicEnergy, lookupCard, namesMatch, type EnergyType } from '../cards.js';
 import { energyPool, isEnergyCardOf, isSpecialEnergy, PRIZE_COUNT } from '../engine.js';
 import { powerActive, pokemonPower } from '../powers.js';
-import { effectId, inPlayDef, pokemonName } from '../status.js';
+import { toDiscard, effectId, inPlayDef, pokemonName } from '../status.js';
 import { powerEffect, trainerEffect } from './index.js';
 import { benchedSlots, energyCanMove, guardNext } from './common.js';
 import { copyAttack } from './ecard2.js';
@@ -162,7 +162,7 @@ export const EX11: Record<string, Record<string, AttackEffect>> = {
           const gone = p.energy.filter((e) => uids.has(e.uid));
           if (!gone.length) continue;
           p.energy = p.energy.filter((e) => !gone.includes(e));
-          ctx.me.discard.push(...gone);
+          toDiscard(ctx.me, ...gone);
           ctx.log(`Discarded ${gone.length} Energy card${gone.length === 1 ? '' : 's'} from ${pokemonName(ctx.state, p)}.`);
           discarded += gone.length;
         }

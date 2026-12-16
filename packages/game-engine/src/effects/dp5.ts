@@ -4,9 +4,10 @@
 // Fountain's cards go only to the Benched Pokémon; Mega Bravo counts the Fire Energy cards discarded; Pearl Blast's own card is picked
 // too; Restore's Pokémon plays as a Basic Pokémon, its Energy cards attached at once.
 import type { AttackContext, AttackEffect, ChoiceSpec } from '../attacks.js';
+import { scoopUpBlocked } from '../powers.js';
 import { isBasicEnergy, lookupCard, namesMatch } from '../cards.js';
 import { isSpecialEnergy, type InPlayPokemon, type Target } from '../engine.js';
-import { inPlayDef, openBenchSlot, cardsOf, activeStadium } from '../status.js';
+import { toDiscard, inPlayDef, openBenchSlot, cardsOf, activeStadium } from '../status.js';
 import { benchedSlots, energyCards, headsUntilTails, inPlay, opponentBenchChoice, same } from './common.js';
 import { discardOwnEnergy, removeDefenderEnergy } from './dp1.js';
 import { template } from './bw2.js';
@@ -233,7 +234,7 @@ export const DP5: Record<string, Record<string, AttackEffect>> = {
         for (const side of [ctx.me, ctx.opp]) {
           const top = side.deck.shift();
           if (!top) continue;
-          side.discard.push(top);
+          toDiscard(side, top);
           const name = lookupCard(ctx.state.cards, top.defId).name;
           ctx.log(`Discarded ${name} from the top of the deck.`, side.id);
           if (name.startsWith('Unown')) unown++;
@@ -291,6 +292,8 @@ export const DP5: Record<string, Record<string, AttackEffect>> = {
         ctx.hit(20);
         if (!ctx.me.bench.some(Boolean)) return;
         const p = ctx.attacker;
+        const blocked = scoopUpBlocked(ctx.state, ctx.me, p);
+        if (blocked) return ctx.log(blocked);
         ctx.me.hand.push(...cardsOf(p));
         ctx.me.active = null;
         ctx.log('Aipom and its cards went back into the hand.');

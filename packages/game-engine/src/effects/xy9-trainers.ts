@@ -22,7 +22,7 @@
 import { isBasicInPlay, lookupCard } from '../cards.js';
 import { retireStadium } from '../engine.js';
 import { askChoice, pokemonAt } from '../powers.js';
-import { addLog, inPlayDef, pokemonName, stadiumInPlay, stadiumInPlayName } from '../status.js';
+import { toDiscard, addLog, inPlayDef, pokemonName, stadiumInPlay, stadiumInPlayName } from '../status.js';
 import { targetsOf, type EnergyEffect, type TrainerEffect, type TrainerSituation } from '../trainers.js';
 import { BW2_TRAINERS } from './bw2-trainers.js';
 import { tool } from './neo1-trainers.js';
@@ -87,7 +87,7 @@ export const XY9_TRAINERS: Record<string, TrainerEffect> = {
     play(ctx) {
       const discarded = ctx.fromHand(ctx.me, ctx.choices.handUids ?? []);
       if (!discarded.length) return;
-      ctx.me.discard.push(...discarded);
+      toDiscard(ctx.me, ...discarded);
       ctx.log(`Discarded ${discarded.map((c) => lookupCard(ctx.state.cards, c.defId).name).join(', ')}.`);
       if (!ctx.me.deck.length) return ctx.log('The deck is empty.');
       ctx.pend({ kind: 'pickFromTop', source: "Misty's Determination", looked: ctx.me.deck.slice(0, 8).map((c) => c.uid), take: 1, shuffleRest: true });
@@ -112,7 +112,7 @@ export const XY9_TRAINERS: Record<string, TrainerEffect> = {
       const other = ctx.choices.pick === 1 ? secondPuzzle({ me: ctx.me, cards: ctx.state.cards, card: ctx.card }) : undefined;
       if (other) {
         ctx.me.hand = ctx.me.hand.filter((c) => c !== other);
-        ctx.me.discard.push(other);
+        toDiscard(ctx.me, other);
         ctx.log('Played 2 Puzzle of Time cards.');
         if (ctx.me.discard.some((c) => c.uid !== other.uid)) ctx.pend({ source: 'Puzzle of Time', kind: 'discardToHand', count: 2, filter: 'any', exact: true, excludeUid: ctx.card.uid, excludeUids: [other.uid] });
         return;

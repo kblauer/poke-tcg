@@ -16,7 +16,7 @@ import { lookupCard, namesMatch } from '../cards.js';
 import { isEnergyCardOf, type CardInstance, type InPlayPokemon, type PlayerState, type Target } from '../engine.js';
 import { hasPowerOrBody, powerActive } from '../powers.js';
 import { shuffle } from '../rng.js';
-import { baseUid, effectId, inPlayDef, pokemonName } from '../status.js';
+import { toDiscard, baseUid, effectId, inPlayDef, pokemonName, opponentsLastTurn } from '../status.js';
 import { attackEffect } from './index.js';
 import { amnesia } from './base1.js';
 import {
@@ -467,7 +467,7 @@ export const NEO1: Record<string, Record<string, AttackEffect>> = {
       run(ctx) {
         ctx.hit(50);
         const gone = ctx.me.deck.splice(0, 3);
-        ctx.me.discard.push(...gone);
+        toDiscard(ctx.me, ...gone);
         ctx.log(`Discarded the top ${gone.length} card${gone.length === 1 ? '' : 's'} of the deck.`);
       },
     },
@@ -499,7 +499,7 @@ export const NEO1: Record<string, Record<string, AttackEffect>> = {
         const to = slot === undefined ? null : ctx.me.bench[slot];
         ctx.attacker.energy = ctx.attacker.energy.filter((e) => e !== energy);
         if (!to) {
-          ctx.me.discard.push(energy);
+          toDiscard(ctx.me, energy);
           return ctx.log(`Discarded ${lookupCard(ctx.state.cards, energy.defId).name}.`);
         }
         to.energy.push(energy);
@@ -710,7 +710,7 @@ export const NEO1: Record<string, Record<string, AttackEffect>> = {
     'Fin Slap': {
       run(ctx) {
         const last = ctx.attacker.effects?.attackedOn;
-        ctx.hit(last && last.turn === ctx.turn - 1 && last.damage > 0 ? 30 : 20);
+        ctx.hit(last && last.turn === opponentsLastTurn(ctx.turn, ctx.opp.lastTurnPlayed) && last.damage > 0 ? 30 : 20);
       },
     },
   },

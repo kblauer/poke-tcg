@@ -5,7 +5,7 @@
 // printed cards) are in dp6.ts.
 // From the text: Stark Mountain moves one basic Fire or Fighting Energy card; Energy Pickup's card goes to the Pokémon clicked.
 import { isBasicEnergy, lookupCard, type Attack } from '../cards.js';
-import { pokemonName } from '../status.js';
+import { pokemonName, opponentsLastTurn } from '../status.js';
 import { targetsOf, type TrainerEffect } from '../trainers.js';
 import { DP2_TRAINERS } from './dp2-trainers.js';
 import { tool } from './neo1-trainers.js';
@@ -34,7 +34,7 @@ export const DP6_TRAINERS: Record<string, TrainerEffect> = {
       const hand = ctx.me.hand.filter((c) => c.uid !== ctx.card.uid);
       ctx.me.hand = ctx.me.hand.filter((c) => c.uid === ctx.card.uid);
       ctx.shuffleIntoDeck(ctx.me, hand);
-      ctx.draw(ctx.me, ctx.me.knockedOutTurn === ctx.turn - 1 ? 8 : 4);
+      ctx.draw(ctx.me, ctx.me.knockedOutTurn === opponentsLastTurn(ctx.turn, ctx.opp.lastTurnPlayed) ? 8 : 4);
     },
   },
   // Energy Pickup: heads, a basic Energy card from the discard pile attached to one of the player's Pokémon.

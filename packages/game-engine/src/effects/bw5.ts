@@ -10,7 +10,7 @@ import type { AttackContext, AttackEffect, ChoiceSpec } from '../attacks.js';
 import { lookupCard, namesMatch, type EnergyType } from '../cards.js';
 import { activeLocked, retreatCost, type CardInstance, type PlayerState } from '../engine.js';
 import { shuffle } from '../rng.js';
-import { pokemonName, sameCards, cardsOf, activeStadium, stadiumInPlay } from '../status.js';
+import { toDiscard, pokemonName, sameCards, cardsOf, activeStadium, stadiumInPlay } from '../status.js';
 import { trainerEffect } from './index.js';
 import { opponentBenchChoice } from './common.js';
 import { discardOwn, energyCardOf } from './ex2.js';
@@ -171,7 +171,7 @@ export const BW5: Record<string, Record<string, AttackEffect>> = {
         if (n === tools.length || sameCards(ctx.state.cards, tools)) {
           const gone = tools.slice(0, n);
           ctx.me.hand = ctx.me.hand.filter((c) => !gone.includes(c));
-          ctx.me.discard.push(...gone);
+          toDiscard(ctx.me, ...gone);
           ctx.log(`Discarded ${gone.map((c) => lookupCard(ctx.state.cards, c.defId).name).join(', ')} from the hand.`);
         } else ctx.pend({ kind: 'discardFromHand', source: 'Chuck', count: n, only: 'toolOrMachine' });
       },

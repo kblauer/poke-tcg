@@ -11,7 +11,7 @@ import { type AttackContext, type AttackEffect, type ChoiceSpec } from '../attac
 import { isBasicEnergy, lookupCard } from '../cards.js';
 import { energyPool, isEnergyCardOf, type InPlayPokemon } from '../engine.js';
 import { nextRandom } from '../rng.js';
-import { clearSpecialConditions, pokemonName, isEvolved } from '../status.js';
+import { toDiscard, clearSpecialConditions, pokemonName, isEvolved } from '../status.js';
 import { energyCardOf, benchedSlots, benchTarget, discardToUse, extraEnergy, flipToInflict, flipToProtect, headsUntilTails, inflicts, opponentSwitches, perHeads, recoil, tailsSelfDamage } from './common.js';
 import { basicEnergyOn, typedCards } from './ecard1.js';
 import { smokescreen } from './fossil.js';
@@ -29,7 +29,7 @@ export function discardAtRandom(ctx: AttackContext) {
   const [r, next] = nextRandom(ctx.state.rngState);
   ctx.state.rngState = next;
   const [card] = ctx.opp.hand.splice(Math.floor(r * ctx.opp.hand.length), 1);
-  ctx.opp.discard.push(card!);
+  toDiscard(ctx.opp, card!);
   ctx.log(`Discarded ${lookupCard(ctx.state.cards, card!.defId).name} from the opponent's hand.`, ctx.opp.id);
 }
 
@@ -48,7 +48,7 @@ function discardChosen(ctx: AttackContext, count: number): boolean {
     return false;
   }
   ctx.attacker.energy = ctx.attacker.energy.filter((e) => !uids.has(e.uid));
-  ctx.me.discard.push(...gone);
+  toDiscard(ctx.me, ...gone);
   ctx.log(`Discarded ${gone.length} basic Energy card${gone.length === 1 ? '' : 's'} from ${ctx.attackerDef.name}.`);
   return true;
 }
@@ -110,7 +110,7 @@ export const EX1: Record<string, Record<string, AttackEffect>> = {
         const [fire] = typedCards(ctx, 'fire');
         if (!fire) return;
         ctx.attacker.energy = ctx.attacker.energy.filter((e) => e !== fire);
-        ctx.me.discard.push(fire);
+        toDiscard(ctx.me, fire);
         ctx.log(`Discarded ${lookupCard(ctx.state.cards, fire.defId).name} from ${ctx.attackerDef.name}.`);
         ctx.benchDamage(ctx.opp, 10);
       },
@@ -248,7 +248,7 @@ export const EX1: Record<string, Record<string, AttackEffect>> = {
         const dark = ctx.choices.boost ? ctx.attacker.energy.find((e) => !e.provides && energyCardOf(ctx.state.cards, e, 'darkness')) : undefined;
         if (dark) {
           ctx.attacker.energy = ctx.attacker.energy.filter((e) => e !== dark);
-          ctx.me.discard.push(dark);
+          toDiscard(ctx.me, dark);
           ctx.log(`Discarded ${lookupCard(ctx.state.cards, dark.defId).name} from ${ctx.attackerDef.name}.`);
         }
         ctx.hit(dark ? 70 : 40);
@@ -476,7 +476,7 @@ export const EX1: Record<string, Record<string, AttackEffect>> = {
         const [fire] = typedCards(ctx, 'fire');
         if (!fire) return;
         ctx.attacker.energy = ctx.attacker.energy.filter((e) => e !== fire);
-        ctx.me.discard.push(fire);
+        toDiscard(ctx.me, fire);
         ctx.log(`Discarded ${lookupCard(ctx.state.cards, fire.defId).name} from ${pokemonName(ctx.state, ctx.attacker)}.`);
       },
     },

@@ -1,9 +1,10 @@
 // Small state helpers shared by the reducer and attack effects (no imports of engine values,
 // so effect modules can use them without import cycles).
-import { isLegend, lookupCard, namesMatch, type CardLibrary, type PokemonCardDef } from './cards.js';
+import { isLegend, lookupCard, namesMatch, type CardLibrary, type EnergyType, type PokemonCardDef } from './cards.js';
 import type { CardInstance, GameState, InPlayPokemon, PlayerId, PlayerState, Target } from './engine.js';
 import { nextRandom } from './rng.js';
 import { powerEffect, trainerEffect } from './effects/index.js';
+import { dauntingGuarded, gogglesGuarded, pokemonPower, powerActive } from './powers.js';
 
 export const LOG_SIZE = 100;
 
@@ -55,7 +56,11 @@ export function flipCoin(state: GameState, reason: string, player: PlayerId | nu
   // Hidden Power: every coin the player flips is tails for a turn.
   // Unlucky Wind: the opponent's working Active Shiftry makes the player's coins during their own turn tails.
   const tails = player !== null && ((state.players[player]?.tailsUntil ?? 0) >= state.turn || (state.unluckyWind === player && state.currentPlayer === player && !state.checkingUp));
-  const heads = !tails && (!!lucky || r < 0.5);
+  // Will: the player's first coin this turn is heads (their pick; agreed reading pending: always heads), then it's used up.
+  const who = player === null ? undefined : state.players[player];
+  const will = !!who && who.willTurn === state.turn;
+  if (will) delete who!.willTurn;
+  const heads = will || (!tails && (!!lucky || r < 0.5));
   addLog(state, `${reason}: ${heads ? 'heads' : 'tails'}.`, player, { reason, heads });
   return heads;
 }
@@ -167,10 +172,21 @@ export function removeTopCard(pokemon: InPlayPokemon): CardInstance {
  * Removes the Pokémon's highest Stage Evolution card and returns it, for the effect to put where it says. A Pokémon LV.X's card
  * on it is discarded with it (agreed). An effect that removes "the top card" (Retro Energy) takes the LV.X card itself instead.
  */
+/** Sea of Nothingness: a Pokémon devolving keeps its Special Conditions (the next clearOnLeavingActive leaves them); Poison Sacs, its Poison. Every devolving calls it. */
+export function seaKeeps(state: Pick<GameState, 'stadium' | 'turn' | 'wickedWindUntil' | 'cards' | 'players'>, pokemon: InPlayPokemon) {
+  if (stadiumIs(state, 'Sea of Nothingness') && hasSpecialCondition(pokemon)) pokemon.seaKept = true;
+  // Poison Sacs (the opponent's working Muk or Toxicroak): a devolving Pokémon stays Poisoned (the user's, 2026-12-15: clearOnLeavingActive keeps `sacsKept`).
+  const sides = Object.values(state.players);
+  const owner = sides.find((side) => side.active === pokemon || side.bench.includes(pokemon));
+  const opp = owner && sides.find((side) => side !== owner);
+  if (pokemon.poison && !pokemon.seaKept && opp && [opp.active, ...opp.bench].some((p) => !!p && !!pokemonPower(p)?.poisonSacs && powerActive(p, state.cards, sides))) pokemon.sacsKept = pokemon.poison;
+}
+
 export function removeTopEvolution(state: GameState, owner: PlayerState, pokemon: InPlayPokemon): CardInstance {
+  seaKeeps(state, pokemon);
   if (levelledUp(state.cards, pokemon)) {
     const lvx = removeTopCard(pokemon);
-    owner.discard.push(lvx);
+    toDiscard(owner, lvx);
     addLog(state, `${lookupCard(state.cards, lvx.defId).name} LV.X was discarded with the card under it.`, owner.id);
   }
   return removeTopCard(pokemon);
@@ -188,6 +204,19 @@ export function legendPair(cards: CardLibrary, half: CardInstance, pile: readonl
 
 /** A card leaving play as the card it is: an Electrode attached as Energy (Buzzap) is a Pokémon card again, a converted or windless Energy card its own. */
 export const cleanCard = ({ provides: _, converted: _c, windless: _w, ...card }: CardInstance): CardInstance => card;
+
+/**
+ * Puts cards in `player`'s discard pile, as any effect or rule discards them: a Prism Star (◇) card goes to their Lost Zone
+ * instead (printed on every one: "If this card would be put into the discard pile, put it in the Lost Zone instead."), from
+ * anywhere (Knocked Out, discarded from the hand, the deck or a Pokémon, a Stadium replaced). The one way into a discard pile:
+ * never `discard.push` (rules-lint fails).
+ */
+export function toDiscard(player: Pick<PlayerState, 'discard' | 'lostZone'>, ...cards: CardInstance[]): void {
+  for (const card of cards) {
+    if (card.prismStar) (player.lostZone ??= []).push(cleanCard(card));
+    else player.discard.push(card);
+  }
+}
 
 /**
  * Every card of a Pokémon in play, as they leave it: the cards under it, its own, the Energy cards (cleanCard) and everything
@@ -223,8 +252,12 @@ export function breakBase(cards: CardLibrary, pokemon: InPlayPokemon): PokemonCa
 /** Its Ancient Trait (cards.ts' ANCIENT_TRAITS), as the card in play has it: never stopped (the user's, 2026-12-13). */
 export const traitOf = (cards: CardLibrary, pokemon: InPlayPokemon) => (pokemon.faceDown ? undefined : inPlayDef(cards, pokemon).trait);
 
-/** θ Stop (an Ancient Trait): no effect of the opponent's Pokémon's Abilities on it (withThetaStop; attacks.ts' fromAttacker). */
-export const thetaStop = (cards: CardLibrary, pokemon: InPlayPokemon) => traitOf(cards, pokemon) === 'thetaStop';
+/**
+ * θ Stop (an Ancient Trait): no effect of the opponent's Pokémon's Abilities on it (withThetaStop; attacks.ts' fromAttacker).
+ * Stealthy Hood (a Pokémon Tool) works the same on the Pokémon it's attached to.
+ */
+export const thetaStop = (cards: CardLibrary, pokemon: InPlayPokemon) =>
+  traitOf(cards, pokemon) === 'thetaStop' || (!pokemon.toolsMuted && (pokemon.attached ?? []).some((a) => a.tool && lookupCard(cards, a.card.defId).name === 'Stealthy Hood'));
 
 /**
  * θ Stop: an Ability of `owner`'s Pokémon does nothing to their opponent's Pokémon with θ Stop (the user's, 2026-12-13: every
@@ -241,16 +274,74 @@ export function withThetaStop<T>(state: GameState, owner: PlayerId, source: stri
   });
   const before = state.pendingChoice;
   const queued = state.queuedChoices?.length ?? 0;
-  const result = run();
-  if (!snaps.length) return result;
-  for (const snap of snaps) undoThetaStop(state, opp, snap, source);
+  // Daunting Pose: no damage counters put on, or moved to, the opponent's guarded Benched Pokémon by the Ability either.
+  const result = withBenchGuard(state, owner, source, run);
+  // A question it leaves is the Ability's (abilityBy): answering it is guarded the same way (engine.ts' RESOLVE_CHOICE).
   if (state.pendingChoice && state.pendingChoice !== before) state.pendingChoice.abilityBy ??= owner;
   for (const c of state.queuedChoices?.slice(queued) ?? []) c.abilityBy ??= owner;
+  for (const snap of snaps) undoGuarded(state, opp, snap, source);
   return result;
 }
 
-/** withThetaStop: the θ Stop Pokémon put back as it was (`was`, at `slot`), with every card of it taken back from where the Ability put it. */
-function undoThetaStop(state: GameState, side: PlayerState, snap: { slot: Target; base: string; was: InPlayPokemon }, source: string) {
+/**
+ * Daunting Pose (the user's, 2026-12-15): the opponent's attacks put no damage counters on its player's Benched Pokémon, and
+ * the opponent's Abilities put none on them nor move any to them, however they do it: placed through a question, put directly
+ * or moved. `run` is an attack's or an Ability's work by `actor` (performAttack, withThetaStop, and the answer to a question
+ * either left: `attackBy`, `abilityBy`); the damage counters any guarded Benched Pokémon gained during it are taken back (its
+ * attack damage is prevented already, attacks.ts' benchCanTake), and counters moved off other Pokémon meanwhile (countersMoved)
+ * go back where they came from. Older Poké-Powers and Poké-Bodies, and Trainer cards, never come here: they aren't stopped.
+ */
+/**
+ * Attack damage each Pokémon has taken, as attacks.ts deals it (Metal Goggles: withBenchGuard tells it from damage counters put on
+ * the Pokémon). By the Pokémon object, for the length of an action: nothing is kept in the state.
+ */
+export const attackDamageTaken = new WeakMap<InPlayPokemon, number>();
+
+/** Notes attack damage dealt to `pokemon` (attackDamageTaken). */
+export const noteAttackDamage = (pokemon: InPlayPokemon, damage: number) => void attackDamageTaken.set(pokemon, (attackDamageTaken.get(pokemon) ?? 0) + damage);
+
+export function withBenchGuard<T>(state: GameState, actor: PlayerId, source: string, run: () => T): T {
+  const side = state.players[state.playerOrder.find((id) => id !== actor)!]!;
+  const sides = state.playerOrder.map((id) => state.players[id]!);
+  const guarded = new Map(side.bench.flatMap((p) => (p && dauntingGuarded(side, sides, state.cards, p) ? [[baseUid(p), p.damage] as const] : [])));
+  // Metal Goggles: its Metal Pokémon, Active or Benched, keeps only what the attack's damage put on it (attackDamageTaken).
+  const goggled = new Map([side.active, ...side.bench].flatMap((p) => (p && !guarded.has(baseUid(p)) && gogglesGuarded(state.cards, p) ? [[p, { damage: p.damage, hit: attackDamageTaken.get(p) ?? 0 }] as const] : [])));
+  if (!guarded.size && !goggled.size) return run();
+  const movedBefore = { ...state.countersMoved };
+  const result = run();
+  let back = 0;
+  for (const [p, was] of goggled) {
+    const extra = p.damage - was.damage - ((attackDamageTaken.get(p) ?? 0) - was.hit);
+    if (extra <= 0 || ![side.active, ...side.bench].includes(p)) continue;
+    back += extra;
+    p.damage -= extra;
+    addLog(state, `Metal Goggles: no damage counters can be put on ${pokemonName(state, p)} (${source}).`, side.id);
+  }
+  for (const p of side.bench) {
+    const was = p ? guarded.get(baseUid(p)) : undefined;
+    if (!p || was === undefined || p.damage <= was) continue;
+    back += p.damage - was;
+    p.damage = was;
+    addLog(state, `Daunting Pose: no damage counters can be put on ${pokemonName(state, p)} (${source}).`, side.id);
+  }
+  // Moved: those counters go back to the Pokémon they were moved off.
+  for (const [uid, now] of Object.entries(state.countersMoved ?? {})) {
+    const off = Math.min(back, now - (movedBefore[uid] ?? 0));
+    const from = sides.flatMap((s) => [s.active, ...s.bench]).find((p) => p && baseUid(p) === uid);
+    if (off <= 0 || !from) continue;
+    from.damage += off;
+    state.countersMoved![uid] = now - off;
+    back -= off;
+  }
+  return result;
+}
+
+/**
+ * withThetaStop (and the Pokémon guarded from Trainer cards, sm8-trainers.ts' withTrainerGuard): the guarded Pokémon put back as it
+ * was (`was`, at `slot`), with every card of it taken back from where the effect put it. `gained`: what to do with cards the
+ * effect put on it (θ Stop: nothing, as before; 'discard': into their owner's discard pile, so none is lost). `label` names the guard.
+ */
+export function undoGuarded(state: GameState, side: PlayerState, snap: { slot: Target; base: string; was: InPlayPokemon }, source: string, label = 'θ Stop', gained?: 'discard') {
   const slots = ['active', ...side.bench.map((_, i) => i)] as Target[];
   const at = (t: Target) => (t === 'active' ? side.active : side.bench[t]) ?? null;
   const put = (t: Target, p: InPlayPokemon | null) => (t === 'active' ? (side.active = p) : (side.bench[t] = p));
@@ -258,6 +349,7 @@ function undoThetaStop(state: GameState, side: PlayerState, snap: { slot: Target
   const now = nowAt === undefined ? null : at(nowAt);
   if (now && nowAt === snap.slot && JSON.stringify(now) === JSON.stringify(snap.was)) return;
   const uids = new Set(cardsOf(snap.was).map((c) => c.uid));
+  if (gained === 'discard' && now) toDiscard(side, ...cardsOf(now).filter((c) => !uids.has(c.uid) && c.uid !== now.card.uid && !now.evolvedFrom.includes(c)));
   for (const player of Object.values(state.players)) {
     player.hand = player.hand.filter((c) => !uids.has(c.uid));
     player.deck = player.deck.filter((c) => !uids.has(c.uid));
@@ -277,11 +369,11 @@ function undoThetaStop(state: GameState, side: PlayerState, snap: { slot: Target
     if (free >= 0) side.bench[free] = occupant;
   }
   put(snap.slot, snap.was);
-  addLog(state, `θ Stop: ${source} had no effect on ${pokemonName(state, snap.was)}.`, side.id);
+  addLog(state, `${label}: ${source} had no effect on ${pokemonName(state, snap.was)}.`, side.id);
 }
 
-/** How many Pokémon Tools the Pokémon may have attached: 1, or 2 with θ Double (an Ancient Trait). */
-export const toolLimit = (cards: CardLibrary, pokemon: InPlayPokemon) => (traitOf(cards, pokemon) === 'thetaDouble' ? 2 : 1);
+/** How many Pokémon Tools the Pokémon may have attached: 1, or 2 with θ Double (an Ancient Trait) or a working Double Drive (refreshHideout's `doubleDrive`). */
+export const toolLimit = (cards: CardLibrary, pokemon: InPlayPokemon) => (traitOf(cards, pokemon) === 'thetaDouble' || pokemon.doubleDrive ? 2 : 1);
 
 /** Whether another Pokémon Tool may be attached to the Pokémon (the one-Tool rule, toolLimit). Every Tool attachment checks this. */
 export const toolRoom = (cards: CardLibrary, pokemon: InPlayPokemon) => (pokemon.attached ?? []).filter((a) => a.tool).length < toolLimit(cards, pokemon);
@@ -289,9 +381,10 @@ export const toolRoom = (cards: CardLibrary, pokemon: InPlayPokemon) => (pokemon
 /**
  * Ω Barrier (an Ancient Trait): the opponent's Trainer cards but Pokémon Tools and Stadiums do nothing to it (the user's,
  * 2026-12-13: Lysandre can't switch it either). Trainer choices skip it (trainers.ts' withoutProof); a Trainer reaching the
- * opponent's Pokémon with no choice checks this.
+ * opponent's Pokémon with no choice checks this. Unnerve (Forbidden Light's Pyroar, an Ability: the opponent's Item and
+ * Supporter cards, the same cards) too, while it works (refreshHideout's `unnerved`).
  */
-export const omegaBarrier = (cards: CardLibrary, pokemon: InPlayPokemon | null | undefined) => !!pokemon && traitOf(cards, pokemon) === 'omegaBarrier';
+export const omegaBarrier = (cards: CardLibrary, pokemon: InPlayPokemon | null | undefined) => !!pokemon && (traitOf(cards, pokemon) === 'omegaBarrier' || !!pokemon.unnerved);
 
 /** A Pokémon LV.X's previous level: the card it was put onto (null for any other Pokémon). */
 export function previousLevel(cards: CardLibrary, pokemon: InPlayPokemon): PokemonCardDef | null {
@@ -301,6 +394,9 @@ export function previousLevel(cards: CardLibrary, pokemon: InPlayPokemon): Pokem
   const d = lookupCard(cards, under.defId);
   return d.kind === 'pokemon' ? d : null;
 }
+
+/** The types a Memory card (Fighting Memory…) can make Silvally-GX. */
+const MEMORY_TYPES: readonly EnergyType[] = ['grass', 'fire', 'water', 'lightning', 'psychic', 'fighting', 'darkness', 'metal', 'dragon', 'fairy'];
 
 export function inPlayDef(cards: CardLibrary, pokemon: InPlayPokemon): PokemonCardDef {
   if (pokemon.faceDown) return FACE_DOWN;
@@ -327,6 +423,12 @@ export function inPlayDef(cards: CardLibrary, pokemon: InPlayPokemon): PokemonCa
   if (pokemon.submerged !== undefined) d = { ...d, type: 'water', types: undefined };
   // Crystal Shard: Colorless while it's attached.
   if (pokemon.attached?.some((a) => a.tool && lookupCard(cards, a.card.defId).name === 'Crystal Shard')) d = { ...d, type: 'colorless', types: undefined };
+  // The Memories (Fighting Memory, Psychic Memory…): the Silvally-GX it's attached to is its type.
+  const memory = namesMatch(d.name, 'Silvally-GX') ? pokemon.attached?.find((a) => a.tool && / Memory$/.test(lookupCard(cards, a.card.defId).name)) : undefined;
+  // Electric Memory: Lightning (the games' names, the cards' types).
+  const word = memory && lookupCard(cards, memory.card.defId).name.replace(/ Memory$/, '').toLowerCase();
+  const remembered = word && ((({ electric: 'lightning', dark: 'darkness', steel: 'metal' }) as Record<string, EnergyType>)[word] ?? (word as EnergyType));
+  if (remembered && MEMORY_TYPES.includes(remembered)) d = { ...d, type: remembered, types: undefined };
   // Energy Variation (a Poké-Body): every type of basic Energy card attached, while it works (refreshHideout).
   const varied = pokemon.variedTypes;
   if (varied?.length) {
@@ -397,7 +499,7 @@ export function revealFaceDown(state: GameState, owner: PlayerId, pokemon: InPla
   const def = lookupCard(state.cards, pokemon.card.defId);
   addLog(state, `The face-down card is ${def.name}.`, owner);
   if (def.kind === 'pokemon' && def.stage === 'basic' && !def.trainerText) return true;
-  player.discard.push(pokemon.card, ...pokemon.energy.map(cleanCard), ...(pokemon.attached ?? []).map((a) => a.card));
+  toDiscard(player, pokemon.card, ...pokemon.energy.map(cleanCard), ...(pokemon.attached ?? []).map((a) => a.card));
   if (player.active === pokemon) player.active = null;
   else player.bench = player.bench.map((p) => (p === pokemon ? null : p));
   addLog(state, `It isn't a Basic Pokémon, so it was discarded with every card attached.`, owner);
@@ -413,6 +515,13 @@ export const energyProtected = (cards: CardLibrary, pokemon: InPlayPokemon) =>
  * City Gym: a Pokémon with Giovanni in its name that just evolved has 2 damage counters removed (or 1).
  */
 export function evolvedHook(state: GameState, owner: PlayerId, pokemon: InPlayPokemon) {
+  // Sea of Nothingness: evolving doesn't remove Special Conditions (those clearOnLeavingActive just removed come back).
+  const kept = pokemon.clearedConditions;
+  delete pokemon.clearedConditions;
+  if (kept && stadiumIs(state, 'Sea of Nothingness')) {
+    Object.assign(pokemon, kept);
+    addLog(state, `Sea of Nothingness: ${pokemonName(state, pokemon)} keeps its Special Conditions.`, owner);
+  }
   if (pokemon.damage > 0 && traitOf(state.cards, pokemon) === 'thetaMax') {
     addLog(state, `θ Max: healed ${pokemon.damage} damage from ${pokemonName(state, pokemon)}.`, owner);
     pokemon.damage = 0;
@@ -480,6 +589,13 @@ export function benchRoom(of: BenchOf, cards: CardLibrary, stadium?: CardInstanc
 }
 
 /** Damage counters moved off a Pokémon, not removed: Heal Block lets them go (engine.ts). */
+/**
+ * "Your opponent's last turn" (the user's, 2026-12-16): the last turn the opponent played (their `lastTurnPlayed`), which an
+ * extra turn (Timeless-GX, Supreme Puff-GX) puts further back than turn - 1; turn - 1 when it isn't known (a view, a test).
+ * Every "during your opponent's last turn" reads it (rules-lint fails on `turn - 1` by hand).
+ */
+export const opponentsLastTurn = (turn: number, lastTurnPlayed?: number) => lastTurnPlayed ?? turn - 1;
+
 export function countersMoved(state: Pick<GameState, 'countersMoved'>, from: InPlayPokemon, amount: number) {
   if (amount <= 0) return;
   const moved = (state.countersMoved ??= {});
@@ -498,9 +614,21 @@ export function clearOnLeavingActive(pokemon: InPlayPokemon) {
   }
   // Ion Coating ends when the Active Pokémon leaves the Active spot.
   for (const e of pokemon.energy) if (e.converted?.activeOnly) delete e.converted;
-  clearSpecialConditions(pokemon);
-  const { leekSlapUsed, usedOnce } = pokemon.effects ?? {};
-  pokemon.effects = { ...(leekSlapUsed && { leekSlapUsed }), ...(usedOnce && { usedOnce }) };
+  // Sea of Nothingness: a devolved Pokémon keeps its Special Conditions (removeTopEvolution's `seaKept`); an evolved one gets
+  // back those removed here (evolvedHook).
+  if (pokemon.seaKept) delete pokemon.seaKept;
+  else {
+    const { condition, poison, burned, burnDamage, paralyzedTurn } = pokemon;
+    if (hasSpecialCondition(pokemon)) pokemon.clearedConditions = { condition, poison, burned, ...(burnDamage !== undefined && { burnDamage }), ...(paralyzedTurn !== undefined && { paralyzedTurn }) };
+    else delete pokemon.clearedConditions;
+    clearSpecialConditions(pokemon);
+    // Poison Sacs: a devolved Pokémon stays Poisoned (removeTopEvolution's `sacsKept`).
+    if (pokemon.sacsKept) pokemon.poison = pokemon.sacsKept;
+  }
+  delete pokemon.sacsKept;
+  // Knockout Reviver lasts wherever the Pokémon goes (the user's, 2026-12-15).
+  const { leekSlapUsed, usedOnce, noPrizesUntil } = pokemon.effects ?? {};
+  pokemon.effects = { ...(leekSlapUsed && { leekSlapUsed }), ...(usedOnce && { usedOnce }), ...(noPrizesUntil !== undefined && { noPrizesUntil }) };
 }
 
 // Lasting effects of attacks (Pokémon Ranger removes them, on both players and their Pokémon; Bodyguard keeps the
@@ -513,6 +641,7 @@ export function clearOnLeavingActive(pokemon: InPlayPokemon) {
 export const ATTACK_PLAYER_EFFECTS = [
   'noTrainersUntil', 'noSupportersUntil', 'noStadiumsUntil', 'noItemsUntil', 'noItemCardsUntil', 'noSpecialEnergyUntil', 'noToolsStadiumsUntil', 'tailsUntil', 'trainerFlipUntil',
   'freezeLockUntil', 'landShakeUntil', 'noDrawTurn', 'noHandEvolveTurn', 'stitchedUntil', 'powersOffUntil', 'benchProtectedUntil', 'icePillar', 'dragonDanceTurn',
+  'noHandCardsUntil', 'noAbilityPokemonUntil', 'noAttacksUntil', 'noGXAttacks',
 ] as const satisfies readonly (keyof PlayerState)[];
 export type AttackPlayerEffect = (typeof ATTACK_PLAYER_EFFECTS)[number];
 

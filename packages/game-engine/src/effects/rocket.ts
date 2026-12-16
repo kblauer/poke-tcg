@@ -11,7 +11,7 @@ import { isBasicEnergy, lookupCard, type EnergyType } from '../cards.js';
 import { activeLocked, isEnergyCardOf, type CardInstance, type InPlayPokemon, type PlayerState, type Target } from '../engine.js';
 import { evolutionBlocked } from '../powers.js';
 import { shuffle } from '../rng.js';
-import { inPlayDef, pokemonName, cleanCard } from '../status.js';
+import { toDiscard, inPlayDef, pokemonName, cleanCard } from '../status.js';
 import { BASE1 } from './base1.js';
 import {
   benchedSlots,
@@ -54,7 +54,7 @@ const fireCards = (cards: AttackSituation['cards'], p: InPlayPokemon) => p.energ
 function discardFromAttacker(ctx: AttackContext, gone: CardInstance[]) {
   if (!gone.length) return;
   ctx.attacker.energy = ctx.attacker.energy.filter((e) => !gone.includes(e));
-  ctx.me.discard.push(...gone);
+  toDiscard(ctx.me, ...gone);
   ctx.log(`${ctx.attackerDef.name} discarded ${gone.length} Energy.`);
 }
 
@@ -66,7 +66,7 @@ export function shuffleIntoDeck(ctx: AttackContext, owner: PlayerState, target: 
   if (locked) return ctx.log(`${locked}.`, owner.id);
   const attached = [...p.energy.map(cleanCard), ...(p.attached ?? []).map((a) => a.card)];
   const cards = [...p.evolvedFrom, p.card, ...(discardAttached ? [] : attached)];
-  if (discardAttached) owner.discard.push(...attached);
+  if (discardAttached) toDiscard(owner, ...attached);
   [owner.deck, ctx.state.rngState] = shuffle([...owner.deck, ...cards], ctx.state.rngState);
   if (target === 'active') owner.active = null;
   else owner.bench[target] = null;
@@ -276,7 +276,7 @@ export const ROCKET: Record<string, Record<string, AttackEffect>> = {
         ctx.attacker.energy = [];
         const bench = benchedSlots(ctx.me.bench);
         if (!bench.length) {
-          ctx.me.discard.push(...energy.map(cleanCard));
+          toDiscard(ctx.me, ...energy.map(cleanCard));
           return ctx.log(`${ctx.attackerDef.name} discarded its ${energy.length} Energy (no benched Pokémon).`);
         }
         // With one benched Pokémon there's nothing to choose; otherwise each card goes where the player clicks.

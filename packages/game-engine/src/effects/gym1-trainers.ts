@@ -9,9 +9,9 @@
 // guesses at random.
 import { isBasicPokemon, isPokemonCard, lookupCard, type PokemonCardDef } from '../cards.js';
 import { newInPlay, type CardInstance, type PlayerState } from '../engine.js';
-import { trainerProof } from '../powers.js';
+import { trainerProof, scoopUpBlocked } from '../powers.js';
 import { shuffle } from '../rng.js';
-import { addLog, clearOnLeavingActive, openBenchSlot, pokemonName, cardsOf, activeStadium } from '../status.js';
+import { toDiscard, addLog, clearOnLeavingActive, openBenchSlot, pokemonName, cardsOf, activeStadium } from '../status.js';
 import { cureConditions, otherHandCards, targetsOf, type TrainerContext, type TrainerEffect, type TrainerSituation } from '../trainers.js';
 
 const names = (ctx: TrainerContext, cards: CardInstance[]) => cards.map((c) => lookupCard(ctx.state.cards, c.defId).name).join(', ');
@@ -19,7 +19,7 @@ const names = (ctx: TrainerContext, cards: CardInstance[]) => cards.map((c) => l
 /** Discards the chosen cards from the hand (Misty, Blaine's Gamble). */
 function discardFromHand(ctx: TrainerContext) {
   const cards = ctx.fromHand(ctx.me, ctx.choices.handUids ?? []);
-  ctx.me.discard.push(...cards);
+  toDiscard(ctx.me, ...cards);
   if (cards.length) ctx.log(`Discarded ${names(ctx, cards)}.`);
   return cards.length;
 }
@@ -167,7 +167,7 @@ export const GYM1_TRAINERS: Record<string, TrainerEffect> = {
         return;
       }
       p.energy = p.energy.filter((e) => e !== energy[0]);
-      me.discard.push(energy[0]!);
+      toDiscard(me, energy[0]!);
       addLog(state, `Discarded ${lookupCard(state.cards, energy[0]!.defId).name} from ${pokemonName(state, p)}.`, me.id);
       cureConditions(state, me, p);
     },
@@ -220,6 +220,8 @@ export const GYM1_TRAINERS: Record<string, TrainerEffect> = {
       const slot = ctx.choices.oppTarget;
       const p = typeof slot === 'number' ? ctx.opp.bench[slot] : null;
       if (!p) return;
+      const blocked = scoopUpBlocked(ctx.state, ctx.opp, p);
+      if (blocked) return ctx.log(blocked);
       ctx.opp.hand.push(...cardsOf(p));
       ctx.opp.bench[slot as number] = null;
       ctx.log(`${pokemonName(ctx.state, p)} and all cards attached to it returned to the hand.`, ctx.opp.id);
@@ -344,7 +346,7 @@ export const GYM1_TRAINERS: Record<string, TrainerEffect> = {
       const pile = ctx.me.discard.splice(0);
       ctx.shuffleIntoDeck(ctx.me, pile);
       const top = ctx.me.deck.splice(0, pile.length);
-      ctx.me.discard.push(...top);
+      toDiscard(ctx.me, ...top);
       ctx.log(`Shuffled ${pile.length} cards from the discard pile into the deck, then discarded the top ${top.length}.`);
     },
   },

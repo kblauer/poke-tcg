@@ -12,7 +12,7 @@ import { targetsIn } from '../attacks.js';
 import { isBasicInPlay, hasType, isBasicEnergy, lookupCard, typesOf } from '../cards.js';
 import { retireStadium, counts, energyPool, energyProvided, evolvesOnto, isEnergyCardOf, isSpecialEnergy, type CardInstance } from '../engine.js';
 import { shuffle } from '../rng.js';
-import { inPlayDef, pokemonName, stadiumInPlay, stadiumInPlayName } from '../status.js';
+import { toDiscard, inPlayDef, pokemonName, stadiumInPlay, stadiumInPlayName } from '../status.js';
 import { benchedSlots, energyCanMove, flipToInflict, opponentBenchChoice } from './common.js';
 import { energyAmount } from './ex1.js';
 import { discardOwn, inPlay, mayDiscardFor, putCounters, typeCards } from './ex2.js';
@@ -569,7 +569,7 @@ export const EX5: Record<string, Record<string, AttackEffect>> = {
           const trainers = (p.attached ?? []).filter((a) => lookupCard(ctx.state.cards, a.card.defId).kind === 'trainer');
           if (!trainers.length) continue;
           p.attached = p.attached!.filter((a) => !trainers.includes(a));
-          ctx.opp.discard.push(...trainers.map((a) => a.card));
+          toDiscard(ctx.opp, ...trainers.map((a) => a.card));
           discarded += trainers.length;
         }
         const stadium = stadiumInPlay(ctx.state);

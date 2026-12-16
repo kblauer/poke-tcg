@@ -19,7 +19,7 @@
 import { hasType, lookupCard } from '../cards.js';
 import type { PlayerState } from '../engine.js';
 import { pokemonAt } from '../powers.js';
-import { addLog, inPlayDef, openBenchSlot, pokemonName, activeStadium } from '../status.js';
+import { addLog, inPlayDef, openBenchSlot, pokemonName, activeStadium, opponentsLastTurn } from '../status.js';
 import { targetsOf, type EnergyEffect, type TrainerEffect, type TrainerSituation } from '../trainers.js';
 import { energyCardOf } from './ex2.js';
 import { tool } from './neo1-trainers.js';
@@ -125,7 +125,7 @@ export const XY5_TRAINERS: Record<string, TrainerEffect> = {
   // Teammates (Supporter): only if one of the player's Pokémon was Knocked Out during the opponent's last turn; up to 2 cards from the deck.
   'xy5-141': {
     supporter: true,
-    blocked: (s) => (s.me.knockedOutTurn !== s.turn - 1 ? "None of your Pokémon were Knocked Out during your opponent's last turn" : s.deckCount ? null : 'Your deck is empty'),
+    blocked: (s) => (s.me.knockedOutTurn !== opponentsLastTurn(s.turn, s.opp.lastTurnPlayed) ? "None of your Pokémon were Knocked Out during your opponent's last turn" : s.deckCount ? null : 'Your deck is empty'),
     play: (ctx) => ctx.pend({ kind: 'pickFromDeck', source: 'Teammates', filter: 'any', count: 2, optional: true }),
   },
   // Weakness Policy: its Pokémon has no Weakness (attacks.ts, with Protective Orb).

@@ -17,7 +17,7 @@
 // Pokémon only, Benched ones too (Wide Lens); Set Up draws until 6 as it's benched from the hand.
 import { hasType, lookupCard } from '../cards.js';
 import { attachBlocked, energyFromHand, ownTargets, pokemonAt, type PowerEffect, type PowerSituation } from '../powers.js';
-import { addLog, evolvedFromHand, inPlayDef, pokemonName } from '../status.js';
+import { toDiscard, addLog, evolvedFromHand, inPlayDef, pokemonName } from '../status.js';
 import { BW7_POWERS } from './bw7-powers.js';
 import { ABILITY, targetOf } from './common.js';
 import { EX16_POWERS } from './ex16-powers.js';
@@ -43,11 +43,11 @@ export const XY6_POWERS: Record<string, PowerEffect> = {
       const card = ctx.me.hand.find((c) => c.uid === ctx.choices.cardUid);
       if (!card) return;
       ctx.me.hand = ctx.me.hand.filter((c) => c !== card);
-      ctx.me.discard.push(card);
+      toDiscard(ctx.me, card);
       ctx.log(`Wing Buzz: discarded ${lookupCard(ctx.state.cards, card.defId).name}.`);
       const top = ctx.opp.deck.shift();
       if (!top) return ctx.log("Your opponent's deck is empty.");
-      ctx.opp.discard.push(top);
+      toDiscard(ctx.opp, top);
       addLog(ctx.state, `Wing Buzz: discarded ${lookupCard(ctx.state.cards, top.defId).name} from the top of the deck.`, ctx.opp.id);
     },
   },

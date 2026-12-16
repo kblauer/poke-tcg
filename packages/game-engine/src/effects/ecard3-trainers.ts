@@ -14,7 +14,7 @@ import { isBasicEnergy, isPokemonCard, isTrainerCard, lookupCard, type Attack, t
 import type { InPlayPokemon, PlayerState, Target } from '../engine.js';
 import { pokemonAt, powerActive, pokemonPower } from '../powers.js';
 import { shuffle } from '../rng.js';
-import { addLog, effectId, inPlayDef, openBenchSlot, pokemonName, isEvolved } from '../status.js';
+import { toDiscard, addLog, effectId, inPlayDef, openBenchSlot, pokemonName, isEvolved } from '../status.js';
 import { swapActive, targetsOf, type EnergyEffect, type TrainerEffect, type TrainerSituation } from '../trainers.js';
 import { targetOf } from './common.js';
 import { powerEffect, trainerEffect } from './index.js';
@@ -154,7 +154,7 @@ export const ECARD3_TRAINERS: Record<string, TrainerEffect> = {
       const p = at(ctx.me, ctx.choices.target!);
       const gone = p.energy.filter((e) => ctx.choices.energyUids!.includes(e.uid));
       p.energy = p.energy.filter((e) => !gone.includes(e));
-      ctx.me.discard.push(...gone);
+      toDiscard(ctx.me, ...gone);
       const healed = Math.min(gone.length === 2 ? 50 : 30, p.damage);
       p.damage -= healed;
       ctx.log(`Discarded ${gone.length} basic Energy card${gone.length === 1 ? '' : 's'}; ${pokemonName(ctx.state, p)} healed ${healed} damage.`);

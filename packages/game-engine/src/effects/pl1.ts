@@ -11,7 +11,7 @@ import { hasType, isPokemonCard, lookupCard, namesMatch, typesOf } from '../card
 import { afflictBetweenTurns, energyPool, type InPlayPokemon, type Target } from '../engine.js';
 import { hasPowerOrBody, pokemonPower, powerActive } from '../powers.js';
 import { shuffle } from '../rng.js';
-import { clearSpecialConditions, hasSpecialCondition, inPlayDef, pokemonName } from '../status.js';
+import { toDiscard, clearSpecialConditions, hasSpecialCondition, inPlayDef, pokemonName } from '../status.js';
 import { isPokemonSP } from '../trainers.js';
 import { benchedSlots, damageChosen, energyCards, headsUntilTails, inPlay, opponentBenchChoice, opponentTargets, same } from './common.js';
 import { DPP } from './dpp.js';
@@ -293,7 +293,7 @@ export const PL1: Record<string, Record<string, AttackEffect>> = {
           const gone = p.energy.filter((e) => !e.provides && ctx.choices.energyUids?.includes(e.uid) && energyCardOf(ctx.state.cards, e, 'fire'));
           if (!gone.length) continue;
           p.energy = p.energy.filter((e) => !gone.includes(e));
-          ctx.me.discard.push(...gone);
+          toDiscard(ctx.me, ...gone);
           n += gone.length;
         }
         if (n) ctx.log(`Discarded ${n} Fire Energy card${n === 1 ? '' : 's'}.`);
@@ -322,7 +322,7 @@ export const PL1: Record<string, Record<string, AttackEffect>> = {
         if (p?.attached?.some((a) => !a.legendHalf) && ctx.canAffect(ctx.opp, p)) {
           const gone = p.attached.filter((a) => !a.legendHalf).map((a) => a.card);
           p.attached = p.attached.filter((a) => a.legendHalf);
-          ctx.opp.discard.push(...gone);
+          toDiscard(ctx.opp, ...gone);
           ctx.log(`Discarded ${gone.map((c) => lookupCard(ctx.state.cards, c.defId).name).join(', ')} from ${pokemonName(ctx.state, p)}.`, ctx.opp.id);
         }
         damageChosen(ctx, t, 40);
@@ -696,7 +696,7 @@ export const PL1: Record<string, Record<string, AttackEffect>> = {
         const fire = ctx.me.hand.find((c) => energyCardOf(ctx.state.cards, c, 'fire'));
         if (!fire) return ctx.log('Inflame did nothing.');
         ctx.me.hand = ctx.me.hand.filter((c) => c !== fire);
-        ctx.me.discard.push(fire);
+        toDiscard(ctx.me, fire);
         ctx.log(`Discarded ${lookupCard(ctx.state.cards, fire.defId).name} from the hand.`);
         ctx.hit(30);
       },

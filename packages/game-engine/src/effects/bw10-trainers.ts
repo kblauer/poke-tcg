@@ -11,7 +11,7 @@
 // Cyclone can't take the player's only Pokémon in play.
 import type { Attack } from '../cards.js';
 import { activeLock, PRIZE_COUNT } from '../engine.js';
-import { pokemonAt } from '../powers.js';
+import { pokemonAt, scoopUpBlocked } from '../powers.js';
 import { pokemonName, cardsOf } from '../status.js';
 import { targetsOf, type TrainerEffect } from '../trainers.js';
 import { fossilItem } from './bw3-trainers.js';
@@ -65,6 +65,8 @@ export const BW10_TRAINERS: Record<string, TrainerEffect> = {
     play(ctx) {
       const t = ctx.choices.target!;
       const p = pokemonAt(ctx.me, t)!;
+      const blocked = scoopUpBlocked(ctx.state, ctx.me, p);
+      if (blocked) return ctx.log(blocked);
       ctx.me.hand.push(...cardsOf(p));
       if (t === 'active') ctx.me.active = null;
       else ctx.me.bench[t] = null;

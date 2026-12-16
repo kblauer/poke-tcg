@@ -14,7 +14,7 @@
 import { lookupCard } from '../cards.js';
 import { activeLocked, afflictBetweenTurns, counts, energyPool, type InPlayPokemon } from '../engine.js';
 import { ownTargets, pokemonAt, type PowerEffect } from '../powers.js';
-import { addLog, pokemonName } from '../status.js';
+import { toDiscard, addLog, pokemonName } from '../status.js';
 import { swapActive } from '../trainers.js';
 import { ABILITY, inPlay, onlyActive } from './common.js';
 import { asAbility } from './bw7-powers.js';
@@ -85,7 +85,7 @@ export const BW8_POWERS: Record<string, PowerEffect> = {
     ...ABILITY,
     onKnockedOutByAttack(state, owner, _pokemon, taker) {
       const top = taker.deck.splice(0, 3);
-      taker.discard.push(...top);
+      toDiscard(taker, ...top);
       addLog(state, `Aftermath: discarded the top ${top.length} card${top.length === 1 ? '' : 's'} of the opponent's deck.`, owner.id);
     },
   },

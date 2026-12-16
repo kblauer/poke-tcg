@@ -14,7 +14,7 @@
 import { hasType, isBasicEnergy, lookupCard, type CardLibrary } from '../cards.js';
 import type { CardInstance, InPlayPokemon, Target } from '../engine.js';
 import { pokemonAt, type PowerEffect, type PowerSituation } from '../powers.js';
-import { cleanCard, countersMoved, inPlayDef, pokemonName } from '../status.js';
+import { toDiscard, cleanCard, countersMoved, inPlayDef, pokemonName } from '../status.js';
 import { targetsOf } from '../trainers.js';
 import { BW6_POWERS } from './bw6-powers.js';
 import { ABILITY, energyCardOf, inPlay, onEvolveMay } from './common.js';
@@ -46,7 +46,7 @@ export const XY2_POWERS: Record<string, PowerEffect> = {
       const card = ctx.me.hand.find((c) => c.uid === ctx.choices.cardUid);
       if (!card) return;
       ctx.me.hand = ctx.me.hand.filter((c) => c !== card);
-      ctx.me.discard.push(card);
+      toDiscard(ctx.me, card);
       const drawn = ctx.me.deck.splice(0, 3);
       ctx.me.hand.push(...drawn);
       ctx.log(`Leaf Draw: discarded ${lookupCard(ctx.state.cards, card.defId).name}; drew ${drawn.length} card${drawn.length === 1 ? '' : 's'}.`);
@@ -82,7 +82,7 @@ export const XY2_POWERS: Record<string, PowerEffect> = {
       // Knocked Out first: its Energy cards are in the discard pile before the ones to attach are picked.
       const energy = energyCardsOn(ctx.source);
       ctx.source.energy = ctx.source.energy.filter((e) => !energy.includes(e));
-      ctx.me.discard.push(...energy.map(cleanCard));
+      toDiscard(ctx.me, ...energy.map(cleanCard));
       ctx.source.damage = Math.max(ctx.source.damage, inPlayDef(ctx.state.cards, ctx.source).hp);
       ctx.log(`Energy Grace: ${name} is Knocked Out.`);
       const target = to === undefined ? undefined : pokemonAt(ctx.me, to);
@@ -132,7 +132,7 @@ export const XY2_POWERS: Record<string, PowerEffect> = {
       const card = ctx.source.energy.find((e) => e.uid === ctx.choices.energyUid && !e.provides);
       if (!card) return;
       ctx.source.energy = ctx.source.energy.filter((e) => e !== card);
-      ctx.me.discard.push(cleanCard(card));
+      toDiscard(ctx.me, cleanCard(card));
       const healed = Math.min(60, ctx.source.damage);
       ctx.source.damage -= healed;
       ctx.log(`Gooey Regeneration: discarded ${lookupCard(ctx.state.cards, card.defId).name}; healed ${healed} damage from ${pokemonName(ctx.state, ctx.source)}.`);

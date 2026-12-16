@@ -4,7 +4,7 @@
 import { isBasicEnergy, isBasicPokemon, isBenchable, isPokemonCard, isTrainerCard, type CardLibrary, type PokemonCardDef } from '../cards.js';
 import { activeLock, discardTheirEnergy, newInPlay, type CardInstance, type GameState, type InPlayPokemon, type PlayerState, type Target } from '../engine.js';
 import { energyKept, evolutionBlocked, offerChainReaction, playedFromHand, pokemonAt, trainerProof } from '../powers.js';
-import { clearOnLeavingActive, clearSpecialConditions, devolvable, energyProtected, evolvedHook, hasSpecialCondition, inPlayDef, openBenchSlot, cardsOf, cleanCard, activeStadium } from '../status.js';
+import { toDiscard, clearOnLeavingActive, seaKeeps, clearSpecialConditions, devolvable, energyProtected, evolvedHook, hasSpecialCondition, inPlayDef, openBenchSlot, cardsOf, cleanCard, activeStadium } from '../status.js';
 import { def, otherHandCards, own, swapActive, targetsOf, theirs, type TrainerChoiceSpec, type TrainerEffect, type TrainerSituation } from '../trainers.js';
 
 const pokemonDef = (s: { cards: TrainerSituation['cards'] }, p: InPlayPokemon): PokemonCardDef => inPlayDef(s.cards, p);
@@ -30,7 +30,7 @@ const emptySlot = (side: Pick<PlayerState, 'bench'>, s: { cards: CardLibrary; st
 function removeFromPlay(side: PlayerState, t: Target, keep?: CardInstance) {
   const p = at(side, t);
   const cards = cardsOf(p);
-  side.discard.push(...cards.filter((c) => c !== keep));
+  toDiscard(side, ...cards.filter((c) => c !== keep));
   if (t === 'active') side.active = null;
   else side.bench[t] = null;
 }
@@ -49,7 +49,7 @@ export const BASE1_TRAINERS: Record<string, TrainerEffect> = {
     blocked: (s) => needOthers(s, 2),
     choices: (s) => [otherCards(s, 2, 'Choose 2 other cards to discard')],
     play(ctx) {
-      ctx.me.discard.push(...ctx.fromHand(ctx.me, ctx.choices.handUids!));
+      toDiscard(ctx.me, ...ctx.fromHand(ctx.me, ctx.choices.handUids!));
       ctx.pend({ kind: 'pickFromDeck', source: 'Computer Search', filter: 'any' });
     },
   },
@@ -71,10 +71,11 @@ export const BASE1_TRAINERS: Record<string, TrainerEffect> = {
       const cards = [...p.evolvedFrom, p.card];
       const cut = STAGE_ORDER[ctx.choices.stage!];
       const keep = cards.filter((c) => STAGE_ORDER[(ctx.state.cards[c.defId] as PokemonCardDef).stage] < cut);
-      ctx.me.discard.push(...cards.filter((c) => !keep.includes(c)));
+      toDiscard(ctx.me, ...cards.filter((c) => !keep.includes(c)));
       p.card = keep.at(-1)!;
       p.evolvedFrom = keep.slice(0, -1);
-      // As if it had evolved: Special Conditions and attack effects end. A Knock Out is handled after.
+      // As if it had evolved: Special Conditions and attack effects end (Sea of Nothingness keeps the conditions). A Knock Out is handled after.
+      seaKeeps(ctx.state, p);
       clearOnLeavingActive(p);
       ctx.log(`${pokemonDef(ctx.state, p).name} was devolved.`);
     },
@@ -101,7 +102,7 @@ export const BASE1_TRAINERS: Record<string, TrainerEffect> = {
       const [found] = ctx.choices.discardUids!;
       const card = ctx.me.discard.find((c) => c.uid === found)!;
       ctx.me.discard = ctx.me.discard.filter((c) => c !== card);
-      ctx.me.discard.push(...ctx.fromHand(ctx.me, ctx.choices.handUids!));
+      toDiscard(ctx.me, ...ctx.fromHand(ctx.me, ctx.choices.handUids!));
       ctx.me.hand.push(card);
       ctx.log(`Took ${def(ctx.state, card).name} from the discard pile.`);
     },
@@ -222,7 +223,7 @@ export const BASE1_TRAINERS: Record<string, TrainerEffect> = {
     play(ctx) {
       const taken = ctx.me.discard.filter((c) => ctx.choices.discardUids!.includes(c.uid));
       ctx.me.discard = ctx.me.discard.filter((c) => !taken.includes(c));
-      ctx.me.discard.push(...ctx.fromHand(ctx.me, ctx.choices.handUids!));
+      toDiscard(ctx.me, ...ctx.fromHand(ctx.me, ctx.choices.handUids!));
       ctx.me.hand.push(...taken);
       ctx.log(`Took ${taken.length} Energy from the discard pile.`);
     },
@@ -266,7 +267,7 @@ export const BASE1_TRAINERS: Record<string, TrainerEffect> = {
         const p = at(ctx.me, t);
         if (!p.damage || trainerProof(ctx.me, [ctx.me, ctx.opp], ctx.state.cards, p)) continue;
         p.damage = 0;
-        ctx.me.discard.push(...p.energy);
+        toDiscard(ctx.me, ...p.energy);
         p.energy = [];
         ctx.log(`Healed ${pokemonDef(ctx.state, p).name} and discarded its Energy.`);
       }
@@ -299,7 +300,7 @@ export const BASE1_TRAINERS: Record<string, TrainerEffect> = {
   // Professor Oak
   'base1-88': {
     play(ctx) {
-      ctx.me.discard.push(...ctx.me.hand.splice(0));
+      toDiscard(ctx.me, ...ctx.me.hand.splice(0));
       ctx.log('Discarded their hand.');
       ctx.draw(ctx.me, 7);
     },
@@ -415,7 +416,7 @@ function breederTargets(s: TrainerSituation, card: CardInstance): Target[] {
 function discardEnergy(owner: PlayerState, p: InPlayPokemon, uids: string[]) {
   const gone = p.energy.filter((e) => uids.includes(e.uid));
   p.energy = p.energy.filter((e) => !gone.includes(e));
-  owner.discard.push(...gone.map(cleanCard));
+  toDiscard(owner, ...gone.map(cleanCard));
 }
 
 /** The opponent's Energy cards, discarded by the player's Trainer (Ecogym may send them back to the hand). */

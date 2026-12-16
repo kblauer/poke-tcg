@@ -11,7 +11,7 @@ import { hasType, isBasicPokemon, isTrainerCard, lookupCard } from '../cards.js'
 import { retireStadium, activeLocked, discardTheirEnergy, isEnergyCardOf, newInPlay, type CardInstance, type InPlayPokemon, type PlayerState, type Target } from '../engine.js';
 import { energyKept, evolutionBlocked } from '../powers.js';
 import { shuffle } from '../rng.js';
-import { benchRoom, energyProtected, inPlayDef, openBenchSlot, pokemonName, cardsOf as allCardsOf, cleanCard, activeStadium } from '../status.js';
+import { toDiscard, benchRoom, energyProtected, inPlayDef, openBenchSlot, pokemonName, cardsOf as allCardsOf, cleanCard, activeStadium } from '../status.js';
 import { amnesia, metronome } from './base1.js';
 import {
   benchedSlots,
@@ -522,7 +522,8 @@ export const GYM2: Record<string, Record<string, AttackEffect>> = {
         const top = ctx.opp.deck.shift();
         if (!top) return ctx.log("The opponent's deck is empty.");
         const trainer = isTrainerCard(lookupCard(ctx.state.cards, top.defId));
-        (trainer ? ctx.opp.discard : ctx.opp.hand).push(top);
+        if (trainer) toDiscard(ctx.opp, top);
+        else ctx.opp.hand.push(top);
         ctx.log(`The top card of the deck was ${lookupCard(ctx.state.cards, top.defId).name}: ${trainer ? 'discarded' : 'put into the hand'}.`, ctx.opp.id);
       },
     },
@@ -998,7 +999,7 @@ export const GYM2: Record<string, Record<string, AttackEffect>> = {
           const p = ctx.attacker;
           if (ctx.me.active !== p) return;
           ctx.me.hand.push(...p.evolvedFrom, p.card, ...p.energy.map(cleanCard));
-          ctx.me.discard.push(...(p.attached ?? []).map((a) => a.card));
+          toDiscard(ctx.me, ...(p.attached ?? []).map((a) => a.card));
           ctx.me.active = null;
           ctx.log(`${pokemonName(ctx.state, p)} and its Energy cards returned to the hand.`);
         });

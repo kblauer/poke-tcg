@@ -20,7 +20,7 @@
 import { isBasicEnergy, lookupCard } from '../cards.js';
 import { energyProvided, type InPlayPokemon } from '../engine.js';
 import { energyFromHand, ownTargets, pokemonAt, type PowerEffect, type PowerSituation } from '../powers.js';
-import { clearSpecialConditions, hasSpecialCondition, pokemonName } from '../status.js';
+import { toDiscard, clearSpecialConditions, hasSpecialCondition, pokemonName } from '../status.js';
 import { swapActive } from '../trainers.js';
 import { ABILITY, energyCardOf, onEvolveMay, onlyBenched } from './common.js';
 import { BW9_POWERS } from './bw9-powers.js';
@@ -190,7 +190,7 @@ export const XY8_POWERS: Record<string, PowerEffect> = {
       p.energy = p.energy.filter((e) => e !== old);
       ctx.me.discard = ctx.me.discard.filter((c) => c !== swap);
       p.energy.push(swap);
-      ctx.me.discard.push(old);
+      toDiscard(ctx.me, old);
       ctx.log(`Second Coat: swapped ${lookupCard(ctx.state.cards, old.defId).name} on ${pokemonName(ctx.state, p)} for ${lookupCard(ctx.state.cards, swap.defId).name}.`);
     },
   },

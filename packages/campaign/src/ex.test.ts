@@ -25,13 +25,14 @@ describe.each(DONE)('%s', (set) => {
 // no test failing). A set added to the snapshot is checked from the day it's fetched: until its effects are done, its
 // cards go in NOT_DONE.
 /** Whole sets whose card effects are still to come: Gen 7's (issue #311, step 3). Each comes out as its effects are done. */
-const NOT_DONE_SETS: string[] = [...GEN6_SETS.filter((set) => !['xy0', 'xy1', 'xy2', 'xy3', 'xy4', 'xy5', 'dc1', 'xy6', 'xy7', 'xy8', 'xy9', 'g1', 'xy10', 'xy11', 'xy12', 'xyp'].includes(set)), ...GEN7_SETS];
+const NOT_DONE_SETS: string[] = [...GEN6_SETS.filter((set) => !['xy0', 'xy1', 'xy2', 'xy3', 'xy4', 'xy5', 'dc1', 'xy6', 'xy7', 'xy8', 'xy9', 'g1', 'xy10', 'xy11', 'xy12', 'xyp'].includes(set)), ...GEN7_SETS.filter((set) => !['sm1', 'sm2', 'sm3', 'sm4', 'sm5', 'sm6', 'sm7', 'sm8', 'sm9', 'sm10', 'sm11', 'det1', 'sm115', 'sma', 'sm12', 'smp'].includes(set))];
 
 const OTHER_SETS = [...new Set(rows.map((r) => r.id.split('-')[0]!))].filter((set) => !DONE.includes(set) && !/^ecard/.test(set) && !NOT_DONE_SETS.includes(set));
 
 /** Cards knowingly not implemented, each with why; one that is implemented must come out. */
 const NOT_DONE: Record<string, string> = {
-  'bw10-41': "Sigilyph's Toolbox (several Pokémon Tools on one Pokémon): to do last, from the user's notes",};
+  'bw10-41': "Sigilyph's Toolbox (several Pokémon Tools on one Pokémon): to do last, from the user's notes",
+};
 
 describe('every other set', () => {
   it('is all of Gen 1, Gen 2, Gen 4, Gen 5 and Gen 6', () => {

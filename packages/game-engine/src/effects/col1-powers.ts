@@ -13,6 +13,7 @@ import { energyCardOf } from './ex2.js';
 import { HGSS1_POWERS } from './hgss1-powers.js';
 import { HGSS2_POWERS } from './hgss2-powers.js';
 import { HGSS3_POWERS } from './hgss3-powers.js';
+import { toDiscard } from '../status.js';
 
 type Type = 'fire' | 'water' | 'lightning';
 /** Extreme Speed: 1 less to retreat for each Energy of its type on it. */
@@ -31,7 +32,7 @@ export const COL1_POWERS: Record<string, PowerEffect> = {
       const card = ctx.me.hand.find((c) => c.uid === ctx.choices.cardUid);
       if (!card) return;
       ctx.me.hand = ctx.me.hand.filter((c) => c !== card);
-      ctx.me.discard.push(card);
+      toDiscard(ctx.me, card);
       const drawn = ctx.me.deck.splice(0, 3);
       ctx.me.hand.push(...drawn);
       ctx.log(`Discarded ${lookupCard(ctx.state.cards, card.defId).name} and drew ${drawn.length} card${drawn.length === 1 ? '' : 's'}.`);

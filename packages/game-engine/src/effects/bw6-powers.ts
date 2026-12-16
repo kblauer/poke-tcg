@@ -15,7 +15,7 @@
 // picks (as many types as there are, when fewer: attachFromDiscard's distinctTypes).
 import { isBasicInPlay, isBasicEnergy, lookupCard, type EnergyType } from '../cards.js';
 import { activeLock, newInPlay, type CardInstance, type GameState, type InPlayPokemon, type PlayerState, type Target } from '../engine.js';
-import { ownTargets, pokemonAt, type PowerChoiceSpec, type PowerEffect, type PowerSituation } from '../powers.js';
+import { ownTargets, pokemonAt, type PowerChoiceSpec, type PowerEffect, type PowerSituation, scoopUpBlocked } from '../powers.js';
 import { evolvedFromHand, inPlayDef, openBenchSlot, pokemonName, cardsOf, activeStadium } from '../status.js';
 import { ABILITY, targetOf } from './common.js';
 import { energyCardOf } from './ex2.js';
@@ -28,10 +28,10 @@ const onEvolve = (then: (state: GameState, owner: PlayerState, pokemon: InPlayPo
   },
 });
 
-/** "Move a [type] Energy attached to 1 of your Pokémon to another of your Pokémon", as often as the player likes (Dark Trance). */
-function moveTyped(type: EnergyType, label: string): PowerEffect {
+/** "Move a [type] Energy attached to 1 of your Pokémon to another of your Pokémon", as often as the player likes (Dark Trance). `basic`: only basic Energy cards (Shadow Connection). */
+export function moveTyped(type: EnergyType, label: string, basic = false): PowerEffect {
   const at = (s: PowerSituation, t: Target) => pokemonAt(s.me, t)!;
-  const typed = (s: PowerSituation, t: Target) => at(s, t).energy.filter((e: CardInstance) => energyCardOf(s.cards, e, type));
+  const typed = (s: PowerSituation, t: Target) => at(s, t).energy.filter((e: CardInstance) => energyCardOf(s.cards, e, type) && (!basic || (!e.provides && isBasicEnergy(lookupCard(s.cards, e.defId)))));
   return {
     ...ABILITY,
     blocked(s) {
@@ -85,6 +85,8 @@ export const BW6_POWERS: Record<string, PowerEffect> = {
     blocked: (s) => (ownTargets(s.me).length < 2 ? "You can't return your only Pokémon in play" : s.source === 'active' ? activeLock(s.me, [s.me, s.opp], s.cards) : null),
     use(ctx) {
       const p = ctx.source;
+      const blocked = scoopUpBlocked(ctx.state, ctx.me, p);
+      if (blocked) return ctx.log(blocked);
       ctx.me.hand.push(...cardsOf(p));
       if (ctx.me.active === p) ctx.me.active = null;
       else ctx.me.bench = ctx.me.bench.map((q) => (q === p ? null : q));

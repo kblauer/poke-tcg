@@ -10,7 +10,7 @@ import { lookupCard, namesMatch } from '../cards.js';
 import type { Target } from '../engine.js';
 import { ownTargets, pokemonAt, type PowerEffect, type PowerSituation } from '../powers.js';
 import { shuffle } from '../rng.js';
-import { addLog, inPlayDef, pokemonName, removeTopCard } from '../status.js';
+import { toDiscard, addLog, inPlayDef, pokemonName, removeTopCard } from '../status.js';
 import { POKE_BODY } from './common.js';
 import { onBench, onLevelUp } from './dp5-powers.js';
 import { DPP_POWERS } from './dpp-powers.js';
@@ -52,7 +52,7 @@ export const PL4_POWERS: Record<string, PowerEffect> = {
       const d = lookupCard(ctx.state.cards, top.defId);
       ctx.log(`Top Accelerator: the top card is ${d.name}.`);
       if (d.kind === 'energy' && d.basic !== false) return ctx.pend({ kind: 'attachCard', source: 'Top Accelerator', card: top });
-      ctx.me.discard.push(top);
+      toDiscard(ctx.me, top);
       ctx.log(`Discarded ${d.name}.`);
     },
   },
@@ -75,7 +75,7 @@ export const PL4_POWERS: Record<string, PowerEffect> = {
       const card = ctx.me.hand.find((c) => c.uid === ctx.choices.cardUid);
       if (!card) return;
       ctx.me.hand = ctx.me.hand.filter((c) => c !== card);
-      ctx.me.discard.push(card);
+      toDiscard(ctx.me, card);
       for (const p of [ctx.me.active, ...ctx.me.bench]) if (p?.damage) p.damage -= 10;
       ctx.log(`Discarded ${lookupCard(ctx.state.cards, card.defId).name}; a damage counter off each of your Pokémon.`);
     },

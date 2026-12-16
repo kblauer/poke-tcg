@@ -9,10 +9,11 @@
 // Gut Kick's Benched Pokémon is the opponent's; Doom Desire and Energy Dissolve need the Pokémon still Active then (as Dark
 // Slumber); Mach Descent counts Swellow as Benched this turn when it wasn't the Active Pokémon as the turn began.
 import type { AttackContext, AttackEffect, ChoiceSpec } from '../attacks.js';
+import { scoopUpBlocked } from '../powers.js';
 import { isBasicEnergy, lookupCard, namesMatch } from '../cards.js';
 import { counts, energyPool, type InPlayPokemon, type Target } from '../engine.js';
 import { shuffle } from '../rng.js';
-import { baseUid, countersMoved, devolvable, evolvedFromName, inPlayDef, pokemonName, removeTopEvolution, isEvolved, cardsOf, stadiumInPlay } from '../status.js';
+import { toDiscard, baseUid, countersMoved, devolvable, evolvedFromName, inPlayDef, pokemonName, removeTopEvolution, isEvolved, cardsOf, stadiumInPlay, opponentsLastTurn } from '../status.js';
 import { BASE1 } from './base1.js';
 import { benchedSlots, damageChosen, energyCards, inPlay, opponentBenchChoice, opponentSwitches, opponentTargets, same } from './common.js';
 import { discardOwnEnergy } from './dp1.js';
@@ -45,6 +46,8 @@ function putCounters(ctx: AttackContext, p: InPlayPokemon | null | undefined, n:
 function backToHand(ctx: AttackContext) {
   if (!ctx.me.bench.some(Boolean)) return;
   const p = ctx.attacker;
+  const blocked = scoopUpBlocked(ctx.state, ctx.me, p);
+  if (blocked) return ctx.log(blocked);
   ctx.me.hand.push(...cardsOf(p));
   ctx.me.active = null;
   ctx.log(`${ctx.attackerDef.name} and its cards went back into the hand.`);
@@ -307,7 +310,7 @@ export const DP6: Record<string, Record<string, AttackEffect>> = {
     'Focus Punch': {
       run(ctx) {
         const hurt = ctx.attacker.effects?.attackedOn;
-        if (hurt && hurt.turn === ctx.turn - 1 && hurt.damage > 0) return ctx.log('Focus Punch did nothing.');
+        if (hurt && hurt.turn === opponentsLastTurn(ctx.turn, ctx.opp.lastTurnPlayed) && hurt.damage > 0) return ctx.log('Focus Punch did nothing.');
         ctx.hit(60);
       },
     },
@@ -395,7 +398,7 @@ export const DP6: Record<string, Record<string, AttackEffect>> = {
         for (const side of [ctx.me, ctx.opp]) {
           const top = side.deck.shift();
           if (!top) continue;
-          side.discard.push(top);
+          toDiscard(side, top);
           ctx.log(`Discarded ${lookupCard(ctx.state.cards, top.defId).name} from the top of the deck.`, side.id);
           if (lookupCard(ctx.state.cards, top.defId).kind === 'energy') energy++;
         }
@@ -438,7 +441,7 @@ export const DP6: Record<string, Record<string, AttackEffect>> = {
           const gone = p.energy.filter((e) => ctx.choices.energyUids?.includes(e.uid) && !e.provides);
           if (!gone.length) continue;
           p.energy = p.energy.filter((e) => !gone.includes(e));
-          ctx.me.discard.push(...gone);
+          toDiscard(ctx.me, ...gone);
           n += gone.length;
         }
         if (n) ctx.log(`Discarded ${n} Energy card${n === 1 ? '' : 's'}.`);
@@ -515,7 +518,7 @@ export const DP6: Record<string, Record<string, AttackEffect>> = {
       run(ctx) {
         const gone = ctx.me.hand.filter((c) => energyCardOf(ctx.state.cards, c, 'water')).slice(0, ctx.choices.amount ?? 0);
         ctx.me.hand = ctx.me.hand.filter((c) => !gone.includes(c));
-        ctx.me.discard.push(...gone);
+        toDiscard(ctx.me, ...gone);
         if (gone.length) ctx.log(`Discarded ${gone.length} Water Energy card${gone.length === 1 ? '' : 's'} from the hand.`);
         ctx.hit(30 + 10 * gone.length);
       },
@@ -767,7 +770,7 @@ export const DP6: Record<string, Record<string, AttackEffect>> = {
     'Hard Crush': {
       run(ctx) {
         const top = ctx.me.deck.splice(0, 5);
-        ctx.me.discard.push(...top);
+        toDiscard(ctx.me, ...top);
         ctx.log(`Discarded the top ${top.length} cards of the deck.`);
         ctx.hit(50 * top.filter((c) => lookupCard(ctx.state.cards, c.defId).kind === 'energy').length);
       },

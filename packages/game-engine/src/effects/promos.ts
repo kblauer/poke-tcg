@@ -8,7 +8,7 @@
 import { benchShielded, discardOptions, pokemonOn, targetsIn, type AttackEffect, type AttackSituation, type ChoiceSpec } from '../attacks.js';
 import { lookupCard, typeName, type CardLibrary, type EnergyType } from '../cards.js';
 import { energyPool, isEnergyCardOf, type InPlayPokemon, type Target } from '../engine.js';
-import { baseUid, clearOnLeavingActive, devolvable, effectId, inPlayDef, pokemonName, removeTopEvolution } from '../status.js';
+import { toDiscard, baseUid, clearOnLeavingActive, devolvable, effectId, inPlayDef, pokemonName, removeTopEvolution } from '../status.js';
 import {
   basicEnergyOn,
   benchedSlots,
@@ -188,7 +188,7 @@ const miniMetronome: AttackEffect = {
     ctx.log(`Mini-Metronome copies ${copied.name}.`);
     if (discard) {
       const uids = new Set(discard.count === 'all' ? ctx.attacker.energy.map((e) => e.uid) : ctx.choices.energyUids);
-      ctx.me.discard.push(...ctx.attacker.energy.filter((e) => uids.has(e.uid)));
+      toDiscard(ctx.me, ...ctx.attacker.energy.filter((e) => uids.has(e.uid)));
       ctx.attacker.energy = ctx.attacker.energy.filter((e) => !uids.has(e.uid));
       ctx.log(`${ctx.attackerDef.name} discarded ${uids.size} Energy.`);
     }
@@ -351,7 +351,7 @@ export const PROMOS: Record<string, Record<string, AttackEffect>> = {
         const fire = ctx.attacker.energy.filter((e) => isEnergyCardOf(e, ctx.state.cards, 'fire'));
         const gone = ctx.flip() ? fire.slice(0, 1) : ctx.attacker.energy;
         if (!gone.length) return ctx.log('Hyper Flame did nothing.');
-        ctx.me.discard.push(...gone);
+        toDiscard(ctx.me, ...gone);
         ctx.attacker.energy = ctx.attacker.energy.filter((e) => !gone.includes(e));
         ctx.log(`${ctx.attackerDef.name} discarded ${gone.length} Energy.`);
         ctx.hit(60);
@@ -508,7 +508,7 @@ export const PROMOS: Record<string, Record<string, AttackEffect>> = {
         const uids = new Set(ctx.choices.energyUids ?? []);
         for (const p of [ctx.me.active, ...ctx.me.bench]) {
           if (!p) continue;
-          ctx.me.discard.push(...p.energy.filter((e) => uids.has(e.uid)));
+          toDiscard(ctx.me, ...p.energy.filter((e) => uids.has(e.uid)));
           p.energy = p.energy.filter((e) => !uids.has(e.uid));
         }
         if (uids.size) ctx.log(`Discarded ${uids.size} Fire Energy card${uids.size === 1 ? '' : 's'}.`);

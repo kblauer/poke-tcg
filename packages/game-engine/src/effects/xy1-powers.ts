@@ -13,7 +13,7 @@ import { isPokemonCard, lookupCard, namesMatch, type CardLibrary, type PokemonCa
 import { activeLock, activeLocked, evolvesOnto, isEnergyCardOf, type CardInstance, type InPlayPokemon, type PlayerState, type Target } from '../engine.js';
 import { askChoice, pokemonAt, type PowerEffect, type PowerSituation } from '../powers.js';
 import { shuffle } from '../rng.js';
-import { addLog, flipCoin, inPlayDef, pokemonName } from '../status.js';
+import { toDiscard, addLog, flipCoin, inPlayDef, pokemonName } from '../status.js';
 import { swapActive, targetsOf } from '../trainers.js';
 import { BW1_POWERS } from './bw1-powers.js';
 import { BW2_POWERS } from './bw2-powers.js';
@@ -88,7 +88,7 @@ export const XY1_POWERS: Record<string, PowerEffect> = {
       const card = ctx.me.hand.find((c) => c.uid === ctx.choices.cardUid);
       if (!card) return;
       ctx.me.hand = ctx.me.hand.filter((c) => c !== card);
-      ctx.me.discard.push(card);
+      toDiscard(ctx.me, card);
       ctx.log(`Water Shuriken: discarded ${lookupCard(ctx.state.cards, card.defId).name}.`);
       ctx.pend({ kind: 'placeCounters', source: 'Water Shuriken', count: 3, active: true, together: true });
     },

@@ -15,7 +15,7 @@ import { evolvesFromName, lookupCard } from '../cards.js';
 import { counts, energyPool, type InPlayPokemon } from '../engine.js';
 import { powerActive, pokemonPower } from '../powers.js';
 import { shuffle } from '../rng.js';
-import { effectId, energyProtected, inPlayDef, pokemonName } from '../status.js';
+import { toDiscard, effectId, energyProtected, inPlayDef, pokemonName, opponentsLastTurn } from '../status.js';
 import { attackEffect, powerEffect } from './index.js';
 import { discardToUse, flipToInflict, flipToProtect, headsUntilTails, inflicts, opponentBenchChoice, opponentSwitches, perHeads, recoil, recover, tailsSelfDamage, extraEnergy } from './common.js';
 import { benchWhere } from './gym1.js';
@@ -27,7 +27,7 @@ import { flipOrNothing } from './rocket.js';
 /** Sketch: the attack the Defending Pokémon used last turn, if Smeargle was in play then (never Sketch itself). */
 function sketched(s: AttackSituation): UsableAttack | undefined {
   const last = s.defender.effects?.lastAttack;
-  if (!last || last.turn !== s.turn - 1 || s.attacker.playedTurn >= s.turn) return undefined;
+  if (!last || last.turn !== opponentsLastTurn(s.turn, s.opponentLastTurn) || s.attacker.playedTurn >= s.turn) return undefined;
   return usableAttacks(s.defender, s.cards, { recall: true }).find((u) => u.attack.name === last.name && u.attack.name !== 'Sketch');
 }
 
@@ -60,7 +60,7 @@ const plunder = (damage: number): AttackEffect => ({
       const trainers = (defender.attached ?? []).filter((a) => lookupCard(ctx.state.cards, a.card.defId).kind === 'trainer');
       if (!trainers.length) return;
       defender.attached = defender.attached!.filter((a) => !trainers.includes(a));
-      ctx.opp.discard.push(...trainers.map((a) => a.card));
+      toDiscard(ctx.opp, ...trainers.map((a) => a.card));
       ctx.log(`Discarded ${trainers.map((a) => lookupCard(ctx.state.cards, a.card.defId).name).join(', ')} from ${ctx.defenderDef.name}.`, ctx.opp.id);
     });
     ctx.hit(damage);
@@ -87,7 +87,7 @@ export const hiddenPowerOf = (damage: number): AttackEffect => ({
       more += 10 * heads;
     }
     const last = ctx.attacker.effects?.attackedOn;
-    if (works(ctx.attacker) && pokemonPower(ctx.attacker)?.perform && last?.turn === ctx.turn - 1 && last.damage) {
+    if (works(ctx.attacker) && pokemonPower(ctx.attacker)?.perform && last?.turn === opponentsLastTurn(ctx.turn, ctx.opp.lastTurnPlayed) && last.damage) {
       ctx.log(`[Perform]: ${last.damage} more damage.`);
       more += last.damage;
     }

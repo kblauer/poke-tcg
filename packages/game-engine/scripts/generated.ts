@@ -7,6 +7,8 @@ import { matchTemplate, type TemplateUse } from '../src/effects/ex-templates.js'
 
 // Generation 6's sets, in release order (the campaign's GEN6_SETS: the engine can't import the campaign).
 const GEN6_SETS = ['xy0', 'xyp', 'xy1', 'xy2', 'xy3', 'xy4', 'xy5', 'dc1', 'xy6', 'xy7', 'xy8', 'xy9', 'g1', 'xy10', 'xy11', 'xy12'];
+// Generation 7's, in the same order (the campaign's GEN7_SETS).
+const GEN7_SETS = ['smp', 'sm1', 'sm2', 'sm3', 'sm4', 'sm5', 'sm6', 'sm7', 'sm8', 'sm9', 'det1', 'sm10', 'sm11', 'sm115', 'sma', 'sm12'];
 
 /** A snapshot card, as far as the generators read it. */
 export interface Row {
@@ -19,7 +21,7 @@ export interface Row {
   abilities?: { name: string; effect: string | null }[] | null;
 }
 
-const TEMPLATE_SETS = [...Array.from({ length: 15 }, (_, i) => `ex${i + 2}`), 'dp1', 'dpp', 'dp2', 'dp3', 'dp4', 'dp5', 'dp6', 'dp7', 'pl1', 'pl2', 'pl3', 'pl4', 'hgss1', 'hgssp', 'hgss2', 'hgss3', 'hgss4', 'col1', 'bw1', 'bw2', 'bw3', 'bw4', 'bw5', 'bw6', 'dv1', 'bw7', 'bw8', 'bw9', 'bw10', 'bw11', ...GEN6_SETS];
+const TEMPLATE_SETS = [...Array.from({ length: 15 }, (_, i) => `ex${i + 2}`), 'dp1', 'dpp', 'dp2', 'dp3', 'dp4', 'dp5', 'dp6', 'dp7', 'pl1', 'pl2', 'pl3', 'pl4', 'hgss1', 'hgssp', 'hgss2', 'hgss3', 'hgss4', 'col1', 'bw1', 'bw2', 'bw3', 'bw4', 'bw5', 'bw6', 'dv1', 'bw7', 'bw8', 'bw9', 'bw10', 'bw11', ...GEN6_SETS, ...GEN7_SETS];
 /** A string in single quotes, as the code has them. */
 const q = (s: string) => `'${s.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
 
@@ -39,7 +41,7 @@ export function exTemplateFile(rows: readonly Row[]): { text: string; matched: n
     // Each attack name once, as the API has them.
     for (const a of (r.attacks ?? []).filter((x, i, all) => all.findIndex((y) => y.name === x.name) === i)) {
       if (!a.effect) continue;
-      const m = matchTemplate(a.effect, r.name, Number.parseInt(String(a.damage ?? ''), 10) || 0, a.cost ?? [], GEN6_SETS.includes(r.id.split('-')[0]!));
+      const m = matchTemplate(a.effect, r.name, Number.parseInt(String(a.damage ?? ''), 10) || 0, a.cost ?? [], GEN6_SETS.includes(r.id.split('-')[0]!) || GEN7_SETS.includes(r.id.split('-')[0]!), GEN7_SETS.includes(r.id.split('-')[0]!));
       if (!m) unmatched++;
       else if ('misfit' in m) misfits.push(`${r.id} ${r.name} – ${a.name} (${a.damage ?? ''}): ${m.misfit}`);
       else {
@@ -62,11 +64,11 @@ export function exTemplateFile(rows: readonly Row[]): { text: string; matched: n
   return { text, matched, unmatched, misfits };
 }
 
-const BW_SETS = ['bw1', 'bw2', 'bw3', 'bw4', 'bw5', 'bw6', 'dv1', 'bw7', 'bw8', 'bw9', 'bw10', 'bw11', ...GEN6_SETS];
+const BW_SETS = ['bw1', 'bw2', 'bw3', 'bw4', 'bw5', 'bw6', 'dv1', 'bw7', 'bw8', 'bw9', 'bw10', 'bw11', ...GEN6_SETS, ...GEN7_SETS];
 
 /**
  * bw-reprints.ts: every Black & White series card (Gen 5) that reprints an earlier one of the series, word for word (same
- * name, attacks, Abilities and text), to the first print, whose effects it plays (index.ts). Generation 6's Trainer cards
+ * name, attacks, Abilities and text), to the first print, whose effects it plays (index.ts). Generation 6's and 7's Trainer cards
  * also play as an earlier card of the series of the same kind and text under another name (Professor Sycamore as Professor
  * Juniper): only theirs, so no older card's line changes.
  */
@@ -100,7 +102,7 @@ export function bwReprintsFile(rows: readonly Row[]): { text: string; count: num
     if (r.category === 'Pokemon' && !(r.attacks ?? []).some((a) => text(a.effect)) && !(r.abilities ?? []).length) continue;
     const sig = signature(r);
     const byText = trainerText(r);
-    const earlier = first.get(sig) ?? (GEN6_SETS.includes(r.id.split('-')[0]!) && byText ? firstText.get(byText) : undefined);
+    const earlier = first.get(sig) ?? ((GEN6_SETS.includes(r.id.split('-')[0]!) || GEN7_SETS.includes(r.id.split('-')[0]!)) && byText ? firstText.get(byText) : undefined);
     if (earlier) lines.push(`  '${r.id}': '${earlier}', // ${r.name}`);
     else first.set(sig, r.id);
     if (byText && !firstText.has(byText)) firstText.set(byText, r.id);

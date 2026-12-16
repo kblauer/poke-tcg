@@ -20,7 +20,7 @@
 import { type AttackContext, type AttackEffect, type ChoiceSpec } from '../attacks.js';
 import { isBasicInPlay, namesMatch, typeName, type EnergyType } from '../cards.js';
 import { isSpecialEnergy } from '../engine.js';
-import { baseUid, cleanCard, inPlayDef } from '../status.js';
+import { toDiscard, baseUid, cleanCard, inPlayDef, opponentsLastTurn } from '../status.js';
 import { benchedSlots, damageChosen, energyCardOf, inPlay, lure, opponentTargets } from './common.js';
 
 /** "Switch this Pokémon with 1 of your Benched Pokémon": the Benched Pokémon, asked first, when there is one. */
@@ -32,7 +32,7 @@ const switchChoice = (s: { ownBench: Parameters<typeof benchedSlots>[0] }): Choi
 /** The damage an attack did to the attacker during the opponent's last turn (0 if none). */
 const damagedLastTurn = (ctx: AttackContext) => {
   const last = ctx.attacker.effects?.attackedOn;
-  return last && last.turn === ctx.turn - 1 ? last.damage : 0;
+  return last && last.turn === opponentsLastTurn(ctx.turn, ctx.opp.lastTurnPlayed) ? last.damage : 0;
 };
 
 /** It came in from the Bench this turn (Surprise Strike's reading: also when it went to the Bench and came back). */
@@ -78,7 +78,7 @@ export const XY12: Record<string, Record<string, AttackEffect>> = {
       run(ctx) {
         const fire = ctx.attacker.energy.filter((e) => !e.provides && energyCardOf(ctx.state.cards, e, 'fire'));
         ctx.attacker.energy = ctx.attacker.energy.filter((e) => !fire.includes(e));
-        ctx.me.discard.push(...fire.map(cleanCard));
+        toDiscard(ctx.me, ...fire.map(cleanCard));
         if (fire.length) ctx.log(`Discarded ${fire.length} Fire Energy card${fire.length === 1 ? '' : 's'} from ${ctx.attackerDef.name}.`);
         ctx.hit(10 + 60 * fire.length);
       },
@@ -136,7 +136,7 @@ export const XY12: Record<string, Record<string, AttackEffect>> = {
         const gone = ctx.choices.boost ? [...ctx.attacker.energy] : [];
         if (gone.length) {
           ctx.attacker.energy = [];
-          ctx.me.discard.push(...gone.map(cleanCard));
+          toDiscard(ctx.me, ...gone.map(cleanCard));
           ctx.log(`Discarded all Energy from ${ctx.attackerDef.name}.`);
         }
         ctx.hit(gone.length ? 140 : 70);

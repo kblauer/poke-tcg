@@ -7,7 +7,7 @@
 import type { AttackContext, AttackEffect, ChoiceSpec } from '../attacks.js';
 import { lookupCard } from '../cards.js';
 import { retireStadium, type Target } from '../engine.js';
-import { inPlayDef, stadiumInPlay, stadiumInPlayName } from '../status.js';
+import { toDiscard, inPlayDef, stadiumInPlay, stadiumInPlayName } from '../status.js';
 import { skillHackFits } from '../trainers.js';
 import { benchedSlots, charmFor, guardNext } from './common.js';
 import { EX1 } from './ex1.js';
@@ -170,7 +170,7 @@ export const EX16: Record<string, Record<string, AttackEffect>> = {
       run(ctx) {
         ctx.hit(150);
         const gone = ctx.me.deck.splice(0, 5);
-        ctx.me.discard.push(...gone);
+        toDiscard(ctx.me, ...gone);
         ctx.log(`Discarded the top ${gone.length} card${gone.length === 1 ? '' : 's'} of the deck.`);
       },
     },

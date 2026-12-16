@@ -3,9 +3,9 @@
 // cards are useful. Everything here is generic over cards: no card ids, and only the rules engine's own
 // effects decide what an attack does.
 import { answerChoice, attackError, validOwnEnergy, attackSituation, performAttack, resolveChoices, situationAttacks, traceDamage, type AttackChoices, type AttackSituation, type ChoiceSpec } from '../attacks.js';
-import { evolutionName, evolvesFromName, hasType, isBasicEnergy, isBasicPokemon, isLegend, namesMatch, isPokemonCard, isTrainerCard, lookupCard, type CardDef, type CardLibrary, type EnergyType, type PokemonCardDef } from '../cards.js';
-import { applyAction, cloneState, energyPool, megaEndsTurn, resolveKnockouts, energyProvided, payCost, retreatAmount, type PoolEnergy, evolveError, opponentOf, retreatCost, retreatError, type CardInstance, type GameAction, type GameState, type InPlayPokemon, type PlayerId, type PlayerState, type Target } from '../engine.js';
-import { trainerEffect } from '../effects/index.js';
+import { evolutionName, evolvesFromName, hasType, isGXAttack, isBasicEnergy, isBasicPokemon, isLegend, namesMatch, isPokemonCard, isTrainerCard, lookupCard, type CardDef, type CardLibrary, type EnergyType, type PokemonCardDef } from '../cards.js';
+import { applyAction, cloneState, energyPool, handLock, megaEndsTurn, resolveKnockouts, energyProvided, payCost, retreatAmount, type PoolEnergy, evolveError, opponentOf, retreatCost, retreatError, type CardInstance, type GameAction, type GameState, type InPlayPokemon, type PlayerId, type PlayerState, type Target } from '../engine.js';
+import { attackEffect, trainerEffect } from '../effects/index.js';
 import { pokemonPower } from '../powers.js';
 import { nextRandom } from '../rng.js';
 import { inPlayDef, openBenchSlot, activeStadium, activeStadiumName, stadiumIs } from '../status.js';
@@ -193,6 +193,10 @@ export interface AttackOption {
   keeps: number;
   /** Share of coin-flip outcomes in which the attack loses the attacker the game (its own Knock Out with no Bench left, or the opponent's last Prize cards). */
   loseChance: number;
+  /** A GX attack (isGXAttack): its player's one of the game, kept for a Knock Out or for when it's the best attack (gxWorthIt). */
+  gx?: boolean;
+  /** A GX attack whose own CPU rule wants it now (AttackEffect's `cpuGX`): used unless another attack Knocks Out. */
+  gxWanted?: boolean;
 }
 
 /** It Knocks Out often enough to count on: in at least half the outcomes. */
@@ -224,7 +228,7 @@ function answers(spec: ChoiceSpec, s: AttackSituation): AttackChoices[keyof Atta
     // Keeping energy first: on a tie the first choice wins.
     case 'ownEnergyUpTo':
     case 'ownEnergyAny': {
-      const most = Math.min((spec.kind === 'ownEnergyUpTo' && spec.max) || spec.options.length, spec.options.length);
+      const most = Math.min(spec.max || spec.options.length, spec.options.length);
       return Array.from({ length: most + 1 }, (_, n) => combinations(spec.options, n)).flat().map((picked) => picked.map((e) => e.uid));
     }
     // Taking the most cards first.
@@ -323,11 +327,15 @@ function simulateAttacks(state: GameState, attackerId: PlayerId, nextTurn: boole
 
   const options: AttackOption[] = [];
   // Every attack it can use: its own, and Technical Machines', Recall's, Psymimic's…
-  situationAttacks(situation).forEach(({ attack }, attackIndex) => {
+  situationAttacks(situation).forEach(({ attack, source }, attackIndex) => {
     if (attackError(situation, attackIndex)) return;
     let best: AttackOption | null = null;
     for (const choices of choiceSets(situation, attackIndex)) {
       const option = simulate(base, attackerId, attackIndex, choices, attack.cost.length);
+      if (option && isGXAttack(attack)) {
+        option.gx = true;
+        if (attackEffect(source, attack.name)?.cpuGX?.(situation)) option.gxWanted = true;
+      }
       if (option && (!best || compareOptions(option, best) > 0)) best = option;
     }
     if (best) options.push(best);
@@ -469,19 +477,32 @@ function compareOptions(a: AttackOption, b: AttackOption): number {
  * The attack to use: the cheapest one that Knocks Out, otherwise the most damage. Attacks that hurt the
  * attacker or discard its Energy only when they Knock Out or nothing else does damage. Attacking ends the
  * turn anyway, so with no damage to do, any attack that costs nothing (Sing, Withdraw) beats passing. Never one that could lose
- * the game (`safe`, the user's): not losing comes before any damage, so with only those it doesn't attack.
+ * the game (`safe`, the user's): not losing comes before any damage, so with only those it doesn't attack. A GX attack its own CPU rule wants
+ * (`gxWanted`) comes before any attack that doesn't Knock Out.
  */
 export function bestAttack(all: AttackOption[]): AttackOption | null {
-  const options = safe(all);
+  const options = gxWorthIt(safe(all));
   const ko = options.filter(knocksOut);
   if (ko.length) return ko.reduce((a, b) => (compareOptions(b, a) > 0 ? b : a));
   const pick = (list: AttackOption[]) => (list.length ? list.reduce((a, b) => (compareOptions(b, a) > 0 ? b : a)) : null);
   return (
+    pick(options.filter((o) => o.gxWanted)) ??
     pick(options.filter((o) => !o.costly && o.expected > 0)) ??
     pick(options.filter((o) => o.costly && o.expected > 0)) ??
     pick(options.filter((o) => !o.costly))
   );
 }
+
+/**
+ * The GX attack only when it's worth the player's one GX attack of the game (every difficulty; Sun & Moon series): when it
+ * Knocks Out and no other attack does, or does more damage than any other attack; or when its own CPU rule wants it now
+ * (`gxWanted`, AttackEffect's `cpuGX`, step 3). Otherwise never for its effect alone, nor as the last resort with no damage.
+ */
+export const gxWorthIt = (options: AttackOption[]) => {
+  const others = options.filter((o) => !o.gx);
+  const most = Math.max(0, ...others.map((o) => o.expected));
+  return options.filter((o) => !o.gx || o.gxWanted || (knocksOut(o) ? !others.some(knocksOut) : o.expected > most));
+};
 
 /** The attacks that can't lose the game, in any coin-flip outcome. */
 export const safe = (options: AttackOption[]) => options.filter((o) => o.loseChance === 0);
@@ -836,7 +857,7 @@ export function resolveSearch(t: Turn): GameAction {
 function optionAnswer(t: Turn, count: number): number {
   const choice = t.state.pendingChoice!;
   if (choice.kind === 'treaty') return t.me.prizes.length > t.opp.prizes.length ? 1 : 0;
-  if (choice.kind === 'beforeAttack' && choice.question === 'plead') return pleadAnswer(t.state, t.id);
+  if (choice.kind === 'beforeAttack' && (choice.question === 'plead' || choice.question === 'amazingPlea')) return pleadAnswer(t.state, t.id, choice.question === 'amazingPlea' ? 80 : 20);
   if (choice.kind === 'benchGuard') {
     const rhydon = t.me.bench[choice.guard];
     return rhydon && hpLeft(t.state.cards, rhydon) > 10 ? 0 : 1;
@@ -859,9 +880,19 @@ function optionAnswer(t: Turn, count: number): number {
   if (choice.kind === 'stadiumFacing') return parallelFacing(t);
   // Gothic Fear: both Active Pokémon Confused, the opponent's first to suffer it; not when theirs is already Confused.
   if (choice.kind === 'mayUse' && choice.power === 'gothicFear') return t.opp.active && t.opp.active.condition !== 'confused' ? 0 : 1;
+  // Empty Light: both Active Pokémon Confused and Poisoned; only when the opponent's is neither yet (the user's, 2026-12-15).
+  if (choice.kind === 'mayUse' && choice.power === 'emptyLight') return t.opp.active && t.opp.active.condition !== 'confused' && !t.opp.active.poison ? 0 : 1;
+  // Dedechange: a new hand of 6 only for a hand of 3 cards or fewer (mine, to confirm with the user).
+  if (choice.kind === 'mayUse' && choice.power === 'dedechange') return t.me.hand.length <= 3 && t.me.deck.length > 6 ? 0 : 1;
   if (choice.kind === 'mayUse') return choice.power === 'retroEnergy' ? 1 : 0;
   // Trick Shovel: the top card of the opponent's deck goes; its own stays.
   if (choice.kind === 'trickShovel') return choice.deckOwner === t.id ? 1 : 0;
+  // Scrutinize: the card the opponent would most want goes (wantedCards from their side), the first if none.
+  if (choice.kind === 'scrutinize') {
+    const shown = t.opp.deck.filter((c) => choice.looked.includes(c.uid));
+    const wanted = wantedCards(t.state, t.opp, shown)[0];
+    return wanted ? shown.indexOf(wanted) : 0;
+  }
   // Engage: a new hand of 4 only when it holds fewer than 4 cards.
   if (choice.kind === 'engage') return t.me.hand.length < 4 ? 0 : 1;
   return 0;
@@ -888,9 +919,10 @@ export function borrowedTrainerMove(state: GameState, cpuId: PlayerId, decide: (
 export function benchBasic(t: Turn): GameAction | null {
   const empty = openBenchSlot(t.me, t.state.cards, activeStadium(t.state)?.card);
   if (empty < 0) return null;
-  const basic = t.me.hand.find((c) => isBasicPokemon(t.def(c)));
+  // Heavy Rock-GX, Bell of Silence: not the cards its hand is locked out of.
+  const basic = t.me.hand.find((c) => isBasicPokemon(t.def(c)) && !handLock(t.def(c), t.me, t.state.turn));
   if (basic) return { type: 'PLAY_BENCH', cardUid: basic.uid, slot: empty };
-  const legend = t.me.hand.find((c) => isLegend(t.def(c)) && t.me.hand.some((d) => d.defId !== c.defId && t.def(d).name === t.def(c).name));
+  const legend = t.me.hand.find((c) => isLegend(t.def(c)) && !handLock(t.def(c), t.me, t.state.turn) && t.me.hand.some((d) => d.defId !== c.defId && t.def(d).name === t.def(c).name));
   return legend ? { type: 'PLAY_BENCH', cardUid: legend.uid, slot: empty } : null;
 }
 
@@ -901,10 +933,13 @@ export function lostWorldWin(state: GameState, cpuId: PlayerId): GameAction | nu
   return stadium === 'Lost World' && tryAction(state, cpuId, action) ? action : null;
 }
 
-/** Plead: yes (its opponent draws 2) only when the 20 damage would Knock Out its Active Pokémon (agreed 2026-10-25). */
-export function pleadAnswer(state: GameState, cpuId: PlayerId): number {
+/**
+ * Plead: yes (its opponent draws 2) only when the 20 damage would Knock Out its Active Pokémon (agreed 2026-10-25). Amazing
+ * Plea (`damage` 80): yes (the cards go into the opponent's hand) only when the 80 would Knock it Out (the user's, 2026-12-15).
+ */
+export function pleadAnswer(state: GameState, cpuId: PlayerId, damage = 20): number {
   const active = state.players[cpuId]?.active;
-  return active && hpLeft(state.cards, active) <= 20 ? 0 : 1;
+  return active && hpLeft(state.cards, active) <= damage ? 0 : 1;
 }
 
 /** Evolves whatever can evolve: the Active Pokémon first, then the Bench in order. Never a Mega Evolution that ends the turn (megaEvolution). */

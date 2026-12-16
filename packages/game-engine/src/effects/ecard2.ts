@@ -14,7 +14,7 @@ import { pokemonOn, targetsIn, type AttackContext, type AttackEffect, type Attac
 import { isBasicEnergy, isPokemonCard, lookupCard, type Attack } from '../cards.js';
 import { canPayCost, counts, energyPool, isEnergyCardOf, isSpecialEnergy, type CardInstance, type InPlayPokemon } from '../engine.js';
 import { shuffle } from '../rng.js';
-import { effectId, inPlayDef, pokemonName, isEvolved } from '../status.js';
+import { toDiscard, effectId, inPlayDef, pokemonName, isEvolved } from '../status.js';
 import {
   benchedSlots,
   benchTarget,
@@ -54,7 +54,7 @@ export function discardDefenderTrainers(ctx: AttackContext) {
     const trainers = (defender.attached ?? []).filter((a) => lookupCard(ctx.state.cards, a.card.defId).kind === 'trainer');
     if (!trainers.length) return;
     defender.attached = defender.attached!.filter((a) => !trainers.includes(a));
-    ctx.opp.discard.push(...trainers.map((a) => a.card));
+    toDiscard(ctx.opp, ...trainers.map((a) => a.card));
     ctx.log(`Discarded ${trainers.map((a) => lookupCard(ctx.state.cards, a.card.defId).name).join(', ')} from ${pokemonName(ctx.state, defender)}.`, ctx.opp.id);
   });
 }
@@ -231,7 +231,7 @@ export const ECARD2: Record<string, Record<string, AttackEffect>> = {
           const gone = p ? p.energy.filter((e) => uids.has(e.uid)) : [];
           if (!p || !gone.length) continue;
           p.energy = p.energy.filter((e) => !gone.includes(e));
-          ctx.me.discard.push(...gone);
+          toDiscard(ctx.me, ...gone);
           ctx.log(`Discarded ${gone.length} Energy from ${pokemonName(ctx.state, p)}.`);
           discarded += gone.length;
         }
@@ -474,7 +474,7 @@ export const ECARD2: Record<string, Record<string, AttackEffect>> = {
         const card = p.energy.find((e) => e.uid === ctx.choices.oppEnergyUid);
         if (!card) return;
         p.energy = p.energy.filter((e) => e !== card);
-        ctx.opp.discard.push(card);
+        toDiscard(ctx.opp, card);
         ctx.log(`Discarded ${lookupCard(ctx.state.cards, card.defId).name} from ${pokemonName(ctx.state, p)}.`, ctx.opp.id);
       },
     },
@@ -483,7 +483,7 @@ export const ECARD2: Record<string, Record<string, AttackEffect>> = {
         ctx.hit(60);
         for (const player of [ctx.me, ctx.opp]) {
           const gone = player.deck.splice(0, 3);
-          player.discard.push(...gone);
+          toDiscard(player, ...gone);
           if (gone.length) ctx.log(`Discarded the top ${gone.length} card${gone.length === 1 ? '' : 's'} of the deck.`, player.id);
         }
       },
@@ -651,7 +651,7 @@ export const ECARD2: Record<string, Record<string, AttackEffect>> = {
         const basic = aipom.energy.filter((e) => !e.provides && isBasicEnergy(lookupCard(ctx.state.cards, e.defId)));
         const rest = [...aipom.energy.filter((e) => !basic.includes(e)), ...(aipom.attached ?? []).map((a) => a.card)];
         ctx.me.hand.push(...aipom.evolvedFrom, aipom.card, ...basic);
-        ctx.me.discard.push(...rest);
+        toDiscard(ctx.me, ...rest);
         ctx.me.active = null;
         ctx.log(`${ctx.attackerDef.name} and its basic Energy cards went back to the hand.`);
       },
@@ -749,7 +749,7 @@ export const ECARD2: Record<string, Record<string, AttackEffect>> = {
       run(ctx) {
         const [top] = ctx.opp.deck.splice(0, 1);
         if (top) {
-          ctx.opp.discard.push(top);
+          toDiscard(ctx.opp, top);
           ctx.log(`Discarded ${lookupCard(ctx.state.cards, top.defId).name} from the top of the deck.`, ctx.opp.id);
         }
         ctx.heal(10);

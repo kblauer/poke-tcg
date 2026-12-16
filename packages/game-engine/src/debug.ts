@@ -46,7 +46,7 @@ export function applyDebug(prev: GameState, playerId: PlayerId, command: DebugCo
       const def = state.cards[command.defId];
       if (!def) return fail(`Unknown card: ${command.defId}`);
       // The version is unique per state, so this uid can't collide with another card.
-      me.hand.push({ uid: `${playerId}-debug-${state.version}`, defId: def.id });
+      me.hand.push({ uid: `${playerId}-debug-${state.version}`, defId: def.id, ...(def.prismStar && { prismStar: true as const }) });
       addLog(state, `Debug: put ${def.name} into the hand.`, playerId);
       break;
     }

@@ -16,7 +16,7 @@
 import { hasType, isBasicEnergy, lookupCard, type EnergyType, type PokemonCardDef } from '../cards.js';
 import { afflictBetweenTurns, counts, energyPool, evolveError, retireStadium, type CardInstance, type InPlayPokemon } from '../engine.js';
 import { pokemonAt, type PowerEffect, type PowerSituation } from '../powers.js';
-import { cleanCard, pokemonName, stadiumInPlay, activeStadium } from '../status.js';
+import { toDiscard, cleanCard, pokemonName, stadiumInPlay, activeStadium } from '../status.js';
 import { askStadiumFacing } from '../trainers.js';
 import { ABILITY, onlyBenched } from './common.js';
 import { trainerEffect } from './index.js';
@@ -44,7 +44,7 @@ export const XY3_POWERS: Record<string, PowerEffect> = {
       const card = grassOn(ctx.source, ctx.state.cards).find((e) => e.uid === ctx.choices.energyUid);
       if (!card) return;
       ctx.source.energy = ctx.source.energy.filter((e) => e !== card);
-      ctx.me.discard.push(cleanCard(card));
+      toDiscard(ctx.me, cleanCard(card));
       ctx.log(`Wafting Scent: discarded ${lookupCard(ctx.state.cards, card.defId).name}.`);
       const target = ctx.opp.active;
       if (!target) return;

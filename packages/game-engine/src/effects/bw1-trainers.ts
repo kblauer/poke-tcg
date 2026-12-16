@@ -7,7 +7,7 @@
 import { isBasicEnergy, isBasicPokemon } from '../cards.js';
 import { newInPlay } from '../engine.js';
 import { pokemonAt } from '../powers.js';
-import { inPlayDef, openBenchSlot, activeStadium } from '../status.js';
+import { toDiscard, inPlayDef, openBenchSlot, activeStadium } from '../status.js';
 import { def, own, targetsOf, type TrainerEffect } from '../trainers.js';
 import { BASE1_TRAINERS } from './base1-trainers.js';
 import { ECARD1_TRAINERS } from './ecard1-trainers.js';
@@ -54,7 +54,7 @@ export const BW1_TRAINERS: Record<string, TrainerEffect> = {
   'bw1-101': {
     supporter: true,
     play(ctx) {
-      ctx.me.discard.push(...ctx.me.hand.splice(0));
+      toDiscard(ctx.me, ...ctx.me.hand.splice(0));
       ctx.log('Discarded their hand.');
       ctx.draw(ctx.me, 7);
     },

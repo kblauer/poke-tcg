@@ -4,7 +4,7 @@ import type { PendingChoice, PendingChoiceInput } from '../trainers.js';
 import type { PowerEffect, PowerSituation } from '../powers.js';
 import { isBasicEnergy, lookupCard, type CardLibrary, type EnergyType } from '../cards.js';
 import { counts, energyPool, energyProvided, isEnergyCardOf, type Affliction, type CardInstance, type InPlayPokemon, type PlayerState, type PoolEnergy, type Target } from '../engine.js';
-import { energyProtected, evolvedFromHand, openBenchSlot, pokemonName, sameCards } from '../status.js';
+import { toDiscard, energyProtected, evolvedFromHand, openBenchSlot, pokemonName, sameCards, opponentsLastTurn } from '../status.js';
 
 /** Every Pokémon in play on a side. */
 export const inPlay = (side: Pick<PlayerState, 'active' | 'bench'>) => [side.active, ...side.bench].filter((p): p is InPlayPokemon => !!p);
@@ -28,7 +28,7 @@ export const energyCardOf = (cards: CardLibrary, e: CardInstance, type: EnergyTy
 export function discardOwn(ctx: AttackContext, cards: CardInstance[]) {
   if (!cards.length) return;
   ctx.attacker.energy = ctx.attacker.energy.filter((e) => !cards.includes(e));
-  ctx.me.discard.push(...cards);
+  toDiscard(ctx.me, ...cards);
   ctx.log(`Discarded ${cards.map((c) => lookupCard(ctx.state.cards, c.defId).name).join(', ')} from ${ctx.attackerDef.name}.`);
 }
 
@@ -101,6 +101,8 @@ export const onlyBenched = (s: PowerSituation, name: string) => (s.source !== 'a
 export const same = (get: () => AttackEffect | undefined): AttackEffect => ({
   sameAs: get,
   blocked: (s) => get()?.blocked?.(s) ?? null,
+  // A GX attack's CPU rule comes with it (a Shiny Vault print plays its first print's).
+  cpuGX: (s) => get()?.cpuGX?.(s) ?? false,
   choices: (s, c) => get()?.choices?.(s, c) ?? [],
   run: (ctx) => get()?.run(ctx),
 });
@@ -308,7 +310,7 @@ export const leechSeed = (damage: number): AttackEffect => ({
 export const mirrorMove: AttackEffect = {
   run(ctx) {
     const last = ctx.attacker.effects?.attackedOn;
-    if (!last || last.turn !== ctx.turn - 1 || (last.damage === 0 && last.afflictions.length === 0)) {
+    if (!last || last.turn !== opponentsLastTurn(ctx.turn, ctx.opp.lastTurnPlayed) || (last.damage === 0 && last.afflictions.length === 0)) {
       return ctx.log('Mirror Move had nothing to reflect.');
     }
     // The final result already includes weakness and resistance, so they aren't applied again.

@@ -11,7 +11,7 @@ import { targetsIn } from '../attacks.js';
 import { isBasicEnergy, lookupCard } from '../cards.js';
 import { retireStadium, energyProvided, isEnergyCardOf, type CardInstance, type Target } from '../engine.js';
 import { pokemonAt } from '../powers.js';
-import { clearSpecialConditions, devolvable, openBenchSlot, pokemonName, stadiumInPlay } from '../status.js';
+import { toDiscard, clearSpecialConditions, devolvable, openBenchSlot, pokemonName, stadiumInPlay } from '../status.js';
 import { benchedSlots, energyCanMove, opponentSwitches } from './common.js';
 import { discardDefenderTrainers } from './ecard2.js';
 import { typedCards } from './ecard1.js';
@@ -158,7 +158,7 @@ export const EX4: Record<string, Record<string, AttackEffect>> = {
     'Magma Spurt': {
       run(ctx) {
         const top = ctx.me.deck.splice(0, 5);
-        ctx.me.discard.push(...top);
+        toDiscard(ctx.me, ...top);
         ctx.log(`Discarded the top ${top.length} cards of the deck.`);
         const hits = top.filter((c) => basic(ctx, c) && (isEnergyCardOf(c, ctx.state.cards, 'fire') || isEnergyCardOf(c, ctx.state.cards, 'fighting'))).length;
         ctx.hit(30 * hits);
@@ -174,7 +174,7 @@ export const EX4: Record<string, Record<string, AttackEffect>> = {
         ctx.hit(10);
         const [top] = ctx.opp.deck.splice(0, 1);
         if (top) {
-          ctx.opp.discard.push(top);
+          toDiscard(ctx.opp, top);
           ctx.log(`Discarded ${lookupCard(ctx.state.cards, top.defId).name} from the top of the deck.`, ctx.opp.id);
         }
         if (!ctx.flip()) discardOwn(ctx, typedCards(ctx, 'fire').slice(0, 1));

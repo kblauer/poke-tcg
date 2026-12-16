@@ -11,7 +11,7 @@ import type { AttackContext, AttackEffect, ChoiceSpec } from '../attacks.js';
 import { targetsIn } from '../attacks.js';
 import { hasType, isBasicEnergy, lookupCard, namesMatch, type EnergyType } from '../cards.js';
 import { retireStadium, isEnergyCardOf, isSpecialEnergy } from '../engine.js';
-import { clearSpecialConditions, hasSpecialCondition, inPlayDef, pokemonName, stadiumInPlay, stadiumInPlayName } from '../status.js';
+import { toDiscard, clearSpecialConditions, hasSpecialCondition, inPlayDef, pokemonName, stadiumInPlay, stadiumInPlayName } from '../status.js';
 import { shuffle } from '../rng.js';
 import { trainerEffect } from './index.js';
 import { benchedSlots, guardNext, opponentBenchChoice } from './common.js';
@@ -481,7 +481,7 @@ export const EX10: Record<string, Record<string, AttackEffect>> = {
       run(ctx) {
         ctx.hit(120);
         const top = ctx.me.deck.splice(0, 3);
-        ctx.me.discard.push(...top);
+        toDiscard(ctx.me, ...top);
         if (top.length) ctx.log(`Discarded the top ${top.length} card${top.length === 1 ? '' : 's'} of the deck.`);
       },
     },
@@ -506,7 +506,7 @@ export const EX10: Record<string, Record<string, AttackEffect>> = {
         ctx.hit(70);
         if (!behind(ctx)) return;
         const top = ctx.me.deck.splice(0, 10);
-        ctx.me.discard.push(...top);
+        toDiscard(ctx.me, ...top);
         ctx.log(`Discarded the top ${top.length} card${top.length === 1 ? '' : 's'} of the deck.`);
       },
     },
@@ -532,7 +532,7 @@ export const EX10: Record<string, Record<string, AttackEffect>> = {
           const cards = p.energy.filter((e) => !e.provides);
           if (!cards.length) continue;
           p.energy = p.energy.filter((e) => e.provides);
-          ctx.me.discard.push(...cards);
+          toDiscard(ctx.me, ...cards);
           ctx.log(`Discarded ${cards.length} Energy card${cards.length === 1 ? '' : 's'} from ${pokemonName(ctx.state, p)}.`);
         }
       },

@@ -11,7 +11,7 @@ import { targetsIn } from '../attacks.js';
 import { isBasicEnergy, lookupCard, namesMatch, isTrainerCard } from '../cards.js';
 import { retireStadium, energyPool, type InPlayPokemon } from '../engine.js';
 import { nextRandom } from '../rng.js';
-import { clearSpecialConditions, inPlayDef, isDelta, pokemonName, isEvolved, stadiumInPlay, stadiumInPlayName } from '../status.js';
+import { toDiscard, clearSpecialConditions, inPlayDef, isDelta, pokemonName, isEvolved, stadiumInPlay, stadiumInPlayName } from '../status.js';
 import { benchedSlots, guardNext, headsUntilTails, opponentBenchChoice } from './common.js';
 import { discardAtRandom } from './ex1.js';
 import { discardOwn, energyCardOf, inPlay } from './ex2.js';
@@ -59,7 +59,7 @@ export const EX13: Record<string, Record<string, AttackEffect>> = {
         const fossil = ctx.choices.boost && ctx.me.hand.find((c) => FOSSILS.includes(lookupCard(ctx.state.cards, c.defId).name));
         if (!fossil) return;
         ctx.me.hand = ctx.me.hand.filter((c) => c !== fossil);
-        ctx.me.discard.push(fossil);
+        toDiscard(ctx.me, fossil);
         ctx.log(`Discarded ${lookupCard(ctx.state.cards, fossil.defId).name} from the hand.`);
         if (ctx.choices.benchSlot !== undefined) ctx.damageBenched(ctx.opp, ctx.choices.benchSlot, 30);
       },
@@ -225,7 +225,7 @@ export const EX13: Record<string, Record<string, AttackEffect>> = {
         if (!isTrainerCard(d)) return void ctx.hit(30);
         ctx.hit(60);
         ctx.opp.hand = ctx.opp.hand.filter((c) => c !== card);
-        ctx.opp.discard.push(card);
+        toDiscard(ctx.opp, card);
         ctx.log(`Discarded ${d.name} from your opponent's hand.`, ctx.opp.id);
       },
     },
@@ -335,7 +335,7 @@ export const EX13: Record<string, Record<string, AttackEffect>> = {
     'All-out Blast': {
       run(ctx) {
         const gone = ctx.me.deck.splice(0, Math.max(0, ctx.me.deck.length - 1));
-        ctx.me.discard.push(...gone);
+        toDiscard(ctx.me, ...gone);
         const energy = gone.filter((c) => lookupCard(ctx.state.cards, c.defId).kind === 'energy').length;
         ctx.log(`Discarded ${gone.length} cards from the deck (${energy} Energy).`);
         ctx.hit(50 + 20 * energy);

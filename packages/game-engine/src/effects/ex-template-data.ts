@@ -4227,4 +4227,1381 @@ export const EX_TEMPLATE_DATA: Record<string, Record<string, TemplateUse>> = {
   'xy12-105': { 'Mach Cyclone': ['mayOpponentSwitch', 130] }, // M Pidgeot-EX
   'xy12-106': { 'Hyper Beam': ['discardDefenderEnergy', 130] }, // Dragonite-EX
   'xy12-110': { 'Thunder Shock': ['flipCondition', 10, 'paralyzed'], Fly: ['fly', 30] }, // Flying Pikachu
+  'smp-SM01': { 'Fury Attack': ['perHeads', 10, 3, 10] }, // Rowlet
+  'smp-SM03': { Sing: ['condition', 0, 'asleep'] }, // Popplio
+  'smp-SM04': { 'Thunder Wave': ['flipCondition', 0, 'paralyzed'] }, // Pikachu
+  'smp-SM05': { Collapse: ['selfAsleep', 80], 'Pulverizing Pancake-GX': ['selfAsleep', 210] }, // Snorlax-GX
+  'smp-SM07': { Nosedive: ['recoil', 40, 20] }, // Pikipek
+  'smp-SM08': { Collect: ['draw', 0] }, // Litten
+  'smp-SM09': { 'Defense Curl': ['flipPreventDamage', 0] }, // Togedemaru
+  'smp-SM10': { 'Flickering Spores': ['condition', 30, 'asleep'] }, // Shiinotic
+  'smp-SM101': { 'Dark Flash': ['noResistance', 120] }, // Dawn Wings Necrozma-GX
+  'smp-SM102': { 'Meteor Tempest': ['discardAnyAmountXY', 220, 3] }, // Dusk Mane Necrozma-GX
+  'smp-SM103': { 'Lunar Javelin': ['discardTypedAmountXY', 200, 2, 'psychic'] }, // Lunala-GX
+  'smp-SM104': { 'Turbo Strike': ['attachBasicsToBench', 120, 2] }, // Solgaleo-GX
+  'smp-SM105': { 'Stone Edge': ['flipForMore', 90, 90, 30] }, // Lycanroc
+  'smp-SM106': { 'Sword of Dawn': ['discardAnyAmountXY', 130, 2] }, // Dawn Wings Necrozma
+  'smp-SM108': { 'I Choose You!': ['searchRevealXY', 0, 'a pokemon'], Thunderbolt: ['discardAll', 100] }, // Ash's Pikachu
+  'smp-SM109': { Agility: ['agility', 0], Thunder: ['tailsSelfDamage', 80, 20] }, // Ash's Pikachu
+  'smp-SM11': { 'Vivid Charge': ['searchRevealXY', 0, 3, 'basic energy cards'], 'Psychic Fangs': ['ignoreEffects', 90] }, // Bruxish
+  'smp-SM110': { 'Iron Tail': ['untilTails', 20, 20], Thunder: ['tailsSelfDamage', 80, 20] }, // Ash's Pikachu
+  'smp-SM111': { 'Quick Attack': ['flipForMore', 10, 10, 10], 'Volt Tackle': ['recoil', 60, 10] }, // Ash's Pikachu
+  'smp-SM112': { 'Quick Attack': ['flipForMore', 10, 10, 10] }, // Ash's Pikachu
+  'smp-SM113': { 'Iron Tail': ['untilTails', 20, 20] }, // Ash's Pikachu
+  'smp-SM114': { 'Iron Tail': ['untilTails', 20, 20], Thunderbolt: ['discardAll', 100] }, // Ash's Pikachu
+  'smp-SM116': { 'Dazzle Blast': ['condition', 20, 'confused'] }, // Xurkitree
+  'smp-SM118': { 'Dangerous Rogue': ['perOppBenchedMore', 20, 20, 20] }, // Lycanroc
+  'smp-SM119': { 'Psy Bolt': ['flipCondition', 10, 'paralyzed'] }, // Exeggcute
+  'smp-SM12': { Fling: ['benchOne', 0, 30] }, // Passimian
+  'smp-SM121': { Thunder: ['tailsSelfDamage', 150, 50] }, // Raikou-GX
+  'smp-SM122': { 'Cell Storm': ['heal', 80, 3] }, // Zygarde-GX
+  'smp-SM123': { 'Sword of Dawn': ['discardAnyAmountXY', 130, 2] }, // Dawn Wings Necrozma
+  'smp-SM127': { 'Tumbling Attack': ['flipForMore', 80, 80, 40] }, // Alolan Sandslash
+  'smp-SM128': { 'Spiral Drain': ['heal', 80, 3] }, // Alolan Ninetales
+  'smp-SM129': { 'Dual Splash': ['snipeMany', 0, 2, 30], 'Grand Wave': ['notNextTurnSelf', 120, 'grand wave'] }, // Kyogre
+  'smp-SM13': { Psychic: ['perDefenderEnergyMore', 60, 60, 20] }, // Oranguru
+  'smp-SM133': { Charge: ['searchAttach', 0, 'lightning', '@'], 'Thundering Hurricane-GX': ['perHeads', 100, 4, 100] }, // Thundurus-GX
+  'smp-SM134': { 'Wild Fury': ['untilTailsMore', 90, 90, 30] }, // Tornadus-GX
+  'smp-SM137': { 'Scorching Column': ['condition', 110, 'burned'] }, // Reshiram-GX
+  'smp-SM138': { 'Swift Bolt Strike': ['perHeadsMore', 80, 2, 80, 60], 'Rampage Bolt-GX': ['ignoreEffects', 200] }, // Zekrom-GX
+  'smp-SM139': { 'Bright Flame': ['discardAnyAmountXY', 200, 2], 'Flame Jet-GX': ['snipe', 0, 120] }, // Salamence-GX
+  'smp-SM14': { Crunch: ['discardDefenderEnergy', 30], 'Lycanfang-GX': ['discardAnyAmountXY', 200, 2] }, // Lycanroc-GX
+  'smp-SM141': { Shred: ['ignoreEffects', 40], 'Dragon Nova-GX': ['twoConditions', 200, 'burned', 'paralyzed'] }, // White Kyurem-GX
+  'smp-SM142': { Outrage: ['rage', 20, 20, 10], 'Frost Spear': ['benchOne', 100, 20] }, // Kyurem
+  'smp-SM143': { 'Sky Attack': ['tailsNothing', 150] }, // Moltres
+  'smp-SM145': { 'Thunder Shock': ['flipCondition', 20, 'paralyzed'] }, // Zapdos
+  'smp-SM149': { 'Aurora Gain': ['heal', 70, 3] }, // Suicune
+  'smp-SM153': { 'Leaf Blade': ['flipForMore', 10, 10, 30] }, // Rowlet
+  'smp-SM154': { Smog: ['flipCondition', 0, 'poisoned'], Ember: ['discardAnyAmountXY', 30, 'an'] }, // Salandit
+  'smp-SM16': { 'Sunsteel Strike': ['discardAll', 230] }, // Solgaleo-GX
+  'smp-SM162': { Nuzzle: ['flipCondition', 0, 'paralyzed'], 'Thunder Jolt': ['recoil', 30, 10] }, // Pikachu
+  'smp-SM163': { 'Play Rough': ['flipForMore', 20, 20, 20] }, // Mimikyu
+  'smp-SM171': { 'Bright Flame': ['discardTypedAmountXY', 190, 2, 'fire'] }, // Flareon-GX
+  'smp-SM172': { 'Hydro Pump': ['perTypedProvidedMoreXY', 40, 40, 30, 'water'] }, // Vaporeon-GX
+  'smp-SM173': { Electrobullet: ['benchOne', 30, 30] }, // Jolteon-GX
+  'smp-SM177': { Multiply: ['benchSelf', 0, 'Meltan'] }, // Meltan
+  'smp-SM178': { 'Metal Blast': ['perTypedProvidedMoreXY', 110, 110, 20, 'metal'] }, // Melmetal-GX
+  'smp-SM18': { 'Smash Turn': ['teleport', 50] }, // Alolan Sandslash
+  'smp-SM187': { 'Fiery Bone': ['condition', 90, 'burned'] }, // Alolan Marowak-GX
+  'smp-SM20': { 'Enhanced Stomp': ['toolMore', 60, 60, 60], 'High Horsepower': ['recoil', 180, 40] }, // Mudsdale
+  'smp-SM201': { Outrage: ['rage', 30, 30, 10], 'Flare Strike': ['notNextTurnSelf', 230, 'flare strike'] }, // Reshiram & Charizard-GX
+  'smp-SM202': { Venoshock: ['conditionNamedMore', 20, 'poisoned', 20, 70] }, // Amoonguss
+  'smp-SM204': { 'Barrier Attack': ['guardAfter', 30, 30], 'Special Laser': ['specialEnergyMore', 100, 100, 60] }, // Necrozma
+  'smp-SM206': { Thundershock: ['flipCondition', 40, 'paralyzed'] }, // Pikachu
+  'smp-SM208': { Electricannon: ['mayDiscardAllTypedMoreXY', 120, 'lightning', 100] }, // Vikavolt
+  'smp-SM209': { 'Top Down': ['untilTailsMill', 110] }, // Stakataka
+  'smp-SM21': { 'Power Cyclone': ['moveEnergyFromXY', 80] }, // Drampa
+  'smp-SM214': { Psyshock: ['ignoreEffects', 70] }, // Mewtwo
+  'smp-SM215': { Psypower: ['countersAnyWay', 0, 3] }, // Mew
+  'smp-SM26': { 'Trop Kick': ['healCureSelf', 80, 20] }, // Tsareena
+  'smp-SM27': { 'Flame Cloak': ['attachFromDiscard', 30, 'fire'] }, // Turtonator
+  'smp-SM28': { 'Electro Cannon': ['discardAnyAmountXY', 150, 3] }, // Vikavolt
+  'smp-SM29': { Haunt: ['putCountersDefender', 0, 1], Astonish: ['randomToDeckXY', 0] }, // Mimikyu
+  'smp-SM30': { 'Flying Flip': ['spreadAll', 0, 20] }, // Tapu Koko
+  'smp-SM31': { 'Flying Flip': ['spreadAll', 0, 20] }, // Tapu Koko
+  'smp-SM33': { 'Tapu Thunder-GX': ['perOppEnergyAll', 50, 50] }, // Tapu Koko-GX
+  'smp-SM34': { 'Bear Hug': ['noRetreat', 80], 'Double Impact': ['perHeads', 100, 2, 100] }, // Bewear-GX
+  'smp-SM35': { Psybeam: ['condition', 30, 'confused'], Psychic: ['perDefenderEnergyMore', 60, 60, 30], 'Divide-GX': ['countersAnyWay', 0, 10] }, // Espeon-GX
+  'smp-SM36': { Strafe: ['maySwitch', 30], 'Shadow Bullet': ['benchOne', 90, 30] }, // Umbreon-GX
+  'smp-SM38': { 'Tiger Swing': ['perHeadsMore', 80, 2, 80, 50], 'Burning Slam-GX': ['condition', 200, 'burned'] }, // Incineroar-GX
+  'smp-SM39': { 'Roaring Seas': ['discardDefenderEnergy', 120] }, // Primarina-GX
+  'smp-SM40': { 'Iron Defense': ['flipPreventDamage', 0] }, // Jangmo-o
+  'smp-SM42': { 'Dust Gathering': ['draw', 0] }, // Cosmog
+  'smp-SM43': { 'Fake Out': ['flipCondition', 20, 'paralyzed'] }, // Alolan Meowth
+  'smp-SM44': { Nuzzle: ['flipCondition', 0, 'paralyzed'] }, // Togedemaru
+  'smp-SM45': { Psywave: ['perDefenderEnergy', 20, 20] }, // Tapu Lele
+  'smp-SM46': { 'Venomous Fang': ['condition', 30, 'poisoned'] }, // Seviper
+  'smp-SM47': { 'Double Stomp': ['perHeadsMore', 80, 2, 80, 40] }, // Crabominable
+  'smp-SM50': { 'Tapu Thunder-GX': ['perOppEnergyAll', 50, 50] }, // Tapu Koko-GX
+  'smp-SM53': { 'Anchor Shot': ['noRetreat', 70] }, // Dhelmise
+  'smp-SM55': { 'Leaf Blade': ['flipForMore', 30, 30, 30], 'Brave Bird': ['recoil', 120, 20] }, // Decidueye
+  'smp-SM56': { 'Jumping Side Kick': ['conditionNamedMore', 90, 'confused', 90, 90] }, // Tsareena-GX
+  'smp-SM57': { 'Sacred Fire': ['snipe', 0, 50], 'Phoenix Burn': ['notNextTurnSelf', 180, 'phoenix burn'] }, // Ho-Oh-GX
+  'smp-SM60': { 'Crimson Storm': ['discardTypedAmountXY', 300, 3, 'fire'] }, // Charizard-GX
+  'smp-SM61': { 'Horn Leech': ['heal', 30, 3] }, // Tapu Bulu
+  'smp-SM62': { 'Armor Press': ['guardAfter', 100, 20], 'Crossing Cut-GX': ['teleport', 150] }, // Golisopod-GX
+  'smp-SM64': { 'X-Scissor': ['flipForMore', 90, 90, 30] }, // Silvally
+  'smp-SM65': { 'Quick Attack': ['flipForMore', 10, 10, 30] }, // Alolan Raichu
+  'smp-SM66': { 'Cruel Spike': ['condition', 60, 'confused'] }, // Pheromosa-GX
+  'smp-SM67': { 'Rocket Fall': ['retreatCostMore', 30, 30, 30] }, // Celesteela-GX
+  'smp-SM68': { 'Rumbling Wires': ['millOne', 100] }, // Xurkitree-GX
+  'smp-SM69': { 'Jet Punch': ['benchOne', 30, 30], 'Knuckle Impact': ['rest', 160] }, // Buzzwole-GX
+  'smp-SM70': { 'Fire Blast': ['discardAnyAmountXY', 110, 'an'] }, // Shining Ho-Oh
+  'smp-SM71': { 'Adamantine Press': ['guardAfter', 30, 30], Shred: ['ignoreEffects', 130] }, // Kommo-o-GX
+  'smp-SM72': { Psychic: ['perDefenderEnergyMore', 70, 70, 20] }, // Alolan Raichu
+  'smp-SM73': { 'Nasty Plot': ['searchCardsXY', 0, 2], 'Severe Poison': ['toxicN', 0, 4] }, // Salazzle
+  'smp-SM74': { 'Tough Swing': ['noResistance', 110] }, // Regirock
+  'smp-SM75': { 'Turbo Arm': ['assistFromDiscard', 30] }, // Registeel
+  'smp-SM76': { 'Thunder Wave': ['flipCondition', 0, 'paralyzed'] }, // Pikachu
+  'smp-SM80': { 'Sacred Fire': ['snipe', 0, 50], 'Phoenix Burn': ['notNextTurnSelf', 180, 'phoenix burn'] }, // Ho-Oh-GX
+  'smp-SM81': { 'Thunder Wave': ['flipCondition', 0, 'paralyzed'] }, // Pikachu
+  'smp-SM82': { 'Aero Force': ['discardAnyAmountXY', 130, 'an'] }, // Shining Lugia
+  'smp-SM85': { 'Shadow Punch': ['noResistance', 30] }, // Marshadow
+  'smp-SM86': { Spark: ['benchOne', 20, 10] }, // Pikachu
+  'smp-SM87': { 'Misty Gale': ['healEach', 30, 3, 'benched '] }, // Latias
+  'smp-SM88': { 'Break Through': ['benchOne', 30, 30] }, // Latios
+  'smp-SM91': { 'Turbo Drive': ['assistFromDiscard', 120] }, // Silvally-GX
+  'smp-SM92': { 'Water Pulse': ['condition', 30, 'asleep'] }, // Tapu Fini
+  'smp-SM94': { 'Wash Arrow': ['benchOne', 0, 50] }, // Wash Rotom
+  'smp-SM95': { 'Missile Jab': ['noResistance', 70] }, // Lucario
+  'smp-SM96': { 'Guard Press': ['guardAfter', 30, 30], 'Boiling Impact': ['discardAnyAmountXY', 130, 2] }, // Heatran
+  'smp-SM98': { 'Thunder Shock': ['flipCondition', 20, 'paralyzed'] }, // Pikachu
+  'smp-SM99': { Filch: ['draw', 0, 2] }, // Mimikyu
+  'sm1-1': { Nap: ['heal', 0, 2] }, // Caterpie
+  'sm1-2': { 'Iron Defense': ['flipPreventDamage', 0] }, // Metapod
+  'sm1-3': { 'Psy Bolt': ['flipCondition', 30, 'paralyzed'], Whirlwind: ['opponentSwitches', 80] }, // Butterfree
+  'sm1-5': { 'Mushroom Drain': ['heal', 70, 3] }, // Parasect
+  'sm1-7': { 'Quick Attack': ['flipForMore', 10, 10, 10] }, // Surskit
+  'sm1-10': { 'Sharp Blade Quill': ['snipe', 0, 20], 'Leaf Blade': ['flipForMore', 50, 50, 20] }, // Dartrix
+  'sm1-11': { 'Leaf Blade': ['flipForMore', 30, 30, 30], 'Brave Bird': ['recoil', 120, 20] }, // Decidueye
+  'sm1-14': { Synthesis: ['searchAttach', 0, 'grass', '1 of your pokemon'] }, // Fomantis
+  'sm1-15': { 'Solar Blade': ['heal', 120, 3], 'Chloroscythe-GX': ['typedEnergyTimes', 50, 50, 'grass'] }, // Lurantis-GX
+  'sm1-16': { 'Flickering Spores': ['condition', 0, 'asleep'] }, // Morelull
+  'sm1-17': { 'Flickering Spores': ['condition', 30, 'asleep'] }, // Shiinotic
+  'sm1-18': { 'Sweet Scent': ['healOne', 0, 3] }, // Bounsweet
+  'sm1-19': { 'Sweet Scent': ['healOne', 0, 3], Stomp: ['flipForMore', 20, 20, 20] }, // Steenee
+  'sm1-20': { 'Trop Kick': ['healCureSelf', 80, 20] }, // Tsareena
+  'sm1-21': { 'Take Down': ['recoil', 60, 20] }, // Growlithe
+  'sm1-22': { 'Searing Flame': ['condition', 60, 'burned'], Firestorm: ['discardTypedAmountXY', 190, 3, 'fire'] }, // Arcanine
+  'sm1-23': { Singe: ['condition', 0, 'burned'], 'Body Slam': ['flipCondition', 50, 'paralyzed'] }, // Torkoal
+  'sm1-25': { 'Fury Swipes': ['perHeads', 20, 3, 20], Flamethrower: ['discardAnyAmountXY', 90, 'an'] }, // Torracat
+  'sm1-26': { 'Fire Fang': ['condition', 30, 'burned'], 'Darkest Lariat': ['perHeads', 100, 2, 100] }, // Incineroar
+  'sm1-27': { 'Tiger Swing': ['perHeadsMore', 80, 2, 80, 50], 'Burning Slam-GX': ['condition', 200, 'burned'] }, // Incineroar-GX
+  'sm1-28': { 'Confusion Wave': ['bothActivesCondition', 0, 'confused'] }, // Psyduck
+  'sm1-30': { 'Hydro Pump': ['perTypedProvidedMoreXY', 30, 30, 10, 'water'] }, // Poliwag
+  'sm1-31': { 'Double Slap': ['perHeads', 30, 2, 30] }, // Poliwhirl
+  'sm1-32': { 'Split Spiral Punch': ['condition', 30, 'confused'] }, // Poliwrath
+  'sm1-34': { Headlock: ['flipMoreOrCondition', 30, 30, 30, 'paralyzed'], 'Guard Press': ['guardAfter', 80, 20] }, // Cloyster
+  'sm1-35': { Collect: ['draw', 0, 3], 'Blizzard Burn': ['rest', 160], 'Ice Beam-GX': ['condition', 100, 'paralyzed'] }, // Lapras-GX
+  'sm1-36': { 'Call for Family': ['benchSearch', 0, 2] }, // Corsola
+  'sm1-38': { Fly: ['fly', 60] }, // Pelipper
+  'sm1-40': { 'Disarming Voice': ['condition', 50, 'confused'] }, // Brionne
+  'sm1-41': { 'Disarming Voice': ['condition', 30, 'confused'], 'Sparkling Aria': ['heal', 100, 3] }, // Primarina
+  'sm1-42': { 'Roaring Seas': ['discardDefenderEnergy', 120] }, // Primarina-GX
+  'sm1-43': { Avalanche: ['benchAll', 80, 10] }, // Crabominable
+  'sm1-45': { Bubble: ['flipCondition', 10, 'paralyzed'] }, // Dewpider
+  'sm1-47': { 'Continuous Tumble': ['untilTails', 30, 30] }, // Pyukumuku
+  'sm1-48': { 'Vivid Charge': ['searchRevealXY', 0, 3, 'basic energy cards'], 'Psychic Fangs': ['ignoreEffects', 90] }, // Bruxish
+  'sm1-50': { 'Confuse Ray': ['condition', 0, 'confused'], 'Aqua Spark': ['typedEnergyMore', 60, 'water', 60, 60] }, // Lanturn
+  'sm1-51': { 'Shocking Jaws': ['flipCondition', 20, 'paralyzed'] }, // Charjabug
+  'sm1-52': { 'Electro Cannon': ['discardAnyAmountXY', 150, 3] }, // Vikavolt
+  'sm1-53': { 'Defense Curl': ['flipPreventDamage', 0] }, // Togedemaru
+  'sm1-54': { Astonish: ['randomToDeckXY', 0] }, // Zubat
+  'sm1-55': { 'Super Poison Breath': ['condition', 0, 'poisoned'], Acrobatics: ['perHeadsMore', 10, 2, 10, 20] }, // Golbat
+  'sm1-56': { 'Triple Poison': ['toxicN', 0, 3] }, // Crobat
+  'sm1-57': { 'Super Poison Breath': ['flipCondition', 0, 'poisoned'] }, // Alolan Grimer
+  'sm1-58': { Crunch: ['flipDiscardDefenderEnergy', 90] }, // Alolan Muk
+  'sm1-59': { 'Psychic Boom': ['perDefenderEnergy', 10, 10] }, // Drowzee
+  'sm1-60': { Meditate: ['meditate', 20, 20, 10], Hypnoblast: ['condition', 70, 'asleep'] }, // Hypno
+  'sm1-61': { Psybeam: ['condition', 30, 'confused'], Psychic: ['perDefenderEnergyMore', 60, 60, 30], 'Divide-GX': ['countersAnyWay', 0, 10] }, // Espeon-GX
+  'sm1-62': { 'Poison Sting': ['condition', 0, 'poisoned'] }, // Mareanie
+  'sm1-63': { Venoshock: ['conditionNamedMore', 50, 'poisoned', 50, 50] }, // Toxapex
+  'sm1-64': { 'Dust Gathering': ['draw', 0] }, // Cosmog
+  'sm1-65': { Teleport: ['teleport', 0] }, // Cosmoem
+  'sm1-67': { 'Surprise Attack': ['tailsNothing', 20] }, // Makuhita
+  'sm1-68': { 'Push Out': ['opponentSwitches', 60] }, // Hariyama
+  'sm1-70': { 'Rock Hurl': ['noResistance', 50] }, // Boldore
+  'sm1-71': { 'Rock Tumble': ['noResistance', 120] }, // Gigalith
+  'sm1-73': { Fling: ['benchOne', 0, 30] }, // Passimian
+  'sm1-74': { 'Shore Up': ['attachFromDiscard', 0, 'fighting'], 'Sand Tomb': ['noRetreat', 30] }, // Sandygast
+  'sm1-75': { 'Absorb Vitality': ['drain', 50] }, // Palossand
+  'sm1-77': { Endeavor: ['perHeadsMore', 60, 2, 60, 30] }, // Alolan Raticate
+  'sm1-78': { 'Fury Swipes': ['perHeads', 10, 3, 10] }, // Alolan Meowth
+  'sm1-79': { Taunt: ['lureFirst', 0], 'Claw Rend': ['damagedMore', 30, 30, 30] }, // Alolan Persian
+  'sm1-80': { Strafe: ['maySwitch', 30], 'Shadow Bullet': ['benchOne', 90, 30] }, // Umbreon-GX
+  'sm1-81': { 'Gnaw Through': ['discardDefenderToolsFirst', 0] }, // Carvanha
+  'sm1-82': { 'Aqua Impact': ['retreatCostMore', 60, 60, 20] }, // Sharpedo
+  'sm1-83': { Crunch: ['flipDiscardDefenderEnergy', 30] }, // Sandile
+  'sm1-84': { 'Knock Off': ['randomDiscardBW', 20] }, // Krokorok
+  'sm1-85': { 'Obsidian Fang': ['discardDefenderToolsFirst', 120] }, // Krookodile
+  'sm1-86': { Spelunk: ['arrangeOwnTop', 0, 3] }, // Alolan Diglett
+  'sm1-88': { 'Aerial Ace': ['flipForMore', 60, 60, 30] }, // Skarmory
+  'sm1-89': { 'Sunsteel Strike': ['discardAll', 230] }, // Solgaleo-GX
+  'sm1-90': { 'Reckless Charge': ['tailsSelfDamage', 20, 10] }, // Snubbull
+  'sm1-91': { 'Dark Clamp': ['noRetreat', 30] }, // Granbull
+  'sm1-96': { 'Dragon Wave': ['discardTwoTypes', 130, 'grass', 'lightning'], 'Giant Tail': ['tailsNothing', 200] }, // Dragonite
+  'sm1-97': { 'Peck Bugs': ['defenderTypeMore', 10, 'grass', 30] }, // Spearow
+  'sm1-98': { 'Slashing Strike': ['notNextTurnSelf', 60, 'slashing strike'] }, // Fearow
+  'sm1-99': { 'Hurricane Punch': ['perHeads', 50, 4, 50] }, // Kangaskhan
+  'sm1-100': { Rage: ['rage', 20, 20, 10] }, // Tauros-GX
+  'sm1-102': { 'Teeter Punch': ['condition', 30, 'confused'] }, // Spinda
+  'sm1-103': { 'Work Up': ['nextTurnMoreSelf', 0, 20] }, // Lillipup
+  'sm1-105': { 'Ferocious Bellow': ['charm', 50, 50] }, // Stoutland
+  'sm1-106': { 'Rock Smash': ['flipForMore', 10, 10, 10] }, // Pikipek
+  'sm1-107': { 'Bullet Seed': ['perHeads', 20, 4, 20] }, // Trumbeak
+  'sm1-108': { 'Echoed Voice': ['attackMoreNext', 60, 'echoed voice', 60], 'Beak Blast': ['flipCondition', 100, 'burned'] }, // Toucannon
+  'sm1-110': { 'Gumshoe Chance-GX': ['perDefenderEnergyMore', 10, 10, 50] }, // Gumshoos-GX
+  'sm1-112': { 'Bear Hug': ['noRetreat', 40], Superpower: ['mayMoreRecoil', 80, 80, 40, 20] }, // Bewear
+  'sm1-113': { Psychic: ['perDefenderEnergyMore', 60, 60, 20] }, // Oranguru
+  'sm1-138': { 'Solar Blade': ['heal', 120, 3], 'Chloroscythe-GX': ['typedEnergyTimes', 50, 50, 'grass'] }, // Lurantis-GX
+  'sm1-139': { Collect: ['draw', 0, 3], 'Blizzard Burn': ['rest', 160], 'Ice Beam-GX': ['condition', 100, 'paralyzed'] }, // Lapras-GX
+  'sm1-140': { Psybeam: ['condition', 30, 'confused'], Psychic: ['perDefenderEnergyMore', 60, 60, 30], 'Divide-GX': ['countersAnyWay', 0, 10] }, // Espeon-GX
+  'sm1-142': { Strafe: ['maySwitch', 30], 'Shadow Bullet': ['benchOne', 90, 30] }, // Umbreon-GX
+  'sm1-143': { 'Sunsteel Strike': ['discardAll', 230] }, // Solgaleo-GX
+  'sm1-144': { Rage: ['rage', 20, 20, 10] }, // Tauros-GX
+  'sm1-145': { 'Gumshoe Chance-GX': ['perDefenderEnergyMore', 10, 10, 50] }, // Gumshoos-GX
+  'sm1-150': { 'Solar Blade': ['heal', 120, 3], 'Chloroscythe-GX': ['typedEnergyTimes', 50, 50, 'grass'] }, // Lurantis-GX
+  'sm1-151': { Collect: ['draw', 0, 3], 'Blizzard Burn': ['rest', 160], 'Ice Beam-GX': ['condition', 100, 'paralyzed'] }, // Lapras-GX
+  'sm1-152': { Psybeam: ['condition', 30, 'confused'], Psychic: ['perDefenderEnergyMore', 60, 60, 30], 'Divide-GX': ['countersAnyWay', 0, 10] }, // Espeon-GX
+  'sm1-154': { Strafe: ['maySwitch', 30], 'Shadow Bullet': ['benchOne', 90, 30] }, // Umbreon-GX
+  'sm1-155': { 'Sunsteel Strike': ['discardAll', 230] }, // Solgaleo-GX
+  'sm1-156': { Rage: ['rage', 20, 20, 10] }, // Tauros-GX
+  'sm1-157': { 'Gumshoe Chance-GX': ['perDefenderEnergyMore', 10, 10, 50] }, // Gumshoos-GX
+  'sm2-2': { 'Muddy Acid': ['flipDiscardDefenderEnergy', 40] }, // Weepinbell
+  'sm2-3': { 'Stick and Absorb': ['healNoRetreat', 80, 2] }, // Victreebel
+  'sm2-4': { Blot: ['heal', 10, 1] }, // Petilil
+  'sm2-5': { 'Petal Blizzard': ['spreadAll', 0, 10], 'Petal Dance': ['flipsTimesSelfCondition', 40, 3, 40, 'confused'] }, // Lilligant
+  'sm2-6': { 'Confuse Ray': ['condition', 0, 'confused'] }, // Phantump
+  'sm2-7': { 'Horn Leech': ['heal', 90, 3] }, // Trevenant
+  'sm2-11': { 'Flickering Flames': ['condition', 10, 'asleep'] }, // Litwick
+  'sm2-13': { 'Super Singe': ['condition', 50, 'burned'] }, // Chandelure
+  'sm2-15': { Venoshock: ['conditionNamedMore', 20, 'poisoned', 20, 40] }, // Salandit
+  'sm2-16': { Flamethrower: ['discardAnyAmountXY', 90, 'an'] }, // Salazzle
+  'sm2-17': { 'Body Slam': ['flipCondition', 30, 'paralyzed'] }, // Turtonator
+  'sm2-18': { 'Bright Flame': ['discardTypedAmountXY', 160, 2, 'fire'] }, // Turtonator-GX
+  'sm2-19': { 'Defense Curl': ['flipPreventDamage', 0] }, // Alolan Sandshrew
+  'sm2-20': { 'Smash Turn': ['teleport', 50] }, // Alolan Sandslash
+  'sm2-21': { Beacon: ['searchRevealXY', 0, 2, 'pokemon'] }, // Alolan Vulpix
+  'sm2-22': { 'Ice Blade': ['snipe', 0, 50], 'Blizzard Edge': ['discardAnyAmountXY', 160, 2] }, // Alolan Ninetales-GX
+  'sm2-24': { 'Poison Sting': ['condition', 30, 'poisoned'], 'Seething Tentacles': ['flipMoreOrCondition', 40, 40, 40, 'paralyzed'] }, // Tentacruel
+  'sm2-26': { 'Surprise Attack': ['tailsNothing', 40] }, // Delibird
+  'sm2-30': { Dive: ['agility', 40], 'Open Sea': ['healTypeEachXY', 80, 30, 'water'] }, // Wailord
+  'sm2-32': { Crunch: ['flipDiscardDefenderEnergy', 40] }, // Glalie
+  'sm2-33': { 'Triple Spin': ['perHeads', 10, 3, 10] }, // Vanillite
+  'sm2-34': { 'Ice Shard': ['defenderTypeMore', 30, 'fighting', 30] }, // Vanillish
+  'sm2-35': { Hail: ['spreadAll', 0, 20] }, // Vanilluxe
+  'sm2-37': { Sharpshooting: ['snipe', 0, 10] }, // Wishiwashi
+  'sm2-38': { 'Torrential Vortex': ['discardSpecialDefender', 120] }, // Wishiwashi-GX
+  'sm2-41': { 'Thunder Punch': ['flipMoreOrSelf', 50, 50, 20, 20], Electrobullet: ['benchOne', 80, 20] }, // Alolan Graveler
+  'sm2-42': { 'Electromagnetic Rock Wrecker': ['flipPerTypedTimes', 80, 'lightning', 80] }, // Alolan Golem
+  'sm2-43': { 'Thunder Shock': ['flipCondition', 10, 'paralyzed'] }, // Helioptile
+  'sm2-44': { 'Quick Attack': ['flipForMore', 20, 20, 20], 'Raging Thunder': ['damageOwnBench', 120, 30] }, // Heliolisk
+  'sm2-45': { 'Charge Beam': ['attachFromDiscard', 50], 'Super Zap Cannon': ['discardAnyAmountXY', 180, 2], 'Gigatron-GX': ['benchAll', 0, 60] }, // Vikavolt-GX
+  'sm2-47': { 'Tapu Thunder-GX': ['perOppEnergyAll', 50, 50] }, // Tapu Koko-GX
+  'sm2-48': { 'Whimsy Tackle': ['tailsNothing', 60] }, // Slowpoke
+  'sm2-49': { Amnesia: ['amnesia', 20] }, // Slowbro
+  'sm2-50': { 'Stomp Off': ['millOne', 0] }, // Trubbish
+  'sm2-51': { 'Acid Spray': ['flipDiscardDefenderEnergy', 70] }, // Garbodor
+  'sm2-53': { Psybeam: ['condition', 30, 'confused'] }, // Gothorita
+  'sm2-54': { Tractorbeam: ['lureThenHitXY', 0, 30], 'Link Blast': ['sameEnergyMore', 50, 80] }, // Gothitelle
+  'sm2-57': { 'Spike Cannon': ['perHeads', 30, 4, 30], 'Super Intense Poison': ['toxicN', 0, 10] }, // Toxapex-GX
+  'sm2-58': { Filch: ['draw', 0, 2] }, // Mimikyu
+  'sm2-59': { 'Anchor Shot': ['noRetreat', 70] }, // Dhelmise
+  'sm2-61': { 'Shatter Shot': ['typedEnergyTimes', 40, 40, 'psychic'] }, // Lunala
+  'sm2-62': { 'Dual Chop': ['perHeads', 30, 2, 30] }, // Machop
+  'sm2-64': { 'Cross Chop': ['flipForMore', 30, 30, 30] }, // Machoke
+  'sm2-65': { Submission: ['recoil', 150, 30] }, // Machamp
+  'sm2-67': { 'Double Shot': ['benchN', 0, 10, 2] }, // Gligar
+  'sm2-69': { 'Rising Lunge': ['flipForMore', 30, 30, 30] }, // Nosepass
+  'sm2-71': { 'Water Pulse': ['condition', 60, 'asleep'] }, // Whiscash
+  'sm2-73': { Corner: ['noRetreat', 0], 'Wild Kick': ['tailsNothing', 30] }, // Rockruff
+  'sm2-75': { 'Double Kick': ['perHeads', 30, 2, 30] }, // Mudbray
+  'sm2-76': { 'Enhanced Stomp': ['toolMore', 60, 60, 60], 'High Horsepower': ['recoil', 180, 40] }, // Mudsdale
+  'sm2-77': { Swift: ['swift', 20] }, // Minior
+  'sm2-78': { Whirlwind: ['opponentSwitches', 10] }, // Murkrow
+  'sm2-82': { 'Sky Uppercut': ['noResistance', 70] }, // Pangoro
+  'sm2-83': { 'Core Beam': ['discardTyped', 20, 'metal'] }, // Beldum
+  'sm2-84': { 'Core Beam': ['discardTyped', 80, 'metal'] }, // Metang
+  'sm2-85': { 'Giga Hammer': ['notNextTurnSelf', 150, 'giga hammer'], 'Algorithm-GX': ['searchCardsXY', 0, 5] }, // Metagross-GX
+  'sm2-86': { 'Energy Link': ['attachFromDiscard', 30] }, // Probopass
+  'sm2-87': { 'Shining Arrow': ['snipe', 0, 50], 'Fangs of the Sunne': ['notNextTurnSelf', 170, 'fangs of the sunne'] }, // Solgaleo
+  'sm2-88': { 'Follow Me': ['lureFirst', 0] }, // Clefairy
+  'sm2-89': { Lullaby: ['condition', 20, 'asleep'], 'Meteor Mash': ['attackMoreNext', 60, 'meteor mash', 60] }, // Clefable
+  'sm2-90': { 'Continuous Tumble': ['untilTails', 10, 10] }, // Cottonee
+  'sm2-92': { 'Magical Ribbon': ['searchCardsXY', 0, 3] }, // Sylveon-GX
+  'sm2-94': { Bubble: ['flipCondition', 0, 'paralyzed'] }, // Goomy
+  'sm2-95': { Division: ['benchCopiesXY', 0, 2, 'Sliggoo'] }, // Sliggoo
+  'sm2-96': { 'Beat Slider': ['opponentSwitches', 130] }, // Goodra
+  'sm2-97': { 'Power Cyclone': ['moveEnergyFromXY', 80] }, // Drampa
+  'sm2-100': { 'Adamantine Press': ['guardAfter', 30, 30], Shred: ['ignoreEffects', 130] }, // Kommo-o-GX
+  'sm2-102': { 'Double-Edge': ['recoil', 160, 80] }, // Blissey
+  'sm2-103': { 'Reckless Charge': ['recoil', 20, 10] }, // Taillow
+  'sm2-104': { Agility: ['agility', 20] }, // Swellow
+  'sm2-105': { 'Water Pulse': ['condition', 30, 'asleep'] }, // Castform
+  'sm2-106': { 'Turbo Storm': ['attachBasicsToBench', 30, 2] }, // Rayquaza
+  'sm2-108': { Slam: ['perHeads', 60, 2, 60] }, // Watchog
+  'sm2-109': { Growl: ['charm', 0, 20] }, // Fletchling
+  'sm2-110': { 'Razor Wind': ['tailsNothing', 40] }, // Fletchinder
+  'sm2-111': { 'Flame Charge': ['searchAttach', 30, 'fire', '@'] }, // Talonflame
+  'sm2-115': { 'Righteous Edge': ['discardSpecialDefender', 20], 'Big Wheel-GX': ['shuffleHandDraw', 0, 10] }, // Drampa-GX
+  'sm2-131': { 'Bright Flame': ['discardTypedAmountXY', 160, 2, 'fire'] }, // Turtonator-GX
+  'sm2-132': { 'Ice Blade': ['snipe', 0, 50], 'Blizzard Edge': ['discardAnyAmountXY', 160, 2] }, // Alolan Ninetales-GX
+  'sm2-133': { 'Torrential Vortex': ['discardSpecialDefender', 120] }, // Wishiwashi-GX
+  'sm2-134': { 'Charge Beam': ['attachFromDiscard', 50], 'Super Zap Cannon': ['discardAnyAmountXY', 180, 2], 'Gigatron-GX': ['benchAll', 0, 60] }, // Vikavolt-GX
+  'sm2-135': { 'Tapu Thunder-GX': ['perOppEnergyAll', 50, 50] }, // Tapu Koko-GX
+  'sm2-136': { 'Spike Cannon': ['perHeads', 30, 4, 30], 'Super Intense Poison': ['toxicN', 0, 10] }, // Toxapex-GX
+  'sm2-139': { 'Giga Hammer': ['notNextTurnSelf', 150, 'giga hammer'], 'Algorithm-GX': ['searchCardsXY', 0, 5] }, // Metagross-GX
+  'sm2-140': { 'Magical Ribbon': ['searchCardsXY', 0, 3] }, // Sylveon-GX
+  'sm2-141': { 'Adamantine Press': ['guardAfter', 30, 30], Shred: ['ignoreEffects', 130] }, // Kommo-o-GX
+  'sm2-142': { 'Righteous Edge': ['discardSpecialDefender', 20], 'Big Wheel-GX': ['shuffleHandDraw', 0, 10] }, // Drampa-GX
+  'sm2-147': { 'Tiger Swing': ['perHeadsMore', 80, 2, 80, 50], 'Burning Slam-GX': ['condition', 200, 'burned'] }, // Incineroar-GX
+  'sm2-148': { 'Bright Flame': ['discardTypedAmountXY', 160, 2, 'fire'] }, // Turtonator-GX
+  'sm2-149': { 'Roaring Seas': ['discardDefenderEnergy', 120] }, // Primarina-GX
+  'sm2-150': { 'Ice Blade': ['snipe', 0, 50], 'Blizzard Edge': ['discardAnyAmountXY', 160, 2] }, // Alolan Ninetales-GX
+  'sm2-151': { 'Torrential Vortex': ['discardSpecialDefender', 120] }, // Wishiwashi-GX
+  'sm2-152': { 'Charge Beam': ['attachFromDiscard', 50], 'Super Zap Cannon': ['discardAnyAmountXY', 180, 2], 'Gigatron-GX': ['benchAll', 0, 60] }, // Vikavolt-GX
+  'sm2-153': { 'Tapu Thunder-GX': ['perOppEnergyAll', 50, 50] }, // Tapu Koko-GX
+  'sm2-154': { 'Spike Cannon': ['perHeads', 30, 4, 30], 'Super Intense Poison': ['toxicN', 0, 10] }, // Toxapex-GX
+  'sm2-157': { 'Giga Hammer': ['notNextTurnSelf', 150, 'giga hammer'], 'Algorithm-GX': ['searchCardsXY', 0, 5] }, // Metagross-GX
+  'sm2-158': { 'Magical Ribbon': ['searchCardsXY', 0, 3] }, // Sylveon-GX
+  'sm2-159': { 'Adamantine Press': ['guardAfter', 30, 30], Shred: ['ignoreEffects', 130] }, // Kommo-o-GX
+  'sm2-160': { 'Righteous Edge': ['discardSpecialDefender', 20], 'Big Wheel-GX': ['shuffleHandDraw', 0, 10] }, // Drampa-GX
+  'sm3-1': { 'Surprise Attack': ['tailsNothing', 20] }, // Caterpie
+  'sm3-2': { 'Shed Skin': ['heal', 0, 4] }, // Metapod
+  'sm3-3': { 'Stun Spore': ['flipCondition', 60, 'paralyzed'] }, // Butterfree
+  'sm3-4': { 'Poison Powder': ['condition', 0, 'poisoned'] }, // Oddish
+  'sm3-5': { 'Stinky Scent': ['condition', 0, 'confused'] }, // Gloom
+  'sm3-6': { 'Downer Shock': ['headsOrTails', 60, 'asleep', 'confused'] }, // Vileplume
+  'sm3-7': { 'Bind Down': ['noRetreat', 10] }, // Tangela
+  'sm3-8': { 'Giga Drain': ['drain', 30], 'Crosswise Whip': ['perHeads', 50, 4, 50] }, // Tangrowth
+  'sm3-9': { Agility: ['agility', 10] }, // Ledyba
+  'sm3-10': { Swift: ['swift', 30], 'Comet Punch': ['perHeads', 40, 4, 40] }, // Ledian
+  'sm3-11': { Pitch: ['opponentSwitches', 50] }, // Heracross
+  'sm3-14': { Ambush: ['flipForMore', 10, 10, 10] }, // Dewpider
+  'sm3-17': { 'Armor Press': ['guardAfter', 100, 20], 'Crossing Cut-GX': ['teleport', 150] }, // Golisopod-GX
+  'sm3-20': { 'Crimson Storm': ['discardTypedAmountXY', 300, 3, 'fire'] }, // Charizard-GX
+  'sm3-21': { 'Sacred Fire': ['snipe', 0, 50], 'Phoenix Burn': ['notNextTurnSelf', 180, 'phoenix burn'] }, // Ho-Oh-GX
+  'sm3-23': { 'Flare Recharge': ['attachTypedToBench', 50, 'fire'] }, // Simisear
+  'sm3-24': { 'Searing Flame': ['condition', 60, 'burned'] }, // Heatmor
+  'sm3-26': { 'Flame Cloak': ['attachFromDiscard', 30, 'fire'] }, // Turtonator
+  'sm3-27': { 'Powder Snow': ['flipCondition', 0, 'asleep'] }, // Alolan Vulpix
+  'sm3-29': { 'Water Arrow': ['snipe', 0, 10] }, // Horsea
+  'sm3-30': { 'Water Arrow': ['snipe', 0, 30] }, // Seadra
+  'sm3-32': { 'Splashing Dodge': ['agility', 10] }, // Magikarp
+  'sm3-33': { 'Splash Burn': ['ownBench', 160, 30] }, // Gyarados
+  'sm3-34': { Bubble: ['flipCondition', 0, 'paralyzed'] }, // Marill
+  'sm3-38': { 'Gnash Teeth': ['condition', 0, 'confused'] }, // Bruxish
+  'sm3-39': { 'Aqua Ring': ['maySwitch', 20] }, // Tapu Fini-GX
+  'sm3-40': { 'Thunder Shock': ['flipCondition', 20, 'paralyzed'] }, // Pikachu
+  'sm3-41': { 'Volt Tackle': ['recoil', 130, 30] }, // Raichu
+  'sm3-42': { 'Thunder Shock': ['flipCondition', 40, 'paralyzed'] }, // Electabuzz
+  'sm3-43': { 'Thunder Punch': ['flipMoreOrSelf', 60, 60, 60, 20], 'Giga Impact': ['rest', 170] }, // Electivire
+  'sm3-46': { 'Dark Clamp': ['noRetreat', 50] }, // Eelektross
+  'sm3-47': { Electrosmash: ['flipForMore', 40, 40, 20] }, // Togedemaru
+  'sm3-48': { 'Drift Ashore': ['searchAny', 0] }, // Slowking
+  'sm3-50': { 'Venomous Fang': ['condition', 30, 'poisoned'] }, // Seviper
+  'sm3-52': { Ambush: ['flipForMore', 30, 30, 30] }, // Dusclops
+  'sm3-53': { 'Mind Jack': ['perOppBenchedMore', 30, 30, 30] }, // Dusknoir
+  'sm3-54': { 'Frog Hop': ['flipForMore', 20, 20, 20] }, // Croagunk
+  'sm3-55': { 'Poison Jab': ['condition', 30, 'poisoned'] }, // Toxicroak
+  'sm3-56': { Venoshock: ['conditionNamedMore', 20, 'poisoned', 20, 40] }, // Venipede
+  'sm3-57': { 'Spin Turn': ['teleport', 30] }, // Whirlipede
+  'sm3-58': { 'Poison Horn': ['condition', 80, 'poisoned'], Steamroller: ['noResistance', 140] }, // Scolipede
+  'sm3-60': { Allure: ['draw', 0, 3] }, // Meowstic
+  'sm3-61': { 'Absorb Life': ['heal', 10, 1] }, // Sandygast
+  'sm3-62': { 'Sand Tomb': ['noRetreat', 80] }, // Palossand
+  'sm3-64': { 'Bedrock Breaker': ['discardStadium', 130], 'Muscle Punch-GX': ['noResistance', 180] }, // Machamp-GX
+  'sm3-66': { 'Rock Tumble': ['noResistance', 80], Megahorn: ['tailsNothing', 120] }, // Rhydon
+  'sm3-67': { 'Rock Wrecker': ['noWRRest', 170] }, // Rhyperior
+  'sm3-69': { 'Double Draw': ['draw', 0, 2], 'Solar Heat': ['stadiumMoreXY', 20, 20] }, // Solrock
+  'sm3-74': { 'Double Stomp': ['perHeadsMore', 80, 2, 80, 40] }, // Crabominable
+  'sm3-75': { Corner: ['noRetreat', 90] }, // Lycanroc
+  'sm3-77': { Stomp: ['flipForMore', 20, 20, 20] }, // Mudbray
+  'sm3-78': { 'Kick Away': ['opponentSwitches', 60] }, // Mudsdale
+  'sm3-82': { 'Enhanced Fang': ['toolMore', 10, 10, 50], 'Hyper Fang': ['tailsNothing', 60] }, // Alolan Raticate
+  'sm3-83': { Division: ['benchSelf', 0, 'Alolan Grimer'], 'Slippery Sludge': ['condition', 0, 'confused'] }, // Alolan Grimer
+  'sm3-84': { 'Chemical Breath': ['perConditionMore', 10, 10, 70], Crunch: ['discardDefenderEnergy', 120] }, // Alolan Muk-GX
+  'sm3-87': { Hypnoblast: ['condition', 30, 'asleep'] }, // Darkrai
+  'sm3-88': { 'Dark Cleave': ['noResistance', 130] }, // Darkrai-GX
+  'sm3-89': { Constrict: ['flipCondition', 0, 'paralyzed'] }, // Inkay
+  'sm3-90': { Psybeam: ['condition', 20, 'confused'] }, // Malamar
+  'sm3-91': { 'Draining Kiss': ['heal', 10, 1] }, // Ralts
+  'sm3-93': { 'Infinite Force': ['bothActivesEnergyTimes', 30, 30] }, // Gardevoir-GX
+  'sm3-94': { 'Diamond Storm': ['healTypeEachXY', 30, 30, 'fairy'] }, // Diancie
+  'sm3-98': { 'Sleep Pulse': ['condition', 60, 'asleep'] }, // Shiinotic
+  'sm3-99': { Distort: ['itemLock', 50], 'Boomburst-GX': ['spreadAll', 0, 50] }, // Noivern-GX
+  'sm3-101': { 'Fake Out': ['flipCondition', 10, 'paralyzed'] }, // Meowth
+  'sm3-104': { Calculate: ['arrangeOwnTop', 0, 6] }, // Porygon2
+  'sm3-105': { 'Zap Cannon': ['notNextTurnSelf', 80, 'zap cannon'] }, // Porygon-Z
+  'sm3-106': { 'See Through': ['lookOppHand', 0] }, // Hoothoot
+  'sm3-107': { Hypnoblast: ['condition', 30, 'asleep'] }, // Noctowl
+  'sm3-108': { 'Bouffant Head': ['guardAfter', 30, 30], 'Knock Over': ['mayDiscardStadium', 80] }, // Bouffalant
+  'sm3-109': { Agility: ['agility', 10] }, // Noibat
+  'sm3-110': { 'Baby-Doll Eyes': ['noRetreat', 0] }, // Stufful
+  'sm3-129': { 'Armor Press': ['guardAfter', 100, 20], 'Crossing Cut-GX': ['teleport', 150] }, // Golisopod-GX
+  'sm3-131': { 'Sacred Fire': ['snipe', 0, 50], 'Phoenix Burn': ['notNextTurnSelf', 180, 'phoenix burn'] }, // Ho-Oh-GX
+  'sm3-133': { 'Aqua Ring': ['maySwitch', 20] }, // Tapu Fini-GX
+  'sm3-135': { 'Bedrock Breaker': ['discardStadium', 130], 'Muscle Punch-GX': ['noResistance', 180] }, // Machamp-GX
+  'sm3-136': { Crunch: ['discardDefenderEnergy', 30], 'Lycanfang-GX': ['discardAnyAmountXY', 200, 2] }, // Lycanroc-GX
+  'sm3-138': { 'Chemical Breath': ['perConditionMore', 10, 10, 70], Crunch: ['discardDefenderEnergy', 120] }, // Alolan Muk-GX
+  'sm3-139': { 'Dark Cleave': ['noResistance', 130] }, // Darkrai-GX
+  'sm3-140': { 'Infinite Force': ['bothActivesEnergyTimes', 30, 30] }, // Gardevoir-GX
+  'sm3-141': { Distort: ['itemLock', 50], 'Boomburst-GX': ['spreadAll', 0, 50] }, // Noivern-GX
+  'sm3-148': { 'Armor Press': ['guardAfter', 100, 20], 'Crossing Cut-GX': ['teleport', 150] }, // Golisopod-GX
+  'sm3-150': { 'Crimson Storm': ['discardTypedAmountXY', 300, 3, 'fire'] }, // Charizard-GX
+  'sm3-152': { 'Aqua Ring': ['maySwitch', 20] }, // Tapu Fini-GX
+  'sm3-154': { 'Bedrock Breaker': ['discardStadium', 130], 'Muscle Punch-GX': ['noResistance', 180] }, // Machamp-GX
+  'sm3-155': { Crunch: ['discardDefenderEnergy', 30], 'Lycanfang-GX': ['discardAnyAmountXY', 200, 2] }, // Lycanroc-GX
+  'sm3-157': { 'Chemical Breath': ['perConditionMore', 10, 10, 70], Crunch: ['discardDefenderEnergy', 120] }, // Alolan Muk-GX
+  'sm3-158': { 'Dark Cleave': ['noResistance', 130] }, // Darkrai-GX
+  'sm3-159': { 'Infinite Force': ['bothActivesEnergyTimes', 30, 30] }, // Gardevoir-GX
+  'sm3-160': { Distort: ['itemLock', 50], 'Boomburst-GX': ['spreadAll', 0, 50] }, // Noivern-GX
+  'sm4-1': { 'Poison Sting': ['condition', 0, 'poisoned'] }, // Weedle
+  'sm4-2': { Multiply: ['benchCopiesXY', 0, 3, 'Kakuna'] }, // Kakuna
+  'sm4-4': { Hypnosis: ['condition', 0, 'asleep'] }, // Exeggcute
+  'sm4-5': { 'Sucker Punch': ['typedEnergyMore', 10, 'darkness', 10, 30] }, // Cacnea
+  'sm4-6': { 'Spike Rend': ['damagedMore', 30, 30, 60], Hunt: ['lureThenHitXY', 0, 40] }, // Cacturne
+  'sm4-8': { Absorb: ['heal', 10, 1] }, // Shelmet
+  'sm4-9': { Recover: ['discardHealAllXY', 0] }, // Accelgor
+  'sm4-11': { 'Horn Leech': ['heal', 80, 2] }, // Gogoat
+  'sm4-13': { 'Continuous Headbutt': ['untilTails', 30, 30] }, // Numel
+  'sm4-14': { 'Continuous Headbutt': ['untilTails', 80, 80], 'Searing Flame': ['condition', 120, 'burned'] }, // Camerupt
+  'sm4-18': { 'Draconic Disaster': ['stadiumMore', 100, 100, 100] }, // Gyarados-GX
+  'sm4-21': { 'Double Stomp': ['perHeadsMore', 60, 2, 60, 30] }, // Mamoswine
+  'sm4-23': { 'Ink Spit': ['smokescreen', 0] }, // Octillery
+  'sm4-26': { 'Splashing Dodge': ['agility', 10] }, // Feebas
+  'sm4-27': { 'Ocean Cyclone': ['benchAll', 80, 10] }, // Milotic
+  'sm4-29': { Regeneration: ['heal', 0, 3] }, // Shellos
+  'sm4-30': { 'Pika Draw': ['draw', 0], 'Quick Attack': ['flipForMore', 20, 20, 20] }, // Pikachu
+  'sm4-31': { Psychic: ['perDefenderEnergyMore', 70, 70, 20] }, // Alolan Raichu
+  'sm4-32': { 'Defense Curl': ['flipPreventDamage', 0] }, // Alolan Geodude
+  'sm4-33': { 'Self-Destruct': ['recoil', 100, 100] }, // Alolan Graveler
+  'sm4-34': { 'Super Electromagnetic Tackle': ['recoil', 200, 50] }, // Alolan Golem-GX
+  'sm4-37': { 'Pain Amplifier': ['countersOnDamagedXY', 0, 2] }, // Haunter
+  'sm4-38': { 'Fade to Black': ['condition', 70, 'confused'] }, // Gengar
+  'sm4-39': { 'Confuse Ray': ['condition', 0, 'confused'] }, // Misdreavus
+  'sm4-42': { 'Psych Up': ['attackMoreNext', 60, 'psych up', 60] }, // Grumpig
+  'sm4-44': { Astonish: ['randomToDeckXY', 0] }, // Pumpkaboo
+  'sm4-45': { 'Confuse Ray': ['condition', 0, 'confused'] }, // Gourgeist
+  'sm4-46': { Singe: ['condition', 0, 'burned'] }, // Salandit
+  'sm4-47': { 'Nasty Plot': ['searchCardsXY', 0, 2], 'Severe Poison': ['toxicN', 0, 4] }, // Salazzle
+  'sm4-49': { 'Lock Up': ['noRetreat', 120] }, // Nihilego-GX
+  'sm4-50': { 'Three-Step Strike': ['perHeads', 10, 3, 10] }, // Mankey
+  'sm4-52': { Leer: ['flipCondition', 0, 'paralyzed'] }, // Cubone
+  'sm4-53': { 'Tough Swing': ['noResistance', 110] }, // Regirock
+  'sm4-54': { 'Eerie Fluid': ['condition', 30, 'confused'], Earthquake: ['ownBench', 120, 10] }, // Gastrodon
+  'sm4-57': { 'Jet Punch': ['benchOne', 30, 30], 'Knuckle Impact': ['rest', 160] }, // Buzzwole-GX
+  'sm4-59': { 'Fire Fang': ['condition', 30, 'burned'], 'Puncturing Fangs': ['noResistance', 90] }, // Houndoom
+  'sm4-60': { 'Surprise Attack': ['tailsNothing', 60] }, // Deino
+  'sm4-61': { 'Double Hit': ['perHeads', 60, 2, 60] }, // Zweilous
+  'sm4-64': { 'Call for Family': ['benchSearch', 0, 2], Crunch: ['flipDiscardDefenderEnergy', 30] }, // Mawile
+  'sm4-67': { 'Buster Swing': ['noResistance', 120] }, // Aggron
+  'sm4-68': { 'Turbo Arm': ['assistFromDiscard', 30] }, // Registeel
+  'sm4-69': { 'Fury Attack': ['perHeads', 30, 3, 30], 'Iron Tackle': ['recoil', 130, 30] }, // Escavalier
+  'sm4-71': { 'Double Slap': ['perHeads', 20, 2, 20] }, // Jigglypuff
+  'sm4-72': { Hypnoblast: ['condition', 30, 'asleep'] }, // Wigglytuff
+  'sm4-73': { Lead: ['searchRevealXY', 0, 'a supporter card'], 'Bright Horns': ['notNextTurnSelf', 130, 'bright horns'] }, // Xerneas
+  'sm4-74': { 'Dragon Hammer': ['condition', 120, 'confused'] }, // Alolan Exeggutor-GX
+  'sm4-76': { 'Noble Roar': ['opponentSwitches', 0] }, // Hakamo-o
+  'sm4-78': { 'Sitdown Splash': ['flipForMore', 60, 60, 30] }, // Miltank
+  'sm4-80': { 'Cotton Guard': ['guardAfter', 30, 30] }, // Altaria
+  'sm4-81': { 'Bug Search': ['lookOppHand', 0] }, // Starly
+  'sm4-83': { Clutch: ['noRetreat', 50] }, // Staraptor
+  'sm4-84': { 'Giant Stomp': ['discardStadium', 160] }, // Regigigas
+  'sm4-85': { Tickle: ['flipCondition', 10, 'paralyzed'] }, // Minccino
+  'sm4-88': { Dig: ['agility', 60], 'Hammer Arm': ['millOne', 90] }, // Diggersby
+  'sm4-89': { 'Armor Press': ['guardAfter', 30, 30] }, // Type: Null
+  'sm4-90': { 'Turbo Drive': ['assistFromDiscard', 120] }, // Silvally-GX
+  'sm4-101': { 'Draconic Disaster': ['stadiumMore', 100, 100, 100] }, // Gyarados-GX
+  'sm4-102': { 'Super Electromagnetic Tackle': ['recoil', 200, 50] }, // Alolan Golem-GX
+  'sm4-103': { 'Lock Up': ['noRetreat', 120] }, // Nihilego-GX
+  'sm4-104': { 'Jet Punch': ['benchOne', 30, 30], 'Knuckle Impact': ['rest', 160] }, // Buzzwole-GX
+  'sm4-107': { 'Dragon Hammer': ['condition', 120, 'confused'] }, // Alolan Exeggutor-GX
+  'sm4-108': { 'Turbo Drive': ['assistFromDiscard', 120] }, // Silvally-GX
+  'sm4-112': { 'Draconic Disaster': ['stadiumMore', 100, 100, 100] }, // Gyarados-GX
+  'sm4-113': { 'Super Electromagnetic Tackle': ['recoil', 200, 50] }, // Alolan Golem-GX
+  'sm4-114': { 'Lock Up': ['noRetreat', 120] }, // Nihilego-GX
+  'sm4-115': { 'Jet Punch': ['benchOne', 30, 30], 'Knuckle Impact': ['rest', 160] }, // Buzzwole-GX
+  'sm4-118': { 'Dragon Hammer': ['condition', 120, 'confused'] }, // Alolan Exeggutor-GX
+  'sm4-119': { 'Turbo Drive': ['assistFromDiscard', 120] }, // Silvally-GX
+  'sm5-1': { 'Continuous Eggsplosion': ['untilTails', 20, 20] }, // Exeggcute
+  'sm5-2': { 'Super Speed': ['agility', 20] }, // Yanma
+  'sm5-3': { Supersonic: ['condition', 30, 'confused'] }, // Yanmega
+  'sm5-4': { 'Petal Dance': ['flipsTimesSelfCondition', 30, 3, 30, 'confused'] }, // Roselia
+  'sm5-6': { Synthesis: ['searchAttach', 0, 'grass', '1 of your pokemon'] }, // Turtwig
+  'sm5-8': { 'Mega Drain': ['heal', 30, 3] }, // Grotle
+  'sm5-9': { 'Giga Drain': ['drain', 50], Earthquake: ['ownBench', 180, 20] }, // Torterra
+  'sm5-10': { 'Surprise Attack': ['tailsNothing', 30] }, // Cherubi
+  'sm5-12': { 'Chomp Chomp': ['heal', 20, 2] }, // Carnivine
+  'sm5-14': { 'Special Mow': ['discardSpecialDefender', 60] }, // Mow Rotom
+  'sm5-15': { 'Soothing Scent': ['condition', 30, 'asleep'] }, // Shaymin
+  'sm5-16': { Bubble: ['flipCondition', 10, 'paralyzed'] }, // Dewpider
+  'sm5-18': { 'Controlled Burn': ['millOne', 0], Flamethrower: ['discardAnyAmountXY', 80, 'an'] }, // Magmar
+  'sm5-21': { 'Fury Swipes': ['perHeads', 10, 3, 10] }, // Chimchar
+  'sm5-22': { 'Super Singe': ['condition', 20, 'burned'] }, // Monferno
+  'sm5-23': { 'Burst Punch': ['condition', 50, 'burned'] }, // Infernape
+  'sm5-26': { 'Hunter’s Nails': ['conditionMore', 60, 60, 60] }, // Salazzle
+  'sm5-27': { 'Searing Flame': ['condition', 10, 'burned'] }, // Turtonator
+  'sm5-28': { 'Fury Swipes': ['perHeads', 10, 3, 10] }, // Alolan Sandshrew
+  'sm5-30': { Roar: ['opponentSwitches', 0] }, // Alolan Vulpix
+  'sm5-31': { Splatter: ['snipe', 0, 20] }, // Piplup
+  'sm5-33': { 'Bubble Beam': ['flipCondition', 20, 'paralyzed'] }, // Prinplup
+  'sm5-34': { Whirlpool: ['discardDefenderEnergy', 90] }, // Empoleon
+  'sm5-36': { Agility: ['agility', 30], 'Aqua Blast': ['discardTyped', 80, 'water'] }, // Floatzel
+  'sm5-37': { 'Ice Shard': ['defenderTypeMore', 20, 'fighting', 40] }, // Snover
+  'sm5-38': { 'Hypno Hammer': ['condition', 80, 'asleep'] }, // Abomasnow
+  'sm5-39': { 'Frost Bullet': ['benchOne', 90, 30] }, // Glaceon-GX
+  'sm5-40': { 'Wash Arrow': ['benchOne', 0, 50] }, // Wash Rotom
+  'sm5-41': { 'Frost Crush': ['perOppEnergyAllMore', 10, 10, 20] }, // Frost Rotom
+  'sm5-42': { 'Water Pulse': ['condition', 20, 'asleep'] }, // Manaphy
+  'sm5-43': { Thunder: ['recoil', 90, 30] }, // Electabuzz
+  'sm5-46': { Charge: ['searchAttach', 0, 'lightning', '@'] }, // Shinx
+  'sm5-47': { Disconnect: ['itemLock', 30] }, // Luxio
+  'sm5-48': { 'Volt Bolt': ['discardAllSnipe', 0, 'lightning', 150] }, // Luxray
+  'sm5-49': { Nuzzle: ['flipCondition', 0, 'paralyzed'] }, // Pachirisu
+  'sm5-50': { 'Plasma Slice': ['rest', 120] }, // Rotom
+  'sm5-51': { 'Creepy Wind': ['condition', 0, 'confused'] }, // Drifloon
+  'sm5-52': { 'Wind Wheel': ['opponentSwitches', 80] }, // Drifblim
+  'sm5-55': { 'Dangerous Stinger': ['twoConditions', 100, 'paralyzed', 'poisoned'] }, // Drapion
+  'sm5-56': { Swagger: ['flipDiscardDefenderEnergy', 10] }, // Croagunk
+  'sm5-57': { 'Poison Jab': ['condition', 30, 'poisoned'] }, // Toxicroak
+  'sm5-58': { 'Crisis Dive': ['discardAnyAmountXY', 160, 2] }, // Giratina ◇
+  'sm5-59': { Psychic: ['perDefenderEnergyMore', 60, 60, 20] }, // Cresselia
+  'sm5-60': { Teleport: ['teleport', 0] }, // Cosmog
+  'sm5-61': { Teleport: ['teleport', 0] }, // Cosmoem
+  'sm5-63': { 'Dark Flash': ['noResistance', 120] }, // Dawn Wings Necrozma-GX
+  'sm5-66': { Detect: ['agility', 0] }, // Riolu
+  'sm5-67': { 'Missile Jab': ['noResistance', 70] }, // Lucario
+  'sm5-69': { 'Sand Tomb': ['noRetreat', 50], 'Dust Cannon': ['retreatCostMore', 100, 100, 10] }, // Hippowdon
+  'sm5-70': { 'Rock Hurl': ['noResistance', 40] }, // Passimian
+  'sm5-71': { 'Mean Look': ['noRetreat', 10] }, // Murkrow
+  'sm5-73': { Ambush: ['flipForMore', 10, 10, 20] }, // Sneasel
+  'sm5-74': { 'Icy Wind': ['condition', 10, 'asleep'] }, // Weavile
+  'sm5-75': { 'Gas Bond': ['bothActivesCondition', 10, 'confused'] }, // Stunky
+  'sm5-78': { 'Iron Head': ['untilTails', 10, 10] }, // Alolan Diglett
+  'sm5-80': { 'Searching Magnet': ['searchRevealXY', 0, 3, 'metal energy cards'] }, // Magnemite
+  'sm5-82': { 'Zap Cannon': ['notNextTurnSelf', 80, 'zap cannon'] }, // Magneton
+  'sm5-83': { 'Zap Cannon': ['notNextTurnSelf', 130, 'zap cannon'] }, // Magnezone
+  'sm5-84': { 'Take Down': ['recoil', 50, 10] }, // Shieldon
+  'sm5-85': { 'Push Down': ['mayOpponentSwitch', 110] }, // Bastiodon
+  'sm5-86': { Hypnosis: ['condition', 0, 'asleep'] }, // Bronzor
+  'sm5-87': { 'Psy Bolt': ['flipCondition', 20, 'paralyzed'], 'Psychic Resonance': ['opponentTypeMore', 60, 'psychic', 60, 60] }, // Bronzong
+  'sm5-88': { 'Guard Press': ['guardAfter', 30, 30], 'Boiling Impact': ['discardAnyAmountXY', 130, 2] }, // Heatran
+  'sm5-89': { 'Corona Impact': ['rest', 160] }, // Solgaleo ◇
+  'sm5-90': { 'Meteor Tempest': ['discardAnyAmountXY', 220, 3] }, // Dusk Mane Necrozma-GX
+  'sm5-92': { 'Flickering Spores': ['condition', 0, 'asleep'] }, // Morelull
+  'sm5-93': { 'Flickering Spores': ['condition', 30, 'asleep'] }, // Shiinotic
+  'sm5-94': { Psywave: ['perDefenderEnergy', 20, 20] }, // Tapu Lele
+  'sm5-95': { 'Draco Meteor Barrage': ['flipPerTypedTimes', 80, 'grass', 80] }, // Alolan Exeggutor
+  'sm5-99': { 'Quick Dive': ['snipe', 0, 50] }, // Garchomp
+  'sm5-100': { Overclock: ['drawUntil', 0, 6], Shred: ['ignoreEffects', 80] }, // Dialga-GX
+  'sm5-101': { 'Hydro Pressure': ['perTypedProvidedMoreXY', 60, 60, 20, 'water'] }, // Palkia-GX
+  'sm5-102': { 'Lap Up': ['draw', 0, 3], Slam: ['perHeads', 50, 2, 50] }, // Lickitung
+  'sm5-106': { 'Weak Kneed': ['smokescreen', 0] }, // Buneary
+  'sm5-107': { 'Stompy Stomp': ['perHeads', 40, 2, 40] }, // Lopunny
+  'sm5-108': { 'Gentle Bite': ['charm', 10, 40] }, // Glameow
+  'sm5-110': { 'Spinning Fan': ['spreadAll', 0, 20] }, // Fan Rotom
+  'sm5-111': { 'Call for Family': ['benchSearch', 0, 2] }, // Shaymin
+  'sm5-112': { Scout: ['lookOppHand', 0], 'Take Down': ['recoil', 30, 10] }, // Yungoos
+  'sm5-114': { 'Profound Knowledge': ['condition', 60, 'confused'] }, // Oranguru
+  'sm5-115': { 'Merciless Strike': ['damagedMore', 30, 30, 30] }, // Type: Null
+  'sm5-116': { 'Turbo Drive': ['assistFromDiscard', 120] }, // Silvally-GX
+  'sm5-117': { Outrage: ['rage', 20, 20, 10], 'Dragon Pulse': ['millSelf', 100, 2] }, // Drampa
+  'sm5-140': { 'Cruel Spike': ['condition', 60, 'confused'] }, // Pheromosa-GX
+  'sm5-141': { 'Frost Bullet': ['benchOne', 90, 30] }, // Glaceon-GX
+  'sm5-142': { 'Rumbling Wires': ['millOne', 100] }, // Xurkitree-GX
+  'sm5-143': { 'Dark Flash': ['noResistance', 120] }, // Dawn Wings Necrozma-GX
+  'sm5-144': { 'Rocket Fall': ['retreatCostMore', 30, 30, 30] }, // Celesteela-GX
+  'sm5-145': { 'Meteor Tempest': ['discardAnyAmountXY', 220, 3] }, // Dusk Mane Necrozma-GX
+  'sm5-146': { Overclock: ['drawUntil', 0, 6], Shred: ['ignoreEffects', 80] }, // Dialga-GX
+  'sm5-147': { 'Hydro Pressure': ['perTypedProvidedMoreXY', 60, 60, 20, 'water'] }, // Palkia-GX
+  'sm5-158': { 'Cruel Spike': ['condition', 60, 'confused'] }, // Pheromosa-GX
+  'sm5-159': { 'Frost Bullet': ['benchOne', 90, 30] }, // Glaceon-GX
+  'sm5-160': { 'Rumbling Wires': ['millOne', 100] }, // Xurkitree-GX
+  'sm5-161': { 'Dark Flash': ['noResistance', 120] }, // Dawn Wings Necrozma-GX
+  'sm5-162': { 'Rocket Fall': ['retreatCostMore', 30, 30, 30] }, // Celesteela-GX
+  'sm5-163': { 'Meteor Tempest': ['discardAnyAmountXY', 220, 3] }, // Dusk Mane Necrozma-GX
+  'sm5-164': { Overclock: ['drawUntil', 0, 6], Shred: ['ignoreEffects', 80] }, // Dialga-GX
+  'sm5-165': { 'Hydro Pressure': ['perTypedProvidedMoreXY', 60, 60, 20, 'water'] }, // Palkia-GX
+  'sm5-173': { 'Sunsteel Strike': ['discardAll', 230] }, // Solgaleo-GX
+  'sm6-1': { Multiply: ['benchSelf', 0, 'Exeggcute'] }, // Exeggcute
+  'sm6-3': { 'Ice Shard': ['defenderTypeMore', 20, 'fighting', 40] }, // Snover
+  'sm6-4': { 'Hypno Hammer': ['condition', 80, 'asleep'] }, // Abomasnow
+  'sm6-7': { 'String Shot': ['flipCondition', 20, 'paralyzed'] }, // Spewpa
+  'sm6-8': { 'Vivid Powder': ['twoConditions', 50, 'asleep', 'poisoned'] }, // Vivillon
+  'sm6-10': { 'Double-Edge': ['recoil', 120, 30] }, // Gogoat
+  'sm6-13': { 'Guard Press': ['guardAfter', 30, 30], 'Boiling Impact': ['discardAnyAmountXY', 130, 2] }, // Heatran
+  'sm6-14': { Ember: ['discardAnyAmountXY', 30, 'an'] }, // Fennekin
+  'sm6-16': { Flamethrower: ['discardAnyAmountXY', 80, 'an'] }, // Braixen
+  'sm6-17': { 'Fire Spin': ['discardAnyAmountXY', 150, 2] }, // Delphox
+  'sm6-20': { 'Hydro Pressure': ['perTypedProvidedMoreXY', 60, 60, 20, 'water'] }, // Palkia-GX
+  'sm6-24': { 'Shadowy Hunter-GX': ['benchOne', 0, 130] }, // Greninja-GX
+  'sm6-26': { Sharpshooting: ['snipe', 0, 40] }, // Clawitzer
+  'sm6-27': { 'Powder Snow': ['condition', 30, 'asleep'] }, // Amaura
+  'sm6-28': { 'Blizzard Burn': ['rest', 150] }, // Aurorus
+  'sm6-31': { 'Sauna Blast': ['benchAll', 100, 20] }, // Volcanion ◇
+  'sm6-32': { 'Spider Web': ['noRetreat', 0] }, // Dewpider
+  'sm6-33': { Bubble: ['flipCondition', 30, 'paralyzed'] }, // Araquanid
+  'sm6-34': { 'Searching Magnet': ['searchRevealXY', 0, 3, 'lightning energy cards'] }, // Magnemite
+  'sm6-35': { 'Zap Cannon': ['notNextTurnSelf', 80, 'zap cannon'] }, // Magneton
+  'sm6-36': { 'Zap Cannon': ['notNextTurnSelf', 130, 'zap cannon'] }, // Magnezone
+  'sm6-38': { 'Volt Wave': ['flipCondition', 80, 'paralyzed'] }, // Heliolisk
+  'sm6-39': { 'Dazzle Blast': ['condition', 20, 'confused'] }, // Xurkitree
+  'sm6-40': { 'Plasma Slice': ['rest', 120] }, // Rotom
+  'sm6-41': { 'Memory Skip': ['amnesia', 30] }, // Uxie
+  'sm6-42': { 'Mind Splash': ['benchedNamedMore', 20, 'uxie', 50] }, // Mesprit
+  'sm6-43': { Hypnoblast: ['condition', 10, 'asleep'] }, // Azelf
+  'sm6-45': { 'Teleportation Burst': ['teleport', 20], Psychic: ['perDefenderEnergyMore', 30, 30, 30] }, // Meowstic
+  'sm6-47': { 'Metal Sound': ['condition', 0, 'confused'] }, // Honedge
+  'sm6-49': { 'Draining Blade': ['heal', 90, 3] }, // Aegislash
+  'sm6-50': { Hypnosis: ['condition', 0, 'asleep'] }, // Inkay
+  'sm6-54': { 'Psy Bolt': ['flipCondition', 10, 'paralyzed'] }, // Hoopa
+  'sm6-55': { 'Spit Poison': ['condition', 0, 'poisoned'] }, // Poipole
+  'sm6-56': { 'Jet Needle': ['noWeaknessResistance', 110] }, // Naganadel-GX
+  'sm6-57': { 'Burdensome Bone': ['rest', 40] }, // Cubone
+  'sm6-58': { 'Giga Drain': ['drain', 50], Earthquake: ['ownBench', 180, 20] }, // Torterra
+  'sm6-59': { 'Burst Punch': ['condition', 50, 'burned'] }, // Infernape
+  'sm6-62': { 'Quick Dive': ['snipe', 0, 50] }, // Garchomp
+  'sm6-63': { Swagger: ['flipDiscardDefenderEnergy', 10] }, // Croagunk
+  'sm6-64': { 'Poison Jab': ['condition', 30, 'poisoned'] }, // Toxicroak
+  'sm6-65': { 'Act Tough': ['typedEnergyMore', 10, 'darkness', 10, 30] }, // Pancham
+  'sm6-66': { Allotment: ['draw', 10] }, // Binacle
+  'sm6-68': { Crunch: ['flipDiscardDefenderEnergy', 20] }, // Tyrunt
+  'sm6-69': { Crunch: ['discardDefenderEnergy', 100] }, // Tyrantrum
+  'sm6-72': { Glare: ['flipCondition', 20, 'paralyzed'] }, // Zygarde
+  'sm6-73': { 'Cell Connector': ['attachTypedFromDiscard', 50, 2, 'fighting'] }, // Zygarde-GX
+  'sm6-74': { 'Diamond Rain': ['healEach', 90, 3, 'benched '] }, // Diancie ◇
+  'sm6-75': { 'Surprise Attack': ['tailsNothing', 50] }, // Rockruff
+  'sm6-76': { 'Dangerous Rogue': ['perOppBenchedMore', 20, 20, 20] }, // Lycanroc
+  'sm6-77': { 'Swing Around': ['perHeadsMore', 80, 2, 80, 20] }, // Buzzwole
+  'sm6-78': { 'Double Stomp': ['perHeadsMore', 80, 2, 80, 40] }, // Pangoro
+  'sm6-79': { 'Absorb Vitality': ['drain', 20], 'Sonic Evil': ['noWeaknessResistance', 100] }, // Yveltal-GX
+  'sm6-81': { Whirlpool: ['discardDefenderEnergy', 90] }, // Empoleon
+  'sm6-88': { 'Find a Friend': ['searchRevealXY', 0, 'a pokemon'] }, // Dedenne
+  'sm6-89': { 'Metal Sound': ['condition', 0, 'confused'], 'Fairy Lock': ['noRetreat', 20] }, // Klefki
+  'sm6-93': { Absorb: ['heal', 30, 3] }, // Sliggoo
+  'sm6-97': { Collect: ['draw', 0] }, // Bunnelby
+  'sm6-98': { 'Rock Cannon': ['untilTails', 80, 80] }, // Diggersby
+  'sm6-99': { Return: ['mayDrawUntilXY', 20, 5] }, // Furfrou
+  'sm6-101': { Supersonic: ['condition', 20, 'confused'], Resonance: ['conditionNamedMore', 70, 'confused', 70, 70] }, // Noivern
+  'sm6-119': { 'Hydro Pressure': ['perTypedProvidedMoreXY', 60, 60, 20, 'water'] }, // Palkia-GX
+  'sm6-120': { 'Shadowy Hunter-GX': ['benchOne', 0, 130] }, // Greninja-GX
+  'sm6-121': { 'Jet Needle': ['noWeaknessResistance', 110] }, // Naganadel-GX
+  'sm6-123': { 'Cell Connector': ['attachTypedFromDiscard', 50, 2, 'fighting'] }, // Zygarde-GX
+  'sm6-124': { 'Absorb Vitality': ['drain', 20], 'Sonic Evil': ['noWeaknessResistance', 100] }, // Yveltal-GX
+  'sm6-125': { Overclock: ['drawUntil', 0, 6], Shred: ['ignoreEffects', 80] }, // Dialga-GX
+  'sm6-132': { 'Hydro Pressure': ['perTypedProvidedMoreXY', 60, 60, 20, 'water'] }, // Palkia-GX
+  'sm6-133': { 'Shadowy Hunter-GX': ['benchOne', 0, 130] }, // Greninja-GX
+  'sm6-136': { 'Cell Connector': ['attachTypedFromDiscard', 50, 2, 'fighting'] }, // Zygarde-GX
+  'sm6-137': { 'Absorb Vitality': ['drain', 20], 'Sonic Evil': ['noWeaknessResistance', 100] }, // Yveltal-GX
+  'sm6-138': { Overclock: ['drawUntil', 0, 6], Shred: ['ignoreEffects', 80] }, // Dialga-GX
+  'sm6-139': { Overrun: ['benchOne', 20, 20] }, // Xerneas-GX
+  'sm7-1': { Blot: ['heal', 20, 1] }, // Bellsprout
+  'sm7-2': { 'Double Razor Leaf': ['perHeads', 30, 2, 30] }, // Weepinbell
+  'sm7-3': { 'Corrosive Acid': ['flipCondition', 80, 'burned'] }, // Victreebel
+  'sm7-4': { 'Twin Play': ['benchCopiesXY', 0, 2, 'Scyther'], Agility: ['agility', 20] }, // Scyther
+  'sm7-5': { 'Stun Poison': ['flipTwoConditions', 0, 'paralyzed', 'poisoned'] }, // Spinarak
+  'sm7-6': { 'Reactive Poison': ['perConditionMore', 20, 20, 50] }, // Ariados
+  'sm7-7': { 'Sleep Poison': ['twoConditions', 0, 'asleep', 'poisoned'] }, // Treecko
+  'sm7-9': { 'Leaf Blade': ['flipForMore', 20, 20, 40] }, // Grovyle
+  'sm7-10': { 'Powerful Storm': ['allEnergyTimesXY', 20, 20] }, // Sceptile
+  'sm7-14': { Perplex: ['condition', 40, 'confused'], Extrasensory: ['sameHandMore', 90, 90, 90] }, // Shiftry-GX
+  'sm7-15': { Bubble: ['flipCondition', 0, 'paralyzed'] }, // Surskit
+  'sm7-16': { 'Hurricane Wing': ['perHeads', 40, 4, 40] }, // Masquerain
+  'sm7-18': { 'Pheromone Signals': ['condition', 20, 'confused'] }, // Illumise
+  'sm7-21': { 'Find a Friend': ['searchRevealXY', 0, 2, 'pokemon'] }, // Tropius
+  'sm7-22': { 'Giga Drain': ['drain', 30], 'Powerful Spin': ['rest', 130] }, // Dhelmise
+  'sm7-23': { 'Magma Ring': ['noRetreat', 10] }, // Slugma
+  'sm7-25': { Ember: ['discardAnyAmountXY', 30, 'an'] }, // Torchic
+  'sm7-27': { 'Double Kick': ['perHeads', 30, 2, 30], Flamethrower: ['discardAnyAmountXY', 80, 'an'] }, // Combusken
+  'sm7-28': { 'Explosive Kick': ['discardTypedAmountXY', 210, 2, 'fire'] }, // Blaziken-GX
+  'sm7-29': { 'Searing Flame': ['condition', 80, 'burned'] }, // Torkoal
+  'sm7-32': { 'Water Reserve': ['searchRevealXY', 0, 3, 'water energy cards'] }, // Mudkip
+  'sm7-34': { 'Muddy Water': ['benchOne', 20, 20] }, // Marshtomp
+  'sm7-35': { 'Hydro Pump': ['perTypedProvidedMoreXY', 80, 80, 20, 'water'] }, // Swampert
+  'sm7-36': { Surprise: ['randomToDeckXY', 10] }, // Lotad
+  'sm7-37': { Ambush: ['flipForMore', 20, 20, 20] }, // Lombre
+  'sm7-42': { 'Big Bite': ['noRetreat', 30] }, // Huntail
+  'sm7-44': { 'Water Pulse': ['condition', 20, 'asleep'] }, // Luvdisc
+  'sm7-45': { 'Icy Wind': ['condition', 60, 'asleep'] }, // Regice
+  'sm7-46': { 'Dual Splash': ['snipeMany', 0, 2, 30], 'Grand Wave': ['notNextTurnSelf', 120, 'grand wave'] }, // Kyogre
+  'sm7-47': { 'Thunder Shock': ['flipCondition', 20, 'paralyzed'] }, // Voltorb
+  'sm7-49': { Spark: ['benchN', 10, 10, 2] }, // Chinchou
+  'sm7-50': { 'Lightning Strike': ['mayDiscardAllTypedMoreXY', 70, 'lightning', 70] }, // Lanturn
+  'sm7-57': { Yawn: ['condition', 0, 'asleep'], 'Spit Poison': ['condition', 0, 'poisoned'] }, // Gulpin
+  'sm7-58': { Amnesia: ['amnesia', 30] }, // Swalot
+  'sm7-59': { Bounce: ['teleport', 0] }, // Spoink
+  'sm7-61': { Psyshock: ['flipCondition', 10, 'paralyzed'] }, // Lunatone
+  'sm7-62': { 'Scorching Light': ['headsOrTails', 0, 'paralyzed', 'burned'] }, // Solrock
+  'sm7-64': { Perplex: ['condition', 0, 'confused'] }, // Shuppet
+  'sm7-67': { Psychic: ['perDefenderEnergyMore', 20, 20, 20], 'Power Blast': ['discardAnyAmountXY', 120, 'an'] }, // Deoxys
+  'sm7-68': { Reflect: ['guardAfter', 0, 40], 'Psychic Corkscrew': ['noResistance', 80] }, // Deoxys
+  'sm7-69': { 'Teleportation Burst': ['maySwitch', 20] }, // Deoxys
+  'sm7-70': { 'Full Moon Ray': ['perDefenderEnergyMore', 80, 80, 20] }, // Lunala
+  'sm7-71': { Rage: ['rage', 10, 10, 10] }, // Onix
+  'sm7-74': { Leer: ['flipCondition', 0, 'paralyzed'] }, // Larvitar
+  'sm7-77': { 'Spinning Kick': ['recoil', 90, 30] }, // Medicham
+  'sm7-78': { 'Psy Bolt': ['flipCondition', 20, 'paralyzed'] }, // Baltoy
+  'sm7-79': { 'Psy Bolt': ['flipCondition', 20, 'paralyzed'] }, // Claydol
+  'sm7-80': { 'Enhanced Stomp': ['toolMore', 20, 20, 20], 'Hammer Arm': ['millOne', 100] }, // Regirock
+  'sm7-81': { Wreck: ['stadiumMore', 50, 50, 50], 'Ground Slash': ['discardAnyAmountXY', 130, 'an'] }, // Groudon
+  'sm7-82': { 'Eerie Light': ['condition', 60, 'confused'], 'Absorb Life': ['heal', 100, 2] }, // Palossand-GX
+  'sm7-83': { Swift: ['swift', 30] }, // Minior
+  'sm7-85': { 'Hyper Fang': ['tailsNothing', 150] }, // Alolan Raticate-GX
+  'sm7-86': { 'Fury Swipes': ['perHeads', 10, 3, 10] }, // Sneasel
+  'sm7-87': { Slam: ['perHeads', 60, 2, 60] }, // Tyranitar
+  'sm7-88': { Disable: ['amnesia', 10] }, // Sableye
+  'sm7-89': { 'Tail Crush': ['flipForMore', 80, 80, 40] }, // Steelix
+  'sm7-90': { 'Steel Wing': ['guardAfter', 80, 30] }, // Scizor-GX
+  'sm7-93': { 'Single Smash': ['tailsNothing', 50] }, // Beldum
+  'sm7-94': { 'Bullet Punch': ['perHeadsMore', 20, 2, 20, 20] }, // Metang
+  'sm7-95': { 'Meteor Mash': ['attackMoreNext', 60, 'meteor mash', 60] }, // Metagross
+  'sm7-98': { 'Steel Tackle': ['recoil', 120, 30] }, // Heatran
+  'sm7-99': { 'Rising Dash': ['noResistance', 130] }, // Solgaleo
+  'sm7-103': { 'Rock Head': ['guardAfter', 10, 10] }, // Bagon
+  'sm7-104': { 'Reckless Charge': ['recoil', 40, 10] }, // Bagon
+  'sm7-110': { 'Sudden Flash': ['flipCondition', 10, 'paralyzed'] }, // Dunsparce
+  'sm7-112': { Firefighting: ['discardDefenderTypedXY', 30, 'fire'], 'Water Pulse': ['condition', 80, 'asleep'] }, // Pelipper
+  'sm7-113': { Claw: ['tailsNothing', 20] }, // Slakoth
+  'sm7-114': { 'Fury Swipes': ['perHeads', 20, 3, 20], Rage: ['rage', 20, 20, 10] }, // Vigoroth
+  'sm7-117': { Wail: ['opponentSwitches', 40] }, // Whismur
+  'sm7-118': { 'Cracking Voice': ['condition', 60, 'confused'] }, // Loudred
+  'sm7-119': { 'Dangerous Concert': ['benchDamaged', 80, 30] }, // Exploud
+  'sm7-120': { 'Fake Out': ['flipCondition', 10, 'paralyzed'] }, // Skitty
+  'sm7-152': { Perplex: ['condition', 40, 'confused'], Extrasensory: ['sameHandMore', 90, 90, 90] }, // Shiftry-GX
+  'sm7-153': { 'Explosive Kick': ['discardTypedAmountXY', 210, 2, 'fire'] }, // Blaziken-GX
+  'sm7-158': { 'Steel Wing': ['guardAfter', 80, 30] }, // Scizor-GX
+  'sm7-169': { Perplex: ['condition', 40, 'confused'], Extrasensory: ['sameHandMore', 90, 90, 90] }, // Shiftry-GX
+  'sm7-170': { 'Explosive Kick': ['discardTypedAmountXY', 210, 2, 'fire'] }, // Blaziken-GX
+  'sm7-175': { 'Steel Wing': ['guardAfter', 80, 30] }, // Scizor-GX
+  'sm8-1': { Bind: ['flipCondition', 40, 'paralyzed'] }, // Tangela
+  'sm8-4': { 'Grip and Squeeze': ['noRetreat', 20] }, // Pinsir
+  'sm8-5': { Synthesis: ['searchAttach', 0, 'grass', '1 of your pokemon'] }, // Chikorita
+  'sm8-6': { 'Mini Drain': ['heal', 10, 1] }, // Chikorita
+  'sm8-7': { 'Soothing Scent': ['condition', 20, 'asleep'] }, // Bayleef
+  'sm8-10': { 'Poison Jab': ['condition', 70, 'poisoned'] }, // Ariados
+  'sm8-11': { Multiply: ['benchSelf', 0, 'Hoppip'] }, // Hoppip
+  'sm8-15': { 'Continuous Headbutt': ['untilTails', 20, 20] }, // Pineco
+  'sm8-17': { 'Triple Poison': ['toxicN', 0, 3], 'Wrap-GX': ['condition', 40, 'paralyzed'] }, // Shuckle-GX
+  'sm8-19': { 'Leech Seed': ['heal', 20, 2] }, // Celebi ◇
+  'sm8-20': { 'Find a Friend': ['searchRevealXY', 0, 'a grass pokemon'] }, // Treecko
+  'sm8-22': { 'Mach Cut': ['discardSpecialDefender', 60] }, // Sceptile-GX
+  'sm8-24': { 'Poison Sting': ['condition', 0, 'poisoned'] }, // Wurmple
+  'sm8-26': { 'Skill Dive': ['snipe', 0, 50] }, // Beautifly
+  'sm8-29': { 'Fury Swipes': ['perHeads', 10, 3, 10] }, // Nincada
+  'sm8-30': { 'X-Scissor': ['flipForMore', 40, 40, 40] }, // Ninjask
+  'sm8-31': { 'Bee March': ['benchCopiesXY', 0, 3, 'Combee'] }, // Combee
+  'sm8-34': { 'Double Draw': ['draw', 0, 2] }, // Virizion-GX
+  'sm8-35': { Collect: ['draw', 0] }, // Skiddo
+  'sm8-36': { 'Leaf Wallop': ['attackMoreNext', 40, 'leaf wallop', 50] }, // Gogoat
+  'sm8-37': { 'Wild Tackle': ['tailsSelfDamage', 120, 30] }, // Tapu Bulu
+  'sm8-41': { 'Super Singe': ['condition', 60, 'burned'] }, // Quilava
+  'sm8-43': { Flamethrower: ['discardAnyAmountXY', 60, 'an'] }, // Slugma
+  'sm8-46': { 'Nasty Plot': ['searchAny', 0] }, // Houndoom
+  'sm8-47': { 'Fire Fang': ['condition', 20, 'burned'] }, // Entei
+  'sm8-48': { 'Lava Burn': ['benchOne', 60, 30], 'Heat Bazooka': ['millSelf', 150, 5] }, // Heatran
+  'sm8-50': { 'Take Down': ['recoil', 30, 10] }, // Litleo
+  'sm8-51': { Crunch: ['discardDefenderEnergy', 30] }, // Pyroar
+  'sm8-52': { 'Bursting Burn': ['twoConditions', 0, 'burned', 'confused'] }, // Blacephalon-GX
+  'sm8-54': { Yawn: ['condition', 0, 'asleep'] }, // Slowpoke
+  'sm8-55': { Psychic: ['perDefenderEnergyMore', 60, 60, 20] }, // Slowking
+  'sm8-56': { 'Ice Beam': ['flipCondition', 50, 'paralyzed'] }, // Lapras
+  'sm8-59': { 'Aurora Gain': ['heal', 70, 3] }, // Suicune
+  'sm8-60': { 'Cure Stream': ['charm', 120, 30], 'Brinicles-GX': ['teleport', 150] }, // Suicune-GX
+  'sm8-62': { 'Blizzard Burn': ['rest', 150] }, // Beartic
+  'sm8-63': { 'Freezing Flames': ['typedEnergyMore', 80, 'fire', 80, 80] }, // White Kyurem
+  'sm8-64': { 'Disarming Voice': ['flipCondition', 20, 'confused'] }, // Popplio
+  'sm8-65': { Blot: ['heal', 10, 1] }, // Popplio
+  'sm8-66': { Captivate: ['lureFirst', 0] }, // Brionne
+  'sm8-67': { 'Hypno Splash': ['condition', 80, 'asleep'] }, // Primarina
+  'sm8-68': { 'Spike Cannon': ['perHeads', 30, 2, 30] }, // Mareanie
+  'sm8-69': { 'Poison Sting': ['condition', 0, 'poisoned'] }, // Toxapex
+  'sm8-70': { 'Mind Bend': ['condition', 20, 'confused'] }, // Bruxish
+  'sm8-71': { 'Thunder Shock': ['flipCondition', 30, 'paralyzed'] }, // Electabuzz
+  'sm8-72': { 'High-Voltage Knuckle': ['discardAnyAmountXY', 190, 3] }, // Electivire
+  'sm8-73': { 'Thunder Wave': ['flipCondition', 0, 'paralyzed'] }, // Chinchou
+  'sm8-74': { 'Signal Beam': ['condition', 50, 'confused'] }, // Lanturn
+  'sm8-76': { 'Thunder Shock': ['flipCondition', 10, 'paralyzed'] }, // Mareep
+  'sm8-77': { 'Signal Beam': ['condition', 40, 'confused'] }, // Flaaffy
+  'sm8-78': { 'Split Bomb': ['snipeMany', 0, 2, 50] }, // Ampharos
+  'sm8-83': { 'Thunder Blast': ['discardTyped', 50, 'lightning'] }, // Stunfisk
+  'sm8-84': { Nuzzle: ['flipCondition', 0, 'paralyzed'] }, // Dedenne
+  'sm8-85': { Strafe: ['maySwitch', 30], 'Flashing Bolt': ['notNextTurnSelf', 120, 'flashing bolt'] }, // Tapu Koko
+  'sm8-86': { 'Plasma Fists': ['rest', 160] }, // Zeraora-GX
+  'sm8-89': { Allure: ['draw', 0, 3], 'Energy Crush': ['perOppEnergyAllMore', 20, 20, 20] }, // Espeon
+  'sm8-93': { 'Knock Away': ['flipForMore', 30, 30, 30] }, // Wobbuffet
+  'sm8-94': { 'Mind Shock': ['noWeaknessResistance', 70] }, // Girafarig
+  'sm8-95': { Haunt: ['putCountersDefender', 0, 3] }, // Shedinja
+  'sm8-96': { 'Cursed Drop': ['countersAnyWay', 0, 3] }, // Sableye
+  'sm8-98': { 'Sonic Wing': ['noResistance', 80], 'Intercept-GX': ['perDefenderEnergy', 60, 60] }, // Sigilyph-GX
+  'sm8-99': { Haunt: ['putCountersDefender', 0, 1] }, // Yamask
+  'sm8-101': { Haunt: ['putCountersDefender', 0, 1] }, // Litwick
+  'sm8-102': { Haunt: ['putCountersDefender', 0, 3] }, // Lampent
+  'sm8-103': { 'Cursed Drop': ['countersAnyWay', 0, 4] }, // Chandelure
+  'sm8-104': { Sing: ['condition', 0, 'asleep'] }, // Meloetta
+  'sm8-105': { 'Pin Missile': ['perHeads', 10, 4, 10] }, // Mareanie
+  'sm8-106': { 'Void Tentacles': ['twoConditions', 0, 'confused', 'poisoned'] }, // Nihilego
+  'sm8-111': { 'Last Resort': ['tailsNothing', 50] }, // Phanpy
+  'sm8-112': { 'Rolling Spin': ['attackMoreNext', 70, 'rolling spin', 70] }, // Donphan
+  'sm8-113': { 'Triple Kick': ['perHeads', 40, 3, 40] }, // Hitmontop
+  'sm8-117': { 'Guard Press': ['guardAfter', 60, 20] }, // Carbink
+  'sm8-120': { Retaliate: ['revenge', 30, 30, 90] }, // Umbreon
+  'sm8-121': { 'Lay the Smackdown-GX': ['ignoreEffects', 220] }, // Tyranitar-GX
+  'sm8-122': { 'Call for Family': ['benchSearch', 0] }, // Alolan Diglett
+  'sm8-123': { 'Digging Dash': ['noWeaknessResistance', 60] }, // Alolan Dugtrio
+  'sm8-124': { 'Thorny Eruption': ['flipsEachOpponentTimesXY', 0, 3, 10] }, // Forretress
+  'sm8-125': { 'Iron Tackle': ['recoil', 170, 50] }, // Steelix
+  'sm8-127': { 'Power Blast': ['discardAnyAmountXY', 130, 'an'] }, // Dialga
+  'sm8-128': { 'Knock Over': ['mayDiscardStadium', 20] }, // Durant
+  'sm8-129': { 'Guard Press': ['guardAfter', 30, 30], 'Metal Arms': ['toolMore', 80, 80, 40] }, // Cobalion
+  'sm8-130': { 'Break Buster-GX': ['noResistance', 190] }, // Genesect-GX
+  'sm8-131': { 'Minor Errand-Running': ['searchRevealXY', 0, 2, 'basic energy cards'], 'Energy Press': ['perDefenderEnergyMore', 30, 30, 20] }, // Magearna
+  'sm8-132': { 'Snowy Wind': ['benchOne', 70, 30] }, // Alolan Ninetales-GX
+  'sm8-133': { Sing: ['condition', 0, 'asleep'] }, // Jigglypuff
+  'sm8-134': { Expand: ['guardAfter', 30, 30] }, // Wigglytuff
+  'sm8-136': { 'Play Rough': ['flipForMore', 60, 60, 30] }, // Azumarill
+  'sm8-140': { 'Disarming Voice': ['condition', 50, 'confused'] }, // Kirlia
+  'sm8-141': { 'Brilliant Search': ['searchCardsXY', 0, 3] }, // Gardevoir
+  'sm8-142': { 'Zzzap Touch': ['headsOrTails', 10, 'confused', 'paralyzed'] }, // Dedenne
+  'sm8-144': { 'Bright Horns': ['notNextTurnSelf', 160, 'bright horns'] }, // Xerneas ◇
+  'sm8-145': { 'Sweet Scent': ['healOne', 0, 3] }, // Cutiefly
+  'sm8-147': { Perplex: ['condition', 0, 'confused'] }, // Morelull
+  'sm8-149': { Perplex: ['condition', 0, 'confused'], 'Let’s Snuggle & Fall': ['meditate', 10, 10, 30] }, // Mimikyu-GX
+  'sm8-151': { 'Wonder Shine': ['condition', 100, 'confused'] }, // Tapu Fini
+  'sm8-152': { 'Healing Pirouette': ['healEach', 0, 2] }, // Chansey
+  'sm8-153': { 'Powerful Slap': ['flipPerEnergy', 80, 80] }, // Blissey
+  'sm8-156': { 'Mystifying Horns': ['condition', 0, 'confused'], 'Enhanced Horns': ['toolMore', 20, 20, 60] }, // Stantler
+  'sm8-157': { 'Tail Smash': ['tailsNothing', 30] }, // Smeargle
+  'sm8-159': { Psychic: ['perDefenderEnergyMore', 30, 30, 30], 'Pelagic Blade': ['notNextTurnSelf', 170, 'pelagic blade'] }, // Lugia-GX
+  'sm8-163': { 'Peck Off': ['discardDefenderToolsFirst', 10] }, // Pikipek
+  'sm8-164': { 'Send Back': ['opponentSwitches', 0] }, // Pikipek
+  'sm8-166': { 'Heat Beak': ['condition', 40, 'burned'] }, // Toucannon
+  'sm8-195': { 'Triple Poison': ['toxicN', 0, 3], 'Wrap-GX': ['condition', 40, 'paralyzed'] }, // Shuckle-GX
+  'sm8-196': { 'Mach Cut': ['discardSpecialDefender', 60] }, // Sceptile-GX
+  'sm8-197': { 'Double Draw': ['draw', 0, 2] }, // Virizion-GX
+  'sm8-199': { 'Bursting Burn': ['twoConditions', 0, 'burned', 'confused'] }, // Blacephalon-GX
+  'sm8-200': { 'Cure Stream': ['charm', 120, 30], 'Brinicles-GX': ['teleport', 150] }, // Suicune-GX
+  'sm8-201': { 'Plasma Fists': ['rest', 160] }, // Zeraora-GX
+  'sm8-202': { 'Sonic Wing': ['noResistance', 80], 'Intercept-GX': ['perDefenderEnergy', 60, 60] }, // Sigilyph-GX
+  'sm8-203': { 'Lay the Smackdown-GX': ['ignoreEffects', 220] }, // Tyranitar-GX
+  'sm8-204': { 'Break Buster-GX': ['noResistance', 190] }, // Genesect-GX
+  'sm8-205': { 'Snowy Wind': ['benchOne', 70, 30] }, // Alolan Ninetales-GX
+  'sm8-206': { Perplex: ['condition', 0, 'confused'], 'Let’s Snuggle & Fall': ['meditate', 10, 10, 30] }, // Mimikyu-GX
+  'sm8-207': { Psychic: ['perDefenderEnergyMore', 30, 30, 30], 'Pelagic Blade': ['notNextTurnSelf', 170, 'pelagic blade'] }, // Lugia-GX
+  'sm8-215': { 'Triple Poison': ['toxicN', 0, 3], 'Wrap-GX': ['condition', 40, 'paralyzed'] }, // Shuckle-GX
+  'sm8-216': { 'Mach Cut': ['discardSpecialDefender', 60] }, // Sceptile-GX
+  'sm8-217': { 'Double Draw': ['draw', 0, 2] }, // Virizion-GX
+  'sm8-219': { 'Bursting Burn': ['twoConditions', 0, 'burned', 'confused'] }, // Blacephalon-GX
+  'sm8-220': { 'Cure Stream': ['charm', 120, 30], 'Brinicles-GX': ['teleport', 150] }, // Suicune-GX
+  'sm8-221': { 'Plasma Fists': ['rest', 160] }, // Zeraora-GX
+  'sm8-222': { 'Sonic Wing': ['noResistance', 80], 'Intercept-GX': ['perDefenderEnergy', 60, 60] }, // Sigilyph-GX
+  'sm8-223': { 'Lay the Smackdown-GX': ['ignoreEffects', 220] }, // Tyranitar-GX
+  'sm8-224': { 'Break Buster-GX': ['noResistance', 190] }, // Genesect-GX
+  'sm8-225': { 'Snowy Wind': ['benchOne', 70, 30] }, // Alolan Ninetales-GX
+  'sm8-226': { Perplex: ['condition', 0, 'confused'], 'Let’s Snuggle & Fall': ['meditate', 10, 10, 30] }, // Mimikyu-GX
+  'sm8-227': { Psychic: ['perDefenderEnergyMore', 30, 30, 30], 'Pelagic Blade': ['notNextTurnSelf', 170, 'pelagic blade'] }, // Lugia-GX
+  'sm9-2': { 'Tangle Drag': ['lureFirst', 0] }, // Weedle
+  'sm9-3': { 'Reckless Charge': ['recoil', 20, 10] }, // Weedle
+  'sm9-5': { 'Reckless Charge': ['recoil', 90, 10] }, // Beedrill
+  'sm9-7': { 'Mysterious Powder': ['flipCondition', 30, 'confused'] }, // Parasect
+  'sm9-8': { 'Bullet Seed': ['perHeads', 10, 4, 10] }, // Exeggcute
+  'sm9-9': { 'Grip and Squeeze': ['noRetreat', 30] }, // Pinsir
+  'sm9-12': { Ember: ['discardAnyAmountXY', 30, 'an'] }, // Charmander
+  'sm9-13': { 'Fire Fang': ['condition', 30, 'burned'] }, // Charmeleon
+  'sm9-15': { 'Tail Whip': ['flipNoAttack', 0] }, // Vulpix
+  'sm9-17': { Stomp: ['flipForMore', 10, 10, 30] }, // Ponyta
+  'sm9-18': { 'Searing Flame': ['condition', 20, 'burned'], Agility: ['agility', 60] }, // Rapidash
+  'sm9-19': { 'Fire Spin': ['discardAnyAmountXY', 180, 3] }, // Moltres
+  'sm9-20': { 'Fasten Claws': ['flipForMore', 10, 10, 10] }, // Litten
+  'sm9-21': { Roar: ['opponentSwitches', 0] }, // Torracat
+  'sm9-25': { 'Hydro Tackle': ['recoil', 150, 30] }, // Blastoise
+  'sm9-27': { Amnesia: ['amnesia', 20] }, // Golduck
+  'sm9-28': { 'Numbing Water': ['flipCondition', 10, 'paralyzed'] }, // Staryu
+  'sm9-30': { 'Hyper Beam': ['discardDefenderEnergy', 100] }, // Gyarados
+  'sm9-31': { 'Confuse Ray': ['condition', 0, 'confused'], 'Hydro Pump': ['perTypedProvidedMoreXY', 10, 10, 30, 'water'] }, // Lapras
+  'sm9-33': { 'Full Blitz': ['searchAttachMany', 150, 3, 'lightning', '1 of your pokemon'] }, // Pikachu & Zekrom-GX
+  'sm9-34': { 'Self-Destruct': ['recoil', 60, 60] }, // Alolan Geodude
+  'sm9-35': { 'Smash Bomb': ['tailsNothing', 50] }, // Alolan Geodude
+  'sm9-37': { 'Super Zap Cannon': ['discardAnyAmountXY', 190, 2] }, // Alolan Golem
+  'sm9-41': { 'Shock Bolt': ['discardAllTyped', 30, 'lightning'] }, // Mareep
+  'sm9-42': { 'Shock Bolt': ['discardAllTyped', 60, 'lightning'] }, // Flaaffy
+  'sm9-43': { 'Impact Bolt': ['discardAllTyped', 150, 'lightning'], 'Electrical-GX': ['searchRevealXY', 0, 7, 'pokemon'] }, // Ampharos-GX
+  'sm9-46': { Nuzzle: ['flipCondition', 0, 'paralyzed'] }, // Emolga
+  'sm9-47': { 'Leech Life': ['drain', 10] }, // Joltik
+  'sm9-50': { 'Random Spark': ['snipe', 0, 30] }, // Heliolisk
+  'sm9-52': { 'Wild Charge': ['recoil', 120, 20] }, // Zeraora
+  'sm9-54': { 'Call for Family': ['benchSearch', 0] }, // Nidoran♀
+  'sm9-59': { 'Drag Off': ['lureThenHitXY', 0, 50], 'King’s Drum': ['benchedNamedMore', 100, 'nidoqueen', 100] }, // Nidoking
+  'sm9-60': { Wrap: ['flipCondition', 10, 'paralyzed'] }, // Tentacool
+  'sm9-61': { 'Void Tentacles': ['twoConditions', 0, 'confused', 'poisoned'] }, // Tentacruel
+  'sm9-63': { 'Toxic Secretion': ['toxicN', 40, 2] }, // Muk
+  'sm9-66': { 'Psy Bolt': ['flipCondition', 20, 'paralyzed'] }, // Mr. Mime
+  'sm9-68': { 'Dazzle Dance': ['condition', 0, 'confused'] }, // Jynx
+  'sm9-70': { Nap: ['heal', 0, 2] }, // Cosmoem
+  'sm9-71': { Scout: ['lookOppHand', 0] }, // Mankey
+  'sm9-72': { Wreck: ['stadiumMore', 80, 80, 80] }, // Primeape
+  'sm9-74': { 'Hit and Run': ['maySwitch', 30] }, // Hitmonchan
+  'sm9-75': { Tickle: ['flipCondition', 30, 'paralyzed'] }, // Omanyte
+  'sm9-77': { 'Ramming Shell': ['guardAfter', 40, 20] }, // Kabuto
+  'sm9-78': { 'Rock Slide': ['benchN', 80, 20, 2] }, // Kabutops
+  'sm9-79': { 'Chip Away': ['ignoreEffects', 30] }, // Larvitar
+  'sm9-83': { 'Chemical Breath': ['perConditionMore', 20, 20, 50] }, // Alolan Grimer
+  'sm9-84': { 'Gunk Shot': ['condition', 80, 'poisoned'] }, // Alolan Muk
+  'sm9-85': { 'Spinning Tail': ['spreadAll', 0, 30] }, // Tyranitar
+  'sm9-86': { 'Howl in the Dark': ['searchRevealXY', 0, 2, 'darkness pokemon'] }, // Poochyena
+  'sm9-87': { 'Dark Fang': ['randomDiscardBW', 50] }, // Mightyena
+  'sm9-88': { 'Shadow Seeker': ['retreatCostMore', 30, 30, 30] }, // Absol
+  'sm9-90': { 'Hide in Shadows': ['teleport', 0] }, // Zorua
+  'sm9-91': { Taunt: ['lureFirst', 0] }, // Zoroark
+  'sm9-92': { Collect: ['draw', 0] }, // Vullaby
+  'sm9-93': { 'Brave Bird': ['recoil', 120, 30] }, // Mandibuzz
+  'sm9-95': { Derail: ['discardSpecialDefender', 30], Clutch: ['noRetreat', 60] }, // Yveltal
+  'sm9-96': { 'Rogue Ring': ['searchCardsXY', 0, 2], 'Dark Strike': ['notNextTurnSelf', 160, 'dark strike'] }, // Hoopa-GX
+  'sm9-97': { 'Crushing Punch': ['discardSpecialDefender', 130], 'Darkest Tornado-GX': ['rage', 10, 10, 50] }, // Incineroar-GX
+  'sm9-98': { 'Steel Wing': ['guardAfter', 90, 30] }, // Skarmory
+  'sm9-101': { 'Shady Stamp': ['condition', 70, 'confused'] }, // Bronzong
+  'sm9-102': { 'Continuous Tumble': ['untilTails', 20, 20] }, // Ferroseed
+  'sm9-103': { 'Guard Press': ['guardAfter', 20, 20] }, // Ferrothorn
+  'sm9-104': { Rigidify: ['guardAfter', 0, 30] }, // Pawniard
+  'sm9-106': { 'Dueling Saber': ['stadiumMoreXY', 50, 60] }, // Cobalion-GX
+  'sm9-107': { 'Cut Down': ['flipDiscardDefenderEnergy', 0] }, // Honedge
+  'sm9-109': { 'Shield Bash': ['ignoreEffects', 100] }, // Aegislash
+  'sm9-112': { Filch: ['draw', 0, 2] }, // Mimikyu
+  'sm9-113': { 'Buster Purge': ['discardAnyAmountXY', 240, 3] }, // Latias & Latios-GX
+  'sm9-116': { 'Dragon Rage': ['eitherTailsNothing', 60, 2] }, // Dratini
+  'sm9-121': { Collect: ['draw', 0] }, // Pidgey
+  'sm9-122': { 'Quick Attack': ['flipForMore', 10, 10, 10] }, // Pidgey
+  'sm9-124': { Whirlwind: ['opponentSwitches', 60] }, // Pidgeot
+  'sm9-126': { 'Sharp Claws': ['flipForMore', 30, 30, 60] }, // Persian
+  'sm9-127': { Collect: ['draw', 0, 2] }, // Farfetch’d
+  'sm9-130': { Supersonic: ['condition', 0, 'confused'] }, // Aerodactyl
+  'sm9-162': { 'Full Blitz': ['searchAttachMany', 150, 3, 'lightning', '1 of your pokemon'] }, // Pikachu & Zekrom-GX
+  'sm9-163': { 'Impact Bolt': ['discardAllTyped', 150, 'lightning'], 'Electrical-GX': ['searchRevealXY', 0, 7, 'pokemon'] }, // Ampharos-GX
+  'sm9-166': { 'Rogue Ring': ['searchCardsXY', 0, 2], 'Dark Strike': ['notNextTurnSelf', 160, 'dark strike'] }, // Hoopa-GX
+  'sm9-167': { 'Crushing Punch': ['discardSpecialDefender', 130], 'Darkest Tornado-GX': ['rage', 10, 10, 50] }, // Incineroar-GX
+  'sm9-168': { 'Dueling Saber': ['stadiumMoreXY', 50, 60] }, // Cobalion-GX
+  'sm9-169': { 'Buster Purge': ['discardAnyAmountXY', 240, 3] }, // Latias & Latios-GX
+  'sm9-170': { 'Buster Purge': ['discardAnyAmountXY', 240, 3] }, // Latias & Latios-GX
+  'sm9-184': { 'Full Blitz': ['searchAttachMany', 150, 3, 'lightning', '1 of your pokemon'] }, // Pikachu & Zekrom-GX
+  'sm9-185': { 'Impact Bolt': ['discardAllTyped', 150, 'lightning'], 'Electrical-GX': ['searchRevealXY', 0, 7, 'pokemon'] }, // Ampharos-GX
+  'sm9-187': { 'Rogue Ring': ['searchCardsXY', 0, 2], 'Dark Strike': ['notNextTurnSelf', 160, 'dark strike'] }, // Hoopa-GX
+  'sm9-188': { 'Crushing Punch': ['discardSpecialDefender', 130], 'Darkest Tornado-GX': ['rage', 10, 10, 50] }, // Incineroar-GX
+  'sm9-189': { 'Dueling Saber': ['stadiumMoreXY', 50, 60] }, // Cobalion-GX
+  'sm9-190': { 'Buster Purge': ['discardAnyAmountXY', 240, 3] }, // Latias & Latios-GX
+  'det1-1': { 'Find a Friend': ['searchRevealXY', 0, 'a grass pokemon'] }, // Bulbasaur
+  'det1-2': { 'Punch and Run': ['teleport', 70] }, // Ludicolo
+  'det1-3': { 'Sleep Spore': ['condition', 10, 'asleep'] }, // Morelull
+  'det1-4': { 'Reckless Charge': ['recoil', 20, 10] }, // Charmander
+  'det1-5': { 'Wild Tackle': ['recoil', 180, 50] }, // Charizard
+  'det1-8': { 'Hold Still': ['heal', 0, 1] }, // Magikarp
+  'det1-9': { 'Furious Shurikens': ['snipeMany', 0, 2, 50] }, // Greninja
+  'det1-10': { Scout: ['lookOppHand', 0], 'Surprise Attack': ['tailsNothing', 80] }, // Detective Pikachu
+  'det1-11': { Juggling: ['perHeads', 20, 4, 20] }, // Mr. Mime
+  'det1-12': { Psyjack: ['amnesia', 30], 'Break Burn': ['discardTypedAmountXY', 130, 2, 'psychic'] }, // Mewtwo
+  'det1-13': { 'Directing Traffic': ['arrangeOwnTop', 0, 5], 'Cross Chop': ['flipForMore', 80, 80, 60] }, // Machamp
+  'det1-14': { 'Healing Melody': ['healEach', 0, 1] }, // Jigglypuff
+  'det1-15': { 'Play Rough': ['flipForMore', 10, 10, 30] }, // Snubbull
+  'det1-16': { 'Continuous Lick': ['untilTails', 20, 20] }, // Lickitung
+  'det1-18': { Pitch: ['opponentSwitches', 150] }, // Slaking
+  'sm10-1': { 'Jet Punch': ['benchOne', 30, 30] }, // Pheromosa & Buzzwole-GX
+  'sm10-5': { 'Stun Spore': ['flipCondition', 0, 'paralyzed'] }, // Oddish
+  'sm10-8': { 'Giant Bloom': ['heal', 90, 3] }, // Vileplume
+  'sm10-10': { Psybeam: ['condition', 10, 'confused'] }, // Venonat
+  'sm10-11': { 'Poison Powder': ['condition', 30, 'poisoned'] }, // Venomoth
+  'sm10-12': { 'Ten-Card Return-GX': ['shuffleHandDraw', 60, 10] }, // Venomoth-GX
+  'sm10-14': { 'Burning Venom': ['twoConditions', 0, 'burned', 'poisoned'] }, // Weepinbell
+  'sm10-15': { 'Reactive Poison': ['perConditionMore', 10, 10, 60] }, // Victreebel
+  'sm10-16': { 'Tangle Drag': ['lureFirst', 0] }, // Tangela
+  'sm10-17': { 'Bind Down': ['noRetreat', 30] }, // Tangrowth
+  'sm10-18': { 'Electrical Signal': ['searchRevealXY', 0, 2, 'lightning pokemon'] }, // Grubbin
+  'sm10-20': { Outrage: ['rage', 30, 30, 10], 'Flare Strike': ['notNextTurnSelf', 230, 'flare strike'] }, // Reshiram & Charizard-GX
+  'sm10-22': { 'Heat Tackle': ['recoil', 190, 50] }, // Arcanine
+  'sm10-23': { 'Flame Charge': ['searchAttach', 10, 'fire', '@'] }, // Darumaka
+  'sm10-24': { 'Find Wildfire': ['searchRevealXY', 0, 3, 'fire energy cards'], 'Flare Blitz': ['discardAllTyped', 110, 'fire'] }, // Darmanitan
+  'sm10-26': { Singe: ['condition', 0, 'burned'] }, // Litten
+  'sm10-27': { 'Big Bite': ['noRetreat', 60] }, // Litten
+  'sm10-28': { 'Fire Fang': ['condition', 20, 'burned'] }, // Torracat
+  'sm10-29': { Flamethrower: ['discardAnyAmountXY', 90, 'an'] }, // Incineroar
+  'sm10-30': { 'Grass Fire': ['discardDefenderTypedXY', 10, 'grass'] }, // Salandit
+  'sm10-33': { Bubble: ['flipCondition', 10, 'paralyzed'] }, // Squirtle
+  'sm10-34': { 'Aqua Slash': ['rest', 60] }, // Wartortle
+  'sm10-37': { 'Call for Family': ['benchSearch', 0] }, // Poliwag
+  'sm10-38': { Bubble: ['flipCondition', 20, 'paralyzed'] }, // Poliwhirl
+  'sm10-41': { Wrap: ['flipCondition', 60, 'paralyzed'] }, // Tentacruel
+  'sm10-42': { Growl: ['charm', 0, 20] }, // Slowpoke
+  'sm10-43': { Yawn: ['condition', 0, 'asleep'] }, // Slowbro
+  'sm10-47': { 'Bubble Beam': ['flipCondition', 80, 'paralyzed'] }, // Kingler
+  'sm10-48': { 'Elegant Swim': ['agility', 10] }, // Goldeen
+  'sm10-50': { 'Call Forth Cold': ['searchAttach', 0, 'water', '@'], 'Hail Prison': ['discardCondition', 110, 2, 'water', 'paralyzed'] }, // Kyurem
+  'sm10-51': { 'Quick Attack': ['flipForMore', 10, 10, 20] }, // Froakie
+  'sm10-53': { 'Call for Family': ['benchSearch', 0, 2] }, // Pyukumuku
+  'sm10-56': { 'Raging Thunder': ['damageOwnBench', 30, 10] }, // Stunfisk
+  'sm10-59': { Electricannon: ['mayDiscardAllTypedMoreXY', 120, 'lightning', 100] }, // Vikavolt
+  'sm10-60': { 'Crushing Claw': ['discardSpecialDefender', 20] }, // Zeraora
+  'sm10-61': { 'Severe Poison': ['toxicN', 0, 8] }, // Muk & Alolan Muk-GX
+  'sm10-62': { Glare: ['flipCondition', 0, 'paralyzed'] }, // Ekans
+  'sm10-63': { Wrap: ['flipCondition', 30, 'paralyzed'] }, // Arbok
+  'sm10-64': { Venoshock: ['conditionNamedMore', 20, 'poisoned', 20, 50] }, // Zubat
+  'sm10-65': { 'Leech Life': ['drain', 40] }, // Golbat
+  'sm10-66': { 'Severe Poison': ['toxicN', 60, 4] }, // Crobat
+  'sm10-68': { Smog: ['condition', 0, 'poisoned'] }, // Gastly
+  'sm10-70': { 'Twilight Poison': ['twoConditions', 70, 'asleep', 'poisoned'] }, // Gengar
+  'sm10-71': { Hypnosis: ['condition', 0, 'asleep'] }, // Drowzee
+  'sm10-73': { 'Foul Odor': ['bothActivesCondition', 0, 'confused'] }, // Koffing
+  'sm10-74': { 'Splattering Sludge': ['benchDamaged', 40, 20] }, // Weezing
+  'sm10-75': { Psyshock: ['ignoreEffects', 70] }, // Mewtwo
+  'sm10-76': { Psypower: ['countersAnyWay', 0, 3] }, // Mew
+  'sm10-78': { Hypnoblast: ['condition', 70, 'asleep'] }, // Mismagius
+  'sm10-82': { Revenge: ['revenge', 30, 30, 90] }, // Marshadow & Machamp-GX
+  'sm10-83': { Collect: ['draw', 0] }, // Sandshrew
+  'sm10-84': { 'Continuous Scratch': ['perHeads', 30, 4, 30], 'Sand Tomb': ['noRetreat', 90] }, // Sandslash
+  'sm10-87': { 'Defense Curl': ['flipPreventDamage', 0] }, // Geodude
+  'sm10-88': { 'Double-Edge': ['recoil', 90, 30] }, // Graveler
+  'sm10-89': { Steamroller: ['noResistance', 100] }, // Golem
+  'sm10-91': { 'Bone Rush': ['untilTails', 50, 50], 'Assault Boom': ['defenderToolMore', 70, 70] }, // Marowak
+  'sm10-92': { 'Push Down': ['opponentSwitches', 20] }, // Rhyhorn
+  'sm10-95': { 'Break Ground': ['ownBench', 160, 20] }, // Rhyperior
+  'sm10-99': { Collect: ['draw', 0, 3], 'Poison Jab': ['condition', 70, 'poisoned'] }, // Gliscor
+  'sm10-102': { Feint: ['noResistance', 10] }, // Riolu
+  'sm10-103': { 'Linear Attack': ['snipe', 0, 30], 'Power Cyclone': ['moveEnergyFromXY', 60] }, // Landorus
+  'sm10-106': { 'Top Down': ['untilTailsMill', 110] }, // Stakataka
+  'sm10-107': { 'Dark Pulse': ['perOwnTypedAllMore', 30, 30, 30, 'darkness'] }, // Greninja & Zoroark-GX
+  'sm10-108': { Astonish: ['randomToDeckXY', 0] }, // Murkrow
+  'sm10-111': { 'Bad Fangs': ['perTypedProvidedMoreXY', 60, 60, 20, 'darkness'] }, // Sharpedo
+  'sm10-112': { 'Anguish Cry': ['rage', 10, 10, 30] }, // Spiritomb
+  'sm10-115': { Corner: ['noRetreat', 50] }, // Krokorok
+  'sm10-116': { Crunch: ['discardDefenderEnergy', 100] }, // Krookodile
+  'sm10-117': { 'Mist Slash': ['swift', 70] }, // Greninja
+  'sm10-118': { Perplex: ['condition', 0, 'confused'] }, // Inkay
+  'sm10-119': { 'Dark Pressure': ['millOne', 80] }, // Malamar
+  'sm10-120': { 'Steel Fist': ['searchAttach', 50, 'metal', '@'] }, // Lucario & Melmetal-GX
+  'sm10-123': { Rigidify: ['guardAfter', 0, 30] }, // Aron
+  'sm10-124': { Rigidify: ['guardAfter', 0, 30] }, // Lairon
+  'sm10-125': { 'Giga Impact': ['rest', 160] }, // Aggron
+  'sm10-127': { 'Splitting Beam': ['benchN', 30, 30, 2] }, // Genesect
+  'sm10-128': { 'Steel Melt': ['defenderTypeMore', 10, 'metal', 40] }, // Meltan
+  'sm10-132': { 'Double Slap': ['perHeads', 10, 2, 10] }, // Clefairy
+  'sm10-134': { 'Ball Roll': ['untilTails', 20, 20] }, // Jigglypuff
+  'sm10-135': { 'Sleepy Ball': ['condition', 80, 'asleep'] }, // Wigglytuff
+  'sm10-136': { Daunt: ['charm', 10, 30] }, // Togepi
+  'sm10-139': { Expand: ['guardAfter', 10, 10] }, // Cottonee
+  'sm10-140': { 'Energy Blow': ['perOwnEnergyMore', 10, 10, 30], 'Toy Box-GX': ['searchCardsXY', 0, 5] }, // Whimsicott-GX
+  'sm10-141': { Nap: ['heal', 0, 2] }, // Spritzee
+  'sm10-149': { 'Slash Back-GX': ['teleport', 150] }, // Persian-GX
+  'sm10-150': { 'Double Peck': ['perHeads', 20, 2, 20] }, // Doduo
+  'sm10-151': { 'Tri Attack': ['perHeads', 60, 3, 60], 'Accelerating Stab': ['notNextTurnSelf', 90, 'accelerating stab'] }, // Dodrio
+  'sm10-152': { Lick: ['flipCondition', 30, 'paralyzed'] }, // Lickitung
+  'sm10-153': { Tonguenado: ['perHeads', 60, 4, 60] }, // Lickilicky
+  'sm10-155': { 'Quick Draw': ['draw', 0] }, // Porygon
+  'sm10-156': { 'Double Draw': ['draw', 0, 2] }, // Porygon2
+  'sm10-162': { 'Tone-Deaf': ['condition', 10, 'confused'] }, // Chatot
+  'sm10-163': { 'Power Cyclone': ['moveEnergyFromXY', 110] }, // Celesteela-GX
+  'sm10-191': { 'Jet Punch': ['benchOne', 30, 30] }, // Pheromosa & Buzzwole-GX
+  'sm10-192': { 'Jet Punch': ['benchOne', 30, 30] }, // Pheromosa & Buzzwole-GX
+  'sm10-193': { 'Ten-Card Return-GX': ['shuffleHandDraw', 60, 10] }, // Venomoth-GX
+  'sm10-194': { Outrage: ['rage', 30, 30, 10], 'Flare Strike': ['notNextTurnSelf', 230, 'flare strike'] }, // Reshiram & Charizard-GX
+  'sm10-196': { 'Severe Poison': ['toxicN', 0, 8] }, // Muk & Alolan Muk-GX
+  'sm10-197': { 'Severe Poison': ['toxicN', 0, 8] }, // Muk & Alolan Muk-GX
+  'sm10-198': { Revenge: ['revenge', 30, 30, 90] }, // Marshadow & Machamp-GX
+  'sm10-199': { Revenge: ['revenge', 30, 30, 90] }, // Marshadow & Machamp-GX
+  'sm10-200': { 'Dark Pulse': ['perOwnTypedAllMore', 30, 30, 30, 'darkness'] }, // Greninja & Zoroark-GX
+  'sm10-201': { 'Dark Pulse': ['perOwnTypedAllMore', 30, 30, 30, 'darkness'] }, // Greninja & Zoroark-GX
+  'sm10-203': { 'Steel Fist': ['searchAttach', 50, 'metal', '@'] }, // Lucario & Melmetal-GX
+  'sm10-206': { 'Energy Blow': ['perOwnEnergyMore', 10, 10, 30], 'Toy Box-GX': ['searchCardsXY', 0, 5] }, // Whimsicott-GX
+  'sm10-207': { 'Slash Back-GX': ['teleport', 150] }, // Persian-GX
+  'sm10-208': { 'Power Cyclone': ['moveEnergyFromXY', 110] }, // Celesteela-GX
+  'sm10-215': { 'Jet Punch': ['benchOne', 30, 30] }, // Pheromosa & Buzzwole-GX
+  'sm10-216': { 'Ten-Card Return-GX': ['shuffleHandDraw', 60, 10] }, // Venomoth-GX
+  'sm10-217': { Outrage: ['rage', 30, 30, 10], 'Flare Strike': ['notNextTurnSelf', 230, 'flare strike'] }, // Reshiram & Charizard-GX
+  'sm10-220': { 'Severe Poison': ['toxicN', 0, 8] }, // Muk & Alolan Muk-GX
+  'sm10-221': { Revenge: ['revenge', 30, 30, 90] }, // Marshadow & Machamp-GX
+  'sm10-222': { 'Dark Pulse': ['perOwnTypedAllMore', 30, 30, 30, 'darkness'] }, // Greninja & Zoroark-GX
+  'sm10-224': { 'Steel Fist': ['searchAttach', 50, 'metal', '@'] }, // Lucario & Melmetal-GX
+  'sm10-226': { 'Energy Blow': ['perOwnEnergyMore', 10, 10, 30], 'Toy Box-GX': ['searchCardsXY', 0, 5] }, // Whimsicott-GX
+  'sm10-227': { 'Slash Back-GX': ['teleport', 150] }, // Persian-GX
+  'sm10-228': { 'Power Cyclone': ['moveEnergyFromXY', 110] }, // Celesteela-GX
+  'sm11-1': { 'Calming Hurricane': ['heal', 150, 3] }, // Rowlet & Alolan Exeggutor-GX
+  'sm11-3': { 'Air Slash': ['discardAnyAmountXY', 100, 'an'] }, // Yanmega
+  'sm11-4': { 'Mind Bend': ['condition', 20, 'confused'] }, // Celebi
+  'sm11-5': { 'Poison Powder': ['condition', 0, 'poisoned'] }, // Shroomish
+  'sm11-6': { Multiply: ['benchCopiesXY', 0, 2, 'Sewaddle'] }, // Sewaddle
+  'sm11-7': { 'Surprise Attack': ['tailsNothing', 20] }, // Sewaddle
+  'sm11-12': { 'Take Down': ['recoil', 20, 10] }, // Karrablast
+  'sm11-13': { Spore: ['condition', 0, 'asleep'] }, // Foongus
+  'sm11-14': { Venoshock: ['conditionNamedMore', 20, 'poisoned', 20, 70] }, // Amoonguss
+  'sm11-15': { 'Sweet Scent': ['healOne', 0, 3] }, // Fomantis
+  'sm11-16': { 'Petal Blizzard': ['spreadAll', 0, 10], 'Sol Slice': ['typedEnergyMore', 50, 'fire', 50, 50] }, // Lurantis
+  'sm11-18': { 'Double Slap': ['perHeads', 30, 2, 30] }, // Steenee
+  'sm11-20': { 'Sea Creeper Net': ['benchSearch', 0] }, // Dhelmise
+  'sm11-22': { Flamethrower: ['discardAnyAmountXY', 120, 'an'] }, // Magmortar
+  'sm11-23': { Flamethrower: ['discardAnyAmountXY', 80, 'an'] }, // Numel
+  'sm11-24': { 'Strong Flare': ['discardAnyAmountXY', 150, 2] }, // Camerupt
+  'sm11-25': { 'Hot Burn-GX': ['typedEnergyTimes', 50, 50, 'fire'] }, // Heatran-GX
+  'sm11-27': { 'Find a Friend': ['searchRevealXY', 0, 'a fire pokemon'] }, // Litwick
+  'sm11-28': { 'Find a Friend': ['searchRevealXY', 0, 'a fire pokemon'] }, // Litwick
+  'sm11-29': { Fireworks: ['discardAnyAmountXY', 40, 'an'] }, // Lampent
+  'sm11-31': { 'Flame Charge': ['searchAttach', 20, 'fire', '@'] }, // Fletchinder
+  'sm11-32': { 'Heat Wave': ['condition', 40, 'burned'] }, // Talonflame
+  'sm11-38': { 'Icy Wind': ['condition', 40, 'asleep'] }, // Froslass
+  'sm11-41': { 'Powder Snow': ['condition', 10, 'asleep'] }, // Snover
+  'sm11-42': { 'Wild Tackle': ['recoil', 140, 20] }, // Abomasnow
+  'sm11-45': { 'Aqua Impact': ['retreatCostMore', 80, 80, 20] }, // Carracosta
+  'sm11-46': { 'Frozen Lock': ['itemLock', 10] }, // Cryogonal
+  'sm11-47': { 'Sonic Edge': ['ignoreEffects', 110] }, // Keldeo-GX
+  'sm11-49': { 'Tangle Drag': ['lureFirst', 0] }, // Araquanid
+  'sm11-52': { Collect: ['draw', 0] }, // Pyukumuku
+  'sm11-58': { Supersonic: ['condition', 0, 'confused'] }, // Magnemite
+  'sm11-59': { 'Tri Attack': ['perHeads', 40, 3, 40] }, // Magneton
+  'sm11-61': { Jolt: ['flipCondition', 0, 'paralyzed'] }, // Joltik
+  'sm11-63': { 'Wild River': ['teleport', 0] }, // Tynamo
+  'sm11-64': { 'Generate Electricity': ['searchAttach', 0, 'lightning', '@'] }, // Tynamo
+  'sm11-66': { 'Hover Over': ['noRetreat', 130] }, // Eelektross
+  'sm11-68': { 'Thunderous Gale': ['benchedNamedMore', 20, 'tornadus', 50], 'Raging Thunder': ['damageOwnBench', 120, 40] }, // Thundurus
+  'sm11-70': { 'Signal Beam': ['condition', 50, 'confused'] }, // Xurkitree
+  'sm11-73': { 'Leech Seed': ['heal', 10, 1] }, // Exeggcute
+  'sm11-74': { 'Mind Bend': ['condition', 30, 'confused'] }, // Exeggutor
+  'sm11-76': { 'Attract Smack': ['flipCondition', 30, 'paralyzed'] }, // Jynx
+  'sm11-82': { 'Knock Off': ['randomDiscardBW', 0] }, // Skorupi
+  'sm11-84': { 'First Contact': ['benchSearch', 0, 3] }, // Mesprit
+  'sm11-85': { Psypower: ['countersAnyWay', 0, 3] }, // Azelf
+  'sm11-86': { 'Fade to Black': ['condition', 70, 'confused'] }, // Giratina
+  'sm11-87': { 'Aurora Gain': ['heal', 60, 3], 'Luminous Blade': ['discardTyped', 130, 'psychic'] }, // Cresselia
+  'sm11-90': { Psybeam: ['condition', 10, 'confused'] }, // Elgyem
+  'sm11-93': { 'Slashing Cutter': ['noWeaknessResistance', 10] }, // Honedge
+  'sm11-94': { 'Slashing Cutter': ['noWeaknessResistance', 30] }, // Doublade
+  'sm11-101': { 'Barrier Attack': ['guardAfter', 30, 30], 'Special Laser': ['specialEnergyMore', 100, 100, 60] }, // Necrozma
+  'sm11-103': { 'Bedrock Press': ['guardAfter', 20, 20] }, // Onix
+  'sm11-104': { 'Ground Stream': ['attachTypedFromDiscard', 20, 2, 'fighting'] }, // Steelix
+  'sm11-105': { Growl: ['charm', 0, 20], Bonemerang: ['perHeads', 20, 2, 20] }, // Cubone
+  'sm11-106': { 'Wild Dive-GX': ['perDefenderEnergy', 50, 50] }, // Aerodactyl-GX
+  'sm11-108': { Spore: ['condition', 0, 'asleep'], 'Pre-Dawn Strike': ['conditionNamedMore', 30, 'asleep', 30, 90] }, // Breloom
+  'sm11-109': { 'Spirited Headbutt': ['notNextTurnSelf', 40, 'spirited headbutt'] }, // Meditite
+  'sm11-110': { 'Pure Power': ['countersAnyWay', 0, 4] }, // Medicham
+  'sm11-111': { 'Deep Sea Boring': ['searchRevealXY', 0, 'a trainer card'], 'Water Pulse': ['condition', 30, 'asleep'] }, // Relicanth
+  'sm11-114': { 'Over Slice': ['mayDiscardMore', 80, 40] }, // Garchomp
+  'sm11-120': { Endeavor: ['perHeadsMore', 20, 2, 20, 20] }, // Archen
+  'sm11-121': { 'U-turn': ['teleport', 40], 'Hyper Beam': ['discardDefenderEnergy', 80] }, // Archeops
+  'sm11-123': { 'Shooting Star Pirouette': ['untilTailsMore', 30, 30, 30] }, // Meloetta
+  'sm11-124': { 'Boost Fang': ['attachTypedToBench', 20, 'fighting'] }, // Zygarde
+  'sm11-127': { Collect: ['draw', 0, 2] }, // Alolan Grimer
+  'sm11-128': { Astonish: ['randomToDeckXY', 0] }, // Murkrow
+  'sm11-130': { Sharpshooting: ['snipe', 0, 30] }, // Honchkrow
+  'sm11-137': { Swagger: ['flipDiscardDefenderEnergy', 0] }, // Scraggy
+  'sm11-139': { 'Blow Through': ['stadiumMoreXY', 20, 20] }, // Yveltal
+  'sm11-140': { 'Mind Shock': ['noWeaknessResistance', 80] }, // Hoopa
+  'sm11-141': { 'Wily Bite': ['perOppBenchedMore', 10, 10, 30] }, // Mawile-GX
+  'sm11-143': { 'Dust Gathering': ['draw', 0] }, // Cottonee
+  'sm11-145': { Return: ['mayDrawUntilXY', 20, 6] }, // Dedenne
+  'sm11-146': { 'Linear Attack': ['snipe', 0, 40], 'Calamitous Slash': ['damagedMore', 160, 160, 80] }, // Garchomp & Giratina-GX
+  'sm11-147': { Agility: ['agility', 10] }, // Dratini
+  'sm11-148': { 'Jump On': ['flipForMore', 10, 10, 30] }, // Dratini
+  'sm11-150': { 'Destructive Whirlpool': ['discardDefenderEnergy', 70] }, // Dragonair
+  'sm11-151': { 'Dragon Impact': ['discardAnyAmountXY', 170, 3] }, // Dragonite
+  'sm11-152': { 'Sky Judgment': ['discardAnyAmountXY', 270, 3] }, // Dragonite-GX
+  'sm11-155': { 'Guard Press': ['guardAfter', 30, 30] }, // Fraxure
+  'sm11-157': { 'Drag Off': ['lureThenHitXY', 0, 30], 'Dragon Tail': ['perHeads', 100, 2, 100] }, // Druddigon
+  'sm11-158': { 'Air Slash': ['discardAnyAmountXY', 50, 'an'] }, // Noibat
+  'sm11-159': { Boomburst: ['spreadAll', 0, 20], 'Dragon Pulse': ['discardTopOwn', 120] }, // Noivern
+  'sm11-160': { 'Venom Shot': ['discardSnipeXY', 0, 2, 170] }, // Naganadel-GX
+  'sm11-163': { 'Double Draw': ['draw', 0, 2] }, // Kangaskhan
+  'sm11-164': { 'Call for Family': ['benchSearch', 0], 'Berserker Tackle': ['recoil', 60, 10] }, // Tauros
+  'sm11-165': { 'Air Slash': ['discardAnyAmountXY', 30, 'an'] }, // Hoothoot
+  'sm11-168': { 'Boundless Power': ['rest', 60] }, // Slakoth
+  'sm11-169': { Roar: ['opponentSwitches', 0] }, // Vigoroth
+  'sm11-171': { 'Hyper Fang': ['tailsNothing', 60] }, // Bidoof
+  'sm11-172': { Amnesia: ['amnesia', 60] }, // Bibarel
+  'sm11-175': { 'Air Slash': ['discardAnyAmountXY', 40, 'an'] }, // Tranquill
+  'sm11-177': { 'Drain Slap': ['heal', 30, 3] }, // Audino
+  'sm11-183': { 'Quick Blow': ['flipForMore', 30, 30, 30] }, // Type: Null
+  'sm11-184': { 'Air Slash': ['discardAnyAmountXY', 120, 'an'] }, // Silvally
+  'sm11-185': { Snooze: ['selfAsleep', 0] }, // Komala
+  'sm11-214': { 'Calming Hurricane': ['heal', 150, 3] }, // Rowlet & Alolan Exeggutor-GX
+  'sm11-215': { 'Calming Hurricane': ['heal', 150, 3] }, // Rowlet & Alolan Exeggutor-GX
+  'sm11-216': { 'Hot Burn-GX': ['typedEnergyTimes', 50, 50, 'fire'] }, // Heatran-GX
+  'sm11-219': { 'Sonic Edge': ['ignoreEffects', 110] }, // Keldeo-GX
+  'sm11-224': { 'Wild Dive-GX': ['perDefenderEnergy', 50, 50] }, // Aerodactyl-GX
+  'sm11-227': { 'Wily Bite': ['perOppBenchedMore', 10, 10, 30] }, // Mawile-GX
+  'sm11-228': { 'Linear Attack': ['snipe', 0, 40], 'Calamitous Slash': ['damagedMore', 160, 160, 80] }, // Garchomp & Giratina-GX
+  'sm11-229': { 'Sky Judgment': ['discardAnyAmountXY', 270, 3] }, // Dragonite-GX
+  'sm11-230': { 'Venom Shot': ['discardSnipeXY', 0, 2, 170] }, // Naganadel-GX
+  'sm11-237': { 'Calming Hurricane': ['heal', 150, 3] }, // Rowlet & Alolan Exeggutor-GX
+  'sm11-238': { 'Hot Burn-GX': ['typedEnergyTimes', 50, 50, 'fire'] }, // Heatran-GX
+  'sm11-240': { 'Sonic Edge': ['ignoreEffects', 110] }, // Keldeo-GX
+  'sm11-244': { 'Wild Dive-GX': ['perDefenderEnergy', 50, 50] }, // Aerodactyl-GX
+  'sm11-246': { 'Wily Bite': ['perOppBenchedMore', 10, 10, 30] }, // Mawile-GX
+  'sm11-247': { 'Linear Attack': ['snipe', 0, 40], 'Calamitous Slash': ['damagedMore', 160, 160, 80] }, // Garchomp & Giratina-GX
+  'sm11-248': { 'Sky Judgment': ['discardAnyAmountXY', 270, 3] }, // Dragonite-GX
+  'sm11-249': { 'Venom Shot': ['discardSnipeXY', 0, 2, 170] }, // Naganadel-GX
+  'sm115-12': { Yawn: ['condition', 0, 'asleep'] }, // Slowpoke
+  'sm115-13': { 'Numbing Water': ['flipCondition', 10, 'paralyzed'] }, // Staryu
+  'sm115-14': { 'Hydro Pump-GX': ['perTypedProvidedMoreXY', 40, 40, 40, 'water'] }, // Starmie-GX
+  'sm115-18': { 'Bubble Drain': ['heal', 80, 3] }, // Vaporeon
+  'sm115-22': { Electroblast: ['perHeadsMore', 60, 2, 60, 30] }, // Electrode
+  'sm115-23': { Thunderbolt: ['discardAll', 90] }, // Jolteon
+  'sm115-25': { Wrap: ['flipDiscardDefenderEnergy', 10] }, // Ekans
+  'sm115-35': { 'Rock Slide': ['benchN', 60, 20, 3] }, // Golem
+  'sm115-36': { Bind: ['flipCondition', 30, 'paralyzed'], 'Rocky Avalanche-GX': ['guardAfter', 200, 100] }, // Onix-GX
+  'sm115-37': { Sharpshooting: ['snipe', 0, 20] }, // Cubone
+  'sm115-38': { Lead: ['searchRevealXY', 0, 'flip a coin. if heads, ', 'a supporter card'] }, // Clefairy
+  'sm115-42': { 'Rolling Rush': ['untilTailsMore', 100, 100, 30] }, // Wigglytuff-GX
+  'sm115-43': { 'Double Slap': ['perHeads', 40, 2, 40] }, // Mr. Mime
+  'sm115-46': { 'Double-Edge': ['recoil', 80, 20] }, // Chansey
+  'sm115-47': { 'Parental Fury': ['untilTails', 40, 40] }, // Kangaskhan
+  'sm115-48': { Curiosity: ['lookOppHand', 0], 'Spin Tackle': ['tailsSelfDamage', 30, 10] }, // Eevee
+  'sma-SV1': { 'Twin Play': ['benchCopiesXY', 0, 2, 'Scyther'], Agility: ['agility', 20] }, // Scyther
+  'sma-SV10': { 'Hydro Pump': ['perTypedProvidedMoreXY', 60, 60, 20, 'water'] }, // Quagsire
+  'sma-SV13': { 'Thunder Shock': ['flipCondition', 20, 'paralyzed'] }, // Voltorb
+  'sma-SV14': { 'Dazzle Blast': ['condition', 20, 'confused'] }, // Xurkitree
+  'sma-SV15': { 'Venomous Fang': ['condition', 30, 'poisoned'] }, // Seviper
+  'sma-SV17': { Hypnosis: ['condition', 0, 'asleep'] }, // Inkay
+  'sma-SV19': { 'Spit Poison': ['condition', 0, 'poisoned'] }, // Poipole
+  'sma-SV21': { Detect: ['agility', 0] }, // Riolu
+  'sma-SV22': { 'Missile Jab': ['noResistance', 70] }, // Lucario
+  'sma-SV23': { 'Surprise Attack': ['tailsNothing', 50] }, // Rockruff
+  'sma-SV24': { 'Swing Around': ['perHeadsMore', 80, 2, 80, 20] }, // Buzzwole
+  'sma-SV27': { 'Searching Magnet': ['searchRevealXY', 0, 3, 'metal energy cards'] }, // Magnemite
+  'sma-SV28': { 'Zap Cannon': ['notNextTurnSelf', 80, 'zap cannon'] }, // Magneton
+  'sma-SV29': { 'Zap Cannon': ['notNextTurnSelf', 130, 'zap cannon'] }, // Magnezone
+  'sma-SV3': { 'Sharp Blade Quill': ['snipe', 0, 20], 'Leaf Blade': ['flipForMore', 50, 50, 20] }, // Dartrix
+  'sma-SV30': { 'Core Beam': ['discardTyped', 20, 'metal'] }, // Beldum
+  'sma-SV31': { 'Core Beam': ['discardTyped', 80, 'metal'] }, // Metang
+  'sma-SV34': { 'Draining Kiss': ['heal', 10, 1] }, // Ralts
+  'sma-SV36': { 'Diamond Storm': ['healTypeEachXY', 30, 30, 'fairy'] }, // Diancie
+  'sma-SV40': { 'Quick Dive': ['snipe', 0, 50] }, // Garchomp
+  'sma-SV42': { Collect: ['draw', 0] }, // Swablu
+  'sma-SV43': { Agility: ['agility', 10] }, // Noibat
+  'sma-SV44': { Psychic: ['perDefenderEnergyMore', 60, 60, 20] }, // Oranguru
+  'sma-SV45': { 'Armor Press': ['guardAfter', 30, 30] }, // Type: Null
+  'sma-SV48': { 'Armor Press': ['guardAfter', 100, 20], 'Crossing Cut-GX': ['teleport', 150] }, // Golisopod-GX
+  'sma-SV49': { 'Crimson Storm': ['discardTypedAmountXY', 300, 3, 'fire'] }, // Charizard-GX
+  'sma-SV50': { 'Sacred Fire': ['snipe', 0, 50], 'Phoenix Burn': ['notNextTurnSelf', 180, 'phoenix burn'] }, // Ho-Oh-GX
+  'sma-SV51': { 'Scorching Column': ['condition', 110, 'burned'] }, // Reshiram-GX
+  'sma-SV52': { 'Bright Flame': ['discardTypedAmountXY', 160, 2, 'fire'] }, // Turtonator-GX
+  'sma-SV53': { 'Ice Blade': ['snipe', 0, 50], 'Blizzard Edge': ['discardAnyAmountXY', 160, 2] }, // Alolan Ninetales-GX
+  'sma-SV55': { 'Frost Bullet': ['benchOne', 90, 30] }, // Glaceon-GX
+  'sma-SV56': { 'Shadowy Hunter-GX': ['benchOne', 0, 130] }, // Greninja-GX
+  'sma-SV58': { 'Rumbling Wires': ['millOne', 100] }, // Xurkitree-GX
+  'sma-SV59': { 'Full Burst': ['perOwnEnergy', 30, 30], 'Super Absorption': ['heal', 60, 3], 'Psystrike-GX': ['ignoreEffects', 200] }, // Mewtwo-GX
+  'sma-SV6': { 'Fire Fang': ['condition', 20, 'burned'] }, // Charmander
+  'sma-SV60': { Psybeam: ['condition', 30, 'confused'], Psychic: ['perDefenderEnergyMore', 60, 60, 30], 'Divide-GX': ['countersAnyWay', 0, 10] }, // Espeon-GX
+  'sma-SV62': { 'Lock Up': ['noRetreat', 120] }, // Nihilego-GX
+  'sma-SV63': { 'Jet Needle': ['noWeaknessResistance', 110] }, // Naganadel-GX
+  'sma-SV65': { 'Cell Connector': ['attachTypedFromDiscard', 50, 2, 'fighting'] }, // Zygarde-GX
+  'sma-SV68': { 'Jet Punch': ['benchOne', 30, 30], 'Knuckle Impact': ['rest', 160] }, // Buzzwole-GX
+  'sma-SV69': { Strafe: ['maySwitch', 30], 'Shadow Bullet': ['benchOne', 90, 30] }, // Umbreon-GX
+  'sma-SV7': { Flamethrower: ['discardAnyAmountXY', 80, 'an'] }, // Charmeleon
+  'sma-SV70': { 'Dark Cleave': ['noResistance', 130] }, // Darkrai-GX
+  'sma-SV72': { 'Steel Wing': ['guardAfter', 80, 30] }, // Scizor-GX
+  'sma-SV75': { 'Infinite Force': ['bothActivesEnergyTimes', 30, 30] }, // Gardevoir-GX
+  'sma-SV76': { 'Magical Ribbon': ['searchCardsXY', 0, 3] }, // Sylveon-GX
+  'sma-SV77': { 'Sonic Edge': ['ignoreEffects', 110] }, // Altaria-GX
+  'sma-SV78': { Distort: ['itemLock', 50], 'Boomburst-GX': ['spreadAll', 0, 50] }, // Noivern-GX
+  'sma-SV79': { 'Turbo Drive': ['assistFromDiscard', 120] }, // Silvally-GX
+  'sma-SV8': { Beacon: ['searchRevealXY', 0, 2, 'pokemon'] }, // Alolan Vulpix
+  'sma-SV80': { 'Righteous Edge': ['discardSpecialDefender', 20], 'Big Wheel-GX': ['shuffleHandDraw', 0, 10] }, // Drampa-GX
+  'sma-SV92': { 'Aqua Ring': ['maySwitch', 20] }, // Tapu Fini-GX
+  'sma-SV93': { 'Tapu Thunder-GX': ['perOppEnergyAll', 50, 50] }, // Tapu Koko-GX
+  'sm12-2': { 'Sweet Scent': ['healOne', 0, 3] }, // Oddish
+  'sm12-3': { 'Sleep Powder': ['condition', 20, 'asleep'] }, // Gloom
+  'sm12-5': { Toxic: ['toxicN', 0, 2] }, // Tangela
+  'sm12-6': { 'Grass Knot': ['retreatCostMore', 10, 10, 30], Slam: ['perHeads', 80, 2, 80] }, // Tangrowth
+  'sm12-7': { 'Leech Seed': ['heal', 10, 1] }, // Sunkern
+  'sm12-10': { 'Confuse Ray': ['condition', 0, 'confused'] }, // Lileep
+  'sm12-11': { 'Poison Tentacles': ['condition', 110, 'poisoned'] }, // Cradily
+  'sm12-12': { Synthesis: ['searchAttach', 0, 'grass', '1 of your pokemon'], 'Leaf Drain': ['heal', 50, 3] }, // Tropius
+  'sm12-13': { Collect: ['draw', 0] }, // Kricketot
+  'sm12-16': { Bounce: ['maySwitch', 60] }, // Sawsbuck
+  'sm12-17': { 'Hide and Seek': ['agility', 0] }, // Rowlet
+  'sm12-18': { 'Skill Dive': ['snipe', 0, 10] }, // Rowlet
+  'sm12-19': { 'Wing Flick': ['opponentSwitches', 30] }, // Dartrix
+  'sm12-20': { 'Skill Dive': ['snipe', 0, 40] }, // Decidueye
+  'sm12-21': { Touchdown: ['heal', 60, 3] }, // Buzzwole
+  'sm12-23': { 'Minor Errand-Running': ['searchRevealXY', 0, 2, 'basic energy cards'] }, // Ponyta
+  'sm12-24': { Overrun: ['benchOne', 30, 30] }, // Rapidash
+  'sm12-25': { Flamethrower: ['discardAnyAmountXY', 90, 'an'] }, // Flareon
+  'sm12-26': { Singe: ['condition', 0, 'burned'] }, // Slugma
+  'sm12-27': { Flamethrower: ['discardAnyAmountXY', 80, 'an'] }, // Magcargo
+  'sm12-28': { 'Rally Back': ['revenge', 30, 30, 90] }, // Entei
+  'sm12-29': { 'Fire Fling': ['typedEnergyToHandXY', 0, 4, 'fire'] }, // Torkoal
+  'sm12-40': { 'Confusion Wave': ['bothActivesCondition', 20, 'confused'] }, // Psyduck
+  'sm12-42': { 'Refreshing Rain': ['healEach', 60, 3] }, // Vaporeon
+  'sm12-43': { Agility: ['agility', 10] }, // Sneasel
+  'sm12-44': { 'Nasty Plot': ['searchCardsXY', 0, 2] }, // Weavile
+  'sm12-47': { 'Continuous Headbutt': ['untilTails', 20, 20] }, // Snorunt
+  'sm12-48': { 'Frosty Typhoon': ['notNextTurnSelf', 120, 'frosty typhoon'] }, // Glalie
+  'sm12-50': { 'Body Slam': ['flipCondition', 30, 'paralyzed'] }, // Spheal
+  'sm12-52': { Blizzard: ['benchAll', 120, 10] }, // Walrein
+  'sm12-53': { 'Swirling Waves': ['discardAnyAmountXY', 130, 'an'] }, // Kyogre
+  'sm12-56': { Aquafall: ['discardAll', 130] }, // Empoleon
+  'sm12-58': { 'Flail Around': ['perHeads', 10, 3, 10] }, // Tympole
+  'sm12-59': { 'Aerial Ace': ['flipForMore', 10, 10, 30] }, // Ducklett
+  'sm12-60': { 'Air Slash': ['discardAnyAmountXY', 70, 'an'] }, // Swanna
+  'sm12-61': { 'Frozen Wings': ['discardSpecialDefender', 30] }, // Black Kyurem
+  'sm12-66': { Nuzzle: ['flipCondition', 0, 'paralyzed'], 'Volt Tackle': ['recoil', 70, 10] }, // Pikachu
+  'sm12-67': { Nuzzle: ['flipCondition', 0, 'paralyzed'], 'Powerful Spark': ['allEnergyTimesXY', 20, 20, 'lightning'] }, // Raichu
+  'sm12-71': { Scout: ['lookOppHand', 0] }, // Chinchou
+  'sm12-73': { 'Call for Family': ['benchSearch', 0, 2], 'Random Spark': ['snipe', 0, 20] }, // Togedemaru
+  'sm12-74': { 'Thunder Shock': ['flipCondition', 30, 'paralyzed'] }, // Togedemaru
+  'sm12-75': { 'Cosmic Burn': ['notNextTurnSelf', 230, 'cosmic burn'] }, // Solgaleo & Lunala-GX
+  'sm12-76': { 'Poison Gas': ['condition', 10, 'poisoned'] }, // Koffing
+  'sm12-79': { 'Creepy Wind': ['condition', 0, 'confused'] }, // Xatu
+  'sm12-80': { Teleport: ['teleport', 0] }, // Ralts
+  'sm12-81': { Hypnosis: ['condition', 0, 'asleep'] }, // Kirlia
+  'sm12-82': { 'Power Cyclone': ['moveEnergyFromXY', 120] }, // Gallade
+  'sm12-84': { Disable: ['amnesia', 20] }, // Dusclops
+  'sm12-85': { 'Psych Up': ['attackMoreNext', 60, 'psych up', 60] }, // Dusknoir
+  'sm12-87': { 'Nasal Suction': ['noRetreat', 0], 'Air Cutter': ['tailsNothing', 30] }, // Woobat
+  'sm12-88': { Supersonic: ['condition', 0, 'confused'] }, // Swoobat
+  'sm12-89': { Return: ['mayDrawUntilXY', 10, 5] }, // Golett
+  'sm12-90': { 'Rock Tumble': ['noResistance', 40] }, // Golurk
+  'sm12-91': { 'Poison Breath': ['condition', 0, 'poisoned'] }, // Skrelp
+  'sm12-94': { 'Perplexing Forest': ['mayOpponentSwitch', 20] }, // Trevenant
+  'sm12-95': { 'Strafe-GX': ['teleport', 100] }, // Oricorio-GX
+  'sm12-97': { 'Tail Trickery': ['flipCondition', 20, 'confused'] }, // Mimikyu
+  'sm12-98': { 'Buster Swing': ['noResistance', 100] }, // Dhelmise
+  'sm12-100': { 'Surprise Attack': ['tailsNothing', 10] }, // Cosmog
+  'sm12-101': { Stiffen: ['guardAfter', 0, 40] }, // Cosmoem
+  'sm12-105': { 'Tail Smash': ['tailsNothing', 100] }, // Onix
+  'sm12-106': { 'Draw Toward': ['lureFirst', 0], 'Zap Cannon': ['notNextTurnSelf', 50, 'zap cannon'] }, // Nosepass
+  'sm12-107': { 'Nest Building': ['searchRevealXY', 0, 'a stadium card'] }, // Trapinch
+  'sm12-108': { Dig: ['agility', 30] }, // Trapinch
+  'sm12-110': { 'Desert Hurricane': ['stadiumMore', 120, 120, 120], 'Sonic Edge-GX': ['ignoreEffects', 220] }, // Flygon-GX
+  'sm12-112': { 'Mach Claw': ['noResistance', 100] }, // Armaldo
+  'sm12-113': { 'Trembling Ground': ['notNextTurnSelf', 130, 'trembling ground'] }, // Groudon
+  'sm12-115': { 'Drill Bazooka': ['millSelf', 120, 4] }, // Excadrill
+  'sm12-116': { 'Mini Earthquake': ['ownBench', 60, 10] }, // Palpitoad
+  'sm12-122': { 'Freezing Punch': ['typedEnergyMore', 80, 'water', 80, 80] }, // Crabominable
+  'sm12-123': { Roar: ['opponentSwitches', 0] }, // Rockruff
+  'sm12-125': { 'Spike Draw': ['draw', 20, 2] }, // Passimian
+  'sm12-126': { Astonish: ['randomToDeckXY', 10] }, // Sandygast
+  'sm12-127': { 'Guard Press': ['guardAfter', 80, 20], Earthquake: ['ownBench', 150, 20] }, // Palossand
+  'sm12-128': { Swagger: ['flipDiscardDefenderEnergy', 0] }, // Alolan Meowth
+  'sm12-130': { 'Nasty Goo': ['flipCondition', 20, 'paralyzed'] }, // Alolan Grimer
+  'sm12-132': { Agility: ['agility', 10] }, // Carvanha
+  'sm12-135': { Corner: ['noRetreat', 30], 'Slashing Strike': ['notNextTurnSelf', 80, 'slashing strike'] }, // Bisharp
+  'sm12-136': { 'Mountain Munch': ['millOne', 0] }, // Guzzlord
+  'sm12-137': { 'Run Around': ['teleport', 0] }, // Alolan Sandshrew
+  'sm12-138': { 'Curve Strike': ['flipPreventDamage', 30], 'Reinforced Needle': ['toolMore', 60, 60, 60] }, // Alolan Sandslash
+  'sm12-139': { 'Iron Tail': ['untilTails', 100, 100] }, // Steelix
+  'sm12-140': { 'Dark Clamp': ['noRetreat', 20] }, // Mawile
+  'sm12-141': { 'Hard Press': ['flipCondition', 60, 'paralyzed'], 'Triple Nose': ['perHeadsMore', 80, 3, 80, 40] }, // Probopass
+  'sm12-142': { 'Sol Fangs': ['discardAnyAmountXY', 180, 2] }, // Solgaleo
+  'sm12-143': { 'Rolling Panic': ['untilTailsMore', 120, 120, 30] }, // Togepi & Cleffa & Igglybuff-GX
+  'sm12-149': { 'Floral Invitation': ['searchRevealXY', 0, 2, 'fairy pokemon'] }, // Flabébé
+  'sm12-150': { 'Petal Blizzard': ['spreadAll', 0, 10] }, // Flabébé
+  'sm12-152': { 'Petal Dance': ['flipsTimesSelfCondition', 60, 3, 60, 'confused'] }, // Florges
+  'sm12-153': { 'Cotton Guard': ['guardAfter', 10, 10] }, // Swirlix
+  'sm12-154': { 'Olfactory Enchantment': ['condition', 0, 'confused'] }, // Slurpuff
+  'sm12-155': { Moonblast: ['charm', 30, 30] }, // Sylveon
+  'sm12-160': { 'Raging Claws': ['rage', 20, 20, 10] }, // Jangmo-o
+  'sm12-163': { 'Shout of Power': ['assistFromDiscard', 60] }, // Kommo-o
+  'sm12-164': { 'Luster of Downfall': ['discardDefenderEnergy', 170] }, // Ultra Necrozma
+  'sm12-166': { Lead: ['searchRevealXY', 0, 'a supporter card'] }, // Eevee
+  'sm12-170': { 'Nice-Nice Catch': ['draw', 0, 2] }, // Ambipom
+  'sm12-172': { 'Heavy Hold': ['noAttackNext', 120] }, // Ursaring
+  'sm12-173': { 'Brutal Edge': ['meditate', 20, 20, 10] }, // Zangoose
+  'sm12-174': { 'Baby-Doll Eyes': ['noRetreat', 0] }, // Lillipup
+  'sm12-175': { 'Work Up': ['nextTurnMoreSelf', 0, 60] }, // Herdier
+  'sm12-176': { Overrun: ['benchOne', 110, 30] }, // Stoutland
+  'sm12-177': { 'Fury Attack': ['perHeads', 10, 3, 10] }, // Rufflet
+  'sm12-178': { Clutch: ['noRetreat', 30], 'Aero Fall': ['discardAnyAmountXY', 140, 2] }, // Braviary
+  'sm12-179': { 'Tail Whip': ['flipNoAttack', 0] }, // Helioptile
+  'sm12-180': { 'Parabolic Counter': ['opponentTypeMore', 30, 'lightning', 30, 90] }, // Heliolisk
+  'sm12-181': { 'Continuous Tumble': ['untilTailsMore', 10, 10, 30] }, // Stufful
+  'sm12-182': { Lariat: ['tailsNothing', 120] }, // Bewear
+  'sm12-183': { 'Air Slash': ['discardAnyAmountXY', 50, 'an'] }, // Type: Null
+  'sm12-216': { 'Cosmic Burn': ['notNextTurnSelf', 230, 'cosmic burn'] }, // Solgaleo & Lunala-GX
+  'sm12-217': { 'Strafe-GX': ['teleport', 100] }, // Oricorio-GX
+  'sm12-218': { 'Desert Hurricane': ['stadiumMore', 120, 120, 120], 'Sonic Edge-GX': ['ignoreEffects', 220] }, // Flygon-GX
+  'sm12-237': { 'Fire Fling': ['typedEnergyToHandXY', 0, 4, 'fire'] }, // Torkoal
+  'sm12-238': { 'Nasty Plot': ['searchCardsXY', 0, 2] }, // Weavile
+  'sm12-241': { Nuzzle: ['flipCondition', 0, 'paralyzed'], 'Volt Tackle': ['recoil', 70, 10] }, // Pikachu
+  'sm12-243': { 'Poison Gas': ['condition', 10, 'poisoned'] }, // Koffing
+  'sm12-244': { 'Power Cyclone': ['moveEnergyFromXY', 120] }, // Gallade
+  'sm12-246': { 'Drill Bazooka': ['millSelf', 120, 4] }, // Excadrill
+  'sm12-247': { 'Iron Tail': ['untilTails', 100, 100] }, // Steelix
+  'sm12-248': { Overrun: ['benchOne', 110, 30] }, // Stoutland
+  'sm12-254': { 'Cosmic Burn': ['notNextTurnSelf', 230, 'cosmic burn'] }, // Solgaleo & Lunala-GX
+  'sm12-255': { 'Strafe-GX': ['teleport', 100] }, // Oricorio-GX
+  'sm12-256': { 'Desert Hurricane': ['stadiumMore', 120, 120, 120], 'Sonic Edge-GX': ['ignoreEffects', 220] }, // Flygon-GX
 };

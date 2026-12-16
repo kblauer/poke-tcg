@@ -9,7 +9,7 @@ import { hasType, lookupCard, namesMatch } from '../cards.js';
 import { energyPool, type Target } from '../engine.js';
 import { hasPowerOrBody, pokemonPower } from '../powers.js';
 import { shuffle } from '../rng.js';
-import { devolvable, inPlayDef, removeTopEvolution } from '../status.js';
+import { toDiscard, devolvable, inPlayDef, removeTopEvolution } from '../status.js';
 import { benchedSlots, damageChosen, energyCards, headsUntilTails, inPlay, leechSeed, opponentBenchChoice, opponentTargets, same } from './common.js';
 import { discardOwnEnergy, returnOwnEnergy } from './dp1.js';
 import { energyAmount } from './ex1.js';
@@ -158,7 +158,7 @@ export const HGSS2: Record<string, Record<string, AttackEffect>> = {
         const fire = ctx.me.hand.find((c) => energyCardOf(ctx.state.cards, c, 'fire'));
         if (!fire) return;
         ctx.me.hand = ctx.me.hand.filter((c) => c !== fire);
-        ctx.me.discard.push(fire);
+        toDiscard(ctx.me, fire);
         ctx.log(`Discarded ${lookupCard(ctx.state.cards, fire.defId).name}.`);
         ctx.draw(3);
       },
@@ -170,7 +170,7 @@ export const HGSS2: Record<string, Record<string, AttackEffect>> = {
       run(ctx) {
         const top = ctx.opp.deck.shift();
         if (top) {
-          ctx.opp.discard.push(top);
+          toDiscard(ctx.opp, top);
           ctx.log(`Discarded ${lookupCard(ctx.state.cards, top.defId).name} from the top of the deck.`, ctx.opp.id);
         }
         ctx.heal(20);

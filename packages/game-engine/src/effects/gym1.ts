@@ -12,7 +12,7 @@ import type { AttackContext, AttackEffect, AttackSituation, ChoiceSpec } from '.
 import { isBasicEnergy, lookupCard, type EnergyType } from '../cards.js';
 import { counts, energyPool, isEnergyCardOf, type CardInstance, type InPlayPokemon, type PlayerState } from '../engine.js';
 import { shuffle } from '../rng.js';
-import { inPlayDef, pokemonName } from '../status.js';
+import { toDiscard, inPlayDef, pokemonName } from '../status.js';
 import { BASE1 } from './base1.js';
 import {
   benchedSlots,
@@ -66,7 +66,7 @@ const charge = (max: number, upTo: boolean): AttackEffect => ({
 export function discardFromAttacker(ctx: AttackContext, gone: CardInstance[]) {
   if (!gone.length) return;
   ctx.attacker.energy = ctx.attacker.energy.filter((e) => !gone.includes(e));
-  ctx.me.discard.push(...gone);
+  toDiscard(ctx.me, ...gone);
   ctx.log(`${ctx.attackerDef.name} discarded ${gone.length} Energy.`);
 }
 
@@ -330,7 +330,7 @@ export const GYM1: Record<string, Record<string, AttackEffect>> = {
         ctx.attacker.energy = ctx.attacker.energy.filter((e) => e !== energy);
         const to = ctx.choices.ownBenchSlot === undefined ? null : ctx.me.bench[ctx.choices.ownBenchSlot];
         if (!to) {
-          ctx.me.discard.push(energy);
+          toDiscard(ctx.me, energy);
           return ctx.log(`${ctx.attackerDef.name} discarded a Lightning Energy card (no benched Pokémon).`);
         }
         to.energy.push(energy);
@@ -387,7 +387,7 @@ export const GYM1: Record<string, Record<string, AttackEffect>> = {
     'Lava Burst': {
       run(ctx) {
         const top = ctx.me.deck.splice(0, 5);
-        ctx.me.discard.push(...top);
+        toDiscard(ctx.me, ...top);
         const fire = top.filter((c) => {
           const d = lookupCard(ctx.state.cards, c.defId);
           return isBasicEnergy(d) && d.kind === 'energy' && d.energyType === 'fire';

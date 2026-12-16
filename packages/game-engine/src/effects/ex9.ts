@@ -10,7 +10,7 @@ import { benchedSlots } from './common.js';
 import { isBasicEnergy, lookupCard, namesMatch } from '../cards.js';
 import { isEnergyCardOf } from '../engine.js';
 import { hasPowerOrBody, pokemonPower } from '../powers.js';
-import { effectId, inPlayDef, pokemonName } from '../status.js';
+import { toDiscard, effectId, inPlayDef, pokemonName } from '../status.js';
 import { powerEffect } from './index.js';
 import { energyAmount } from './ex1.js';
 import { inPlay, putCounters } from './ex2.js';
@@ -25,7 +25,7 @@ const eruption = (base: number, more: number): AttackEffect => ({
     for (const player of [ctx.me, ctx.opp]) {
       const [top] = player.deck.splice(0, 1);
       if (!top) continue;
-      player.discard.push(top);
+      toDiscard(player, top);
       const d = lookupCard(ctx.state.cards, top.defId);
       if (d.kind === 'energy') energy++;
       ctx.log(`Discarded ${d.name} from the top of the deck.`, player.id);

@@ -16,7 +16,7 @@ import { activeLock, opponentOf } from '../engine.js';
 import type { PowerEffect, PowerSituation } from '../powers.js';
 import { cardsOf, inPlayDef, openBenchSlot, activeStadium } from '../status.js';
 import { withNonHolo } from './neo2-prints.js';
-import { hasPowerOrBody } from '../powers.js';
+import { hasPowerOrBody, scoopUpBlocked } from '../powers.js';
 
 /** Whether every one of `names` is on the player's Bench (Find, Undo). */
 const onBench = (s: Pick<PowerSituation, 'me' | 'cards'>, names: string[]) => {
@@ -94,6 +94,8 @@ export const NEO2_POWERS: Record<string, PowerEffect> = {
     use(ctx) {
       const active = ctx.me.active;
       if (!active) return;
+      const blocked = scoopUpBlocked(ctx.state, ctx.me, active);
+      if (blocked) return ctx.log(blocked);
       ctx.me.hand.push(...cardsOf(active));
       ctx.me.active = null;
       ctx.log(`${inPlayDef(ctx.state.cards, active).name} and all cards attached to it returned to the hand.`);

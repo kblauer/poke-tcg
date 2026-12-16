@@ -15,7 +15,7 @@ import { lookupCard } from '../cards.js';
 import { afflictionBlocked, type CardInstance, type InPlayPokemon, type PlayerState, type Target } from '../engine.js';
 import { energyFromHand, energyKept, ownTargets, pokemonAt, powerActive, type PowerChoiceSpec, type PowerContext, type PowerEffect, type PowerSituation } from '../powers.js';
 import { shuffle } from '../rng.js';
-import { clearSpecialConditions, countersMoved, markNotByAttack, effectId, energyProtected, hasSpecialCondition, inPlayDef, pokemonName, cardsOf } from '../status.js';
+import { toDiscard, clearSpecialConditions, countersMoved, markNotByAttack, effectId, energyProtected, hasSpecialCondition, inPlayDef, pokemonName, cardsOf } from '../status.js';
 import { swapActive } from '../trainers.js';
 import { withNonHolo } from './ecard1-prints.js';
 import { energyEffect, powerEffect } from './index.js';
@@ -75,7 +75,7 @@ const HOLO: Record<string, PowerEffect> = {
       if (own.length === 1 || (own.length && new Set(own.map((e) => e.defId)).size === 1)) {
         const [gone] = own;
         ctx.source.energy = ctx.source.energy.filter((e) => e !== gone);
-        ctx.me.discard.push(gone!);
+        toDiscard(ctx.me, gone!);
         ctx.log(`Discarded ${lookupCard(ctx.state.cards, gone!.defId).name} from ${pokemonName(ctx.state, ctx.source)}.`);
       } else if (own.length) ask(ctx, { source: 'Jet Stream', kind: 'discardAttached', target: 'active' });
       const defender = ctx.opp.active;

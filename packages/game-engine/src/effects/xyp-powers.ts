@@ -23,7 +23,7 @@ import { isBasicInPlay, lookupCard } from '../cards.js';
 import { counts, energyPool } from '../engine.js';
 import { type PowerEffect } from '../powers.js';
 import { nextRandom } from '../rng.js';
-import { addLog, inPlayDef, pokemonName } from '../status.js';
+import { toDiscard, addLog, inPlayDef, pokemonName } from '../status.js';
 import { BW8_POWERS } from './bw8-powers.js';
 import { ABILITY, onEvolveMay, onlyActive } from './common.js';
 import { strikesWith } from './bw3-powers.js';
@@ -137,7 +137,7 @@ export const XYP_POWERS: Record<string, PowerEffect> = {
       const [r, next] = nextRandom(ctx.state.rngState);
       ctx.state.rngState = next;
       const [card] = ctx.me.hand.splice(Math.floor(r * ctx.me.hand.length), 1);
-      ctx.me.discard.push(card!);
+      toDiscard(ctx.me, card!);
       ctx.log(`Lamentation: discarded ${lookupCard(ctx.state.cards, card!.defId).name} from the hand.`);
     },
   },

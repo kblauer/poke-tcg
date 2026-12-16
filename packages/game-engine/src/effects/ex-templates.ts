@@ -10,7 +10,7 @@ import { hasType, isBasicEnergy, isBasicPokemon, lookupCard, namesMatch, typesOf
 import type { PendingChoice } from '../trainers.js';
 import { retireStadium, counts, discardTool, energyPool, isSpecialEnergy, newInPlay, PRIZE_COUNT, retreatCost, type Affliction, type CardInstance, type InPlayPokemon, type Target } from '../engine.js';
 import { nextRandom, shuffle } from '../rng.js';
-import { clearSpecialConditions, devolvable, evolvedFromName, hasSpecialCondition, inPlayDef, openBenchSlot, pokemonName, isEvolved, activeStadium, stadiumInPlay } from '../status.js';
+import { toDiscard, clearSpecialConditions, devolvable, evolvedFromName, hasSpecialCondition, inPlayDef, openBenchSlot, pokemonName, isEvolved, activeStadium, stadiumInPlay, opponentsLastTurn } from '../status.js';
 import { askAfter, benchedSlots, benchSearch, benchTarget, charmFor, discardOwn, discardOwnEnergy, discardToUse, energyCardOf, energyCanMove, extraEnergy, flipToInflict, flipToProtect, guardNext, headsUntilTails, inflicts, inPlay, lure, opponentSwitches, perHeads, recoil, tailsSelfDamage } from './common.js';
 import { copyAttack, discardDefenderTrainers } from './ecard2.js';
 import { discardAtRandom, eachDefending, energyAmount, restNextTurn } from './ex1.js';
@@ -431,7 +431,7 @@ export const ATTACK_TEMPLATES: Record<string, AttackTemplate> = {
       thenDo(d, (ctx) => {
         const [card] = ctx.opp.deck.splice(0, 1);
         if (!card) return;
-        ctx.opp.discard.push(card);
+        toDiscard(ctx.opp, card);
         ctx.log(`Discarded ${lookupCard(ctx.state.cards, card.defId).name} from the top of the opponent's deck.`, ctx.opp.id);
       }),
   },
@@ -707,7 +707,7 @@ const defenderRetreat = (ctx: AttackContext) => retreatCost(ctx.defender, ctx.st
 /** The damage an attack did to the attacker during the opponent's last turn (0 if none). */
 const damagedLastTurn = (ctx: AttackContext) => {
   const last = ctx.attacker.effects?.attackedOn;
-  return last && last.turn === ctx.turn - 1 ? last.damage : 0;
+  return last && last.turn === opponentsLastTurn(ctx.turn, ctx.opp.lastTurnPlayed) ? last.damage : 0;
 };
 
 /** All the Energy cards of `type` attached to the attacker, discarded. */
@@ -715,7 +715,7 @@ function discardAllTyped(ctx: AttackContext, type: EnergyType) {
   const gone = ctx.attacker.energy.filter((e) => !e.provides && energyCardOf(ctx.state.cards, e, type));
   if (!gone.length) return;
   ctx.attacker.energy = ctx.attacker.energy.filter((e) => !gone.includes(e));
-  ctx.me.discard.push(...gone);
+  toDiscard(ctx.me, ...gone);
   ctx.log(`Discarded ${gone.length} ${type} Energy from ${ctx.attackerDef.name}.`);
 }
 
@@ -781,7 +781,7 @@ const DP_TEMPLATES_2: Record<string, AttackTemplate> = {
     make: (_, [n, each]) => ({
       run(ctx) {
         const gone = ctx.me.deck.splice(0, num(n));
-        ctx.me.discard.push(...gone);
+        toDiscard(ctx.me, ...gone);
         ctx.log(`Discarded the top ${gone.length} cards of the deck.`);
         ctx.hit(num(each) * gone.filter((c) => lookupCard(ctx.state.cards, c.defId).kind === 'energy').length);
       },
@@ -1035,7 +1035,7 @@ const DP_TEMPLATES_3: Record<string, AttackTemplate> = {
       thenDo(d, (ctx) => {
         const [card] = ctx.opp.deck.splice(0, 1);
         if (!card) return;
-        ctx.opp.discard.push(card);
+        toDiscard(ctx.opp, card);
         ctx.log(`Discarded ${lookupCard(ctx.state.cards, card.defId).name} from the top of the opponent's deck.`, ctx.opp.id);
       }),
   },
@@ -1150,14 +1150,14 @@ const BW_TEMPLATES: Record<string, AttackTemplate> = {
     make: (d, [n]) =>
       thenDo(d, (ctx) => {
         const cards = ctx.me.deck.splice(0, num(n));
-        ctx.me.discard.push(...cards);
+        toDiscard(ctx.me, ...cards);
         ctx.log(`Discarded the top ${cards.length} card${cards.length === 1 ? '' : 's'} of the deck.`);
       }),
   },
   revenge: {
     pattern: re("if any of your pokemon were knocked out by damage from an opponent's attack during his or her last turn, this attack does (\\d+) damage plus (\\d+) more damage"),
     fits: sameBase(0),
-    make: (_, [base, more]) => bonusIf(num(base), num(more), (ctx) => ctx.me.knockedOutByAttack === ctx.turn - 1),
+    make: (_, [base, more]) => bonusIf(num(base), num(more), (ctx) => ctx.me.knockedOutByAttack === opponentsLastTurn(ctx.turn, ctx.opp.lastTurnPlayed)),
   },
   // Round: each of the player's Pokémon in play with an attack called Round, the attacker too.
   round: {
@@ -1330,7 +1330,7 @@ const BW_TEMPLATES: Record<string, AttackTemplate> = {
         const card = ctx.attacker.energy.find((e) => lookupCard(ctx.state.cards, e.defId).name === 'Plasma Energy');
         if (!card) return ctx.log('The attack did nothing.');
         ctx.attacker.energy = ctx.attacker.energy.filter((e) => e !== card);
-        ctx.me.discard.push(card);
+        toDiscard(ctx.me, card);
         ctx.log(`Discarded Plasma Energy from ${ctx.attackerDef.name}.`);
         ctx.hit(d);
       },
@@ -1402,7 +1402,7 @@ const BW_TEMPLATES: Record<string, AttackTemplate> = {
     make: (d) =>
       thenDo(d, (ctx) => {
         const cards = ctx.opp.deck.splice(0, headsUntilTails(ctx));
-        ctx.opp.discard.push(...cards);
+        toDiscard(ctx.opp, ...cards);
         if (cards.length) ctx.log(`Discarded ${cards.map((c) => lookupCard(ctx.state.cards, c.defId).name).join(', ')} from the top of the opponent's deck.`, ctx.opp.id);
       }),
   },
@@ -1918,7 +1918,7 @@ const XY_TEMPLATES: Record<string, AttackTemplate> = {
     make: (d) =>
       thenDo(d, (ctx) => {
         const cards = ctx.me.deck.splice(0, 1);
-        ctx.me.discard.push(...cards);
+        toDiscard(ctx.me, ...cards);
         if (cards.length) ctx.log(`Discarded ${lookupCard(ctx.state.cards, cards[0]!.defId).name} from the top of the deck.`);
       }),
   },
@@ -1934,7 +1934,7 @@ const XY_TEMPLATES: Record<string, AttackTemplate> = {
           ctx.attacker.energy.push(card);
           ctx.log(`Discarded the top card of the deck: ${name}, attached to ${ctx.attackerDef.name}.`);
         } else {
-          ctx.me.discard.push(card);
+          toDiscard(ctx.me, card);
           ctx.log(`Discarded ${name} from the top of the deck.`);
         }
       }),
@@ -2191,7 +2191,7 @@ const discardTypedAny = (type: EnergyType, each: number, attack: string, perAmou
       if (perAmount) discarded += gone.reduce((n, e) => n + energyPool({ ...p, energy: [e] }, ctx.state.cards).filter((t) => counts(t, type)).length, 0);
       else discarded += gone.length;
       p.energy = p.energy.filter((e) => !gone.includes(e));
-      ctx.me.discard.push(...gone);
+      toDiscard(ctx.me, ...gone);
       ctx.log(`Discarded ${gone.length} Energy card${gone.length === 1 ? '' : 's'} from ${pokemonName(ctx.state, p)}.`);
     }
     ctx.hit(each * discarded);
@@ -2275,11 +2275,38 @@ const xyWording = (t: string, damage: number) =>
   ).replace(/^this attack does (\d+) damage\b/, 'does $1 damage');
 
 /**
- * The template an attack's wording matches, if any (for the generator): its key and arguments, or why the wording didn't fit.
- * `xy`: an XY series card, read in the older words by xyWording.
+ * The Sun & Moon series' wordings in the XY series' words, so the XY wordings and, through xyWording, the older ones read
+ * them: the opponent's "their" is "his or her" (and "they" "he or she"); "Then, shuffle your deck" is "Shuffle your deck
+ * afterward"; "N damage for each heads" is "N damage times the number of heads"; Energy discarded "from" a Pokémon is
+ * discarded "attached to" it; "N more damage times the amount of [type] Energy" is "N more damage for each [type] Energy";
+ * "this Pokémon's attacks do N more damage" next turn is "each of this Pokémon's attacks does N more damage". A GX attack's
+ * reminder ("You can't use more than 1 GX attack in a game.") is left out: the GX rule is the attack name's (isGXAttack).
  */
-export function matchTemplate(text: string, name: string, damage: number, cost: string[], xy = false): TemplateUse | { misfit: string } | null {
-  const printed = normText(text, name);
+const smWording = (t: string) =>
+  t
+    .replace(/\.? ?\(you can't use more than 1 gx attack in a game\.\)$/, '')
+    .replace(/\btheir\b/g, 'his or her')
+    .replace(/^during your next turn, @'s attacks do (\d+) more damage to\b/, "during your next turn, each of @'s attacks does $1 more damage to")
+    .replace(/\bthey\b/g, 'he or she')
+    .replace(/\. then, shuffle your deck(?=\.|$)/g, '. shuffle your deck afterward')
+    .replace(/\bthis attack does (\d+) damage for each heads\b/g, 'this attack does $1 damage times the number of heads')
+    .replace(/\b(discard (?:an?|all|\d+) (?:[a-z]+ )?energy(?: and an? [a-z]+ energy)?) from\b/g, '$1 attached to')
+    .replace(/\b(\d+) more damage times the amount of ((?:[a-z]+ )?energy)\b/g, '$1 more damage for each $2')
+    // Spelunk's "put them back in any order" is on top of the deck; Gnaw Through's and Obsidian Fang's Tools "from" the
+    // Active Pokémon are those attached to it (with no damage, before or after it is the same).
+    .replace(/^look at the top (\d+) cards of your deck and put them back in any order$/, 'look at the top $1 cards of your deck and put them back on top of your deck in any order')
+    .replace(/^(?:before doing damage, )?discard all pokemon tool cards from your opponent's active pokemon$/, "before doing damage, discard all pokemon tool cards attached to your opponent's active pokemon")
+    // Guard Press's "takes 20 less damage from attacks" and Ferocious Bellow's "attacks do 50 less damage" next turn are the older reductions.
+    .replace(/^during your opponent's next turn, @ takes (\d+) less damage from attacks \(after applying weakness and resistance\)$/, "during your opponent's next turn, any damage done to @ by attacks is reduced by $1 (after applying weakness and resistance)")
+    .replace(/^during your opponent's next turn, the defending pokemon's attacks do (\d+) less damage \(before applying weakness and resistance\)$/, "during your opponent's next turn, any damage done by attacks from the defending pokemon is reduced by $1 (before applying weakness and resistance)");
+
+/**
+ * The template an attack's wording matches, if any (for the generator): its key and arguments, or why the wording didn't fit.
+ * `xy`: an XY series card, read in the older words by xyWording; `sm`: a Sun & Moon series card (also `xy`), read in the XY
+ * series' words first by smWording.
+ */
+export function matchTemplate(text: string, name: string, damage: number, cost: string[], xy = false, sm = false): TemplateUse | { misfit: string } | null {
+  const printed = sm ? smWording(normText(text, name)) : normText(text, name);
   const older = xy ? xyWording(printed, damage) : olderWording(printed, damage);
   for (const [key, template] of Object.entries(ATTACK_TEMPLATES)) {
     if (template.xy ? !xy : template.notXy && xy) continue;

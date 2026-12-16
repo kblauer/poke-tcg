@@ -1,4 +1,4 @@
-import type { Attack, CardLibrary } from './cards.js';
+import type { Attack, CardLibrary, EnergyType } from './cards.js';
 import { DEFAULT_CPU_DIFFICULTY, type CpuDifficulty } from './cpu/index.js';
 import { recallsAttacks } from './attacks.js';
 import { attackDamageRanges, type DamageRange } from './cpu/shared.js';
@@ -73,6 +73,8 @@ export interface PlayerView {
     discard: CardInstance[];
     /** Its Lost Zone (Lost Link), when it has cards. */
     lostZone?: CardInstance[];
+    /** Its GX marker is turned over: it has used its GX attack this game (PlayerState's `gxUsed`). */
+    gxUsed?: boolean;
     active: InPlayPokemon | null;
     /** Fixed slots; null = empty. */
     bench: (InPlayPokemon | null)[];
@@ -98,6 +100,13 @@ export interface PlayerView {
     powerTurns?: Record<string, number>;
     /** The last turn one of their Pokémon was Knocked Out (Minus Charge). */
     knockedOutTurn?: number;
+    /** The types of their Pokémon Knocked Out lately (Diantha). */
+    knockedOutTypes?: { turn: number; types: EnergyType[] };
+    /** The last turn one of their Pokémon-GX or Pokémon-EX was Knocked Out (Cat Walk). */
+    gxKnockedOutTurn?: number;
+    /** The Supporter cards they played from the hand this turn (Shinobi Mastery), and Lt. Surge's Strategy's turn. */
+    supportersPlayed?: { turn: number; names: string[] };
+    surgeTurn?: number;
     /** A search this player must finish, with the cards it reveals to them. */
     pendingChoice: PendingChoiceView | null;
     /** Last turn this player can't play Trainer cards (Headache). */
@@ -136,6 +145,10 @@ export interface PlayerView {
     discard: CardInstance[];
     /** Its Lost Zone (Lost Link), when it has cards. */
     lostZone?: CardInstance[];
+    /** Its GX marker is turned over: it has used its GX attack this game (PlayerState's `gxUsed`). */
+    gxUsed?: boolean;
+    /** The last turn it played: "your opponent's last turn" (opponentsLastTurn, after an extra turn). */
+    lastTurnPlayed?: number;
     /** Last turn no Pokémon Powers work (Goop Gas Attack). */
     powersOffUntil?: number;
     /** Ancient Wind: every Poké-Body is ignored this turn. */
@@ -251,6 +264,10 @@ export function getPlayerView(state: GameState, playerId: PlayerId): PlayerView 
       ...(me.happyDanceTurn !== undefined && { happyDanceTurn: me.happyDanceTurn }),
       ...(me.powerTurns && { powerTurns: me.powerTurns }),
       ...(me.knockedOutTurn !== undefined && { knockedOutTurn: me.knockedOutTurn }),
+      ...(me.knockedOutTypes && { knockedOutTypes: me.knockedOutTypes }),
+      ...(me.gxKnockedOutTurn !== undefined && { gxKnockedOutTurn: me.gxKnockedOutTurn }),
+      ...(me.supportersPlayed && { supportersPlayed: me.supportersPlayed }),
+      ...(me.surgeTurn !== undefined && { surgeTurn: me.surgeTurn }),
       pendingChoice: pending,
       noTrainersUntil: me.noTrainersUntil,
       ...(me.supporterTurn !== undefined && { supporterTurn: me.supporterTurn }),
@@ -260,6 +277,7 @@ export function getPlayerView(state: GameState, playerId: PlayerId): PlayerView 
       ...(me.noItemsUntil !== undefined && { noItemsUntil: me.noItemsUntil }),
       ...(me.activeEnergyTurn !== undefined && { activeEnergyTurn: me.activeEnergyTurn }),
       ...(me.lostZone?.length && { lostZone: me.lostZone }),
+      ...(me.gxUsed && { gxUsed: true }),
       ...(me.ready && { ready: true }),
       ...(peek && { peek }),
       ...(recallsAttacks(state, me) && { recall: true }),
@@ -275,6 +293,8 @@ export function getPlayerView(state: GameState, playerId: PlayerId): PlayerView 
       ...(faceUp(opp).length && { faceUpPrizes: inOrder(opp) }),
       discard: opp.discard,
       ...(opp.lostZone?.length && { lostZone: opp.lostZone }),
+      ...(opp.gxUsed && { gxUsed: true }),
+      ...(opp.lastTurnPlayed !== undefined && { lastTurnPlayed: opp.lastTurnPlayed }),
       ...(opp.powersOffUntil !== undefined && { powersOffUntil: opp.powersOffUntil }),
       ...(opp.bodiesOffTurn !== undefined && { bodiesOffTurn: opp.bodiesOffTurn }),
       ...(opp.hexManiacTurn !== undefined && { hexManiacTurn: opp.hexManiacTurn }),

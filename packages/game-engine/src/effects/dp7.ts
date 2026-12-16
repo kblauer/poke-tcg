@@ -8,9 +8,9 @@
 import type { AttackContext, AttackEffect, ChoiceSpec } from '../attacks.js';
 import { hasType, isBasicEnergy, isTrainerCard, lookupCard, namesMatch } from '../cards.js';
 import { counts, energyPool, isSpecialEnergy, retreatCost, type InPlayPokemon, type Target } from '../engine.js';
-import { hasPowerOrBody, pokemonPower } from '../powers.js';
+import { hasPowerOrBody, pokemonPower, scoopUpBlocked } from '../powers.js';
 import { shuffle } from '../rng.js';
-import { evolvedFromName, inPlayDef, pokemonName, isEvolved, cardsOf, activeStadium, stadiumInPlay } from '../status.js';
+import { toDiscard, evolvedFromName, inPlayDef, pokemonName, isEvolved, cardsOf, activeStadium, stadiumInPlay } from '../status.js';
 import { benchedSlots, damageChosen, energyCards, headsUntilTails, inPlay, opponentBenchChoice, opponentSwitches, opponentTargets, same } from './common.js';
 import { DP1, discardOwnEnergy, removeDefenderEnergy } from './dp1.js';
 import { discardAtRandom, energyAmount } from './ex1.js';
@@ -88,7 +88,7 @@ export const DP7: Record<string, Record<string, AttackEffect>> = {
           for (const a of machines(p)) {
             if (n >= 4 || !ctx.canAffect(ctx.opp, p)) break;
             p.attached = p.attached!.filter((x) => x !== a);
-            ctx.opp.discard.push(a.card);
+            toDiscard(ctx.opp, a.card);
             ctx.log(`Discarded ${lookupCard(ctx.state.cards, a.card.defId).name} from ${pokemonName(ctx.state, p)}.`, ctx.opp.id);
             n++;
           }
@@ -103,6 +103,8 @@ export const DP7: Record<string, Record<string, AttackEffect>> = {
         const slot = ctx.choices.benchSlot;
         const p = slot === undefined || ctx.opp.bench.filter(Boolean).length < 4 ? null : ctx.opp.bench[slot];
         if (!p || !ctx.canAffect(ctx.opp, p)) return;
+        const blocked = scoopUpBlocked(ctx.state, ctx.opp, p);
+        if (blocked) return ctx.log(blocked, ctx.opp.id);
         ctx.opp.hand.push(...cardsOf(p));
         ctx.opp.bench[slot!] = null;
         ctx.log(`${pokemonName(ctx.state, p)} and its cards went back into the hand.`, ctx.opp.id);
@@ -122,7 +124,7 @@ export const DP7: Record<string, Record<string, AttackEffect>> = {
           const gone = p.energy.filter((e) => !e.provides && ctx.choices.energyUids?.includes(e.uid));
           if (!gone.length) continue;
           p.energy = p.energy.filter((e) => !gone.includes(e));
-          ctx.me.discard.push(...gone);
+          toDiscard(ctx.me, ...gone);
         }
       },
     },
@@ -241,7 +243,7 @@ export const DP7: Record<string, Record<string, AttackEffect>> = {
       run(ctx) {
         ctx.hit(40);
         const top = ctx.opp.deck.splice(0, headsUntilTails(ctx));
-        ctx.opp.discard.push(...top);
+        toDiscard(ctx.opp, ...top);
         if (top.length) ctx.log(`Discarded the top ${top.length} card${top.length === 1 ? '' : 's'} of the deck.`, ctx.opp.id);
       },
     },
@@ -548,7 +550,7 @@ export const DP7: Record<string, Record<string, AttackEffect>> = {
         const gone = ctx.me.hand.filter((c) => energyCardOf(ctx.state.cards, c, 'lightning')).slice(0, 2);
         if (gone.length < 2) return ctx.log('Voltage Shoot did nothing: you need 2 Lightning Energy cards in your hand.');
         ctx.me.hand = ctx.me.hand.filter((c) => !gone.includes(c));
-        ctx.me.discard.push(...gone);
+        toDiscard(ctx.me, ...gone);
         ctx.log('Discarded 2 Lightning Energy cards from the hand.');
         damageChosen(ctx, ctx.choices.oppTarget ?? 'active', 80);
       },
@@ -561,7 +563,7 @@ export const DP7: Record<string, Record<string, AttackEffect>> = {
         ctx.hit(100);
         const top = ctx.opp.deck.shift();
         if (top) {
-          ctx.opp.discard.push(top);
+          toDiscard(ctx.opp, top);
           ctx.log(`Discarded ${lookupCard(ctx.state.cards, top.defId).name} from the top of the deck.`, ctx.opp.id);
         }
         discardAtRandom(ctx);

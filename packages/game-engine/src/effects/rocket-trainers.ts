@@ -8,7 +8,7 @@
 import { conditionProof, isBasicEnergy, isPokemonCard, lookupCard } from '../cards.js';
 import { afflictionBlocked, type CardInstance, type GameState, type InPlayPokemon, type PlayerState } from '../engine.js';
 import { powerActive, trainerProof } from '../powers.js';
-import { addLog, effectId, flipCoin, inPlayDef, openBenchSlot, pokemonName, activeStadium } from '../status.js';
+import { toDiscard, addLog, effectId, flipCoin, inPlayDef, openBenchSlot, pokemonName, activeStadium } from '../status.js';
 import { otherHandCards, type EnergyEffect, type TrainerEffect } from '../trainers.js';
 import { powerEffect } from './index.js';
 
@@ -78,7 +78,7 @@ export const ROCKET_TRAINERS: Record<string, TrainerEffect> = {
     choices: (s) => [{ kind: 'cards', field: 'handUids', min: 1, max: 1, options: otherHandCards(s), prompt: 'Choose a card from your hand to discard' }],
     play(ctx) {
       const discarded = ctx.fromHand(ctx.me, ctx.choices.handUids!);
-      ctx.me.discard.push(...discarded);
+      toDiscard(ctx.me, ...discarded);
       ctx.log(`Discarded ${discarded.map((c) => lookupCard(ctx.state.cards, c.defId).name).join(', ')}.`);
       const hand = ctx.opp.hand.splice(0);
       ctx.shuffleIntoDeck(ctx.opp, hand);

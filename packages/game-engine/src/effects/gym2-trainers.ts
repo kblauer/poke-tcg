@@ -11,7 +11,7 @@ import { isBasicEnergy, isBasicPokemon, isPokemonCard, lookupCard, type PokemonC
 import { newInPlay, type CardInstance, type InPlayPokemon, type PlayerState } from '../engine.js';
 import { pokemonAt, trainerProof } from '../powers.js';
 import { shuffle } from '../rng.js';
-import { addLog, openBenchSlot, pokemonName, activeStadium } from '../status.js';
+import { toDiscard, addLog, openBenchSlot, pokemonName, activeStadium } from '../status.js';
 import { controllable, otherHandCards, saffronTargets, targetsOf, type TrainerContext, type TrainerEffect, type TrainerSituation } from '../trainers.js';
 
 const names = (ctx: TrainerContext, cards: CardInstance[]) => cards.map((c) => lookupCard(ctx.state.cards, c.defId).name).join(', ');
@@ -112,7 +112,7 @@ export const GYM2_TRAINERS: Record<string, TrainerEffect> = {
       p.damage = 0;
       ctx.log(`Removed all damage counters from ${pokemonName(ctx.state, p)}.`);
       const hand = ctx.me.hand.splice(0);
-      ctx.me.discard.push(...hand);
+      toDiscard(ctx.me, ...hand);
       ctx.log(`Discarded the hand (${hand.length} card${hand.length === 1 ? '' : 's'}).`);
     },
   },
@@ -220,7 +220,7 @@ export const GYM2_TRAINERS: Record<string, TrainerEffect> = {
     ],
     play(ctx) {
       const energy = ctx.fromHand(ctx.me, ctx.choices.handUids!);
-      ctx.me.discard.push(...energy);
+      toDiscard(ctx.me, ...energy);
       ctx.log(`Discarded ${names(ctx, energy)}.`);
       const card = ctx.me.discard.find((c) => c.uid === ctx.choices.discardUids![0])!;
       ctx.me.discard = ctx.me.discard.filter((c) => c !== card);
@@ -235,7 +235,7 @@ export const GYM2_TRAINERS: Record<string, TrainerEffect> = {
     choices: (s) => [{ kind: 'cards', field: 'handUids', min: 1, max: 1, options: otherHandCards(s), prompt: 'Choose a card from your hand to discard' }],
     play(ctx) {
       const discarded = ctx.fromHand(ctx.me, ctx.choices.handUids!);
-      ctx.me.discard.push(...discarded);
+      toDiscard(ctx.me, ...discarded);
       ctx.log(`Discarded ${names(ctx, discarded)}.`);
       ctx.pend({ kind: 'pickFromDeck', source: "Misty's Tears", filter: 'energyType', type: 'water', reveal: true, optional: true, count: 2 });
     },
@@ -295,7 +295,7 @@ export const GYM2_TRAINERS: Record<string, TrainerEffect> = {
       });
       ctx.log(`The top cards were ${names(ctx, top)}.`);
       ctx.me.hand.push(...fire);
-      ctx.me.discard.push(...top.filter((c) => !fire.includes(c)));
+      toDiscard(ctx.me, ...top.filter((c) => !fire.includes(c)));
       ctx.log(`Put ${fire.length} Fire Energy card${fire.length === 1 ? '' : 's'} into the hand and discarded the rest.`);
     },
   },

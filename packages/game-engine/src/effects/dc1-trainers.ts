@@ -17,6 +17,7 @@ import { isBasicEnergy, isPokemonCard, lookupCard, type Attack, type PokemonCard
 import { def, otherHandCards, type EnergyEffect, type TrainerEffect, type TrainerSituation } from '../trainers.js';
 import { teamPokemon } from './dc1.js';
 import { tool } from './neo1-trainers.js';
+import { toDiscard } from '../status.js';
 
 /** A Pokémon Tool whose attack only a Pokémon with `team` in its name can use (Aqua Diffuser, Magma Pointer). */
 const teamTool = (name: string, team: string, technicalMachine: Attack): TrainerEffect => ({ ...tool(name), technicalMachine, machineFor: (d) => d.name.includes(team) });
@@ -29,7 +30,7 @@ const grunt = (team: string): TrainerEffect => ({
   play(ctx) {
     const [card] = ctx.fromHand(ctx.me, ctx.choices.handUids!);
     if (!card) return;
-    ctx.me.discard.push(card);
+    toDiscard(ctx.me, card);
     const d = lookupCard(ctx.state.cards, card.defId);
     ctx.log(`Discarded ${d.name}.`);
     ctx.draw(ctx.me, isPokemonCard(d) && d.name.includes(team) ? 4 : 3);

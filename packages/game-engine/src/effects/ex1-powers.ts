@@ -9,7 +9,7 @@
 import { isBasicEnergy, lookupCard, type CardLibrary, type EnergyType } from '../cards.js';
 import { activeLocked, isEnergyCardOf, type CardInstance } from '../engine.js';
 import { attachBlocked, discardsLocked, energyFromHand, type PowerEffect } from '../powers.js';
-import { addLog, clearSpecialConditions, hasSpecialCondition, pokemonName } from '../status.js';
+import { toDiscard, addLog, clearSpecialConditions, hasSpecialCondition, pokemonName } from '../status.js';
 import { swapActive } from '../trainers.js';
 import { BASE1_POWERS } from './base1-powers.js';
 import { onlyActive, POKE_BODY } from './common.js';
@@ -79,7 +79,7 @@ export const EX1_POWERS: Record<string, PowerEffect> = {
       const card = ctx.me.hand.find((c) => c.uid === ctx.choices.cardUid);
       if (!card) return;
       ctx.me.hand = ctx.me.hand.filter((c) => c !== card);
-      ctx.me.discard.push(card);
+      toDiscard(ctx.me, card);
       ctx.log(`Discarded ${lookupCard(ctx.state.cards, card.defId).name} from the hand.`);
       if (ctx.me.deck.length) ctx.pend({ kind: 'drawCount', source: 'Energy Draw', max: 3 });
     },

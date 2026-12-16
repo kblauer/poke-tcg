@@ -11,7 +11,7 @@
 import { isPokemonCard, lookupCard, type PokemonCardDef } from '../cards.js';
 import { activeLock, counts, discardTheirEnergy, energyPool, evolvesOnto, type InPlayPokemon } from '../engine.js';
 import { energyKept, evolutionBlocked, pokemonAt, trainerProof } from '../powers.js';
-import { energyProtected, inPlayDef, pokemonName } from '../status.js';
+import { toDiscard, energyProtected, inPlayDef, pokemonName } from '../status.js';
 import { targetsOf, type EnergyEffect, type TrainerEffect, type TrainerSituation } from '../trainers.js';
 import { shuffleIntoDeck } from './dp1.js';
 import { ECARD1_TRAINERS } from './ecard1-trainers.js';
@@ -128,7 +128,7 @@ export const XY1_TRAINERS: Record<string, TrainerEffect> = {
       const gone = energy.find((e) => ctx.choices.energyUids?.includes(e.uid)) ?? energy[0];
       if (!gone) return;
       p.energy = p.energy.filter((e) => e !== gone);
-      ctx.me.discard.push(gone);
+      toDiscard(ctx.me, gone);
       ctx.log(`Discarded ${lookupCard(ctx.state.cards, gone.defId).name} from ${pokemonName(ctx.state, p)}.`);
     },
   },

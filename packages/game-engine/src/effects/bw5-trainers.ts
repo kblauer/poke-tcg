@@ -11,7 +11,7 @@ import { hasType, isBasicEnergy, isBenchable, lookupCard } from '../cards.js';
 import { discardTheirEnergy, isSpecialEnergy, type CardInstance, type Target } from '../engine.js';
 import { energyKept, evolutionBlocked, offerChainReaction, playedFromHand, pokemonAt, primalBlock } from '../powers.js';
 import { shuffle } from '../rng.js';
-import { energyProtected, inPlayDef, openBenchSlot, pokemonName, activeStadium } from '../status.js';
+import { toDiscard, energyProtected, inPlayDef, openBenchSlot, pokemonName, activeStadium } from '../status.js';
 import { def, evolveWith, otherHandCards, own, targetsOf, theirs, type TrainerEffect, type TrainerSituation } from '../trainers.js';
 import { randomHandToDeck } from './bw5.js';
 import { fossilItem } from './bw3-trainers.js';
@@ -147,7 +147,7 @@ export const BW5_TRAINERS: Record<string, TrainerEffect> = {
     choices: (s) => [{ kind: 'cards', field: 'handUids', min: 2, max: 2, options: otherHandCards(s), prompt: 'Choose 2 cards to discard from your hand' }],
     play(ctx) {
       const gone = ctx.fromHand(ctx.me, ctx.choices.handUids!);
-      ctx.me.discard.push(...gone);
+      toDiscard(ctx.me, ...gone);
       ctx.log(`Discarded ${gone.map((c) => def(ctx.state, c).name).join(', ')}.`);
       if (ctx.me.deck.length) ctx.pend({ kind: 'pickFromDeck', source: 'Ultra Ball', filter: 'pokemon', reveal: true });
     },

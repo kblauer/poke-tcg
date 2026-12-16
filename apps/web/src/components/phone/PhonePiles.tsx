@@ -4,6 +4,7 @@ import { SMALL_CARD } from '../../utils/layout';
 import { Card } from '../Card';
 import { CardBack } from '../CardBack';
 import { DiscardPane, type ZoneAbilities } from '../DiscardPane';
+import { GxMarker, LostZonePile } from '../LostZonePile';
 
 /** A pile's size: small cards inside take --card-pile (index.css, .phone-cards) as their width. */
 const PILE = `relative shrink-0 [--card-sm:var(--card-pile)] ${SMALL_CARD}`;
@@ -56,7 +57,8 @@ export function PhonePrizes({ count, owner, faceUp }: { count: number; owner: st
 /**
  * The phone layout's piles, right of the Active Pokémon (agreed): the Prize cards (`prizes`, PhonePrizes) above the
  * deck, and the discard pile, half as big again, to their left, centred on them; each with its count. A tap on the
- * discard pile spreads it out to look through (DiscardPane).
+ * discard pile spreads it out to look through (DiscardPane). The Lost Zone, once it has cards, is a small pile at the
+ * discard pile's left corner (LostZonePile), and the GX marker a tag on the deck once the GX attack is used.
  */
 export function PhonePiles({
   deckCount,
@@ -65,6 +67,8 @@ export function PhonePiles({
   owner,
   prizes,
   abilities,
+  lostZone,
+  gxUsed,
 }: {
   deckCount: number;
   discard: CardInstance[];
@@ -73,6 +77,9 @@ export function PhonePiles({
   prizes: ReactNode;
   /** The player's own: Abilities used from the discard pile (DiscardPane). */
   abilities?: ZoneAbilities;
+  lostZone?: CardInstance[];
+  /** The GX marker is turned over (PlayerView's `gxUsed`). */
+  gxUsed?: boolean;
 }) {
   const [browsing, setBrowsing] = useState(false);
   const top = discard.at(-1);
@@ -87,12 +94,18 @@ export function PhonePiles({
           <Stack count={0} mine={false} />
         )}
         <Count>{discard.length}</Count>
+        <LostZonePile lostZone={lostZone} cards={cards} owner={owner} inner="left" />
       </div>
       <div className="flex flex-col gap-2.5">
         {prizes}
         <div className={PILE} title={`${owner} deck: ${deckCount}`}>
           <Stack count={deckCount} mine={owner === 'Your'} />
           <Count>{deckCount}</Count>
+          {gxUsed && (
+            <div className="absolute -top-1.5 left-1/2 -translate-x-1/2">
+              <GxMarker used={gxUsed} owner={owner} />
+            </div>
+          )}
         </div>
       </div>
       {browsing && <DiscardPane title={`${owner} discard pile`} discard={discard} cards={cards} onClose={() => setBrowsing(false)} abilities={abilities} />}

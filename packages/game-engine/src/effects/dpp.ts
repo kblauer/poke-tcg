@@ -9,7 +9,7 @@ import { isPokemonCard, lookupCard } from '../cards.js';
 import { type InPlayPokemon, type Target } from '../engine.js';
 import { pokemonPower } from '../powers.js';
 import { shuffle } from '../rng.js';
-import { countersMoved, inPlayDef, pokemonName, cardsOf } from '../status.js';
+import { countersMoved, inPlayDef, pokemonName, cardsOf, opponentsLastTurn } from '../status.js';
 import { benchedSlots, damageChosen, energyCards, inPlay, opponentBenchChoice, opponentTargets, same } from './common.js';
 import { DP1, discardOwnEnergy } from './dp1.js';
 import { DP2 } from './dp2.js';
@@ -161,7 +161,7 @@ export const DPP: Record<string, Record<string, AttackEffect>> = {
   'dpp-DP41': {
     'Poison Revenge': {
       run(ctx) {
-        const revenge = ctx.me.knockedOutByAttack === ctx.turn - 1;
+        const revenge = ctx.me.knockedOutByAttack === opponentsLastTurn(ctx.turn, ctx.opp.lastTurnPlayed);
         ctx.hit(revenge ? 60 : 20);
         if (revenge) ctx.inflict('poisoned');
       },

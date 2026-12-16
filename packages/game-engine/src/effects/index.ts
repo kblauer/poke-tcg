@@ -229,16 +229,61 @@ import { XY12_TRAINERS } from './xy12-trainers.js';
 import { XYP } from './xyp.js';
 import { XYP_POWERS } from './xyp-powers.js';
 import { XYP_TRAINERS } from './xyp-trainers.js';
+import { SM1 } from './sm1.js';
+import { SM1_POWERS } from './sm1-powers.js';
+import { SM1_TRAINERS } from './sm1-trainers.js';
+import { SM2 } from './sm2.js';
+import { SM2_POWERS } from './sm2-powers.js';
+import { SM2_TRAINERS } from './sm2-trainers.js';
+import { SM3 } from './sm3.js';
+import { SM3_POWERS } from './sm3-powers.js';
+import { SM3_TRAINERS } from './sm3-trainers.js';
+import { SM4 } from './sm4.js';
+import { SM4_POWERS } from './sm4-powers.js';
+import { SM4_TRAINERS } from './sm4-trainers.js';
+import { SM5 } from './sm5.js';
+import { SM5_POWERS } from './sm5-powers.js';
+import { SM5_TRAINERS } from './sm5-trainers.js';
+import { SM6 } from './sm6.js';
+import { SM6_POWERS } from './sm6-powers.js';
+import { SM6_ENERGY, SM6_TRAINERS } from './sm6-trainers.js';
+import { SM7 } from './sm7.js';
+import { SM7_POWERS } from './sm7-powers.js';
+import { SM7_TRAINERS } from './sm7-trainers.js';
+import { SM8 } from './sm8.js';
+import { SM8_POWERS } from './sm8-powers.js';
+import { SM8_TRAINERS } from './sm8-trainers.js';
+import { SM9 } from './sm9.js';
+import { SM9_POWERS } from './sm9-powers.js';
+import { SM9_TRAINERS } from './sm9-trainers.js';
+import { SM10 } from './sm10.js';
+import { SM10_POWERS } from './sm10-powers.js';
+import { SM10_ENERGY, SM10_TRAINERS } from './sm10-trainers.js';
+import { SM11 } from './sm11.js';
+import { SM11_POWERS } from './sm11-powers.js';
+import { SM11_ENERGY, SM11_TRAINERS } from './sm11-trainers.js';
+import { DET1, DET1_FIRST_PRINTS, DET1_POWERS } from './det1.js';
+import { SM115 } from './sm115.js';
+import { SM115_FIRST_PRINTS, SM115_POWERS } from './sm115-powers.js';
+import { SM115_TRAINERS } from './sm115-trainers.js';
+import { SMA, SMA_FIRST_PRINTS, SMA_POWERS } from './sma.js';
+import { SM12 } from './sm12.js';
+import { SM12_POWERS } from './sm12-powers.js';
+import { SM12_TRAINERS } from './sm12-trainers.js';
+import { SMP, SMP_FIRST_PRINTS, SMP_REPRINTS } from './smp.js';
+import { SMP_POWERS } from './smp-powers.js';
 import { BW_REPRINTS } from './bw-reprints.js';
 import { EX_TEMPLATE_DATA } from './ex-template-data.js';
 import { templateEffects } from './ex-templates.js';
 
 /** Effects by card id, then attack name. Base Set 2's and Legendary Collection's are their originals' (base4.ts, lc.ts). */
-const ORIGINAL_EFFECTS: Record<string, Record<string, AttackEffect>> = { ...BASE1, ...JUNGLE, ...FOSSIL, ...PROMOS, ...ROCKET, ...GYM1, ...GYM2, ...NEO1, ...NEO2, ...SI1, ...NEO3, ...NEO4, ...ECARD1, ...ECARD2, ...ECARD3, ...EX1, ...EX2, ...EX3, ...EX4, ...EX5, ...EX6, ...EX7, ...EX8, ...EX9, ...EX10, ...EX11, ...EX12, ...EX13, ...EX14, ...EX15, ...EX16, ...DP1, ...DP2, ...DP3, ...DP4, ...DP5, ...DP6, ...DP7, ...DPP, ...PL1, ...PL2, ...PL3, ...PL4, ...HGSS1, ...HGSS2, ...HGSS3, ...HGSS4, ...HGSSP, ...COL1, ...BW1, ...BW2, ...BW3, ...BW4, ...BW5, ...BW6, ...DV1,...BW7, ...BW8, ...BW9, ...BW10, ...BW11, ...XY1, ...XY2, ...XY3, ...XY4, ...XY5, ...DC1, ...XY6, ...XY7, ...XY8, ...XY9, ...G1, ...XY10, ...XY11, ...XY12, ...XYP };
+const ORIGINAL_EFFECTS: Record<string, Record<string, AttackEffect>> = { ...BASE1, ...JUNGLE, ...FOSSIL, ...PROMOS, ...ROCKET, ...GYM1, ...GYM2, ...NEO1, ...NEO2, ...SI1, ...NEO3, ...NEO4, ...ECARD1, ...ECARD2, ...ECARD3, ...EX1, ...EX2, ...EX3, ...EX4, ...EX5, ...EX6, ...EX7, ...EX8, ...EX9, ...EX10, ...EX11, ...EX12, ...EX13, ...EX14, ...EX15, ...EX16, ...DP1, ...DP2, ...DP3, ...DP4, ...DP5, ...DP6, ...DP7, ...DPP, ...PL1, ...PL2, ...PL3, ...PL4, ...HGSS1, ...HGSS2, ...HGSS3, ...HGSS4, ...HGSSP, ...COL1, ...BW1, ...BW2, ...BW3, ...BW4, ...BW5, ...BW6, ...DV1,...BW7, ...BW8, ...BW9, ...BW10, ...BW11, ...XY1, ...XY2, ...XY3, ...XY4, ...XY5, ...DC1, ...XY6, ...XY7, ...XY8, ...XY9, ...G1, ...XY10, ...XY11, ...XY12, ...XYP, ...SM1, ...SM2, ...SM3, ...SM4, ...SM5, ...SM6, ...SM7, ...SM8, ...SM9, ...DET1, ...SM10, ...SM11, ...SM115, ...SMA, ...SM12, ...SMP };
 /** The Black & White series' word-for-word reprints (bw-reprints.ts), with their first print's effects. */
-const bwReprints = <T>(table: Record<string, T>): Record<string, T> => Object.fromEntries(Object.entries(BW_REPRINTS).flatMap(([later, first]) => (table[first] ? [[later, table[first]!]] : [])));
+const bwReprints = <T>(table: Record<string, T>, reprints: Record<string, string> = BW_REPRINTS): Record<string, T> => Object.fromEntries(Object.entries(reprints).flatMap(([later, first]) => (table[first] ? [[later, table[first]!]] : [])));
+/** Gen 7 cards whose Ability or Trainer effect is an earlier card's, worded a little differently by TCGdex (the Shiny Vault's straight apostrophes and reminders), so the generator misses them; and SM Black Star Promos played as a later print keyed in its own set (SMP_REPRINTS, their attacks too) or as an older card in the same words. */
+const FIRST_PRINTS: Record<string, string> = { ...SMA_FIRST_PRINTS, ...SM115_FIRST_PRINTS, ...DET1_FIRST_PRINTS, ...SMP_FIRST_PRINTS, ...SMP_REPRINTS };
 
-const EFFECTS: Record<string, Record<string, AttackEffect>> = { ...ORIGINAL_EFFECTS, ...base4Reprints(ORIGINAL_EFFECTS), ...lcAttacks(ORIGINAL_EFFECTS), ...bwReprints(ORIGINAL_EFFECTS) };
+const EFFECTS: Record<string, Record<string, AttackEffect>> = { ...ORIGINAL_EFFECTS, ...base4Reprints(ORIGINAL_EFFECTS), ...lcAttacks(ORIGINAL_EFFECTS), ...bwReprints(ORIGINAL_EFFECTS), ...bwReprints(ORIGINAL_EFFECTS, SMP_REPRINTS) };
 
 /**
  * The later EX sets' and Gen 4's attacks worded as one of the shared wordings (ex-templates.ts), under a set's own effects, which have
@@ -260,21 +305,23 @@ const printOf = (defId: string) => (defId.endsWith('-reverse') ? defId.slice(0, 
 export const attackEffect = (defId: string, attackName: string): AttackEffect | undefined => effectsOf(printOf(defId))?.[attackName];
 
 /** Pokémon Power effects by card id (WOTC cards have at most one power). Base Set 2's and Legendary Collection's are their originals' (LC's stop with any Special Condition). */
-const ORIGINAL_POWERS: Record<string, PowerEffect> = { ...BASE1_POWERS, ...JUNGLE_POWERS, ...FOSSIL_POWERS, ...PROMO_POWERS, ...ROCKET_POWERS, ...GYM1_POWERS, ...GYM2_POWERS, ...NEO1_POWERS, ...NEO2_POWERS, ...NEO3_POWERS, ...NEO4_POWERS, ...ECARD1_POWERS, ...ECARD2_POWERS, ...ECARD3_POWERS, ...EX1_POWERS, ...EX2_POWERS, ...EX3_POWERS, ...EX4_POWERS, ...EX5_POWERS, ...EX6_POWERS, ...EX7_POWERS, ...EX8_POWERS, ...EX9_POWERS, ...EX10_POWERS, ...EX11_POWERS, ...EX12_POWERS, ...EX13_POWERS, ...EX14_POWERS, ...EX15_POWERS, ...EX16_POWERS, ...DP1_POWERS, ...DP2_POWERS, ...DP3_POWERS, ...DP4_POWERS, ...DP5_POWERS, ...DP6_POWERS, ...DP7_POWERS, ...DPP_POWERS, ...PL1_POWERS, ...PL2_POWERS, ...PL3_POWERS, ...PL4_POWERS, ...HGSS1_POWERS, ...HGSS2_POWERS, ...HGSS3_POWERS, ...HGSS4_POWERS, ...HGSSP_POWERS, ...COL1_POWERS, ...BW1_POWERS, ...BW2_POWERS, ...BW3_POWERS, ...BW4_POWERS, ...BW5_POWERS, ...BW6_POWERS, ...DV1_POWERS,...BW7_POWERS, ...BW8_POWERS, ...BW9_POWERS, ...BW10_POWERS, ...BW11_POWERS, ...XY1_POWERS, ...XY2_POWERS, ...XY3_POWERS, ...XY4_POWERS, ...XY5_POWERS, ...DC1_POWERS, ...XY6_POWERS, ...XY7_POWERS, ...XY8_POWERS, ...XY9_POWERS, ...G1_POWERS, ...XY10_POWERS, ...XY11_POWERS, ...XY12_POWERS, ...XYP_POWERS };
-const POWERS: Record<string, PowerEffect> = { ...ORIGINAL_POWERS, ...base4Reprints(ORIGINAL_POWERS), ...lcPowers(ORIGINAL_POWERS), ...bwReprints(ORIGINAL_POWERS) };
+const ORIGINAL_POWERS: Record<string, PowerEffect> = { ...BASE1_POWERS, ...JUNGLE_POWERS, ...FOSSIL_POWERS, ...PROMO_POWERS, ...ROCKET_POWERS, ...GYM1_POWERS, ...GYM2_POWERS, ...NEO1_POWERS, ...NEO2_POWERS, ...NEO3_POWERS, ...NEO4_POWERS, ...ECARD1_POWERS, ...ECARD2_POWERS, ...ECARD3_POWERS, ...EX1_POWERS, ...EX2_POWERS, ...EX3_POWERS, ...EX4_POWERS, ...EX5_POWERS, ...EX6_POWERS, ...EX7_POWERS, ...EX8_POWERS, ...EX9_POWERS, ...EX10_POWERS, ...EX11_POWERS, ...EX12_POWERS, ...EX13_POWERS, ...EX14_POWERS, ...EX15_POWERS, ...EX16_POWERS, ...DP1_POWERS, ...DP2_POWERS, ...DP3_POWERS, ...DP4_POWERS, ...DP5_POWERS, ...DP6_POWERS, ...DP7_POWERS, ...DPP_POWERS, ...PL1_POWERS, ...PL2_POWERS, ...PL3_POWERS, ...PL4_POWERS, ...HGSS1_POWERS, ...HGSS2_POWERS, ...HGSS3_POWERS, ...HGSS4_POWERS, ...HGSSP_POWERS, ...COL1_POWERS, ...BW1_POWERS, ...BW2_POWERS, ...BW3_POWERS, ...BW4_POWERS, ...BW5_POWERS, ...BW6_POWERS, ...DV1_POWERS,...BW7_POWERS, ...BW8_POWERS, ...BW9_POWERS, ...BW10_POWERS, ...BW11_POWERS, ...XY1_POWERS, ...XY2_POWERS, ...XY3_POWERS, ...XY4_POWERS, ...XY5_POWERS, ...DC1_POWERS, ...XY6_POWERS, ...XY7_POWERS, ...XY8_POWERS, ...XY9_POWERS, ...G1_POWERS, ...XY10_POWERS, ...XY11_POWERS, ...XY12_POWERS, ...XYP_POWERS, ...SM1_POWERS, ...SM2_POWERS, ...SM3_POWERS, ...SM4_POWERS, ...SM5_POWERS, ...SM6_POWERS, ...SM7_POWERS, ...SM8_POWERS, ...SM9_POWERS, ...DET1_POWERS, ...SM10_POWERS, ...SM11_POWERS, ...SM115_POWERS, ...SMA_POWERS, ...SM12_POWERS, ...SMP_POWERS };
+const REPRINTED_POWERS: Record<string, PowerEffect> = { ...ORIGINAL_POWERS, ...base4Reprints(ORIGINAL_POWERS), ...lcPowers(ORIGINAL_POWERS), ...bwReprints(ORIGINAL_POWERS) };
+const POWERS: Record<string, PowerEffect> = { ...REPRINTED_POWERS, ...bwReprints(REPRINTED_POWERS, FIRST_PRINTS) };
 
 /** The behaviour of the card's Pokémon Power, if it's implemented. */
 export const powerEffect = (defId: string): PowerEffect | undefined => POWERS[printOf(defId)];
 
 /** Trainer card effects by card id. Base Set 2's and Legendary Collection's are their originals'. */
-const ORIGINAL_TRAINERS: Record<string, TrainerEffect> = { ...BASE1_TRAINERS, ...JUNGLE_TRAINERS, ...FOSSIL_TRAINERS, ...NEO1_TRAINERS, ...NEO2_TRAINERS, ...NEO3_TRAINERS, ...NEO4_TRAINERS, ...PROMO_TRAINERS, ...ROCKET_TRAINERS, ...GYM1_TRAINERS, ...GYM2_TRAINERS, ...ECARD1_TRAINERS, ...ECARD2_TRAINERS, ...ECARD3_TRAINERS, ...EX1_TRAINERS, ...EX2_TRAINERS, ...EX3_TRAINERS, ...EX4_TRAINERS, ...EX5_TRAINERS, ...EX6_TRAINERS, ...EX7_TRAINERS, ...EX8_TRAINERS, ...EX9_TRAINERS, ...EX10_TRAINERS, ...EX11_TRAINERS, ...EX12_TRAINERS, ...EX13_TRAINERS, ...EX14_TRAINERS, ...EX15_TRAINERS, ...EX16_TRAINERS, ...DP1_TRAINERS, ...DP2_TRAINERS, ...DP3_TRAINERS, ...DP4_TRAINERS, ...DP5_TRAINERS, ...DP6_TRAINERS, ...DP7_TRAINERS, ...DPP_TRAINERS, ...PL1_TRAINERS, ...PL2_TRAINERS, ...PL3_TRAINERS, ...PL4_TRAINERS, ...HGSS1_TRAINERS, ...HGSS2_TRAINERS, ...HGSS3_TRAINERS, ...HGSS4_TRAINERS, ...COL1_TRAINERS, ...BW1_TRAINERS, ...BW2_TRAINERS, ...BW3_TRAINERS, ...BW4_TRAINERS, ...BW5_TRAINERS, ...BW6_TRAINERS, ...DV1_TRAINERS,...BW10_TRAINERS, ...BW7_TRAINERS, ...BW8_TRAINERS, ...BW9_TRAINERS, ...BW11_TRAINERS, ...XY1_TRAINERS, ...XY2_TRAINERS, ...XY3_TRAINERS, ...XY4_TRAINERS, ...XY5_TRAINERS, ...DC1_TRAINERS, ...XY6_TRAINERS, ...XY7_TRAINERS, ...XY8_TRAINERS, ...XY9_TRAINERS, ...G1_TRAINERS, ...XY10_TRAINERS, ...XY11_TRAINERS, ...XY12_TRAINERS, ...XYP_TRAINERS };
-const TRAINERS: Record<string, TrainerEffect> = { ...ORIGINAL_TRAINERS, ...base4Reprints(ORIGINAL_TRAINERS), ...lcReprints(ORIGINAL_TRAINERS), ...bwReprints(ORIGINAL_TRAINERS) };
+const ORIGINAL_TRAINERS: Record<string, TrainerEffect> = { ...BASE1_TRAINERS, ...JUNGLE_TRAINERS, ...FOSSIL_TRAINERS, ...NEO1_TRAINERS, ...NEO2_TRAINERS, ...NEO3_TRAINERS, ...NEO4_TRAINERS, ...PROMO_TRAINERS, ...ROCKET_TRAINERS, ...GYM1_TRAINERS, ...GYM2_TRAINERS, ...ECARD1_TRAINERS, ...ECARD2_TRAINERS, ...ECARD3_TRAINERS, ...EX1_TRAINERS, ...EX2_TRAINERS, ...EX3_TRAINERS, ...EX4_TRAINERS, ...EX5_TRAINERS, ...EX6_TRAINERS, ...EX7_TRAINERS, ...EX8_TRAINERS, ...EX9_TRAINERS, ...EX10_TRAINERS, ...EX11_TRAINERS, ...EX12_TRAINERS, ...EX13_TRAINERS, ...EX14_TRAINERS, ...EX15_TRAINERS, ...EX16_TRAINERS, ...DP1_TRAINERS, ...DP2_TRAINERS, ...DP3_TRAINERS, ...DP4_TRAINERS, ...DP5_TRAINERS, ...DP6_TRAINERS, ...DP7_TRAINERS, ...DPP_TRAINERS, ...PL1_TRAINERS, ...PL2_TRAINERS, ...PL3_TRAINERS, ...PL4_TRAINERS, ...HGSS1_TRAINERS, ...HGSS2_TRAINERS, ...HGSS3_TRAINERS, ...HGSS4_TRAINERS, ...COL1_TRAINERS, ...BW1_TRAINERS, ...BW2_TRAINERS, ...BW3_TRAINERS, ...BW4_TRAINERS, ...BW5_TRAINERS, ...BW6_TRAINERS, ...DV1_TRAINERS,...BW10_TRAINERS, ...BW7_TRAINERS, ...BW8_TRAINERS, ...BW9_TRAINERS, ...BW11_TRAINERS, ...XY1_TRAINERS, ...XY2_TRAINERS, ...XY3_TRAINERS, ...XY4_TRAINERS, ...XY5_TRAINERS, ...DC1_TRAINERS, ...XY6_TRAINERS, ...XY7_TRAINERS, ...XY8_TRAINERS, ...XY9_TRAINERS, ...G1_TRAINERS, ...XY10_TRAINERS, ...XY11_TRAINERS, ...XY12_TRAINERS, ...XYP_TRAINERS, ...SM1_TRAINERS, ...SM2_TRAINERS, ...SM3_TRAINERS, ...SM4_TRAINERS, ...SM5_TRAINERS, ...SM6_TRAINERS, ...SM7_TRAINERS, ...SM8_TRAINERS, ...SM9_TRAINERS, ...SM10_TRAINERS, ...SM11_TRAINERS, ...SM115_TRAINERS, ...SM12_TRAINERS };
+const REPRINTED_TRAINERS: Record<string, TrainerEffect> = { ...ORIGINAL_TRAINERS, ...base4Reprints(ORIGINAL_TRAINERS), ...lcReprints(ORIGINAL_TRAINERS), ...bwReprints(ORIGINAL_TRAINERS) };
+const TRAINERS: Record<string, TrainerEffect> = { ...REPRINTED_TRAINERS, ...bwReprints(REPRINTED_TRAINERS, FIRST_PRINTS) };
 
 /** The behaviour of a Trainer card, if it's implemented. */
 export const trainerEffect = (defId: string): TrainerEffect | undefined => TRAINERS[printOf(defId)];
 
 /** Special Energy effects by card id (Team Rocket's, reprinted in Legendary Collection). */
-const ORIGINAL_ENERGY: Record<string, EnergyEffect> = { ...ROCKET_ENERGY, ...NEO1_ENERGY, ...NEO4_ENERGY, ...ECARD1_ENERGY, ...ECARD2_ENERGY, ...ECARD3_ENERGY, ...EX1_ENERGY, ...EX2_ENERGY, ...EX4_ENERGY, ...EX6_ENERGY, ...EX7_ENERGY, ...EX8_ENERGY, ...EX9_ENERGY, ...EX10_ENERGY, ...EX11_ENERGY, ...EX12_ENERGY, ...EX13_ENERGY, ...EX14_ENERGY, ...EX15_ENERGY, ...EX16_ENERGY, ...DP2_ENERGY, ...DP3_ENERGY, ...DP5_ENERGY, ...DP7_ENERGY, ...PL1_ENERGY, ...PL2_ENERGY, ...HGSS1_ENERGY, ...HGSS3_ENERGY, ...HGSS4_ENERGY, ...COL1_ENERGY, ...BW4_ENERGY, ...BW6_ENERGY,...BW8_ENERGY, ...XY1_ENERGY, ...XY3_ENERGY, ...XY4_ENERGY, ...XY5_ENERGY, ...DC1_ENERGY, ...XY6_ENERGY, ...XY7_ENERGY, ...XY8_ENERGY, ...XY9_ENERGY };
+const ORIGINAL_ENERGY: Record<string, EnergyEffect> = { ...ROCKET_ENERGY, ...NEO1_ENERGY, ...NEO4_ENERGY, ...ECARD1_ENERGY, ...ECARD2_ENERGY, ...ECARD3_ENERGY, ...EX1_ENERGY, ...EX2_ENERGY, ...EX4_ENERGY, ...EX6_ENERGY, ...EX7_ENERGY, ...EX8_ENERGY, ...EX9_ENERGY, ...EX10_ENERGY, ...EX11_ENERGY, ...EX12_ENERGY, ...EX13_ENERGY, ...EX14_ENERGY, ...EX15_ENERGY, ...EX16_ENERGY, ...DP2_ENERGY, ...DP3_ENERGY, ...DP5_ENERGY, ...DP7_ENERGY, ...PL1_ENERGY, ...PL2_ENERGY, ...HGSS1_ENERGY, ...HGSS3_ENERGY, ...HGSS4_ENERGY, ...COL1_ENERGY, ...BW4_ENERGY, ...BW6_ENERGY,...BW8_ENERGY, ...XY1_ENERGY, ...XY3_ENERGY, ...XY4_ENERGY, ...XY5_ENERGY, ...DC1_ENERGY, ...XY6_ENERGY, ...XY7_ENERGY, ...XY8_ENERGY, ...XY9_ENERGY, ...SM6_ENERGY, ...SM10_ENERGY, ...SM11_ENERGY };
 const ENERGY: Record<string, EnergyEffect> = { ...ORIGINAL_ENERGY, ...lcReprints(ORIGINAL_ENERGY), ...bwReprints(ORIGINAL_ENERGY) };
 
 /** What the special Energy card does when attached from the hand, if it does anything. */

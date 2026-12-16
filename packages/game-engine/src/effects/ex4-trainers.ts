@@ -10,7 +10,7 @@
 import { isPokemonCard, lookupCard, type Attack } from '../cards.js';
 import { activeLocked, type CardInstance, type Target } from '../engine.js';
 import { trainerProof } from '../powers.js';
-import { openBenchSlot, pokemonName, isEvolved, toolRoom, activeStadium } from '../status.js';
+import { toDiscard, openBenchSlot, pokemonName, isEvolved, toolRoom, activeStadium } from '../status.js';
 import { def, otherHandCards, own, swapActive, targetsOf, type EnergyEffect, type TrainerEffect, type TrainerSituation } from '../trainers.js';
 import { ECARD1_TRAINERS } from './ecard1-trainers.js';
 
@@ -22,7 +22,7 @@ const schemer = (team: string): TrainerEffect => ({
   play(ctx) {
     const [card] = ctx.fromHand(ctx.me, ctx.choices.handUids!);
     if (!card) return;
-    ctx.me.discard.push(card);
+    toDiscard(ctx.me, card);
     const name = lookupCard(ctx.state.cards, card.defId).name;
     ctx.log(`Discarded ${name}.`);
     ctx.draw(ctx.me, name.includes(team) ? 4 : 3);

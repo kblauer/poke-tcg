@@ -16,7 +16,7 @@
 import { isBasicPokemon, lookupCard } from '../cards.js';
 import { afflictBetweenTurns, type InPlayPokemon, type Target } from '../engine.js';
 import { energyFromHand, ownTargets, pokemonAt, type PowerEffect, type PowerSituation } from '../powers.js';
-import { addLog, clearSpecialConditions, countersMoved, pokemonName } from '../status.js';
+import { toDiscard, addLog, clearSpecialConditions, countersMoved, pokemonName } from '../status.js';
 import { swapActive } from '../trainers.js';
 import { ABILITY, inPlay, onlyBenched } from './common.js';
 import { energyCardOf } from './ex2.js';
@@ -51,7 +51,7 @@ export const BW7_POWERS: Record<string, PowerEffect> = {
     fromZone: 'hand',
     useFrom(ctx) {
       ctx.me.hand = ctx.me.hand.filter((c) => c !== ctx.card);
-      ctx.me.discard.push(ctx.card);
+      toDiscard(ctx.me, ctx.card);
       const p = ctx.me.active;
       if (!p) return;
       if (p.damage > 0) {

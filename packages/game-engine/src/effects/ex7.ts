@@ -79,7 +79,7 @@ export const copyAmong = (name: string, flip: boolean, among: (sides: CopySides,
 });
 
 /** Moves `card` from the Defending Pokémon to the opponent's Benched Pokémon in `slot` (Aqua Trick, Magnetic Lines). */
-function moveDefenderEnergy(ctx: AttackContext, uid: string | undefined, slot: number | undefined) {
+export function moveDefenderEnergy(ctx: AttackContext, uid: string | undefined, slot: number | undefined) {
   const card = ctx.defender.energy.find((e) => e.uid === uid);
   const to = slot === undefined ? null : ctx.opp.bench[slot];
   if (!card || !to) return;

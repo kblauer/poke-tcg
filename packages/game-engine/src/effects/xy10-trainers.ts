@@ -15,7 +15,7 @@
 import { isBasicInPlay, lookupCard, namesMatch, type Attack } from '../cards.js';
 import { activeLock, counts, energyPool } from '../engine.js';
 import { pokemonAt, trainerProof } from '../powers.js';
-import { cleanCard, inPlayDef, omegaBarrier, pokemonName } from '../status.js';
+import { toDiscard, cleanCard, inPlayDef, omegaBarrier, pokemonName } from '../status.js';
 import { swapActive, targetsOf, type TrainerEffect, type TrainerSituation } from '../trainers.js';
 import { BW6_TRAINERS } from './bw6-trainers.js';
 import { fossilItem } from './bw3-trainers.js';
@@ -127,7 +127,7 @@ export const XY10_TRAINERS: Record<string, TrainerEffect> = {
       const heads = [ctx.flip(), ctx.flip()].filter(Boolean).length;
       if (!heads) return ctx.log("Team Rocket's Handiwork did nothing.");
       const top = ctx.opp.deck.splice(0, 2 * heads);
-      ctx.opp.discard.push(...top);
+      toDiscard(ctx.opp, ...top);
       ctx.log(top.length ? `Discarded ${top.map((c) => lookupCard(ctx.state.cards, c.defId).name).join(', ')} from the top of your opponent's deck.` : "Your opponent's deck is empty.");
     },
   },

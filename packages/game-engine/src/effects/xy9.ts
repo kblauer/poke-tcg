@@ -32,7 +32,7 @@
 import { type AttackContext, type AttackEffect, type AttackSituation, type ChoiceSpec } from '../attacks.js';
 import { isTrainerCard, lookupCard, namesMatch, type Attack } from '../cards.js';
 import { counts, discardTool, energyPool, isEnergyCardOf, isSpecialEnergy, retireStadium, retreatCost } from '../engine.js';
-import { baseUid, cleanCard, inPlayDef, pokemonName, activeStadium, stadiumInPlay, stadiumInPlayName } from '../status.js';
+import { toDiscard, baseUid, cleanCard, inPlayDef, pokemonName, activeStadium, stadiumInPlay, stadiumInPlayName, opponentsLastTurn } from '../status.js';
 import { benchedSlots, damageChosen, energyCardOf, headsUntilTails, inPlay, targetOf } from './common.js';
 import { putCounters } from './ex2.js';
 import { attackEffect } from './index.js';
@@ -49,7 +49,7 @@ const chosenBench = (ctx: AttackContext) => (ctx.choices.ownBenchSlot !== undefi
 /** The top `n` cards of `side`'s deck discarded (logged); the cards. */
 function discardTop(ctx: AttackContext, side: AttackContext['me'], n: number) {
   const top = side.deck.splice(0, n);
-  side.discard.push(...top);
+  toDiscard(side, ...top);
   if (top.length) ctx.log(`Discarded ${top.map((c) => lookupCard(ctx.state.cards, c.defId).name).join(', ')} from the top of the deck.`, side.id);
   else ctx.log('The deck is empty.', side.id);
   return top;
@@ -63,9 +63,9 @@ function benchFromHand(ctx: AttackContext, count: number, source: string) {
 }
 
 /** Watch and Learn: the attack the opponent's Pokémon used on their last turn (never Watch and Learn itself). */
-function watched(s: Pick<AttackSituation, 'opponentLastAttack' | 'turn'>): { attack: Attack; source: string } | undefined {
+function watched(s: Pick<AttackSituation, 'opponentLastAttack' | 'turn' | 'opponentLastTurn'>): { attack: Attack; source: string } | undefined {
   const last = s.opponentLastAttack;
-  return last && last.turn === s.turn - 1 && last.attack.name !== 'Watch and Learn' ? last : undefined;
+  return last && last.turn === opponentsLastTurn(s.turn, s.opponentLastTurn) && last.attack.name !== 'Watch and Learn' ? last : undefined;
 }
 
 /** Moonlight Slash: the Energy cards on it providing Water. */

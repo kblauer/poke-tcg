@@ -16,7 +16,7 @@ import { pokemonOn, targetsIn, type AttackContext, type AttackEffect, type Attac
 import { isBasicInPlay, hasType, isBasicPokemon, isPokemonCard, isTrainerCard, lookupCard } from '../cards.js';
 import { retireStadium, energyPool, isEnergyCardOf, isSpecialEnergy, newInPlay, type CardInstance, type PlayerState, type Target } from '../engine.js';
 import { shuffle } from '../rng.js';
-import { clearOnLeavingActive, devolvable, inPlayDef, openBenchSlot, pokemonName, removeTopEvolution, cardsOf as allCardsOf, cleanCard, activeStadium } from '../status.js';
+import { toDiscard, clearOnLeavingActive, devolvable, inPlayDef, openBenchSlot, pokemonName, removeTopEvolution, cardsOf as allCardsOf, cleanCard, activeStadium } from '../status.js';
 import { pokemonTower } from '../trainers.js';
 import { benchTarget, discardToUse, energyCards, flipToInflict, flipToProtect, headsUntilTails, inflicts, opponentBenchChoice, opponentSwitches, perHeads, recoil } from './common.js';
 import { smokescreen } from './fossil.js';
@@ -43,7 +43,7 @@ const spareEnergy = (ctx: AttackContext, cost: number, cap = Infinity) => Math.m
 /** Discards the top `n` cards of `player`'s deck (Mountain Smasher, Mountain Crush). */
 function discardTop(ctx: AttackContext, player: PlayerState, n: number) {
   const gone = player.deck.splice(0, n);
-  player.discard.push(...gone);
+  toDiscard(player, ...gone);
   if (gone.length) ctx.log(`Discarded ${gone.map((c) => lookupCard(ctx.state.cards, c.defId).name).join(', ')} from the top of the deck.`, player.id);
 }
 
@@ -197,7 +197,7 @@ export const NEO4: Record<string, Record<string, AttackEffect>> = {
           const gone = p.energy.filter((e) => uids.has(e.uid) && isEnergyCardOf(e, ctx.state.cards, 'fire'));
           if (!gone.length) continue;
           p.energy = p.energy.filter((e) => !gone.includes(e));
-          ctx.me.discard.push(...gone);
+          toDiscard(ctx.me, ...gone);
           ctx.log(`Discarded ${gone.length} Fire Energy from ${pokemonName(ctx.state, p)}.`);
           discarded += gone.length;
         }
@@ -544,14 +544,14 @@ export const NEO4: Record<string, Record<string, AttackEffect>> = {
         ctx.log(`The top card of the deck is ${d.name}.`, ctx.opp.id);
         if (!isTrainerCard(d)) return;
         ctx.opp.deck.shift();
-        ctx.opp.discard.push(top);
+        toDiscard(ctx.opp, top);
         ctx.log(`Discarded ${d.name}.`, ctx.opp.id);
       },
     },
     'Rushing Magma': {
       run(ctx) {
         const gone = ctx.me.deck.splice(0, 5);
-        ctx.me.discard.push(...gone);
+        toDiscard(ctx.me, ...gone);
         ctx.log(`Discarded the top ${gone.length} card${gone.length === 1 ? '' : 's'} of the deck.`);
         ctx.hit(20 * gone.filter((c) => lookupCard(ctx.state.cards, c.defId).kind === 'energy').length);
       },
@@ -704,7 +704,7 @@ export const NEO4: Record<string, Record<string, AttackEffect>> = {
         const p = slot === undefined ? null : ctx.me.bench[slot];
         if (!p || !ctx.flip()) return ctx.log('Wash Away did nothing.');
         healUpTo(ctx, ctx.me, p, p.damage);
-        ctx.me.discard.push(...p.energy.map(cleanCard));
+        toDiscard(ctx.me, ...p.energy.map(cleanCard));
         p.energy = [];
         ctx.log(`Discarded the Energy attached to ${pokemonName(ctx.state, p)}.`);
       },

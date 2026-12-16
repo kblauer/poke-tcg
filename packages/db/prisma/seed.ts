@@ -632,6 +632,13 @@ const TCGDEX_FIXES: Record<string, Partial<TcgdexCard>> = {
   'sma-SV78': {
     retreat: 0,
   },
+  // Dragonium Z: Dragon Claw (a Tool's GX attack): TCGdex writes "Destructive Drake GX" with no hyphen, and "mote" in its
+  // text; printed "Destructive Drake-GX" (the user's, 2026-12-15).
+  'sm12-190': {
+    attacks: [
+      { name: 'Destructive Drake-GX', cost: ['Colorless', 'Colorless', 'Colorless'], damage: '80×', effect: "Discard all basic Energy from this Pokémon. This attack does 80 damage for each card you discarded in this way. (You can't use more than 1 GX attack in a game.)" },
+    ],
+  },
   // Burning Shadows' rainbow Charizard-GX: TCGdex has no stage or "Evolves from" (printed Stage 2, from Charmeleon).
   'sm3-150': { stage: 'Stage2', evolveFrom: 'Charmeleon' },
   // Crimson Invasion's secret rare Counter Catcher: TCGdex has no text (printed as the set's other print, sm4-91).

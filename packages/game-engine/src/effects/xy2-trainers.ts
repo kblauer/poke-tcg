@@ -13,7 +13,7 @@
 import { hasType, isBasicEnergy, lookupCard } from '../cards.js';
 import { discardTool, isEnergyCardOf, heldTool, heldTools, type InPlayPokemon } from '../engine.js';
 import { itemVeiled, pokemonAt, trainerProof } from '../powers.js';
-import { clearSpecialConditions, hasSpecialCondition, inPlayDef, omegaBarrier, pokemonName } from '../status.js';
+import { toDiscard, clearSpecialConditions, hasSpecialCondition, inPlayDef, omegaBarrier, pokemonName } from '../status.js';
 import { targetsOf, type TrainerEffect, type TrainerSituation } from '../trainers.js';
 import { BASE1_TRAINERS } from './base1-trainers.js';
 import { energyCardOf } from './common.js';
@@ -51,7 +51,7 @@ export const XY2_TRAINERS: Record<string, TrainerEffect> = {
     choices: (s) => [{ kind: 'cards', field: 'handUids', min: 1, max: 1, options: fireInHand(s), prompt: 'Choose a Fire Energy card to discard' }],
     play(ctx) {
       const gone = ctx.fromHand(ctx.me, ctx.choices.handUids ?? []);
-      ctx.me.discard.push(...gone);
+      toDiscard(ctx.me, ...gone);
       ctx.log(`Discarded ${gone.map((c) => lookupCard(ctx.state.cards, c.defId).name).join(', ')}.`);
       ctx.draw(ctx.me, 2);
     },

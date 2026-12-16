@@ -5,7 +5,7 @@ import type { AttackContext, AttackEffect, AttackSituation, ChoiceSpec } from '.
 import { isTrainerCard, lookupCard, type EnergyType } from '../cards.js';
 import { isEnergyCardOf } from '../engine.js';
 import { pokemonTower } from '../trainers.js';
-import { activeStadium } from '../status.js';
+import { toDiscard, activeStadium } from '../status.js';
 import {
   benchedSlots,
   benchSearch,
@@ -109,11 +109,11 @@ const HOLO: Record<string, Record<string, AttackEffect>> = {
       run(ctx) {
         const uids = new Set(ctx.choices.energyUids ?? []);
         if (!uids.size) return ctx.log('Wildfire discarded nothing.');
-        ctx.me.discard.push(...ctx.attacker.energy.filter((e) => uids.has(e.uid)));
+        toDiscard(ctx.me, ...ctx.attacker.energy.filter((e) => uids.has(e.uid)));
         ctx.attacker.energy = ctx.attacker.energy.filter((e) => !uids.has(e.uid));
         ctx.log(`${ctx.attackerDef.name} discarded ${uids.size} Fire Energy.`);
         const milled = ctx.opp.deck.splice(0, uids.size);
-        ctx.opp.discard.push(...milled);
+        toDiscard(ctx.opp, ...milled);
         ctx.log(`Discarded ${milled.length} card${milled.length === 1 ? '' : 's'} from the top of the deck.`);
       },
     },
