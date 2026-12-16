@@ -209,8 +209,9 @@ export type PendingChoice = {
         | 'gxOrEX';
       /** 'basicMaxHp': the most HP the Basic Pokémon may have (Holon Mentor; 'pokemonMaxHp': any Pokémon, Level Ball). */
       maxHp?: number;
-      /** 'minRetreat': the least printed Retreat Cost the Pokémon may have (Heavy Ball). */
+      /** 'minRetreat': the least printed Retreat Cost the Pokémon may have (Heavy Ball); `maxRetreat` the most (Poké Maniac: exactly 4). */
       minRetreat?: number;
+      maxRetreat?: number;
       /** 'typesNotEx': a Pokémon (not a Pokémon-ex) of any of these types (Cry for Help). */
       types?: EnergyType[];
       /**
@@ -678,7 +679,7 @@ export type PendingChoice = {
        * Basic Energy cards instead of Pokémon cards (Energy Recycle, Streaming Mantle: then `then` does the same, mantleEnergy);
        * Pokémon or Supporter cards, shown (Wind Wave).
        */
-      filter?: 'basicEnergy' | 'pokemonOrSupporter' | 'pokemonOrBasicEnergy' | 'pokemonNoLvxOrBasicEnergy' | 'tool' | /** Supporter cards (Pal Pad). */ 'supporter';
+      filter?: 'basicEnergy' | 'pokemonOrSupporter' | 'pokemonOrBasicEnergy' | 'pokemonNoLvxOrBasicEnergy' | 'tool' | /** Supporter cards (Pal Pad). */ 'supporter' | /** Any card (Snack Search). */ 'any';
       /** The cards go on top of the deck, shown, in the order the player puts them (Power Circulation): `picked` so far. */
       toTop?: boolean;
       picked?: string[];
@@ -964,6 +965,8 @@ export type PendingChoice = {
       /** Then this player may do the same, with `thenNames` (Evolution Song). */
       then?: PlayerId;
       thenNames?: string[];
+      /** Super Growth: a Pokémon now a Stage 1 Pokémon may then evolve again, with a Stage 2 from the deck that evolves from it (evolveFromDeck). */
+      thenStage2?: true;
     }
   | {
       /**
@@ -977,7 +980,7 @@ export type PendingChoice = {
   | {
       /** A "may" as a card is played (Energy Recharge, Flame Vapor, Streaming Mantle, Retro Energy): yes (count 0) or no (count 1). */
       kind: 'mayUse';
-      power: 'energyRecharge' | 'breakwing' | 'flameVapor' | 'streamingMantle' | 'retroEnergy' | 'belt' | 'healingShower' | 'legendaryAscent' | 'froth' | 'dragonBoost' | 'lightningBurst' | 'evoFlame' | 'evoThunder' | 'evoSwirl' | 'excavate' | 'crushChance' | 'crimsonRay' | 'yellowRay' | 'blueRay' | 'earthFissure' | 'sharpEye' | 'freezeUp' | 'evolutionaryVitality' | 'evolutionaryToxic' | 'flameDash' | 'aquaRecovery' | 'sereneGrace' | 'freezingScreech' | 'darknessShade' | 'flameCharge' | 'sheetLightning' | 'primalSwirl' | 'dragonPulse' | 'modeCrash' | 'curseBreath' | 'timeWalk' | 'setUp' | 'psychicBind' | 'unownBang' | 'junk' | 'castOffShell' | 'shootPoison' | 'ironShell' | 'emperorAura' | 'blazeDance' | 'sunshineSong' | 'evolutionaryGas' | 'healingBreath' | 'reverseTime' | 'letLoose' | 'flashBite' | 'brightLook' | 'disruptingSpy' | 'darknessSend' | 'dowsingCode' | 'doubleFall' | 'unownReturn' | 'unownFlash' | 'blissfulNurse' | 'oceanGrow' | 'stardustSong' | 'celebrationWind' | 'hotSnort' | 'clawSnag' | 'unownDark' | 'spookyWhirlpool' | 'unownCure' | 'mapping' | 'selfGeneration' | 'sporprise' | 'giantFan' | 'topplingWind' | 'unrulyClaw' | 'setUpSix' | 'sereneGraceEight' | 'maxWind' | 'gothicFear' | 'twistedIncantation' | 'kinesis' | 'ragingRoar' | 'playBall' | 'mischievousFang' | 'mistConcealment' | 'hotPoison' | 'freshEgg' | 'rakeItIn' | 'evoshock' | 'initialize' | 'emptyLight' | 'stormyWinds' | 'hazardousEvolution' | 'molting' | 'hardShellEvolution' | 'charmedCharm' | 'mountainPass' | 'dedechange';
+      power: 'energyRecharge' | 'breakwing' | 'flameVapor' | 'streamingMantle' | 'retroEnergy' | 'belt' | 'healingShower' | 'legendaryAscent' | 'froth' | 'dragonBoost' | 'lightningBurst' | 'evoFlame' | 'evoThunder' | 'evoSwirl' | 'excavate' | 'crushChance' | 'crimsonRay' | 'yellowRay' | 'blueRay' | 'earthFissure' | 'sharpEye' | 'freezeUp' | 'evolutionaryVitality' | 'evolutionaryToxic' | 'flameDash' | 'aquaRecovery' | 'sereneGrace' | 'freezingScreech' | 'darknessShade' | 'flameCharge' | 'sheetLightning' | 'primalSwirl' | 'dragonPulse' | 'modeCrash' | 'curseBreath' | 'timeWalk' | 'setUp' | 'psychicBind' | 'unownBang' | 'junk' | 'castOffShell' | 'shootPoison' | 'ironShell' | 'emperorAura' | 'blazeDance' | 'sunshineSong' | 'evolutionaryGas' | 'healingBreath' | 'reverseTime' | 'letLoose' | 'flashBite' | 'brightLook' | 'disruptingSpy' | 'darknessSend' | 'dowsingCode' | 'doubleFall' | 'unownReturn' | 'unownFlash' | 'blissfulNurse' | 'oceanGrow' | 'stardustSong' | 'celebrationWind' | 'hotSnort' | 'clawSnag' | 'unownDark' | 'spookyWhirlpool' | 'unownCure' | 'mapping' | 'selfGeneration' | 'sporprise' | 'giantFan' | 'topplingWind' | 'unrulyClaw' | 'setUpSix' | 'sereneGraceEight' | 'maxWind' | 'gothicFear' | 'twistedIncantation' | 'kinesis' | 'ragingRoar' | 'playBall' | 'mischievousFang' | 'mistConcealment' | 'hotPoison' | 'freshEgg' | 'rakeItIn' | 'evoshock' | 'initialize' | 'emptyLight' | 'stormyWinds' | 'hazardousEvolution' | 'molting' | 'hardShellEvolution' | 'charmedCharm' | 'mountainPass' | 'dedechange' | 'burstingSpores' | 'dimensionBreach';
       /** The Pokémon it's about. */
       target: Target;
     }
@@ -1034,6 +1037,8 @@ export type PendingChoice = {
       eachEnergy?: number;
       /** Up to this many, one at a time (Eternal Flame-GX: 3). Missing = 1. */
       count?: number;
+      /** Only these cards (by uid) of the discard pile: Spirit Burner's, those it just discarded. */
+      uids?: string[];
       /** 'typedPokemon': its type. */
       type?: EnergyType;
       manipulate?: boolean;
@@ -1138,6 +1143,8 @@ export type PendingChoice = {
       onlyName?: string;
       /** Once a card is discarded, a basic Energy card from the deck, shown (Viridian Forest). */
       thenBasicEnergy?: boolean;
+      /** Once a card is discarded, up to 2 Energy cards of this type (basic or Special) from the deck, shown (Giant Hearth). */
+      thenTypedEnergy?: EnergyType;
     }
   | {
       /**
@@ -2388,7 +2395,7 @@ export function pendingChoiceView(state: GameState, choice: PendingChoice): Pend
   if (choice.kind === 'discardToDeck') {
     const options = state.players[choice.player]!.discard.filter((c) => toDeckFits(state.cards, choice, c));
     if (choice.toTop) {
-      const what = choice.filter === 'basicEnergy' ? 'basic Energy cards' : 'Pokémon (not Pokémon LV.X) or basic Energy cards';
+      const what = choice.filter === 'basicEnergy' ? 'basic Energy cards' : choice.filter === 'any' ? 'cards' : 'Pokémon (not Pokémon LV.X) or basic Energy cards';
       if (choice.filter === 'tool') return { kind: 'pickFromDiscard', prompt: `${choice.source}: you may shuffle up to ${choice.count} more Pokémon Tool cards from your discard pile into your deck`, options, optional: true };
       return { kind: 'pickFromDiscard', prompt: `${choice.source}: you may put up to ${choice.count} more ${what} from your discard pile on top of your deck`, options: options.filter((c) => !choice.picked?.includes(c.uid)), optional: true };
     }
@@ -2799,7 +2806,7 @@ export function pendingChoiceView(state: GameState, choice: PendingChoice): Pend
       : choice.filter === 'pokemonMaxHp'
         ? `a Pokémon with ${choice.maxHp} HP or less`
       : choice.filter === 'minRetreat'
-        ? `a Pokémon with a Retreat Cost of ${choice.minRetreat} or more`
+        ? choice.maxRetreat === choice.minRetreat ? `a Pokémon with a Retreat Cost of exactly ${choice.minRetreat}` : `a Pokémon with a Retreat Cost of ${choice.minRetreat} or more`
       : choice.filter === 'metalOrDelta'
         ? 'a Metal Energy card or a δ Pokémon card'
       : choice.filter === 'holonSupporter'
@@ -2940,7 +2947,7 @@ const deckFilter = (cards: CardLibrary, choice: Extract<PendingChoice, { kind: '
   if (choice.filter === 'basicMaxHp') return isBasicPokemon(d) && d.kind === 'pokemon' && d.hp <= (choice.maxHp ?? 0);
   // Level Ball, Heavy Ball: a Pokémon card by its printed HP or Retreat Cost.
   if (choice.filter === 'pokemonMaxHp') return isPokemonCard(d) && d.kind === 'pokemon' && d.hp <= (choice.maxHp ?? 0);
-  if (choice.filter === 'minRetreat') return isPokemonCard(d) && d.kind === 'pokemon' && (d.retreatCost ?? 0) >= (choice.minRetreat ?? 0);
+  if (choice.filter === 'minRetreat') return isPokemonCard(d) && d.kind === 'pokemon' && (d.retreatCost ?? 0) >= (choice.minRetreat ?? 0) && (choice.maxRetreat === undefined || (d.retreatCost ?? 0) <= choice.maxRetreat);
   if (choice.filter === 'metalOrDelta') return (d.kind === 'energy' && !d.anyType && d.energyType === 'metal') || isDeltaCard(d, veiled);
   if (choice.filter === 'holonSupporter') return d.kind === 'trainer' && !!trainerEffect(c.defId)?.supporter && d.name.includes('Holon');
   if (choice.filter === 'deltaPokemon') return isDeltaCard(d, veiled);
@@ -2990,7 +2997,9 @@ const deckStadiums = (state: GameState, player: PlayerState) => {
 
 /** Whether a card in the discard pile can go back into the deck (Fish Out: a Pokémon card; Energy Recycle: a basic Energy card). */
 const toDeckFits = (cards: CardLibrary, choice: Extract<PendingChoice, { kind: 'discardToDeck' }>, c: CardInstance) =>
-  choice.filter === 'basicEnergy'
+  choice.filter === 'any'
+    ? true
+    : choice.filter === 'basicEnergy'
     ? isBasicEnergy(lookupCard(cards, c.defId))
     : choice.filter === 'pokemonOrSupporter'
       ? isPokemonCard(lookupCard(cards, c.defId)) || !!trainerEffect(c.defId)?.supporter
@@ -3072,6 +3081,7 @@ function mantleEnergy(state: GameState, players: PlayerState[], source: string) 
 
 /** Cards in the discard pile `discardToBench` can put onto the Bench. */
 const toBenchFits = (cards: CardLibrary, choice: Extract<PendingChoice, { kind: 'discardToBench' }>, c: CardInstance) => {
+  if (choice.uids && !choice.uids.includes(c.uid)) return false;
   const d = lookupCard(cards, c.defId);
   if (choice.filter === 'fossil') return d.kind === 'pokemon' && !d.trainerText && (d.name === 'Omanyte' || d.name === 'Kabuto');
   if (choice.filter === 'restore') return d.kind === 'pokemon' && !d.trainerText && d.stage !== 'levelUp';
@@ -3307,6 +3317,8 @@ function skyridgeView(state: GameState, choice: SkyridgeChoice): PendingChoiceVi
         charmedCharm: "leave your opponent's Active Pokémon Confused?",
         mountainPass: "put the top card of your opponent's deck (a Supporter card) in the Lost Zone?",
         dedechange: 'discard your hand and draw 6 cards?',
+        burstingSpores: "leave your opponent's Active Pokémon Asleep and Poisoned?",
+        dimensionBreach: "discard a Special Energy from your opponent's Active Pokémon?",
       }[choice.power];
       return { kind: 'options', prompt: `${choice.source}: ${text}`, labels: ['Yes', 'No'] };
     }
@@ -3938,6 +3950,13 @@ function resolveSkyridge(state: GameState, me: PlayerState, choice: SkyridgeChoi
       }
       // Max Wind: all damage healed from one of the player's Pokémon, picked next.
       if (choice.power === 'maxWind') return damagedTargets(me).length ? again({ player: me.id, source: choice.source, kind: 'removeDamage', all: true }) : null;
+      // Bursting Spores: the opponent's Active Pokémon Asleep and Poisoned, through the usual protections.
+      if (choice.power === 'burstingSpores') {
+        for (const affliction of ['asleep', 'poisoned'] as const) if (opp.active) afflictBetweenTurns(state, opp.id, opp.active, affliction);
+        return null;
+      }
+      // Dimension Breach: a Special Energy card discarded from the opponent's Active Pokémon (the player's pick).
+      if (choice.power === 'dimensionBreach') return opp.active?.energy.some((e) => !e.provides && isSpecialEnergy(state.cards, e)) ? again({ player: me.id, source: choice.source, kind: 'removeEach', targets: ['active'], onlySpecial: true }) : null;
       // Dedechange: the hand discarded, then 6 cards drawn (1 Dedechange a turn, whichever Dedenne-GX).
       if (choice.power === 'dedechange') {
         me.powerTurns = { ...me.powerTurns, Dedechange: state.turn };
@@ -4835,6 +4854,7 @@ function resolveSkyridge(state: GameState, me: PlayerState, choice: SkyridgeChoi
       }
       // Viridian Forest: then a basic Energy card from the deck, shown.
       if (choice.thenBasicEnergy) return me.deck.length ? again({ player: me.id, source: choice.source, kind: 'pickFromDeck', filter: 'basicEnergy', reveal: true, optional: true }) : null;
+      if (choice.thenTypedEnergy) return me.deck.length ? again({ player: me.id, source: choice.source, kind: 'pickFromDeck', filter: 'typedEnergy', type: choice.thenTypedEnergy, count: 2, reveal: true, optional: true }) : null;
       const done = (choice.done ?? 0) + 1;
       if (choice.count > 1 && me.hand.some((c) => !choice.energyOnly || lookupCard(state.cards, c.defId).kind === 'energy')) return again({ ...choice, count: choice.count - 1, done });
       if (choice.drawEach) {
@@ -5048,6 +5068,15 @@ function evolveBySpore(state: GameState, me: PlayerState, choice: Extract<Pendin
   if (wisher) {
     wisher.damage += 10;
     addLog(state, `Put a damage counter on ${cardName(state, wisher.card)}.`, me.id);
+  }
+  // Super Growth: now a Stage 1 Pokémon, it may go on to a Stage 2 from the deck that evolves from it (the deck shuffled after).
+  const evolvedInto = lookupCard(state.cards, card.defId);
+  if (choice.thenStage2 && isPokemonCard(evolvedInto) && evolvedInto.stage === 'stage1') {
+    const names = [...new Set(me.deck.map((c) => lookupCard(state.cards, c.defId)).filter((d): d is PokemonCardDef => isPokemonCard(d) && d.stage === 'stage2' && evolvesOnto(d, evolvedInto)).map((d) => d.name))];
+    if (names.length) {
+      state.pendingChoice = { player: me.id, source: choice.source, kind: 'evolveFromDeck', target, names, optional: true, ...(choice.afterAttack && { afterAttack: true }) };
+      return null;
+    }
   }
   const { card: _, ...rest } = choice;
   const next = { ...rest, done };

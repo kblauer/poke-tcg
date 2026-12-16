@@ -616,7 +616,7 @@ export function clearOnLeavingActive(pokemon: InPlayPokemon) {
 export const ATTACK_PLAYER_EFFECTS = [
   'noTrainersUntil', 'noSupportersUntil', 'noStadiumsUntil', 'noItemsUntil', 'noItemCardsUntil', 'noSpecialEnergyUntil', 'noToolsStadiumsUntil', 'tailsUntil', 'trainerFlipUntil',
   'freezeLockUntil', 'landShakeUntil', 'noDrawTurn', 'noHandEvolveTurn', 'stitchedUntil', 'powersOffUntil', 'benchProtectedUntil', 'icePillar', 'dragonDanceTurn',
-  'noHandCardsUntil', 'noAbilityPokemonUntil', 'noAttacksUntil',
+  'noHandCardsUntil', 'noAbilityPokemonUntil', 'noAttacksUntil', 'noGXAttacks',
 ] as const satisfies readonly (keyof PlayerState)[];
 export type AttackPlayerEffect = (typeof ATTACK_PLAYER_EFFECTS)[number];
 

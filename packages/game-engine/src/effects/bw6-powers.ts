@@ -28,10 +28,10 @@ const onEvolve = (then: (state: GameState, owner: PlayerState, pokemon: InPlayPo
   },
 });
 
-/** "Move a [type] Energy attached to 1 of your Pokémon to another of your Pokémon", as often as the player likes (Dark Trance). */
-function moveTyped(type: EnergyType, label: string): PowerEffect {
+/** "Move a [type] Energy attached to 1 of your Pokémon to another of your Pokémon", as often as the player likes (Dark Trance). `basic`: only basic Energy cards (Shadow Connection). */
+export function moveTyped(type: EnergyType, label: string, basic = false): PowerEffect {
   const at = (s: PowerSituation, t: Target) => pokemonAt(s.me, t)!;
-  const typed = (s: PowerSituation, t: Target) => at(s, t).energy.filter((e: CardInstance) => energyCardOf(s.cards, e, type));
+  const typed = (s: PowerSituation, t: Target) => at(s, t).energy.filter((e: CardInstance) => energyCardOf(s.cards, e, type) && (!basic || (!e.provides && isBasicEnergy(lookupCard(s.cards, e.defId)))));
   return {
     ...ABILITY,
     blocked(s) {

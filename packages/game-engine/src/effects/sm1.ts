@@ -38,7 +38,7 @@ import { healUpTo } from './si1.js';
 import { XY3 } from './xy3.js';
 
 /** The Energy cards attached to a Pokémon that provide `type` (Rainbow Energy too). */
-const providing = (cards: CardLibrary, p: InPlayPokemon, type: EnergyType) => p.energy.filter((e) => !e.provides && energyPool({ ...p, energy: [e] }, cards).some((t) => counts(t, type)));
+export const providing = (cards: CardLibrary, p: InPlayPokemon, type: EnergyType) => p.energy.filter((e) => !e.provides && energyPool({ ...p, energy: [e] }, cards).some((t) => counts(t, type)));
 
 /** The Energy cards of `type`, basic or Special, in a hand (Double Jet). */
 const typedInHand = (cards: CardLibrary, hand: readonly CardInstance[], type: EnergyType) => hand.filter((c) => lookupCard(cards, c.defId).kind === 'energy' && energyCardOf(cards, c, type));

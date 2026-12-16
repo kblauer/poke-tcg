@@ -616,7 +616,7 @@ export interface PowerEffect {
    * Battle Aura (its player's δ Pokémon), Extra Feather (their Stage 2 Pokémon-ex): 10 more to the Defending Pokémon, each one adding up.
    * Ancient Scream, Fight Song (Black & White series): `amount` more for its player's Pokémon (of `type`), each one adding up too.
    */
-  allyMore?: 'delta' | 'stage2ex' | { amount: number; type?: EnergyType; /** Dignified Fighter: only its player's Basic Pokémon's attacks. */ basicOnly?: boolean; /** Regi Power: not this Pokémon's attacks. */ except?: string; /** King's Palace: only its player's Pokémon of this name. */ only?: string; /** Power Huddle: only while it's on the Bench. */ benchedOnly?: boolean; /** Power Huddle: only to an Evolution Pokémon. */ toEvolved?: boolean };
+  allyMore?: 'delta' | 'stage2ex' | { amount: number; type?: EnergyType; /** Dignified Fighter: only its player's Basic Pokémon's attacks. */ basicOnly?: boolean; /** Regi Power: not this Pokémon's attacks. */ except?: string; /** King's Palace: only its player's Pokémon of this name (Cellular Companions: of these names). */ only?: string | string[]; /** Power Huddle: only while it's on the Bench. */ benchedOnly?: boolean; /** Power Huddle: only to an Evolution Pokémon. */ toEvolved?: boolean };
   /** Extra Smoke: attack damage to its player's Stage 2 Pokémon-ex is 10 less, before Weakness and Resistance, each one adding up. */
   extraSmoke?: boolean;
   /** Solid Shell (Cloyster δ): attacks by the opponent's Pokémon do nothing to its player's Benched δ Pokémon. */
@@ -838,7 +838,21 @@ export interface PowerEffect {
   /** Detention Gas: as its player's Active Pokémon, a damage counter on each of the opponent's Basic Pokémon between turns (betweenTurns). */
   detentionGas?: boolean;
   /** Hair Wall: its player's Pokémon of `type` take `amount` less from the opponent's attacks, after Weakness and Resistance, for each (attacks.ts). */
-  typeWall?: { type: EnergyType; amount: number };
+  typeWall?: { /** Missing with `tagTeam`. */ type?: EnergyType; amount: number; /** Tag Coach: its player's TAG TEAM Pokémon instead of a type. */ tagTeam?: boolean; /** Blanket Weaver: only 1 of its name applies, however many work. */ once?: boolean };
+  /** Bursting Spores: its player plays a Pokémon with the Spore attack from the hand, they may leave the opponent's Active Pokémon Asleep and Poisoned (playedFromHand: once, however many work). */
+  burstingSpores?: boolean;
+  /** Ancient Custom: the opponent's Pokémon Tool cards have no effect (refreshHideout's `toolsMuted`). */
+  ancientCustom?: boolean;
+  /** Psychic Zone: no Psychic Weakness for any Pokémon, either player's (attacks.ts' `weaknessIgnore`). */
+  psychicZone?: boolean;
+  /** Secret Territory: with its player's Mesprit and Azelf in play, every Weakness is ×4 (attacks.ts' `weaknessTimes`, as Allergy Panic). */
+  secretTerritory?: boolean;
+  /** Perfection: the attacks of its player's Benched Pokémon-GX and Pokémon-EX and of those in their discard pile (usableAttacks). */
+  perfection?: boolean;
+  /** Durable Blade: Knocked Out by damage from the opponent's attack, its card goes into the hand instead of the discard pile, the cards attached to it discarded (resolveKnockouts). */
+  durableBlade?: boolean;
+  /** Avenging Aura: while its player has more Prize cards left, its attacks do this much more to the opponent's Active Pokémon, before Weakness and Resistance. */
+  avengingAura?: number;
   /** Force Canceler: as its player's Active Pokémon, the opponent's GX attacks do nothing to their Pokémon (attacks.ts' immune). */
   forceCanceler?: boolean;
   /** Gathering of Cats: its player's Pokémon in play that have the Caturday attack printed pay no Energy for their attacks (attackError). */
@@ -1468,6 +1482,13 @@ export function playedFromHand(state: GameState, owner: PlayerState, pokemon: In
     if (effect.ability) withThetaStop(state, owner.id, powerOf(pokemon, state.cards)!.name, () => effect.onPlayFromHand!(state, owner, pokemon));
     else effect.onPlayFromHand(state, owner, pokemon);
   }
+  // Bursting Spores (any of the player's working ones; asked once): a Pokémon with the Spore attack played from the hand.
+  const spores = [owner.active, ...owner.bench].find((q) => q && pokemonPower(q)?.burstingSpores && powerActive(q, state.cards, sides));
+  const opp = sides.find((s) => s !== owner);
+  if (spores && opp?.active && inPlayDef(state.cards, pokemon).attacks.some((a) => a.name === 'Spore')) {
+    const choice: PendingChoice = { player: owner.id, source: 'Bursting Spores', kind: 'mayUse', power: 'burstingSpores', target: owner.active === spores ? 'active' : owner.bench.indexOf(spores) };
+    withThetaStop(state, owner.id, 'Bursting Spores', () => (state.pendingChoice ? (state.queuedChoices ??= []).push(choice) : askChoice(state, choice)));
+  }
 }
 
 /** The power keeping the Active Pokémon of `sides[0]` from retreating (the opponent's Guard), or null. `sides`: owner first. */
@@ -1771,6 +1792,11 @@ export function energyFromHand(state: GameState, owner: PlayerState, target: Tar
   if (pokemon && pokemon.effects?.booHoo === state.turn && pokemon.condition !== 'asleep') {
     addLog(state, `Boo-Hoo: ${pokemonName(state, pokemon)} had an Energy card attached.`, owner.id);
     afflictBetweenTurns(state, owner.id, pokemon, 'asleep');
+  }
+  // Lazy Howl: an Energy card attached from the hand to the Defending Pokémon (still Active) on the turn it names ends the turn.
+  if (pokemon && pokemon.effects?.lazyHowl === state.turn && owner.active === pokemon) {
+    addLog(state, `Lazy Howl: an Energy card was attached to ${pokemonName(state, pokemon)}; the turn ends.`, owner.id);
+    state.endTurnNow = true;
   }
   // Conductivity: 10 damage to it, from the opponent's working Dark Ampharos.
   if (pokemon) conductivity(state, sides.find((s) => s !== owner)!, sides, pokemon);

@@ -162,13 +162,15 @@ export interface PokemonEffects {
   /** Glutton-GX: on this turn, any Pokémon its attack's damage Knocks Out gives 2 more Prize cards. */
   gluttonPrizes?: number;
   /** Beast Game-GX: on `turn`, any Pokémon its attack's damage Knocks Out gives `count` more Prize cards. */
-  prizesMore?: { turn: number; count: number };
+  prizesMore?: { turn: number; count: number; /** Greedy Crush: only for a Pokémon-GX or Pokémon-EX. */ gxOrEX?: boolean };
   /** Crystal Ray: no damage to it from the attacks of Evolved Pokémon, through this turn (attacks.ts). */
   evolvedDamageProof?: number;
   /** Verdict-GX: no damage to it from the attacks of Pokémon-GX and Pokémon-EX, through this turn (attacks.ts). */
   gxOrEXDamageProof?: number;
   /** Paranormal: no damage to it from the attacks of Ultra Beasts, through this turn (attacks.ts). */
   ultraBeastDamageProof?: number;
+  /** Tag Purge: no damage to it from the attacks of TAG TEAM Pokémon, through this turn (attacks.ts). */
+  tagTeamDamageProof?: number;
   /** Aero Unit-GX, used on `turn` with this cost: as that turn ends, with 1 extra Energy on it then, every effect of attacks prevented on it (endTurn). */
   aeroUnit?: { turn: number; cost: EnergyType[] };
   /** Mist Guard: no damage to it from the attacks of Dragon Pokémon, through this turn (attacks.ts). */
@@ -356,6 +358,8 @@ export interface PokemonEffects {
   noPokePowers?: number;
   /** Boo-Hoo: an Energy card attached to it from its player's hand on this turn makes it Asleep (energyFromHand). */
   booHoo?: number;
+  /** Lazy Howl: an Energy card attached to it from its player's hand on this turn, while it's the Active Pokémon, ends the turn (energyFromHand). */
+  lazyHowl?: number;
   /** Reflective Shield: damaged by the opponent's attack through this turn, 5 damage counters on the Attacking Pokémon (attacks.ts). */
   reflectiveShield?: number;
   /** Shell Trap: damaged by the opponent's attack through this turn, 8 damage counters on the Attacking Pokémon (attacks.ts). */
@@ -540,6 +544,8 @@ export interface PlayerState {
   noToolsStadiumsUntil?: number;
   /** Heavy Rock-GX: the last turn this player can't play any cards from the hand (Trainers, Energy, Pokémon: trainerLockError, handLock). */
   noHandCardsUntil?: number;
+  /** Clear Vision-GX: this player can't use any GX attacks for the rest of the game (gxRefused; their GX marker isn't turned). */
+  noGXAttacks?: true;
   /** Iron Rule-GX: the last turn none of this player's Pokémon can attack, those that come into play too (refreshHideout gives each `noAttack`). */
   noAttacksUntil?: number;
   /** Bell of Silence: the last turn this player can't play any Pokémon that has an Ability from the hand (handLock). */
@@ -707,7 +713,7 @@ export interface PlayerState {
    * attack (`by`) and the value it set (attacks.ts records them as each attack ends). Pokémon Ranger removes them, Bodyguard
    * the opponent's (removePlayerAttackEffects); a field changed since by anything else is no longer the attack's.
    */
-  attackEffects?: Partial<Record<AttackPlayerEffect, { by: PlayerId; value: number | { until: number; by: string } }>>;
+  attackEffects?: Partial<Record<AttackPlayerEffect, { by: PlayerId; value: number | true | { until: number; by: string } }>>;
 }
 
 export type Phase = 'setup' | 'playing' | 'promote' | 'finished';
@@ -1736,8 +1742,8 @@ function act(prev: GameState, playerId: PlayerId, action: GameAction): ActionRes
           else state.pendingChoice = choice;
         }
       }
-      // Rainbow Energy's damage can Knock Out the Pokémon.
-      return afterOwnMove(state, me, opp);
+      // Rainbow Energy's damage can Knock Out the Pokémon. Lazy Howl ends the turn (afterTrainer).
+      return afterTrainer(state, me, opp);
     }
 
     case 'ATTACK': {
@@ -2352,6 +2358,8 @@ export const retreatCost = (pokemon: InPlayPokemon, cards: CardLibrary, sides: P
       (sides[0]?.active === pokemon ? stickyGoo(sides, cards) : 0) -
       // Escape Board: 1 less.
       (toolNamed(cards, pokemon, 'Escape Board') ? 1 : 0) -
+      // U-Turn Board: 1 less.
+      (toolNamed(cards, pokemon, 'U-Turn Board') ? 1 : 0) -
       // Mystery Energy: its `retreatLess` for each attached.
       pokemon.energy.reduce((n, e) => n + (!e.provides && !e.windless ? (energyEffect(e.defId)?.retreatLess ?? 0) : 0), 0) +
       (stadium ? (trainerEffect(stadium.defId)?.retreatModifier?.(inPlayDef(cards, pokemon), pokemon, cards) ?? 0) - dragonRoad(pokemon, cards, sides) - myWay(pokemon, cards, sides) : 0),
@@ -2625,6 +2633,12 @@ function endTurn(state: GameState): ActionResult {
     ending.hand.push(kept);
     addLog(state, `${lookupCard(state.cards, kept.defId).name} went back into the hand.`, ending.id);
   }
+  // Blue's Tactics, played from the hand this turn: cards drawn until the hand has 8 (once, however many were played).
+  if (ending.supportersPlayed?.turn === state.turn && ending.supportersPlayed.names.some((n) => /^Blue[’']s Tactics$/.test(n)) && ending.hand.length < 8) {
+    const drawn = ending.deck.splice(0, 8 - ending.hand.length);
+    ending.hand.push(...drawn);
+    addLog(state, `Blue's Tactics: drew ${drawn.length} card${drawn.length === 1 ? '' : 's'}.`, ending.id);
+  }
   // Aero Unit-GX: its Energy cards attached, with 1 extra Energy on it now, every effect of the opponent's next turn's attacks is prevented on it.
   for (const p of [ending.active, ...ending.bench]) {
     const aero = p?.effects?.aeroUnit;
@@ -2881,7 +2895,8 @@ function betweenTurns(state: GameState) {
     }
     // Stir and Snooze (an Ability): the same for its own Pokémon.
     const snooze = !!pokemonPower(active)?.stirAndSnooze && powerActive(active, state.cards, state.playerOrder.map((p) => state.players[p]!));
-    const deep = deepAll || !!active.effects?.hibernation || snooze;
+    // Slumbering Forest (the Stadium in play): 2 coins for any Asleep Pokémon, either tails keeping it Asleep.
+    const deep = deepAll || !!active.effects?.hibernation || snooze || stadiumIs(state, 'Slumbering Forest');
     // Endless Darkness: 2 coins; 2 tails Knock it Out.
     if (active.effects?.endlessDarkness) {
       const coins = [flipCoin(state, `${name} is Asleep (Endless Darkness)`, id), flipCoin(state, `${name} is Asleep (Endless Darkness)`, id)];
@@ -3088,8 +3103,8 @@ function betweenTurns(state: GameState) {
         addLog(state, `${fleeting.map((e) => lookupCard(state.cards, e.defId).name).join(', ')} on ${pokemonName(state, pokemon)} ${fleeting.length === 1 ? 'was' : 'were'} discarded.`, id);
       }
       // PlusPower at the end of its turn, Defender at the end of the opponent's next turn.
-      // Bursting Balloon, Metal Core Barrier: at the end of the opponent's turn.
-      const expired = (pokemon.attached ?? []).filter((a) => a.until <= state.turn || (id !== state.currentPlayer && a.tool && ['Bursting Balloon', 'Metal Core Barrier'].includes(lookupCard(state.cards, a.card.defId).name)));
+      // Bursting Balloon, Metal Core Barrier, Giant Bomb: at the end of the opponent's turn.
+      const expired = (pokemon.attached ?? []).filter((a) => a.until <= state.turn || (id !== state.currentPlayer && a.tool && ['Bursting Balloon', 'Metal Core Barrier', 'Giant Bomb'].includes(lookupCard(state.cards, a.card.defId).name)));
       if (!expired.length) continue;
       pokemon.attached = pokemon.attached!.filter((a) => !expired.includes(a));
       // Charity goes back to the hand instead.
@@ -3356,9 +3371,11 @@ export function resolveKnockouts(state: GameState, favoured: PlayerId): PlayerId
       // Glutton-GX: 2 more for any Pokémon its attack's damage Knocked Out this turn.
       const glutton = pokemon.knockedByAttack === state.turn && state.currentPlayer !== id && taker.active?.effects?.gluttonPrizes === state.turn ? 2 : 0;
       // Beast Game-GX: its `count` more for any Pokémon its attack's damage Knocked Out this turn.
-      const beastGame = pokemon.knockedByAttack === state.turn && state.currentPlayer !== id && taker.active?.effects?.prizesMore?.turn === state.turn ? taker.active.effects.prizesMore.count : 0;
-      // Beast Bringer: 1 more for the opponent's Active Pokémon-GX or -EX its Ultra Beast's attack's damage Knocked Out, while its player had exactly 6 Prize cards left.
+      // Greedy Crush: only for a Pokémon-GX or -EX (`gxOrEX`).
       const ko = inPlayDef(state.cards, pokemon);
+      const more = taker.active?.effects?.prizesMore;
+      const beastGame = pokemon.knockedByAttack === state.turn && state.currentPlayer !== id && more?.turn === state.turn && (!more.gxOrEX || isPokemonGX(ko) || !!ko.pokemonEX) ? more.count : 0;
+      // Beast Bringer: 1 more for the opponent's Active Pokémon-GX or -EX its Ultra Beast's attack's damage Knocked Out, while its player had exactly 6 Prize cards left.
       const bringer = pokemon.knockedByAttack === state.turn && state.currentPlayer !== id && owner.active === pokemon && (isPokemonGX(ko) || !!ko.pokemonEX) && taker.prizes.length === PRIZE_COUNT && !!taker.active && isUltraBeast(inPlayDef(state.cards, taker.active)) && toolNamed(state.cards, taker.active, 'Beast Bringer') ? 1 : 0;
       // Expert Belt: 1 more. Double Fall: 1 more for a Pokémon Salamence's attack Knocked Out this turn.
       const belt = toolNamed(state.cards, pokemon, 'Expert Belt') ? 1 : 0;
@@ -3487,6 +3504,7 @@ export function resolveKnockouts(state: GameState, favoured: PlayerId): PlayerId
       const lost = !!taker.active && !!pokemonPower(taker.active)?.catastrophe && powerActive(taker.active, state.cards, sides);
       // Rebirth: the card goes back to the hand once it's discarded, unless its power isn't working (Asleep…).
       const reborn = !!pokemonPower(pokemon)?.rebirth && powerActive(pokemon, state.cards, sides) && !discardsLocked(sides, state.cards);
+      const durable = pokemon.knockedByAttack === state.turn && state.currentPlayer !== id && !!pokemonPower(pokemon)?.durableBlade && powerActive(pokemon, state.cards, sides);
       toDiscard(owner, ...cardsOf(pokemon));
       // Leap Through Time: its owner flips; heads, it and every card attached to it are shuffled into the deck (no Prize card, below).
       const leap = !!pokemonPower(pokemon)?.leapThroughTime && powerActive(pokemon, state.cards, sides) && flipCoin(state, 'Leap Through Time', id);
@@ -3505,6 +3523,12 @@ export function resolveKnockouts(state: GameState, favoured: PlayerId): PlayerId
         owner.discard = owner.discard.filter((c) => c !== pokemon.card);
         owner.hand.push(pokemon.card);
         addLog(state, `Rebirth: ${pokemonName(state, pokemon)} returned to the hand.`, id);
+      }
+      // Durable Blade: Knocked Out by damage from the opponent's attack, its card goes into the hand instead (the cards attached to it discarded).
+      if (durable && owner.discard.includes(pokemon.card)) {
+        owner.discard = owner.discard.filter((c) => c !== pokemon.card);
+        owner.hand.push(pokemon.card);
+        addLog(state, `Durable Blade: ${pokemonName(state, pokemon)} was put into the hand.`, id);
       }
       // Darkness Lost: Knocked Out by it, the Pokémon and its cards go to the Lost Zone instead.
       if (pokemon.lostZone === state.turn && !leap) {
@@ -3635,8 +3659,8 @@ function refreshWildGrowth(state: GameState) {
 }
 
 /**
- * Recycle Energy: put into a discard pile from play (since the last action), it goes back to its owner's hand. Then the
- * ones attached now are noted for next time.
+ * Recycle Energy, U-Turn Board: put into a discard pile from play (since the last action), it goes back to its owner's hand.
+ * Then the ones attached now are noted for next time.
  */
 function returnRecycleEnergy(state: GameState) {
   for (const uid of state.recycleWatch ?? []) {
@@ -3644,11 +3668,14 @@ function returnRecycleEnergy(state: GameState) {
       const i = player.discard.findIndex((c) => c.uid === uid);
       if (i < 0) continue;
       player.hand.push(...player.discard.splice(i, 1));
-      addLog(state, 'Recycle Energy went back to the hand.', player.id);
+      addLog(state, `${lookupCard(state.cards, player.hand[player.hand.length - 1]!.defId).name} went back to the hand.`, player.id);
     }
   }
-  const attached = Object.values(state.players).flatMap((p) => [p.active, ...p.bench]).flatMap((p) => p?.energy ?? []);
-  const watch = attached.filter((e) => !e.provides && !e.windless && lookupCard(state.cards, e.defId).name === 'Recycle Energy').map((e) => e.uid);
+  const inPlay = Object.values(state.players).flatMap((p) => [p.active, ...p.bench]);
+  const attached = inPlay.flatMap((p) => p?.energy ?? []);
+  // U-Turn Board (a Pokémon Tool) the same way.
+  const boards = inPlay.flatMap((p) => p?.attached ?? []).filter((a) => a.tool && lookupCard(state.cards, a.card.defId).name === 'U-Turn Board').map((a) => a.card.uid);
+  const watch = [...attached.filter((e) => !e.provides && !e.windless && lookupCard(state.cards, e.defId).name === 'Recycle Energy').map((e) => e.uid), ...boards];
   if (watch.length) state.recycleWatch = watch;
   else delete state.recycleWatch;
 }
@@ -3744,6 +3771,11 @@ function refreshHideout(state: GameState) {
   // player's Active Pokémon.
   const concealing = sides.filter((side) => [side.active, ...side.bench].some((q) => q && pokemonPower(q)?.toolConcealment && powerActive(q, state.cards, sides)) || (!!side.active && !!pokemonPower(side.active)?.frightNight && powerActive(side.active, state.cards, sides)));
   for (const side of sides) for (const p of [side.active, ...side.bench]) if (p && concealing.some((c) => c === side || !thetaStop(state.cards, p))) p.toolsMuted = true;
+  // Ancient Custom: the opponent's Pokémon Tools have no effect (not on a Pokémon with θ Stop).
+  for (const side of sides) {
+    if (![side.active, ...side.bench].some((q) => q && pokemonPower(q)?.ancientCustom && powerActive(q, state.cards, sides))) continue;
+    for (const other of sides) if (other !== side) for (const p of [other.active, ...other.bench]) if (p && !thetaStop(state.cards, p)) p.toolsMuted = true;
+  }
   for (const player of Object.values(state.players)) {
     // Flare Effect, Aqua Effect, Electric Effect: the types its player's Stage 1 Pokémon are too, while one works.
     const stageOne = [...new Set([player.active, ...player.bench].flatMap((q) => {

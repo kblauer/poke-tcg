@@ -40,7 +40,7 @@ import { ABILITY, energyCardOf, inPlay, onEvolveMay, onlyBenched, targetOf } fro
 const gxOrEX = (cards: CardLibrary, p: InPlayPokemon) => isPokemonGX(inPlayDef(cards, p)) || !!inPlayDef(cards, p).pokemonEX;
 
 /** Put onto the Bench from the hand (not evolved). */
-const benchedFromHand = (owner: { bench: unknown[] }, pokemon: { evolvedFrom: unknown[] }) => !pokemon.evolvedFrom.length && owner.bench.includes(pokemon);
+export const benchedFromHand = (owner: { bench: unknown[] }, pokemon: { evolvedFrom: unknown[] }) => !pokemon.evolvedFrom.length && owner.bench.includes(pokemon);
 
 /** Once a turn whichever card has it (Cat Walk, Dedechange): its name in the player's `powerTurns`. */
 const usedThisTurn = (s: PowerSituation, name: string) => ((s.me.powerTurns?.[name] ?? -1) >= s.turn ? `You can't use more than 1 ${name} Ability each turn` : null);
