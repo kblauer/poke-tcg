@@ -3,6 +3,7 @@ import { applyWeaknessResistance, attackAsks, attackError, attackSituation, chec
 import { bodyguarded, hasPowerOrBody, attachBlocked, greenAroma, stickyHold, timeAura, discardsLocked, energyFromHand, evolutionBlocked, primalBlock, retreatBodies, guardedBy, spiraledBy, poisonBarred, bindingAura, conditionBarred, conditionFree, holonWith, miraculousWind, offerChainReaction, playedFromHand, pokemonAt, powerActive, refreshTransforms, retreatAid, deepSleep, hotPlate, stickyGoo, trainerProof, primalLocked, useCardPower, usePower, powerCanceller, zoomed, type PowerChoices, type PowerEffect, pokemonPower } from './powers.js';
 import { stadiumGuarded, choiceAnswerer, stampControlled, evolvesFromEevee, isPokemonSP, evolveWith, swapActive, pendingChoiceView, playTrainer, resolvePending, stadiumError, trainerLockError, type PendingChoice, type TrainerChoices } from './trainers.js';
 import { energyEffect, powerEffect, trainerEffect } from './effects/index.js';
+import { withTrainerGuard } from './effects/sm8-trainers.js';
 import { evolvesFromName, isBasicInPlay, isPokemonGX, isUltraBeast, conditionProof, prizesFor, hasOwner, isLegend, hasType, holonEnergy, namesMatch, isBasicEnergy, isBasicPokemon, isBenchable, isTrainerCard, lookupCard, typesOf, type Attack, type CardDef, type CardLibrary, type EnergyType, type PokemonCardDef } from './cards.js';
 import { toDiscard, addLog, baseUid, cleanCard, traitOf, thetaStop, toolLimit, withThetaStop, withBenchGuard, legendPair, clearOnLeavingActive, logConditionDamage, clearSpecialConditions, effectId, evolvedFromName, isDelta, isPlasmaPokemon, evolvedHook, hasSpecialCondition, shapeshiftCard, flipCoin, inPlayDef, logTool, openBenchSlot, pokemonName, revealFaceDown, sameCards, type LogEntry, type AttackPlayerEffect, isEvolved, cardsOf, markNotByAttack, removePlayerAttackEffects, activeStadium, activeStadiumName, stadiumIs, stadiumInPlay, stadiumsMuted } from './status.js';
 import { shuffle } from './rng.js';
@@ -1475,7 +1476,8 @@ function act(prev: GameState, playerId: PlayerId, action: GameAction): ActionRes
     // A question an Ability asked: what answering it does to the opponent's Pokémon with θ Stop is undone. One an attack or an
     // Ability asked: no damage counters on Daunting Pose's Bench (withBenchGuard).
     const resolve = () => resolvePending(state, me, action);
-    const error = pending.abilityBy ? withThetaStop(state, pending.abilityBy, pending.source, resolve) : pending.attackBy ? withBenchGuard(state, pending.attackBy, pending.source, resolve) : resolve();
+    // One an Item or Supporter card asked: what answering it does to the Pokémon Trapping Thread or Mysterious Buzz guard is undone.
+    const error = pending.abilityBy ? withThetaStop(state, pending.abilityBy, pending.source, resolve) : pending.attackBy ? withBenchGuard(state, pending.attackBy, pending.source, resolve) : pending.trainerBy ? withTrainerGuard(state, pending.trainerBy.player, pending.trainerBy.defId, resolve) : resolve();
     if (error) return fail(error);
     if (!state.pendingChoice) nextQueued(state, afterAttack);
     // Another step may follow (Energy Spike: pick the energy, then the Pokémon to attach it to).

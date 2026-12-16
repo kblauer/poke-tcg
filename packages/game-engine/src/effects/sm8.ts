@@ -9,10 +9,12 @@
 // question (`devolveOwn`'s `benchRepeat`), Stunning Likeness Portrait's (`supernatural`), Nightcap Phantom Gate's, Eye Opener
 // Investigate's look at the player's own Prize cards, Breeze Away-GX Fairy Power's (`returnOwn`), Polka-Dot Search Serene
 // Grace's look with any Energy cards.
-// From the text (to confirm with the user): Spider Scram and Lost Blast put the attacker in the Lost Zone once the attack is
-// done (Spider Scram's Special Conditions first); Trapping Thread's lock is the Defending Pokémon's (`trappingThread`): the
-// opponent's Item and Supporter cards played during their next turn can't choose it or its Energy (trainers.ts' withoutProof, as
-// Ω Barrier), and it ends when it leaves the Active Spot (the user's rule for every effect on the Defending Pokémon); Energy Drink
+// The user's ruling (issue #311, 2026-12-15): Trapping Thread's lock is the Defending Pokémon's (`trappingThread`): every effect
+// of the Item and Supporter cards the opponent plays during their next turn done to it is negated, not only their choices
+// (sm8-trainers.ts' withTrainerGuard undoes it; their questions skip it, trainers.ts' withoutProof), and it ends when it leaves
+// the Active Spot (the user's rule for every effect on the Defending Pokémon).
+// From the text, agreed with the user (2026-12-15): Spider Scram and Lost Blast put the attacker in the Lost Zone once the attack is
+// done (Spider Scram's Special Conditions first); Energy Drink
 // and Full Voltage-GX attach each basic Energy card to a Pokémon clicked after it (all there are, with fewer); Powerful Friends
 // looks for a Stage 2 Pokémon on the Bench; Leaf Cyclone's Grass Energy is a card providing Grass Energy, moved once the attack is
 // done (none moves with no Benched Pokémon); Jungle Heal-GX heals each of the player's Pokémon with any Grass Energy attached (Energy
@@ -39,11 +41,11 @@
 // Energy card on an Asleep Defending Pokémon into the deck after the damage; Sympathetic Slap reads the damage counters before
 // it; Milk Cannon asks how many Moomoo Milk cards to reveal; Rainbow Burn counts the types of the basic Energy cards attached;
 // Tongue Smack's Evolution Pokémon is an Evolved Pokémon (isEvolved); Giganticannon does nothing if it evolved this turn.
-// The CPUs' GX rules (AttackEffect's `cpuGX`; mine, to confirm with the user): Jungle Heal-GX with 100 damage or more on the
+// The CPUs' GX rules (AttackEffect's `cpuGX`; mine, agreed with the user, 2026-12-15): Jungle Heal-GX with 100 damage or more on the
 // Pokémon it would heal, Burst-GX with 2 or fewer of the player's Prize cards left, Full Voltage-GX with 3 or more basic Energy
 // cards in the discard pile, Sublimation-GX against an Ultra Beast, Dream Fear-GX against a Benched Pokémon-GX or Pokémon-EX,
 // Lost Purge-GX against a Pokémon-GX or Pokémon-EX. Breeze Away-GX and Burning Magma-GX have none (the CPUs never use them: the
-// situation shows neither the decks' sizes nor what the hand would want back).
+// situation shows neither the decks' sizes nor what the hand would want back; the user gave no rule, 2026-12-15).
 import { pokemonOn, targetsIn, type AttackContext, type AttackEffect, type ChoiceSpec } from '../attacks.js';
 import { hasType, isBasicEnergy, isBasicInPlay, isPokemonCard, isPokemonGX, isTrainerCard, isUltraBeast, lookupCard, type CardLibrary } from '../cards.js';
 import { counts, discardTool, energyPool, energyProvided, isSpecialEnergy, retireStadium, toolsOf, type InPlayPokemon, type PlayerState } from '../engine.js';

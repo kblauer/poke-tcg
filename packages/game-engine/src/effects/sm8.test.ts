@@ -78,6 +78,10 @@ const thunderMountain = trainer('sm8-191', 'Thunder Mountain ◇');
 const fieldBlower = trainer('sm2-125', 'Field Blower');
 const whitney = trainer('sm8-193', 'Whitney', { supporter: true });
 const lifeHerb = trainer('sm7-136', 'Life Herb');
+const guzma = trainer('sm3-115', 'Guzma', { supporter: true });
+const skyPillar = trainer('sm7-144', 'Sky Pillar');
+const diancie = def(mon('sm2-64', 'Diancie', 'fairy', 110, [], power('Daunting Pose')));
+const ribombee = def(mon('sm8-146', 'Ribombee', 'fairy', 60, [], { stage: 'stage1', ...power('Mysterious Buzz') }));
 
 let n = 0;
 const card = (d: CardDef | { id: string }, extra: Partial<CardInstance> = {}): CardInstance => ({ uid: `${d.id}-${n++}`, defId: d.id, ...extra });
@@ -438,6 +442,31 @@ describe('Lost Thunder Trainers', () => {
     const after = attack(s, 0);
     const asked = after.pendingChoice ?? after.queuedChoices?.[0];
     expect(asked).toMatchObject({ kind: 'placeCounters', count: 4, player: 'misty' });
+    // The user's (2026-12-15): Spell Tag is neither the opponent's attack nor an Ability, so neither the attacking player's
+    // Daunting Pose nor Sky Pillar keeps its counters off their Bench.
+    expect(asked?.attackBy).toBeUndefined();
+    const guarded = setup(target, psychicSmall, { energy: ['psychic'], bench: [diancie] });
+    guarded.stadium = { card: card(skyPillar), owner: 'ash' };
+    tool(misty(guarded).active!, spellTag);
+    misty(guarded).active!.damage = 10;
+    misty(guarded).bench[0] = poke(target);
+    let t = attack(guarded, 0);
+    expect(t.pendingChoice).toMatchObject({ kind: 'placeCounters', player: 'misty' });
+    for (let i = 0; i < 4; i++) t = act(t, 'misty', { type: 'RESOLVE_CHOICE', target: 0 });
+    expect(ash(t).bench[0]!.damage).toBe(40);
+  });
+
+  it("Trapping Thread and Mysterious Buzz: every effect of the card on the guarded Pokémon is undone (the user's)", () => {
+    // Misty's Active Pokémon is under Trapping Thread: her Guzma switches Ash's Pokémon, but not her own Active Pokémon.
+    const s = setup(ariados, target, { energy: ['psychic'], bench: [small] });
+    misty(s).bench[0] = poke(small);
+    const trapped = attack(s, 0);
+    const played = play(trapped, hand(trapped, 'misty', guzma), { oppTarget: 0, target: 0 }, 'misty');
+    expect([ash(played).active!.card.defId, misty(played).active!.card.defId]).toEqual(['test-small', 'test-target']);
+    // Ash's Guzma can't move Misty's Active Fairy Pokémon while her Ribombee is on her Bench.
+    const b = setup(target, fairy, { oppBench: [ribombee, small] });
+    const buzzed = play(b, hand(b, 'ash', guzma), { oppTarget: 1 });
+    expect([misty(buzzed).active!.card.defId, misty(buzzed).bench[1]!.card.defId]).toEqual(['test-fairy', 'test-small']);
   });
 
   it('Whitney: a card, then 2 more for each other Whitney in the discard pile', () => {

@@ -12,12 +12,13 @@
 // attackError: ◇ Pokémon in play have no Abilities and can't attack), Double Drive (refreshHideout's `doubleDrive`, read by
 // toolLimit; losing it, Tools are discarded down to 1 as θ Double's are), Lost Out (attacks.ts' ko: the opponent's Pokémon
 // its attacks' damage Knocks Out go to the Lost Zone, as Darkness Lost), Path of Life (newActives: the `moveAttached` question
-// with any Energy from the Bench), Mysterious Buzz (trainers.ts' withoutProof: the opponent's Supporter cards can't choose the
-// player's Fairy Pokémon or their Energy, as Ω Barrier), Charmed Charm (the Fairy Charm Pokémon Tools, sm8-trainers.ts), Vessel
+// with any Energy from the Bench), Mysterious Buzz (the user's ruling, 2026-12-15: every effect of the opponent's Supporter
+// cards done to the player's Fairy Pokémon is negated: sm8-trainers.ts' withTrainerGuard, and their questions skip them,
+// trainers.ts' withoutProof), Charmed Charm (the Fairy Charm Pokémon Tools, sm8-trainers.ts), Vessel
 // of Life (Shedinja attached as a Pokémon Tool; engine.ts' takePrizes takes 1 fewer Prize card for its Pokémon), Hazardous
 // Evolution, Hard Shell Evolution and Mountain Pass ("use it?" questions: `hazardousEvolution`, `hardShellEvolution`,
 // `mountainPass`), Distortion Door (placeCounters' `distinct`).
-// From the text (to confirm with the user): Quick-Ripening Herb puts a Stage 2 card onto the Basic Pokémon its line starts
+// From the text, agreed with the user (2026-12-15): Quick-Ripening Herb puts a Stage 2 card onto the Basic Pokémon its line starts
 // from (as Rare Candy, which it is like), and Almighty Evolution any Stage 1 card onto Ditto ◇, both "evolving" it (what reacts
 // to evolving does); Floral Path to the Sky's Jumpluff takes Skiploom's place as a new Pokémon (no damage counters, no cards:
 // those went to the Lost Zone), and with no Jumpluff found nothing happens; Fresh Squeezed may find none; Hazardous Evolution

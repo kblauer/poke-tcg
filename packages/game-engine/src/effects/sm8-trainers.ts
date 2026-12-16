@@ -9,7 +9,10 @@
 // discarded with it), Custom Catcher's 2 a gust (swapActive: a held Active Pokémon stays), Wait and See Hammer Crushing Hammer's
 // pick (no coin) on turn 2 only (the second player's first turn, as Bawl), Life Forest ◇ the `removeDamage` question with a type
 // and Special Conditions, Heat Factory ◇ Reheat's discard (`drawEach`).
-// From the text (to confirm with the user): Aether Foundation Employee takes exactly 3 Pokémon with "Alolan" in their names (all
+// The user's ruling (issue #311, 2026-12-15): Spell Tag's Pokémon Knocked Out, its owner puts the 4 damage counters on the
+// opponent's Pokémon as they like; neither the attacking player's Daunting Pose nor Sky Pillar stops them (Spell Tag is neither
+// an attack nor an Ability): its question is a Pokémon Tool's (`byTool`), never marked as the attack's (`attackBy`).
+// From the text, agreed with the user (2026-12-15): Aether Foundation Employee takes exactly 3 Pokémon with "Alolan" in their names (all
 // there are, with fewer) and can't be played with none; Choice Helmet's 30 less is after Weakness and Resistance, from the
 // opponent's Pokémon-GX and Pokémon-EX; Counter Gain's Colorless is 1 Colorless Energy less while its player has more Prize cards
 // left; Custom Catcher played alone draws until 3 cards are in the hand (none with 3 or more); Electropower adds up for each
@@ -30,11 +33,47 @@
 // Lightning Pokémon's attacks (either player's); Whitney counts the Whitney cards in the discard pile as it's played (not
 // itself).
 import { hasType, isPokemonGX, lookupCard, type CardLibrary, type EnergyType } from '../cards.js';
-import { discardTheirEnergy, isSpecialEnergy, retireStadium, type InPlayPokemon, type PlayerState } from '../engine.js';
+import { discardTheirEnergy, isSpecialEnergy, retireStadium, type GameState, type InPlayPokemon, type PlayerId, type PlayerState, type Target } from '../engine.js';
 import { askChoice, energyKept, pokemonAt, powerActive, pokemonPower, trainerProof } from '../powers.js';
-import { cleanCard, clearSpecialConditions, energyProtected, hasSpecialCondition, inPlayDef, omegaBarrier, pokemonName, stadiumInPlay, toDiscard } from '../status.js';
+import { baseUid, cleanCard, clearSpecialConditions, energyProtected, hasSpecialCondition, inPlayDef, omegaBarrier, pokemonName, stadiumInPlay, toDiscard, undoGuarded } from '../status.js';
 import { swapActive, targetsOf, type TrainerEffect, type TrainerSituation } from '../trainers.js';
+import { trainerEffect } from './index.js';
 import { tool } from './neo1-trainers.js';
+
+/**
+ * Trapping Thread and Mysterious Buzz (the user's, 2026-12-15: every effect of the card done to the guarded Pokémon is negated,
+ * not only its choices): `run` is an Item or Supporter card `player` played from the hand (its play, or the answer to a question
+ * it left, marked `trainerBy`). Whatever it did to a guarded Pokémon is undone afterwards, as θ Stop's are (status.ts'
+ * undoGuarded), any card it put on one going to its owner's discard pile. Guarded: the player's own Pokémon under Trapping Thread
+ * (from the opponent's attack, through this turn), and, for a Supporter card, the opponent's Fairy Pokémon while a working Ribombee
+ * with Mysterious Buzz is on their Bench. Pokémon Tools and Stadiums are never guarded against (they aren't "played to do" things to
+ * it, as Ω Barrier's reading). Their questions also skip the guarded Pokémon (trainers.ts' withoutProof).
+ */
+export function withTrainerGuard<T>(state: GameState, player: PlayerId, defId: string, run: () => T): T {
+  const effect = trainerEffect(defId);
+  if (!effect || effect.tool || effect.stadium) return run();
+  const me = state.players[player]!;
+  const opp = state.players[state.playerOrder.find((id) => id !== player)!]!;
+  const snap = (side: PlayerState, label: string, guarded: (p: InPlayPokemon) => boolean) =>
+    (['active', ...side.bench.map((_, i) => i)] as Target[]).flatMap((slot) => {
+      const p = slot === 'active' ? side.active : side.bench[slot];
+      return p && guarded(p) ? [{ side, label, snap: { slot, base: baseUid(p), was: structuredClone(p) } }] : [];
+    });
+  const buzz = !!effect.supporter && opp.bench.some((p) => !!p && !!pokemonPower(p)?.mysteriousBuzz && powerActive(p, state.cards, [me, opp]));
+  const snaps = [
+    ...snap(me, 'Trapping Thread', (p) => (p.effects?.trappingThread ?? -1) >= state.turn),
+    ...(buzz ? snap(opp, 'Mysterious Buzz', (p) => hasType(inPlayDef(state.cards, p), 'fairy')) : []),
+  ];
+  const before = state.pendingChoice;
+  const queued = state.queuedChoices?.length ?? 0;
+  const result = run();
+  // A question the card leaves is the card's: answering it is guarded the same way (engine.ts' RESOLVE_CHOICE).
+  if (state.pendingChoice && state.pendingChoice !== before) state.pendingChoice.trainerBy ??= { player, defId };
+  for (const c of state.queuedChoices?.slice(queued) ?? []) c.trainerBy ??= { player, defId };
+  const name = lookupCard(state.cards, defId).name;
+  for (const s of snaps) undoGuarded(state, s.side, s.snap, name, s.label, 'discard');
+  return result;
+}
 
 /** The player's Pokémon at a target. */
 const own = (s: Pick<TrainerSituation, 'me'>, t: Parameters<typeof pokemonAt>[1]) => pokemonAt(s.me, t)!;

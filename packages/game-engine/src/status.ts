@@ -270,7 +270,7 @@ export function withThetaStop<T>(state: GameState, owner: PlayerId, source: stri
   // A question it leaves is the Ability's (abilityBy): answering it is guarded the same way (engine.ts' RESOLVE_CHOICE).
   if (state.pendingChoice && state.pendingChoice !== before) state.pendingChoice.abilityBy ??= owner;
   for (const c of state.queuedChoices?.slice(queued) ?? []) c.abilityBy ??= owner;
-  for (const snap of snaps) undoThetaStop(state, opp, snap, source);
+  for (const snap of snaps) undoGuarded(state, opp, snap, source);
   return result;
 }
 
@@ -327,8 +327,12 @@ export function withBenchGuard<T>(state: GameState, actor: PlayerId, source: str
   return result;
 }
 
-/** withThetaStop: the θ Stop Pokémon put back as it was (`was`, at `slot`), with every card of it taken back from where the Ability put it. */
-function undoThetaStop(state: GameState, side: PlayerState, snap: { slot: Target; base: string; was: InPlayPokemon }, source: string) {
+/**
+ * withThetaStop (and the Pokémon guarded from Trainer cards, sm8-trainers.ts' withTrainerGuard): the guarded Pokémon put back as it
+ * was (`was`, at `slot`), with every card of it taken back from where the effect put it. `gained`: what to do with cards the
+ * effect put on it (θ Stop: nothing, as before; 'discard': into their owner's discard pile, so none is lost). `label` names the guard.
+ */
+export function undoGuarded(state: GameState, side: PlayerState, snap: { slot: Target; base: string; was: InPlayPokemon }, source: string, label = 'θ Stop', gained?: 'discard') {
   const slots = ['active', ...side.bench.map((_, i) => i)] as Target[];
   const at = (t: Target) => (t === 'active' ? side.active : side.bench[t]) ?? null;
   const put = (t: Target, p: InPlayPokemon | null) => (t === 'active' ? (side.active = p) : (side.bench[t] = p));
@@ -336,6 +340,7 @@ function undoThetaStop(state: GameState, side: PlayerState, snap: { slot: Target
   const now = nowAt === undefined ? null : at(nowAt);
   if (now && nowAt === snap.slot && JSON.stringify(now) === JSON.stringify(snap.was)) return;
   const uids = new Set(cardsOf(snap.was).map((c) => c.uid));
+  if (gained === 'discard' && now) toDiscard(side, ...cardsOf(now).filter((c) => !uids.has(c.uid) && c.uid !== now.card.uid && !now.evolvedFrom.includes(c)));
   for (const player of Object.values(state.players)) {
     player.hand = player.hand.filter((c) => !uids.has(c.uid));
     player.deck = player.deck.filter((c) => !uids.has(c.uid));
@@ -355,7 +360,7 @@ function undoThetaStop(state: GameState, side: PlayerState, snap: { slot: Target
     if (free >= 0) side.bench[free] = occupant;
   }
   put(snap.slot, snap.was);
-  addLog(state, `θ Stop: ${source} had no effect on ${pokemonName(state, snap.was)}.`, side.id);
+  addLog(state, `${label}: ${source} had no effect on ${pokemonName(state, snap.was)}.`, side.id);
 }
 
 /** How many Pokémon Tools the Pokémon may have attached: 1, or 2 with θ Double (an Ancient Trait) or a working Double Drive (refreshHideout's `doubleDrive`). */

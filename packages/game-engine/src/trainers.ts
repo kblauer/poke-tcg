@@ -5,6 +5,7 @@
 import { applyWeaknessResistance, damageChosenActive, damageChosenBenched, performCopiedAttack, recallsAttacks, usableAttacks, type AttackChoices } from './attacks.js';
 import { conditionProof, evolvesFromName, hasType, isBasicEnergy, isBasicPokemon, isGXAttack, isLegend, isPokemonCard, isPrismStar, isTrainerCard, isUltraBeast, lookupCard, namesMatch, typeName, type Attack, type CardLibrary, type CardDef, type EnergyType, type PokemonCardDef } from './cards.js';
 import { powerEffect, trainerEffect } from './effects/index.js';
+import { withTrainerGuard } from './effects/sm8-trainers.js';
 import { activeLocked, afflictBetweenTurns, energyProvided, xyFirstTurn, conditionLabel, discardTheirEnergy, isEnergyCardOf, isSpecialEnergy, retireStadium, discardTool, evolvesOnto, newInPlay, opponentOf, PRIZE_COUNT, toolOf, heldTool, heldTools, toolsOf, type CardInstance, type GameState, type InPlayPokemon, type PlayerId, type PlayerState, type Target } from './engine.js';
 import { nextRandom, shuffle } from './rng.js';
 import { askChoice, benchCountersGuarded, cardAbilityStopped, scoopUpBlocked, conditionFree, stickyHold, discardsLocked, itemVeiled, offerChainReaction, powerActive, primalLocked, supportersVeiled, trainerProof, trainersBlocked, trainersDusted, pokemonPower, askPowerCancel, isPokePower, energyKept, type PowerChoices } from './powers.js';
@@ -96,6 +97,10 @@ export type PendingChoice = {
   abilityBy?: PlayerId;
   /** Asked by an attack of this player's Pokémon: answering it puts no damage counters on Daunting Pose's Bench (withBenchGuard). */
   attackBy?: PlayerId;
+  /** Asked by a Pokémon Tool's own effect during an attack (Spell Tag), not the attack's: never marked `attackBy`. */
+  byTool?: boolean;
+  /** Asked by an Item or Supporter card this player played (`defId`): answering it does nothing to the Pokémon it can't affect (withTrainerGuard). */
+  trainerBy?: { player: PlayerId; defId: string };
 } & (
   | {
       /**
@@ -1842,7 +1847,8 @@ export function playTrainer(state: GameState, me: PlayerState, opp: PlayerState,
   // Black Market ◇, Wondrous Labyrinth ◇: an Item or Supporter card played from the hand does nothing to them (retireStadium).
   if (!effect.stadium) state.itemOrSupporter = true;
   try {
-    if (!(effect.stadium && stadiumsMuted(state))) effect.play?.(ctx);
+    // Trapping Thread, Mysterious Buzz: whatever the card does to a Pokémon they guard is undone (withTrainerGuard).
+    if (!(effect.stadium && stadiumsMuted(state))) withTrainerGuard(state, me.id, card.defId, () => effect.play?.(ctx));
   } finally {
     delete state.itemOrSupporter;
   }

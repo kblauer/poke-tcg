@@ -1107,8 +1107,9 @@ export function performAttack(
     for (const fn of later) fn();
     ctx.finish();
   });
-  if (state.pendingChoice && state.pendingChoice !== pending) state.pendingChoice.attackBy ??= me.id;
-  for (const c of state.queuedChoices?.slice(queued) ?? []) c.attackBy ??= me.id;
+  // A Pokémon Tool's own question (Spell Tag) isn't the attack's.
+  if (state.pendingChoice && state.pendingChoice !== pending && !state.pendingChoice.byTool) state.pendingChoice.attackBy ??= me.id;
+  for (const c of state.queuedChoices?.slice(queued) ?? []) if (!c.byTool) c.attackBy ??= me.id;
   // Earthdrill needs to know Lie Low was used the turn before.
   if (me.active === attacker) (attacker.effects ??= {}).lastAttack = { name: attack.name, turn: state.turn };
   // Watch and Learn needs the attack the player's Pokémon used, wherever that Pokémon is now.
@@ -2266,7 +2267,7 @@ function createContext(
     // Lost Out: the attacker's own Ability sends the opponent's Pokémon it Knocks Out to the Lost Zone (as Darkness Lost).
     if (theirs && passive(attacker)?.lostOut) pokemon.lostZone = turn;
     // Spell Tag: its Psychic Pokémon Knocked Out by the attack's damage, its player puts 4 damage counters on the attacking player's Pokémon.
-    if (first && theirs && toolNamed(state.cards, pokemon, 'Spell Tag') && hasType(def(state.cards, pokemon), 'psychic')) (state.queuedChoices ??= []).push({ player: opp.id, source: 'Spell Tag', kind: 'placeCounters', count: 4, active: true });
+    if (first && theirs && toolNamed(state.cards, pokemon, 'Spell Tag') && hasType(def(state.cards, pokemon), 'psychic')) (state.queuedChoices ??= []).push({ player: opp.id, source: 'Spell Tag', kind: 'placeCounters', count: 4, active: true, byTool: true });
   };
   const record = (pokemon: InPlayPokemon) => {
     const effects = (pokemon.effects ??= {});
