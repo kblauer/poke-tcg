@@ -179,7 +179,6 @@ export const ITEMS: Record<string, ItemDef> = Object.fromEntries(
       { id: 'town-map', name: 'Town Map', category: 'key', description: 'Shows where your runs have taken you.' },
       // Equipment: head
       { id: 'trainer-cap', name: "Trainer's Cap", category: 'equipment', equip: 'head', price: 100, effects: [{ kind: 'winPokedollars', amount: 20 }], description: 'A well-worn cap.' },
-      { id: 'ace-visor', name: 'Ace Visor', category: 'equipment', equip: 'head', price: 180, effects: [{ kind: 'expBonus', percent: 25 }], description: 'Worn by Ace Trainers who study every battle.' },
       { id: 'safari-hat', name: 'Safari Hat', category: 'equipment', equip: 'head', price: 200, effects: [{ kind: 'moreOffers', encounter: 'reward', count: 1 }], description: 'For finding rare things.' },
       // Chest
       { id: 'leaf-jacket', name: 'Leaf Jacket', category: 'equipment', equip: 'chest', price: 150, effects: [{ kind: 'guard', amount: 10, type: 'grass' }], description: 'Woven from Celadon flowers.' },
@@ -207,6 +206,11 @@ export const ITEMS: Record<string, ItemDef> = Object.fromEntries(
       typeBooster('magnet', 'Magnet', 'lightning', 'It crackles.'),
       typeBooster('twisted-spoon', 'Twisted Spoon', 'psychic', 'Bent by the power of the mind.'),
       typeBooster('black-belt', 'Black Belt', 'fighting', 'Tied tight for a fight.'),
+      // Darkness, Metal, Dragon and Fairy's (the user's, 2026-12-15).
+      typeBooster('black-glasses', 'Black Glasses', 'darkness', 'Shady-looking glasses.'),
+      typeBooster('metal-coat', 'Metal Coat', 'metal', 'A thin, tough coating.'),
+      typeBooster('dragon-fang', 'Dragon Fang', 'dragon', 'A hard, sharp fang.'),
+      typeBooster('fairy-feather', 'Fairy Feather', 'fairy', 'A gleaming feather.'),
     ] satisfies ItemDef[]
   ).map((item) => [item.id, item]),
 );

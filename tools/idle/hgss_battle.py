@@ -254,4 +254,5 @@ def main():
     print('message text', msg[1][:3], 'shadow', msg[2][:3], 'on', inside[:3])
 
 
-main()
+if __name__ == '__main__':
+    main()

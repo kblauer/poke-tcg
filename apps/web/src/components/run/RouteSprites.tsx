@@ -371,7 +371,7 @@ const LONG_EDGE = 8;
  * centred on the tile, its foot DP_GRASS_BELOW below the tile's (the game's: 18 of a tile's 16 units down), in front of the
  * one in it.
  */
-export function TallGrass({ tile, rustle = false, set = 'frlg', long = false, image }: { tile: RouteSpot; rustle?: boolean; set?: SpriteSet; long?: boolean | 'edge'; /** A DS map's own rustle for this tile's grass (Black's: the route's `rustle`, rustleAt), in place of Diamond's. */ image?: string }) {
+export function TallGrass({ tile, rustle = false, set = 'frlg', long = false, image, drop = 0 }: { /** OverworldSprite's (negative: raised, on the Idle Adventure's Sinnoh maps' higher ground). */ drop?: number; tile: RouteSpot; rustle?: boolean; set?: SpriteSet; long?: boolean | 'edge'; /** A DS map's own rustle for this tile's grass (Black's: the route's `rustle`, rustleAt), in place of Diamond's. */ image?: string }) {
   const dp = isDsSet(set) && !long;
   const frames = long ? LONG_RUSTLE.map(([f]) => f) : dp ? DP_RUSTLE : RUSTLE;
   const [step, setStep] = useState(rustle ? 0 : frames.length - 1);
@@ -388,7 +388,7 @@ export function TallGrass({ tile, rustle = false, set = 'frlg', long = false, im
     return (
       <div
         className="pointer-events-none absolute [image-rendering:pixelated]"
-        style={{ left: tile.x * 16 - 8, top: tile.y * 16 + 16 + DP_GRASS_BELOW - 32, width: 32, height: 32, backgroundImage: `url(${image ?? '/overworld/dp/grass.png'})`, backgroundPosition: `0 ${-frame * 32}px`, zIndex: tile.y }}
+        style={{ left: tile.x * 16 - 8, top: tile.y * 16 + 16 + DP_GRASS_BELOW - 32 + drop, width: 32, height: 32, backgroundImage: `url(${image ?? '/overworld/dp/grass.png'})`, backgroundPosition: `0 ${-frame * 32}px`, zIndex: tile.y }}
       />
     );
   return (
@@ -404,13 +404,13 @@ export function TallGrass({ tile, rustle = false, set = 'frlg', long = false, im
  * ledge jump lands in it), on `map` (its picture: a new one starts over); none while they're `hidden` (faded out). `long`:
  * the tile they're on is Emerald's long grass, or its foot ('edge'). `imageAt`: a DS map's own rustle at a tuft's tile (Black's).
  */
-export function GrassTufts({ tile, grass, long = false, map, moveMs, jump, hidden = false, set = 'frlg', imageAt }: { tile: RouteSpot; grass: boolean; long?: boolean | 'edge'; map: string; moveMs: number; jump?: { ms: number } | null; hidden?: boolean; set?: SpriteSet; imageAt?: (tile: RouteSpot) => string | undefined }) {
+export function GrassTufts({ tile, grass, long = false, map, moveMs, jump, hidden = false, set = 'frlg', imageAt, dropAt }: { /** TallGrass's `drop` at a tuft's tile. */ dropAt?: (tile: RouteSpot) => number; tile: RouteSpot; grass: boolean; long?: boolean | 'edge'; map: string; moveMs: number; jump?: { ms: number } | null; hidden?: boolean; set?: SpriteSet; imageAt?: (tile: RouteSpot) => string | undefined }) {
   const { tufts, splash } = useTallGrass({ tile, grass, long, map, moveMs, jump, set });
   if (hidden) return null;
   return (
     <>
       {tufts.map((t) => (
-        <TallGrass key={t.key} tile={t} rustle={t.rustle} set={set} long={t.long} image={imageAt?.(t)} />
+        <TallGrass key={t.key} tile={t} rustle={t.rustle} set={set} long={t.long} image={imageAt?.(t)} drop={dropAt?.(t)} />
       ))}
       {splash && <JumpDust key={splash.stamp} tile={splash.tile} grass set={set} />}
     </>

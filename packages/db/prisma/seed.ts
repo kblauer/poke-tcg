@@ -64,6 +64,13 @@ const EX4_EVOLVES_FROM: Record<string, Partial<TcgdexCard>> = Object.fromEntries
 const TCGDEX_FIXES: Record<string, Partial<TcgdexCard>> = {
   // Wizards Promo 7 Jigglypuff: 50 HP as printed (TCGdex has 70).
   'basep-7': { hp: 50 },
+  // XY promo XY111 Celebi: TCGdex leaves out its second attack, Leech Seed (the printed card, the user's screenshot, 2026-12-15).
+  'xyp-XY111': {
+    attacks: [
+      { name: 'Call of Time', cost: ['Colorless'], damage: null, effect: 'Flip a coin. If heads, search your deck for a card that evolves from 1 of your Pokémon and put it onto that Pokémon. (This counts as evolving that Pokémon.) Shuffle your deck afterward.' },
+      { name: 'Leech Seed', cost: ['Grass'], damage: '10', effect: 'Heal 10 damage from this Pokémon.' },
+    ],
+  },
   // Southern Islands Marill: TCGdex has none of its attacks.
   'si1-11': {
     attacks: [

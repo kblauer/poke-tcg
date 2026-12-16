@@ -40,6 +40,7 @@ import { toDiscard, hasSpecialCondition, inPlayDef, pokemonName, activeStadium }
 import { benchedSlots, damageChosen, discardOwn, discardOwnEnergy, energyCanMove, energyCardOf, inPlay, opponentTargets, same } from './common.js';
 import { BW10 } from './bw10.js';
 import { shuffleSelf } from './bw5.js';
+import { template } from './bw2.js';
 import { evolutionWish } from './dpp.js';
 import { XY10 } from './xy10.js';
 import { trainerEffect } from './index.js';
@@ -359,7 +360,7 @@ export const XYP: Record<string, Record<string, AttackEffect>> = {
     },
   },
   // Celebi – Call of Time: heads, a card from the deck evolves one of the player's Pokémon.
-  'xyp-XY111': { 'Call of Time': callOfTime('Call of Time') },
+  'xyp-XY111': { 'Call of Time': callOfTime('Call of Time'), 'Leech Seed': template('heal', 10, 'Leech Seed', 1) },
   // Jirachi – Precognitive Dream.
   'xyp-XY112': { 'Precognitive Dream': precognitiveDream },
   // Darkrai – Abyssal Sleep: Asleep, 2 coins between turns (as Hibernation Spore).

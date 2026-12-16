@@ -21,13 +21,14 @@ const BOX = { background: '#ffffff', border: `${px(1)} solid ${FRAME.border}`, b
 /**
  * The map's picture is drawn where the game draws it: Kanto's at (16, 16) on the screen, its grid's cells from (32, 32);
  * Johto's Pokégear map (232x144, tools/idle/johto_town_map.py) centred under the top bar on HGSS's 256x192; Hoenn's
- * Fly map (tools/idle/hoenn_town_map.py) the whole screen, its frame's top under the top bar, its cells from (8, 16).
+ * Fly map (tools/idle/hoenn_town_map.py) the whole screen, its frame's top under the top bar, its cells from (8, 16);
+ * Sinnoh's (216x168, tools/idle/sinnoh_town_map.py) centred under the top bar as Johto's.
  */
-const mapAt = () => (generation().look === 'hgss' ? { x: 12, y: 32 } : generation().look === 'rse' ? { x: 0, y: 0 } : { x: 16, y: 16 });
+const mapAt = () => (generation().look === 'hgss' ? { x: 12, y: 32 } : generation().look === 'dp' ? { x: 20, y: 20 } : generation().look === 'rse' ? { x: 0, y: 0 } : { x: 16, y: 16 });
 const cellX = (x: number) => mapAt().x + townMapGrid().x + x * townMapGrid().cell;
 const cellY = (y: number) => mapAt().y + townMapGrid().y + y * townMapGrid().cell;
-/** The player's icon on the map: FireRed's Red or Leaf, the Pokégear's Ethan or Lyra, Emerald's Brendan or May. */
-const PLAYER_ICONS = { frlg: ['gen1', 'red', 'leaf'], hgss: ['gen2', 'ethan', 'lyra'], rse: ['gen3', 'brendan', 'may'] } as const;
+/** The player's icon on the map: FireRed's Red or Leaf, the Pokégear's Ethan or Lyra, Emerald's Brendan or May, Diamond's Lucas or Dawn. */
+const PLAYER_ICONS = { frlg: ['gen1', 'red', 'leaf'], hgss: ['gen2', 'ethan', 'lyra'], rse: ['gen3', 'brendan', 'may'], dp: ['gen4', 'lucas', 'dawn'] } as const;
 const playerIcon = (gender: 'male' | 'female') => {
   const [gen, male, female] = PLAYER_ICONS[generation().look];
   return `/idle/${gen}/town-map/${gender === 'female' ? female : male}.png`;

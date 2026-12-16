@@ -1,15 +1,17 @@
-import { expForLevel, FRAME_MS, HGSS_CATCH, HGSS_FOE_SEND, HGSS_INTRO, HGSS_PLAYER_SEND, HGSS_SHAKES_AT, hgssShake, JOHTO_PICS, species, type BattleEvent, type BattlerView } from '@poke-tcg/idle';
+import { expForLevel, FRAME_MS, generation, HGSS_CATCH, HGSS_FOE_SEND, HGSS_INTRO, HGSS_PLAYER_SEND, HGSS_SHAKES_AT, hgssShake, JOHTO_PICS, SINNOH_PICS, species, type BattleEvent, type BattlerView } from '@poke-tcg/idle';
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import type { BattleSegment } from '../../hooks/useIdle';
+import { dsArt } from '../../utils/idleLook';
 import { idleSpeed } from '../../utils/idleSpeed';
 import { FILL_PX } from './BattleScene';
 import { DsText } from './dsFont';
 import { DS_HEIGHT, DS_WIDTH } from './GameScreen';
 import { filled, STATUS, useBarValue } from './Healthbox';
 
-/** HGSS's battle pictures (tools/idle/hgss_battle.py, hgss_pics.py). */
-const B = '/idle/gen2/battle';
-const G = '/idle/gen2';
+/** The battle pictures: HGSS's, or Diamond's in the same files (dsArt). */
+const B = () => dsArt('battle');
+/** Whether Diamond's battle (Sinnoh's) is drawn: its own pictures and healthbox, the rest as HGSS's. */
+const isDp = () => generation().look === 'dp';
 
 /** A ball's colour its Pokémon is blended to as it comes out or goes in (sFadeColors, RGB555); the Apricorn balls, Sport and Park the Poké Ball's. */
 const BALL_COLOR: Record<string, [number, number, number]> = {
@@ -45,7 +47,7 @@ function arc(t: number, n: number, a: [number, number], b: [number, number], hei
 
 /** A ball's frame (balls/<item>.png's 10: 0–7 turning, 8 squashed, 9 open), centred at x, y, darkened or tinted. */
 function Ball({ item, frame, x, y, rot = 0, filter }: { item: string; frame: number; x: number; y: number; rot?: number; filter?: string }) {
-  return <span className="absolute" style={{ left: Math.round(x) - 16, top: Math.round(y) - 16, width: 32, height: 32, backgroundImage: `url(${B}/balls/${BALL_COLOR[item] || item.endsWith('-ball') ? item : 'poke-ball'}.png)`, backgroundPosition: `${-frame * 32}px 0`, transform: rot ? `rotate(${rot}deg)` : undefined, filter }} />;
+  return <span className="absolute" style={{ left: Math.round(x) - 16, top: Math.round(y) - 16, width: 32, height: 32, backgroundImage: `url(${B()}/balls/${BALL_COLOR[item] || item.endsWith('-ball') ? item : 'poke-ball'}.png)`, backgroundPosition: `${-frame * 32}px 0`, transform: rot ? `rotate(${rot}deg)` : undefined, filter }} />;
 }
 
 /**
@@ -76,9 +78,9 @@ function Pic({ src, x, y, scale = 1, feet = 40, tint, clip, anim, fill }: { src:
 
 /** A Pokémon's picture (its female one where it differs: hgss_pics.py's <id>f), front for the foe, back for the player's. */
 const FEMALE = new Set([3, 12, 19, 20, 25, 26, 41, 42, 44, 45, 64, 65, 84, 85, 97, 111, 112, 118, 119, 123, 129, 130, 154, 165, 166, 178, 185, 186, 190, 194, 195, 198, 202, 203, 207, 208, 212, 214, 215, 217, 221, 224, 229, 232, 255, 256, 257, 267, 269, 272, 274, 275, 307, 308, 315, 316, 317, 322, 323, 332, 350, 369, 396, 397, 398, 399, 400, 401, 402, 403, 404, 405, 407, 415, 417, 418, 419, 424, 443, 444, 445, 449, 450, 453, 454, 456, 457, 459, 460, 461, 464, 465, 473]);
-export const hgssMonSrc = (m: Pick<BattlerView, 'species' | 'shiny' | 'gender'>, side: 0 | 1) => `${G}/pokemon/${m.shiny ? 'shiny/' : ''}${side ? 'front' : 'back'}/${m.species}${m.gender === 'female' && FEMALE.has(m.species) ? 'f' : ''}.png`;
+export const hgssMonSrc = (m: Pick<BattlerView, 'species' | 'shiny' | 'gender'>, side: 0 | 1) => `${dsArt('pokemon')}/${m.shiny ? 'shiny/' : ''}${side ? 'front' : 'back'}/${m.species}${m.gender === 'female' && FEMALE.has(m.species) ? 'f' : ''}.png`;
 /** Its height offset (height.narc: how far down its picture sits from its slot), front or back. */
-const offsetOf = (id: number, side: 0 | 1) => (side ? JOHTO_PICS[id]?.frontY : JOHTO_PICS[id]?.backY) ?? 0;
+const offsetOf = (id: number, side: 0 | 1) => (isDp() ? SINNOH_PICS : JOHTO_PICS)[id]?.[side ? 'frontY' : 'backY'] ?? 0;
 
 /** A healthbox's level and HP numbers in its digits (digits.png's 0–9), from x, or right-aligned to it. */
 function Digits({ n, x, y, right = false }: { n: number; x: number; y: number; right?: boolean }) {
@@ -87,7 +89,7 @@ function Digits({ n, x, y, right = false }: { n: number; x: number; y: number; r
   return (
     <>
       {[...s].map((c, i) => (
-        <span key={i} className="absolute" style={{ left: from + i * 8, top: y, width: 8, height: 8, backgroundImage: `url(${B}/digits.png)`, backgroundPosition: `${-Number(c) * 8}px 0` }} />
+        <span key={i} className="absolute" style={{ left: from + i * 8, top: y, width: 8, height: 8, backgroundImage: `url(${B()}/digits.png)`, backgroundPosition: `${-Number(c) * 8}px 0` }} />
       ))}
     </>
   );
@@ -98,36 +100,38 @@ const STATUS_ROW: Record<string, number> = { par: 1, frz: 2, slp: 3, psn: 4, brn
 /**
  * HGSS's single battle healthbox (battle_hp_bar.c), in game pixels, its top left at x, y: the name in its font, the "Lv"
  * with the gender symbol and the level, the HP bar (48 pixels: green over half, yellow over a fifth, red; moving a step a
- * frame), the status, the caught ball (a wild foe caught before), and the player's HP numbers and EXP. bar.
+ * frame), the status, the caught ball (a wild foe caught before), and the player's HP numbers and EXP. bar. Diamond's
+ * player's box has everything but the HP numbers 8 pixels further left, its EXP. bar 88 pixels from 32.
  */
 function HgssHealthbox({ mon, player, exp, caught, x, y }: { mon: BattlerView; player: boolean; exp?: number; caught?: boolean; x: number; y: number }) {
   const s = species(mon.species);
   const hp = useBarValue(mon.hp, mon.maxHp, 48, mon.uid);
   const from = expForLevel(s.growth, mon.level);
   const to = expForLevel(s.growth, mon.level + 1);
+  const expTiles = isDp() ? 11 : 12;
   const expInto = mon.level >= 100 ? 0 : Math.max(0, Math.min(to - from, (exp ?? from) - from));
-  const expShown = useBarValue(expInto, Math.max(1, to - from), 96, `${mon.uid}:${mon.level}`);
+  const expShown = useBarValue(expInto, Math.max(1, to - from), expTiles * 8, `${mon.uid}:${mon.level}`);
   const bar = filled(hp, mon.maxHp, 6);
   const color = bar.pixels > 24 ? 0 : bar.pixels >= 10 ? 1 : 2;
   const status = mon.status ? STATUS[mon.status] : null;
-  const L = player ? { name: 24, lv: 88, bar: 72, status: 32 } : { name: 8, lv: 72, bar: 56, status: 16 };
+  const L = player && isDp() ? { name: 16, lv: 80, bar: 64, status: 24 } : player ? { name: 24, lv: 88, bar: 72, status: 32 } : { name: 8, lv: 72, bar: 56, status: 16 };
   return (
     <div className="absolute" style={{ left: x, top: y, width: 128, height: 64 }}>
-      <img src={`${B}/healthbox_${player ? 'player' : 'enemy'}.png`} alt="" className="absolute left-0 top-0" draggable={false} />
-      <DsText text={s.name} x={L.name} y={16} font={`${B}/font_healthbox.png`} />
-      <img src={`${B}/lv_${mon.gender ?? 'none'}.png`} alt="" className="absolute" style={{ left: L.lv, top: 16 }} draggable={false} />
+      <img src={`${B()}/healthbox_${player ? 'player' : 'enemy'}.png`} alt="" className="absolute left-0 top-0" draggable={false} />
+      <DsText text={s.name} x={L.name} y={16} font={`${B()}/font_healthbox.png`} />
+      <img src={`${B()}/lv_${mon.gender ?? 'none'}.png`} alt="" className="absolute" style={{ left: L.lv, top: 16 }} draggable={false} />
       <Digits n={mon.level} x={L.lv + 16} y={20} />
       {bar.perTile.map((n, i) => (
-        <span key={i} className="absolute" style={{ left: L.bar + i * 8, top: 32, width: 8, height: 8, backgroundImage: `url(${B}/hp_bar.png)`, backgroundPosition: `${-n * 8}px ${-color * 8}px` }} />
+        <span key={i} className="absolute" style={{ left: L.bar + i * 8, top: 32, width: 8, height: 8, backgroundImage: `url(${B()}/hp_bar.png)`, backgroundPosition: `${-n * 8}px ${-color * 8}px` }} />
       ))}
-      {status && <span className="absolute" style={{ left: L.status, top: 32, width: 24, height: 8, backgroundImage: `url(${B}/status.png)`, backgroundPosition: `0 ${-STATUS_ROW[status]! * 8}px` }} />}
-      {!player && caught && <img src={`${B}/ball_caught.png`} alt="Caught" title="Caught before" className="absolute" style={{ left: 8, top: 32 }} draggable={false} />}
+      {status && <span className="absolute" style={{ left: L.status, top: 32, width: 24, height: 8, backgroundImage: `url(${B()}/status.png)`, backgroundPosition: `0 ${-STATUS_ROW[status]! * 8}px` }} />}
+      {!player && caught && <img src={`${B()}/ball_caught.png`} alt="Caught" title="Caught before" className="absolute" style={{ left: 8, top: 32 }} draggable={false} />}
       {player && (
         <>
           <Digits n={hp} x={88} y={40} right />
           <Digits n={mon.maxHp} x={96} y={40} />
-          {filled(expShown, Math.max(1, to - from), 12).perTile.map((n, i) => (
-            <span key={i} className="absolute" style={{ left: 24 + i * 8, top: 48, width: 8, height: 8, backgroundImage: `url(${B}/exp_bar.png)`, backgroundPosition: `${-n * 8}px 0` }} />
+          {filled(expShown, Math.max(1, to - from), expTiles).perTile.map((n, i) => (
+            <span key={i} className="absolute" style={{ left: (isDp() ? 32 : 24) + i * 8, top: 48, width: 8, height: 8, backgroundImage: `url(${B()}/exp_bar.png)`, backgroundPosition: `${-n * 8}px 0` }} />
           ))}
         </>
       )}
@@ -138,19 +142,19 @@ function HgssHealthbox({ mon, player, exp, caught, x, y }: { mon: BattlerView; p
 /**
  * The battle background and the platforms for a battle (HGSS's battle_setup and battle_system): its map's battle
  * background (forced to the ocean's surfing; a League room's own), its time palette by the hour for the outdoor ones
- * (4–16 day, 17–19 evening, 20–3 night), and the platforms by the terrain under the player (the League rooms' their own).
+ * (4–16 day, 17–19 evening, 20–3 night), and the platforms by the terrain under the player (the League rooms' their own; Diamond has none of its own for them).
  */
 export function hgssBattleArt(b: BattleSegment): { bg: string; enemy: string; player: string } {
   const hour = b.hour ?? 12;
   const time = hour >= 4 && hour < 17 ? 'day' : hour < 20 && hour >= 17 ? 'evening' : 'night';
-  const league = ['will', 'koga', 'bruno', 'karen', 'lance'].includes(b.scene) ? b.scene : null;
+  const league = !isDp() && ['will', 'koga', 'bruno', 'karen', 'lance'].includes(b.scene) ? b.scene : null;
   const surf = b.terrain === 'water';
   const scene = surf ? 'ocean' : (b.scene || 'general').replace(/-/g, '_');
   const timed = ['general', 'ocean', 'city', 'forest', 'mountain', 'snow'].includes(scene);
   const bg = league ?? (timed || /^(building|cave)_\d$/.test(scene) ? scene : 'general');
   const terrain = league ?? ({ grass: 'grass', longgrass: 'grass', sand: 'sand', water: 'water', pond: 'puddle', mountain: 'mountain', cave: 'cave', building: 'building', snow: 'snow', ice: 'ice' } as Record<string, string>)[b.terrain] ?? 'plain';
-  const plat = (side: string) => `${B}/platform/${terrain}_${side}${league ? '' : `_${time}`}.png`;
-  return { bg: `${B}/bg/${bg}${timed ? `_${time}` : ''}.png`, enemy: plat('enemy'), player: plat('player') };
+  const plat = (side: string) => `${B()}/platform/${terrain}_${side}${league ? '' : `_${time}`}.png`;
+  return { bg: `${B()}/bg/${bg}${timed ? `_${time}` : ''}.png`, enemy: plat('enemy'), player: plat('player') };
 }
 
 /**
@@ -245,7 +249,7 @@ export function HgssBattleScene({
     // The trainer on the enemy platform, off to the right 5 pixels a frame (21 frames) once their first Pokémon is sent.
     const sent = !foeSend ? -1 : opening(foeSend.index) ? frames(foeSend.at) : Infinity;
     const x = sent < 0 ? enemyX : 192 + 5 * Math.min(sent, HGSS_FOE_SEND.trainerOut);
-    if (trainerPic && sent < HGSS_FOE_SEND.trainerOut) parts.push(<Pic key="trainer" src={`${G}/trainers/${trainerPic}.png`} x={x} y={50} />);
+    if (trainerPic && sent < HGSS_FOE_SEND.trainerOut) parts.push(<Pic key="trainer" src={`${dsArt('trainers')}/${trainerPic}.png`} x={x} y={50} />);
   }
   if (foeSend || (wild && firstFoe)) {
     const mon = foeSend?.mon ?? firstFoe!;
@@ -353,7 +357,7 @@ export function HgssBattleScene({
     }
     // Its shadow (enemy only, fixed at 86 under its x: a medium one, the per-species sizes not ported), then the Pokémon.
     if (visible && scale > 0) {
-      parts.push(<span key="shadow" className="absolute" style={{ left: Math.round(x) - 32, top: 78, width: 64, height: 16, backgroundImage: `url(${B}/shadow.png)`, backgroundPosition: '0 -16px', transform: scale !== 1 ? `scale(${scale})` : undefined }} />);
+      parts.push(<span key="shadow" className="absolute" style={{ left: Math.round(x) - 32, top: 78, width: 64, height: 16, backgroundImage: `url(/idle/gen2/battle/shadow.png)`, backgroundPosition: '0 -16px', transform: scale !== 1 ? `scale(${scale})` : undefined }} />);
       parts.push(<Pic key={`foe${mon.uid}`} src={hgssMonSrc(mon, 1)} x={x} y={y + dy} scale={scale} feet={feet} tint={tint} anim={anim(1)} />);
     }
     if (hb !== null) healthboxes.push(<div key="hb1" className="absolute" style={{ left: 0, top: 0, transform: `translateX(${hb}px)` }}><HgssHealthbox mon={live(1, mon)} player={false} caught={wild && !!battle.caughtBefore} x={-6} y={8} /></div>);
@@ -361,7 +365,7 @@ export function HgssBattleScene({
 
   // ---- The player's side ----
   const meSend = sendOf(0);
-  const back = `${G}/trainers/${gender === 'female' ? 'heroine' : 'hero'}_back_sheet.png`;
+  const back = `${dsArt('trainers')}/${gender === 'female' ? 'heroine' : 'hero'}_back_sheet.png`;
   const throwF = meSend && opening(meSend.index) ? frames(meSend.at) : meSend ? Infinity : -1;
   if (throwF < HGSS_PLAYER_SEND.slide) {
     // The back pic on its platform; sending out, its throw's cells as it leaves 5 pixels a frame, the ball in its hand.

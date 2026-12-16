@@ -10,6 +10,13 @@ export interface IdleMap {
   image: string;
   width: number;
   height: number;
+  /**
+   * The rows of tiles its pictures go on past its top and its bottom (Sinnoh's: tools/idle/sinnoh_render.py), where ground
+   * much higher or lower than the rest is drawn past the map's edge (the Cycling Road's top). None: none.
+   */
+  margin?: [number, number];
+  /** Sinnoh's Sunyshore Gym: the room this map is, one of the four ways its gears stand (the same people in each). */
+  room?: string;
   /** Its wild encounter table (ENCOUNTERS' key). */
   encounters: string;
   /** Its map battle scene (MAP_BATTLE_SCENE_, lower case): gym, lorelei… for the battle background. */
@@ -36,9 +43,10 @@ export interface IdleMap {
   heights?: MapHeights;
   /**
    * Emerald's weather here that battles start in (the user's, issue #226: Route 111's desert's sandstorm, the rain on
-   * Routes 119, 120 and 123), for good; and Sand Veil's lead halving the wild Pokémon in a sandstorm. None elsewhere.
+   * Routes 119, 120 and 123), for good; and Sand Veil's lead halving the wild Pokémon in a sandstorm. Sinnoh's
+   * too (its map headers': rain, and snow as hail). None elsewhere.
    */
-  weather?: 'rain' | 'sandstorm' | 'sun';
+  weather?: 'rain' | 'sandstorm' | 'sun' | 'hail';
   /**
    * Where only parts of the map have its weather (tools/idle/hoenn_areas.py, from Emerald's scripts: Route 111's desert,
    * Route 120's rain, Route 119's stretch between its weather triggers): those parts, [x0, y0, x1, y1] (both ends in).
@@ -69,7 +77,8 @@ export interface MapHeights {
 
 /** How far up the HGSS pictures draw a model unit higher, in game pixels (tools/routes/hgss/render_hgss.py's tilt). */
 export const HGSS_TILT = 0.6;
-const LEVEL_CHARS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+// (The Greek letters for Sinnoh's slopes: the Cycling Road goes down over 80 heights.)
+const LEVEL_CHARS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ' + 'αβγδεζηθικλμνξοπρστυφχψωΓΔΘΛΞΠΣΦΨΩ';
 
 /** Each map's rows of tile heights, their runs read out once (by its MapHeights). */
 const unpacked = new WeakMap<MapHeights, number[][]>();
@@ -77,7 +86,7 @@ const unpacked = new WeakMap<MapHeights, number[][]>();
 function tileHeights(heights: MapHeights): number[][] {
   let rows = unpacked.get(heights);
   if (!rows) {
-    rows = heights.rows.map((row) => [...row.matchAll(/([a-zA-Z])(\d*)/g)].flatMap(([, c, n]) => Array<number>(n ? Number(n) : 1).fill(heights.levels[LEVEL_CHARS.indexOf(c!)]!)));
+    rows = heights.rows.map((row) => [...row.matchAll(/(\D)(\d*)/g)].flatMap(([, c, n]) => Array<number>(n ? Number(n) : 1).fill(heights.levels[LEVEL_CHARS.indexOf(c!)]!)));
     unpacked.set(heights, rows);
   }
   return rows;
@@ -125,6 +134,8 @@ export interface AreaTrainer {
   /** HGSS's: there only at night, or only by day, by the run's clock (the user's, 2026-11-04: Policemen Keith and Dirk only at night). */
   night?: true;
   day?: true;
+  /** Diamond's: there only in the morning (its Joggers). */
+  morning?: true;
 }
 
 export interface IdleLeg {

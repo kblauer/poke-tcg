@@ -5,7 +5,7 @@ import { generation, abilityOf, basicFor, calcStats, cooldownTicks, machineMoves
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { useEscape } from '../../hooks/useEscape';
 import { useIsPhone, useTouchScreen } from '../../hooks/useIsPhone';
-import { gbaArt, pokemonPics } from '../../utils/idleLook';
+import { gbaArt, isDs, pokemonPics } from '../../utils/idleLook';
 import { screenPx as px } from './GameScreen';
 import { HgssParty } from './HgssParty';
 /** Its pictures, the region's (FireRed's or Emerald's: gbaArt). */
@@ -80,7 +80,7 @@ export function PartyOverlay({
   onReplace?: (uid?: string) => void;
 }) {
   // Johto's: HeartGold's party menu (HgssParty), its slots in the touch screen's two columns.
-  if (generation().look === 'hgss') return <HgssParty party={party} bag={bag} busy={busy} pending={pending} open={opened} onToggle={onToggle} onAct={onAct} replacing={replacing} onReplace={onReplace} />;
+  if (isDs()) return <HgssParty party={party} bag={bag} busy={busy} pending={pending} open={opened} onToggle={onToggle} onAct={onAct} replacing={replacing} onReplace={onReplace} />;
   return <FireRedParty party={party} bag={bag} busy={busy} pending={pending} open={opened} onToggle={onToggle} onAct={onAct} replacing={replacing} onReplace={onReplace} />;
 }
 

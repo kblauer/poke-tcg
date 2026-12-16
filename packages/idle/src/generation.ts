@@ -44,12 +44,26 @@ import { TM_LEARNERS as HOENN_TM_LEARNERS, TM_MOVES as HOENN_TM_MOVES } from './
 import { HOENN_TOWN_MAP_GRID, HOENN_TOWN_MAP_PLACES } from './data/gen3/town-map.js';
 import { TRAINERS as HOENN_TRAINERS } from './data/gen3/trainers.js';
 import { TYPE_CHART as HOENN_TYPE_CHART } from './data/gen3/types.js';
+import { ABILITY_NAMES as SINNOH_ABILITY_NAMES } from './data/gen4/abilities.js';
+import { ENCOUNTERS as SINNOH_ENCOUNTERS } from './data/gen4/encounters.js';
+import { ITEMS as SINNOH_ITEMS } from './data/gen4/items.js';
+import { MARTS as SINNOH_MARTS } from './data/gen4/marts.js';
+import { MOVES as SINNOH_MOVES } from './data/gen4/moves.js';
+import { SPECIES as SINNOH_SPECIES } from './data/gen4/species.js';
+import { TRAINERS as SINNOH_TRAINERS } from './data/gen4/trainers.js';
+import { TYPE_CHART as SINNOH_TYPE_CHART } from './data/gen4/types.js';
+import { SINNOH_AREAS } from './data/gen4/areas.js';
+import { SINNOH_HEIGHTS } from './data/gen4/heights.js';
+import { SINNOH_MAPS } from './data/gen4/maps.js';
+import { TM_LEARNERS as SINNOH_TM_LEARNERS, TM_MOVES as SINNOH_TM_MOVES } from './data/gen4/tms.js';
+import { SINNOH_TOWN_MAP_GRID, SINNOH_TOWN_MAP_PLACES } from './data/gen4/town-map.js';
 
 /**
  * The generations a run can be: Kanto's 1, Johto's 2 (issue #170: HGSS's tables and areas, Gen 4's battles; open once a
- * Kanto run has beaten the Champion) and Hoenn's 3 (issue #226: Emerald's, Gen 3's battles; open once a Johto run has).
+ * Kanto run has beaten the Champion), Hoenn's 3 (issue #226: Emerald's, Gen 3's battles; open once a Johto run has) and
+ * Sinnoh's 4 (Diamond and Pearl's, Gen 4's battles; open once a Hoenn run has).
  */
-export const IDLE_GENERATIONS = [1, 2, 3] as const;
+export const IDLE_GENERATIONS = [1, 2, 3, 4] as const;
 export type IdleGen = (typeof IDLE_GENERATIONS)[number];
 
 /** A Town Map's picture (in apps/web/public) and its grid of cells on it. */
@@ -91,15 +105,16 @@ export interface Generation {
   /**
    * Which game the region's screens are drawn as (the page's components: the battle screen, the party menu, the mart,
    * the Town Map, the player's sprites, the battle's timing): FireRed's GBA screens, HeartGold's DS ones, or Emerald's
-   * (issue #226, step 5: FireRed's screens, the same console's, with Emerald's pictures where they differ: gbaArt).
+   * (issue #226, step 5: FireRed's screens, the same console's, with Emerald's pictures where they differ: gbaArt), or
+   * Diamond's ('dp': HeartGold's DS screens with Diamond's pictures: dsArt).
    */
-  look: 'frlg' | 'hgss' | 'rse';
+  look: 'frlg' | 'hgss' | 'rse' | 'dp';
   /**
-   * The game whose rules outside the battle rules it plays by (FireRed's, HeartGold's, Emerald's), where two games with
+   * The game whose rules outside the battle rules it plays by (FireRed's, HeartGold's, Emerald's, Diamond's), where two games with
    * the same battle rules differ (issue #226: Emerald's wild encounters, its leads' abilities, its prize for double
    * battles, its Repeat Ball and Shedinja; Kanto's FireRed's as they were).
    */
-  game: 'firered' | 'heartgold' | 'emerald';
+  game: 'firered' | 'heartgold' | 'emerald' | 'diamond';
   /** Whose battle rules its battles play by (battle.ts): FireRed's (3) or HeartGold's (4: the physical/special split, Gen 4's damage, effects, abilities and items; and its wild encounters, encounters4.ts). */
   battleRules: 3 | 4;
   /** The town from which every store sells TMs and HMs (Buy TMs, the user's: Kanto's Celadon City, Johto's Goldenrod City, their department stores'). */
@@ -237,7 +252,49 @@ const HOENN: Generation = {
   ],
 };
 
-const GENERATIONS: Record<IdleGen, Generation> = { 1: KANTO, 2: JOHTO, 3: HOENN };
+/**
+ * Sinnoh (Diamond, Pearl's slots where they differ): its tables (data/gen4/, tools/idle/sinnoh_data.py), its areas and
+ * maps (tools/idle/sinnoh_areas.py, sinnoh_render.py), its Town Map (tools/idle/sinnoh_town_map.py). Its choices are mine,
+ * as Johto's and Hoenn's: the starter by Lake Verity, Veilstone's Department Store for the TMs, the rods where Diamond
+ * gives them (the Super Rod, after the Champion there, at the League, as Johto's).
+ */
+const SINNOH: Generation = {
+  gen: 4,
+  region: 'Sinnoh',
+  species: SINNOH_SPECIES,
+  moves: SINNOH_MOVES,
+  items: SINNOH_ITEMS,
+  abilityNames: SINNOH_ABILITY_NAMES,
+  typeChart: SINNOH_TYPE_CHART,
+  encounters: SINNOH_ENCOUNTERS,
+  marts: SINNOH_MARTS,
+  trainers: SINNOH_TRAINERS,
+  tmMoves: SINNOH_TM_MOVES,
+  tmLearners: SINNOH_TM_LEARNERS,
+  areas: SINNOH_AREAS,
+  maps: Object.fromEntries(Object.entries(SINNOH_MAPS).map(([k, m]) => [k, SINNOH_HEIGHTS[k] ? { ...m, heights: SINNOH_HEIGHTS[k] } : m])),
+  townMapPlaces: SINNOH_TOWN_MAP_PLACES,
+  townMapGrid: SINNOH_TOWN_MAP_GRID,
+  starters: [387, 390, 393],
+  home: 'Twinleaf Town',
+  // Diamond gives the starter from Rowan's briefcase by Lake Verity, not in his lab.
+  lab: 'LakeVerity',
+  look: 'dp',
+  game: 'diamond',
+  battleRules: 4,
+  tmShop: 'veilstone-city',
+  champion: 'cynthia',
+  league: { town: 'pokemon-league', name: 'the Pokémon League' },
+  rods: [
+    { name: 'Old Rod', town: 'jubilife-city' },
+    { name: 'Good Rod', town: 'route-209' },
+    { name: 'Super Rod', town: 'pokemon-league' },
+  ],
+  // Johto's clock (placeholders).
+  day: { ms: 2 * 60 * 60 * 1000, startHour: 10 },
+};
+
+const GENERATIONS: Record<IdleGen, Generation> = { 1: KANTO, 2: JOHTO, 3: HOENN, 4: SINNOH };
 
 /** Whether a run can start in a region: its areas exist. */
 export const regionReady = (gen: IdleGen) => GENERATIONS[gen].areas.length > 0;

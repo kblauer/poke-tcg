@@ -111,7 +111,7 @@ export interface BattleSetup {
    * The weather the battle starts in (Emerald's map weather, the user's, issue #226: AbilityBattleEffects'
    * ABILITYEFFECT_SWITCH_IN_WEATHER, before the first turn: rain, a sandstorm, Drought's sun), for good, as the game's.
    */
-  weather?: 'rain' | 'sandstorm' | 'sun';
+  weather?: 'rain' | 'sandstorm' | 'sun' | 'hail';
 }
 
 
@@ -1394,7 +1394,7 @@ export class Battle {
     if (field) {
       // The map's weather once both are out, then their abilities (TryDoEventsBeforeFirstTurn): a Drought replaces the rain.
       this.weather = { kind: field, turns: 0, permanent: true };
-      this.emit({ t: 'weather', weather: field, msg: { rain: 'It is raining.', sandstorm: 'A sandstorm is raging.', sun: 'The sunlight is strong.' }[field] });
+      this.emit({ t: 'weather', weather: field, msg: { rain: 'It is raining.', sandstorm: 'A sandstorm is raging.', sun: 'The sunlight is strong.', hail: 'It is hailing.' }[field] });
       this.entryAbility(this.active[1]);
       this.entryAbility(this.active[0]);
     }
