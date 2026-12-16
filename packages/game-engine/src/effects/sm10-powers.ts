@@ -14,7 +14,7 @@
 // Detention Gas (betweenTurns), Swelling Spite (`onKnockedOut`, however it's Knocked Out), Hypnotic Pendulum (resolveKnockouts:
 // oppBenchPick's 'promote', asked between turns), Dedechange (the `dedechange` "use it?" question), Cat Walk (the player's
 // `gxKnockedOutTurn`), Underground Work (Giovanni's Exile, sm10-trainers.ts).
-// From the text (to confirm with the user): Pupate and Emerge follow the usual limits for evolving (the player's first turn,
+// From the text, agreed with the user (2026-12-15): Pupate and Emerge follow the usual limits for evolving (the player's first turn,
 // a Pokémon put into play this turn: the official rule, as Dusk Stone's text says it overrides them), the card found
 // the player's pick; Irresistible Aroma is used only while the opponent's Bench has room, and puts down one Basic Pokémon from
 // the shown hand (none if there's none); Varied Pollen's Special Condition goes through the usual protections; Round 'n' Round

@@ -16,7 +16,7 @@
 // and Lazy (garbotoxinStops), Extend (Steven's Resolve, sm7-trainers.ts), Wish Upon a Star (takePrizes' `wishUponAStar`
 // question), Extra Energy Bomb (attachFromDiscard's `notGXorEX` and `excludeUids`), Falling Star (USE_CARD_POWER), Stormy Winds
 // (the `stormyWinds` "use it?" question).
-// From the text (to confirm with the user): Extra Energy Bomb attaches as many Energy cards (any, basic or Special) as there
+// From the text, agreed with the user (2026-12-15): Extra Energy Bomb attaches as many Energy cards (any, basic or Special) as there
 // are, up to 5, and can't be used with none in the discard pile or no Pokémon to take them; Electrode-GX is Knocked Out as it's
 // used (its own Energy cards aren't among those attached: the text attaches first); Falling Star puts Minior onto the Bench and
 // switches it in (a held Active Pokémon keeps it from being used; Heavy Rock-GX and Bell of Silence too); Sol Shade needs the

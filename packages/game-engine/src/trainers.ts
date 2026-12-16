@@ -991,7 +991,7 @@ export type PendingChoice = {
   | {
       /** A "may" as a card is played (Energy Recharge, Flame Vapor, Streaming Mantle, Retro Energy): yes (count 0) or no (count 1). */
       kind: 'mayUse';
-      power: 'energyRecharge' | 'breakwing' | 'flameVapor' | 'streamingMantle' | 'retroEnergy' | 'belt' | 'healingShower' | 'legendaryAscent' | 'froth' | 'dragonBoost' | 'lightningBurst' | 'evoFlame' | 'evoThunder' | 'evoSwirl' | 'excavate' | 'crushChance' | 'crimsonRay' | 'yellowRay' | 'blueRay' | 'earthFissure' | 'sharpEye' | 'freezeUp' | 'evolutionaryVitality' | 'evolutionaryToxic' | 'flameDash' | 'aquaRecovery' | 'sereneGrace' | 'freezingScreech' | 'darknessShade' | 'flameCharge' | 'sheetLightning' | 'primalSwirl' | 'dragonPulse' | 'modeCrash' | 'curseBreath' | 'timeWalk' | 'setUp' | 'psychicBind' | 'unownBang' | 'junk' | 'castOffShell' | 'shootPoison' | 'ironShell' | 'emperorAura' | 'blazeDance' | 'sunshineSong' | 'evolutionaryGas' | 'healingBreath' | 'reverseTime' | 'letLoose' | 'flashBite' | 'brightLook' | 'disruptingSpy' | 'darknessSend' | 'dowsingCode' | 'doubleFall' | 'unownReturn' | 'unownFlash' | 'blissfulNurse' | 'oceanGrow' | 'stardustSong' | 'celebrationWind' | 'hotSnort' | 'clawSnag' | 'unownDark' | 'spookyWhirlpool' | 'unownCure' | 'mapping' | 'selfGeneration' | 'sporprise' | 'giantFan' | 'topplingWind' | 'unrulyClaw' | 'setUpSix' | 'sereneGraceEight' | 'maxWind' | 'gothicFear' | 'twistedIncantation' | 'kinesis' | 'ragingRoar' | 'playBall' | 'mischievousFang' | 'mistConcealment' | 'hotPoison' | 'freshEgg' | 'rakeItIn' | 'evoshock' | 'initialize' | 'emptyLight' | 'stormyWinds' | 'hazardousEvolution' | 'molting' | 'hardShellEvolution' | 'charmedCharm' | 'mountainPass' | 'dedechange' | 'burstingSpores' | 'dimensionBreach' | 'pantomime' | 'burningFighter';
+      power: 'energyRecharge' | 'breakwing' | 'flameVapor' | 'streamingMantle' | 'retroEnergy' | 'belt' | 'healingShower' | 'legendaryAscent' | 'froth' | 'dragonBoost' | 'lightningBurst' | 'evoFlame' | 'evoThunder' | 'evoSwirl' | 'excavate' | 'crushChance' | 'crimsonRay' | 'yellowRay' | 'blueRay' | 'earthFissure' | 'sharpEye' | 'freezeUp' | 'evolutionaryVitality' | 'evolutionaryToxic' | 'flameDash' | 'aquaRecovery' | 'sereneGrace' | 'freezingScreech' | 'darknessShade' | 'flameCharge' | 'sheetLightning' | 'primalSwirl' | 'dragonPulse' | 'modeCrash' | 'curseBreath' | 'timeWalk' | 'setUp' | 'psychicBind' | 'unownBang' | 'junk' | 'castOffShell' | 'shootPoison' | 'ironShell' | 'emperorAura' | 'blazeDance' | 'sunshineSong' | 'evolutionaryGas' | 'healingBreath' | 'reverseTime' | 'letLoose' | 'flashBite' | 'brightLook' | 'disruptingSpy' | 'darknessSend' | 'dowsingCode' | 'doubleFall' | 'unownReturn' | 'unownFlash' | 'blissfulNurse' | 'oceanGrow' | 'stardustSong' | 'celebrationWind' | 'hotSnort' | 'clawSnag' | 'unownDark' | 'spookyWhirlpool' | 'unownCure' | 'mapping' | 'selfGeneration' | 'sporprise' | 'giantFan' | 'topplingWind' | 'unrulyClaw' | 'setUpSix' | 'sereneGraceEight' | 'maxWind' | 'gothicFear' | 'twistedIncantation' | 'kinesis' | 'ragingRoar' | 'playBall' | 'mischievousFang' | 'mistConcealment' | 'hotPoison' | 'freshEgg' | 'rakeItIn' | 'evoshock' | 'initialize' | 'emptyLight' | 'stormyWinds' | 'hazardousEvolution' | 'molting' | 'hardShellEvolution' | 'charmedCharm' | 'mountainPass' | 'dedechange' | 'burstingSpores' | 'dimensionBreach' | 'pantomime' | 'burningFighter' | 'letLooseFour';
       /** The Pokémon it's about. */
       target: Target;
     }
@@ -1180,6 +1180,8 @@ export type PendingChoice = {
       reactOnly?: boolean;
       /** With `goldenWing`: only basic Energy cards, all to the first Pokémon picked (Wishful Baton). */
       baton?: boolean;
+      /** With `goldenWing`: only basic Energy cards, each to any of `expAll` (Shining Ho-Oh's Golden Wing). */
+      basicOnly?: boolean;
       cardUid?: string;
     }
   | {
@@ -3205,10 +3207,10 @@ const fanTargets = (cards: CardLibrary, player: Pick<PlayerState, 'active' | 'be
   });
 
 /** The Energy cards Energy Grounding (basic ones), Golden Wing (any) or Reactive Recharge (React Energy) can move. */
-const groundable = (cards: CardLibrary, choice: { goldenWing?: number; reactOnly?: boolean; baton?: boolean }, e: CardInstance) => {
+const groundable = (cards: CardLibrary, choice: { goldenWing?: number; reactOnly?: boolean; baton?: boolean; basicOnly?: boolean }, e: CardInstance) => {
   if (e.provides) return false;
   const d = lookupCard(cards, e.defId);
-  return choice.reactOnly ? d.name === 'React Energy' : (!!choice.goldenWing && !choice.baton) || isBasicEnergy(d);
+  return choice.reactOnly ? d.name === 'React Energy' : (!!choice.goldenWing && !choice.baton && !choice.basicOnly) || isBasicEnergy(d);
 };
 
 /** Strange Cave, Holon Fossil: a Pokémon card in the hand named one of `names` (their variants too; a Pokémon-ex only by its own name). */
@@ -3370,6 +3372,7 @@ function skyridgeView(state: GameState, choice: SkyridgeChoice): PendingChoiceVi
         dimensionBreach: "discard a Special Energy from your opponent's Active Pokémon?",
         pantomime: 'switch 1 of your face-down Prize cards with the top card of your deck?',
         burningFighter: 'discard the top 5 cards of your deck and attach the Fire Energy cards among them to it?',
+        letLooseFour: 'have each player shuffle their hand into their deck and draw 4 cards?',
       }[choice.power];
       return { kind: 'options', prompt: `${choice.source}: ${text}`, labels: ['Yes', 'No'] };
     }
@@ -3469,7 +3472,7 @@ function skyridgeView(state: GameState, choice: SkyridgeChoice): PendingChoiceVi
       const options = p ? p.energy.filter((e) => groundable(state.cards, choice, e)) : [];
       const share = choice.source === 'Exp. Share' ? [player.active, ...player.bench].find((q) => q?.card.uid === choice.to) : undefined;
       const to = choice.goldenWing ? 'your other Pokémon' : choice.expAll ? 'your Pokémon with EXP. ALL attached' : share ? `${cardName(share.card)} (Exp. Share)` : 'your Lanturn';
-      return { kind: 'pickAttached', prompt: `${choice.source}: you may choose a${choice.goldenWing && !choice.baton ? 'n' : ' basic'} Energy card from ${p ? cardName(p.card) : 'it'} to attach to ${to}`, options, optional: true };
+      return { kind: 'pickAttached', prompt: `${choice.source}: you may choose a${choice.goldenWing && !choice.baton && !choice.basicOnly ? 'n' : ' basic'} Energy card from ${p ? cardName(p.card) : 'it'} to attach to ${to}`, options, optional: true };
     }
     case 'shiftEnergy': {
       const from = atTarget(player, choice.from);
@@ -3751,6 +3754,15 @@ function resolveSkyridge(state: GameState, me: PlayerState, choice: SkyridgeChoi
         }
         if (opp.deck.length) (state.queuedChoices ??= []).push({ player: opp.id, source: choice.source, kind: 'drawCount', max: 4 });
         return me.deck.length ? again({ player: me.id, source: choice.source, kind: 'drawCount', max: 4 }) : null;
+      }
+      // Marshadow's Let Loose: each hand shuffled into its deck, then each player draws 4 cards.
+      if (choice.power === 'letLooseFour') {
+        for (const side of [me, opp]) {
+          [side.deck, state.rngState] = shuffle([...side.deck, ...side.hand], state.rngState);
+          side.hand = side.deck.splice(0, 4);
+          addLog(state, `${choice.source}: shuffled the hand into the deck and drew ${side.hand.length} card${side.hand.length === 1 ? '' : 's'}.`, side.id);
+        }
+        return null;
       }
       if (choice.power === 'spookyWhirlpool') {
         [opp.deck, state.rngState] = shuffle([...opp.deck, ...opp.hand], state.rngState);

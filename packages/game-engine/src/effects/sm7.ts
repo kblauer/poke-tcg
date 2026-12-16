@@ -9,7 +9,7 @@
 // Dig Under (Alolan Dugtrio), Blaze Out-GX as Dark Call-GX (an amount, the user's), Tomb Hunt-GX as Hollow Hunt-GX with its CPU
 // rule, Perish Dream's Knock Out as Doom Desire's (delayed), Bawl's lock as Pitch-Dark (no Trainer cards), Slack Off and Critical
 // Move's lock as Slack Off (Slowbro-EX), Critical Move's "an Energy" as an amount (Gen 6's ruling, the user's).
-// From the text (to confirm with the user): Spider Trap's switch is the player's choice ("you may"), then whichever Pokémon
+// From the text, agreed with the user (2026-12-15): Spider Trap's switch is the player's choice ("you may"), then whichever Pokémon
 // is Active is Asleep and Poisoned; Captivating Salsa does nothing with no Benched Pokémon; Pheromone Catch reads the attack
 // the player's Pokémon used last (PlayerState.attackedWith): Pheromone Signals of an Illumise card, on their last turn; Cold
 // Crush-GX discards every Energy card from both Active Pokémon (the attacker's first); Wave Swallower heals after its damage;
@@ -28,7 +28,7 @@
 // offered only when a Pokémon was put onto the Bench (pickFromDeck's `thenMaySwitch`); Ditch and Draw discards any number of
 // cards one at a time, then draws up to 5 (discardFromHand's `drawUntil`); Bawl can be used only on turn 2 (the second
 // player's first turn); Den of Iniquity-GX shuffles away the Pokémon picked, Active or Benched.
-// The CPUs' GX rules (AttackEffect's `cpuGX`; mine, to confirm with the user): Den of Iniquity-GX when one of the opponent's
+// The CPUs' GX rules (AttackEffect's `cpuGX`; agreed with the user, 2026-12-15): Den of Iniquity-GX when one of the opponent's
 // Pokémon is a Pokémon-GX or Pokémon-EX, Blaze Out-GX as Dark Call-GX, Cold Crush-GX when the opponent's Active Pokémon has 3
 // or more Energy and more than its own, Life Trick-GX with 100 damage or more on it, Tomb Hunt-GX as Hollow Hunt-GX, Item
 // Maniac-GX and Tempest-GX with 2 cards or fewer in the hand. Crush and Burn-GX, Cross-Cut-GX, Assembly-GX and Sandy Fear-GX

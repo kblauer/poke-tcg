@@ -539,8 +539,11 @@ export interface PowerEffect {
   greenEssence?: EnergyType;
   /** Feebas's Submerge: on the Bench, no damage from any attack, its own player's too. */
   benchImmuneAll?: boolean;
-  /** Dragon Lift: while it's in play, its player's Pokémon (not Pokémon-ex or Baby Pokémon) retreat for free. */
-  freeRetreatAll?: boolean;
+  /**
+   * Dragon Lift: while it's in play, its player's Pokémon (not Pokémon-ex or Baby Pokémon) retreat for free. `'notGXorEX'`
+   * (Salamence-GX's): every one but Pokémon-GX and Pokémon-EX.
+   */
+  freeRetreatAll?: boolean | 'notGXorEX';
   /** Sunbeam: while it's in play, its player's Pokémon with this name have this much HP (refreshHideout). */
   hpOf?: { name: string; hp: number };
   /** Hunch, Blaze: with this much HP left or less, its attacks do `more` more to the Defending Pokémon, before Weakness and Resistance. */
@@ -591,8 +594,11 @@ export interface PowerEffect {
   bindingAura?: boolean;
   /** Spiral Swirl: as its player's Active Pokémon, Knocked Out by the opponent's attack's damage, the attacker is now Confused. */
   spiralSwirl?: boolean;
-  /** Golden Wing: Knocked Out by the opponent's attack's damage, its owner may move up to 2 of its Energy cards to their other Pokémon. */
-  goldenWing?: boolean;
+  /**
+   * Golden Wing: Knocked Out by the opponent's attack's damage, its owner may move up to 2 of its Energy cards to their other
+   * Pokémon. `'activeBasic'` (Shining Ho-Oh's): only as the Active Pokémon, and only basic Energy cards.
+   */
+  goldenWing?: boolean | 'activeBasic';
   /**
    * A card with a Poké-Body and a Poké-Power (Igglybuff, Snorlax δ): the effect is the body's (`body`), and `use` is the
    * Poké-Power's, which stops as Poké-Powers do (powerError). `powerName`: the Poké-Power's printed name.
@@ -616,7 +622,7 @@ export interface PowerEffect {
    * Battle Aura (its player's δ Pokémon), Extra Feather (their Stage 2 Pokémon-ex): 10 more to the Defending Pokémon, each one adding up.
    * Ancient Scream, Fight Song (Black & White series): `amount` more for its player's Pokémon (of `type`), each one adding up too.
    */
-  allyMore?: 'delta' | 'stage2ex' | { amount: number; type?: EnergyType; /** Dignified Fighter: only its player's Basic Pokémon's attacks. */ basicOnly?: boolean; /** Regi Power: not this Pokémon's attacks. */ except?: string; /** King's Palace: only its player's Pokémon of this name (Cellular Companions: of these names). */ only?: string | string[]; /** Power Huddle: only while it's on the Bench. */ benchedOnly?: boolean; /** Power Huddle: only to an Evolution Pokémon. */ toEvolved?: boolean };
+  allyMore?: 'delta' | 'stage2ex' | { amount: number; type?: EnergyType; /** Sunny Day (Lurantis): its player's Pokémon of any of these types. */ types?: EnergyType[]; /** Dignified Fighter: only its player's Basic Pokémon's attacks. */ basicOnly?: boolean; /** Regi Power: not this Pokémon's attacks. */ except?: string; /** King's Palace: only its player's Pokémon of this name (Cellular Companions: of these names). */ only?: string | string[]; /** Power Huddle: only while it's on the Bench. */ benchedOnly?: boolean; /** Power Huddle: only to an Evolution Pokémon. */ toEvolved?: boolean };
   /** Extra Smoke: attack damage to its player's Stage 2 Pokémon-ex is 10 less, before Weakness and Resistance, each one adding up. */
   extraSmoke?: boolean;
   /** Solid Shell (Cloyster δ): attacks by the opponent's Pokémon do nothing to its player's Benched δ Pokémon. */
@@ -1599,7 +1605,11 @@ export function retreatBodies(pokemon: InPlayPokemon, cards: CardLibrary, sides:
   const bonded = [owner.active, ...owner.bench].some((p) => !!p && !!pokemonPower(p)?.familyBonds?.some((n) => namesMatch(name, n)) && powerActive(p, cards, sides));
   // Dragon Lift: free for every Pokémon of its player's (not Pokémon-ex or Baby Pokémon).
   const d = inPlayDef(cards, pokemon);
-  const lifted = !d.ex && !d.baby && [owner.active, ...owner.bench].some((p) => !!p && !!pokemonPower(p)?.freeRetreatAll && powerActive(p, cards, sides));
+  // Salamence-GX's: free for every Pokémon of its player's but Pokémon-GX and Pokémon-EX.
+  const lifted = [owner.active, ...owner.bench].some((p) => {
+    const lift = p && pokemonPower(p)?.freeRetreatAll;
+    return !!lift && (lift === 'notGXorEX' ? !isPokemonGX(d) && !d.pokemonEX : !d.ex && !d.baby) && powerActive(p!, cards, sides);
+  });
   // Extra Wing: free for its player's Stage 2 Pokémon-ex. Flotation: free for its player's Kyogre ex while the one with it has 1 Energy or less.
   const winged = !!d.ex && d.stage === 'stage2' && [owner.active, ...owner.bench].some((p) => !!p && !!pokemonPower(p)?.extraWing && powerActive(p, cards, sides));
   const floated = d.name === 'Kyogre ex' && [owner.active, ...owner.bench].some((p) => !!p && !!pokemonPower(p)?.flotation && energyPool(p, cards).length <= 1 && powerActive(p, cards, sides));

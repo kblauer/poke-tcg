@@ -6,7 +6,7 @@
 // From older cards: Lure Ball plays as Skyridge's, PokéNav as EX Ruby & Sapphire's (a Basic Pokémon, Evolution or Energy card),
 // Life Herb as Pokémon Center Lady on heads, Energy Recycle System as Rescue Stretcher with basic Energy cards, Beast Ball as
 // Gladion's question with Ultra Beasts only (`ultraBeast`).
-// From the text (to confirm with the user): Apricorn Maker's cards are Item cards with "Ball" as a word in their names; Bill's
+// From the text, agreed with the user (2026-12-15): Apricorn Maker's cards are Item cards with "Ball" as a word in their names; Bill's
 // Maintenance needs another card in the hand; Friend Ball looks for a Pokémon of any type of any of the opponent's Pokémon in play;
 // Hiker's deck is picked before it's played, and the card chosen goes on top once the rest are shuffled; Last Chance Potion can be
 // played only on a Pokémon with damage counters and 30 HP or less left; Life Herb's Pokémon is picked before the coin; Lisia

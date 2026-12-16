@@ -2,7 +2,7 @@
 // Vault's text a little differently (straight apostrophes, the rules' reminders on the Trainer cards, the cost's order, the
 // damage's "+" and "×", which the seed's TCGDEX_FIXES gives back), so the reprint generator (bw-reprints.ts) misses them: they
 // play as their first print here, the Abilities and Trainer cards through SMA_FIRST_PRINTS (index.ts) and the attacks through
-// `same`, by name. Cards that are the same as an SM Black Star Promo not done yet play as the Sun & Moon set's print that is.
+// `same`, by name. Cards that are the same as an SM Black Star Promo played as a later print (SMP_REPRINTS, smp.ts) play as that print.
 // Their own (Dragon Majesty's, which TCGdex has no pictures for, so it isn't in the snapshot): Quagsire's Wash Out, Charmeleon's
 // Burning Fighter, Altaria-GX's Bright Tone (as Verdict-GX's protection) and Euphoria-GX; Reshiram-GX's is the promo SM137's,
 // keyed on the promo.

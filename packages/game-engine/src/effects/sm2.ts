@@ -1,7 +1,7 @@
 // Guardians Rising (sm2) attack effects, by card id and attack name: the ones the shared wordings (ex-template-data.ts, the
 // Sun & Moon words read by smWording) and the word-for-word reprints (bw-reprints.ts: the set's alternate prints, and
-// Decidueye-GX, Incineroar-GX and Primarina-GX as Sun & Moon's) don't play. Its reprints of SM Black Star Promos not yet done
-// (Tapu Koko-GX, Kommo-o-GX…) are played here until the promos are; Feint Attack and Future Sight are shared wordings the
+// Decidueye-GX, Incineroar-GX and Primarina-GX as Sun & Moon's) don't play. Its reprints of SM Black Star Promos
+// (Tapu Koko-GX, Kommo-o-GX…) are played here, the promos as them (SMP_REPRINTS, smp.ts); Feint Attack and Future Sight are shared wordings the
 // generator doesn't match (`template`, bw2.ts). Doom News is Supreme Victors Absol G's, Limitation EX Deoxys
 // Sableye's, Sweet Kiss Plasma Storm Togetic's, Blown Kiss EX Unseen Forces Smoochum's; Copycat copies as Watch and Learn
 // does; Shell Trap is Spike Armor's with 8 damage counters (`shellTrap`); Doom News's Knock Out is Doom Desire's (`delayed`).
@@ -503,7 +503,7 @@ export const SM2: Record<string, Record<string, AttackEffect>> = {
   // Komala – Hypno Roll: used while Asleep; it does nothing unless it is.
   'sm2-114': { 'Hypno Roll': { whileAsleep: true, run: (ctx) => (ctx.attacker.condition === 'asleep' ? void ctx.hit(100) : ctx.log('Hypno Roll did nothing: Komala is not Asleep.')) } },
   'sm2-115': DRAMPA_GX,
-  // Kommo-o-GX's alternate prints reprint the promo SM71, not done yet (bw-reprints.ts): played here until it is.
+  // Kommo-o-GX's alternate prints reprint the promo SM71 (bw-reprints.ts), which plays as sm2-100 (SMP_REPRINTS): played here.
   'sm2-141': KOMMO_O_GX,
   'sm2-159': KOMMO_O_GX,
 };

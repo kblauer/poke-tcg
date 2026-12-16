@@ -9,7 +9,7 @@
 // Poké-Powers and Poké-Bodies, and Trainer cards, aren't stopped); Aero Trail is Bust In's question (`moveAttached` with
 // `switchAfter`); Comatose is Boo-Hoo's Asleep, from its own Energy attached from the hand. The set's alternate prints play as
 // their first prints (bw-reprints.ts), Decidueye-GX's Feather Arrow as Sun & Moon's; Tapu Koko-GX's reprint the promo SM33,
-// not done yet, and are played here until it is.
+// which plays as sm2-47 (SMP_REPRINTS, smp.ts), and are played here.
 // Agreed with the user (2026-12-15), from the text: Hot Poison, Fresh Egg and Rake It In ask as the Pokémon evolves from the hand
 // (`mayUse`), Fresh Egg only with damage on the Active Pokémon and Rake It In only with cards in the deck; Aero Trail and the
 // Bench Abilities (Vital Dance, Wonder Tag) work only as the Basic Pokémon is put onto the Bench from the hand, Aero Trail
@@ -170,7 +170,7 @@ export const SM2_POWERS: Record<string, PowerEffect> = {
       afflictBetweenTurns(state, owner.id, pokemon, 'asleep');
     },
   },
-  // Tapu Koko-GX's alternate prints reprint the promo SM33 (as sm2-47 does), not done yet (bw-reprints.ts): played here until it is.
+  // Tapu Koko-GX's alternate prints reprint the promo SM33 (as sm2-47 does; bw-reprints.ts), which plays as sm2-47: played here.
   'sm2-135': AERO_TRAIL,
   'sm2-153': AERO_TRAIL,
 };

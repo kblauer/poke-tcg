@@ -6,8 +6,8 @@
 // Intimidating Ring), Luminous Barrier (`guardFrom: 'gxOrEX'`, attacks.ts' neutral), More Poison (`morePoison`, betweenTurns),
 // Light's End (`damageProofFrom`, attacks.ts), Heal Block (`healBlock` with `healBlockPartner`: Solrock), Shadow Hunt
 // (`shadowHunt`, usableAttacks' `discard`), Wimp Out (`wimpOut`, refreshHideout and retreatCost).
-// Its cards first printed as SM Black Star Promos not yet done (Seviper, Necrozma-GX, Lucario, Marshadow-GX) are played here,
-// each print by its own id, until the promos are; its other alternate prints play through bw-reprints.ts.
+// Its cards first printed as SM Black Star Promos (Seviper, Necrozma-GX, Lucario, Marshadow-GX) are played here,
+// each print by its own id, the promos as them (SMP_REPRINTS, smp.ts); its other alternate prints play through bw-reprints.ts.
 // From the text, agreed with the user (2026-12-15): More Poison adds up, 1 more for each Seviper with it working (as printed on each);
 // Wimp Out's "your first turn" is its player's first turn of the game (turns 1 and 2); Light's End stops the damage of any
 // Colorless Pokémon's attack, the player's own too; Shadow Hunt reads the Basic Pokémon cards in the discard pile, each card's

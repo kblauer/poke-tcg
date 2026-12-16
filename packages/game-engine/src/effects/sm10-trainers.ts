@@ -12,7 +12,7 @@
 // Zone), Triple Acceleration Energy (cardEnergy, refreshHideout's `onlyEvolved`, betweenTurns' `endOfTurn`).
 // Koga's Trap, with no question, keeps to the Supporter protections withoutProof gives the questions: Ω Barrier and Unnerve, and
 // Mysterious Buzz on a Fairy Active Pokémon.
-// From the text (to confirm with the user): Devolution Spray Z shuffles the top Evolution cards of one Evolved Pokémon, as many as
+// From the text, agreed with the user (2026-12-15): Devolution Spray Z shuffles the top Evolution cards of one Evolved Pokémon, as many as
 // the player picks, into the deck (a LV.X with the card under it); Dusk Stone evolves a Misdreavus, Murkrow, Lampent or Doublade
 // with a card of those names (their -GX too), the player's pick, on any turn and any Pokémon; Dust Island poisons the new Active
 // Pokémon of a player whose Poisoned Active Pokémon the card switched to the Bench (either player's, Guzma's too), not switches a

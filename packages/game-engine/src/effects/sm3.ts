@@ -1,8 +1,8 @@
 // Burning Shadows (sm3) attack effects, by card id and attack name: the ones the shared wordings (ex-template-data.ts, the
 // Sun & Moon words read by smWording) and the word-for-word reprints (bw-reprints.ts: the set's alternate prints, and the
-// Guardians Rising and older cards it reprints) don't play. Its cards first printed as SM Black Star Promos not yet done
+// Guardians Rising and older cards it reprints) don't play. Its cards first printed as SM Black Star Promos
 // (Golisopod-GX, Charizard-GX, Ho-Oh-GX, Salazzle-GX, Necrozma-GX, Crabominable, Marshadow-GX, Zygarde, Bewear, Tapu
-// Bulu-GX) are played here, each print by its own id, until the promos are. Brine is a shared wording the generator doesn't
+// Bulu-GX) are played here, each print by its own id, the promos as them (SMP_REPRINTS, smp.ts). Brine is a shared wording the generator doesn't
 // match (`template`, bw2.ts).
 // As older cards worded the same: Quick Guard (Steam Siege Cobalion's), Screech (BREAKpoint Kricketune's), Sparkling Wish
 // (Majestic Dawn Phione's Evolution Wish), Hone Claws and Focus Energy (EX Deoxys Ninjask's Swords Dance: the named attack's

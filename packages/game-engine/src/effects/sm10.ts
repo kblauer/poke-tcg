@@ -16,7 +16,7 @@
 // discard, Magical Miracle-GX's shuffle. Full Metal Wall-GX's 30 less is the player's for the rest of the game (`fullMetalWall`).
 // "If you played X from your hand during this turn" reads the Supporter cards played from the hand this turn
 // (PlayerState.supportersPlayed: Lt. Surge's Strategy lets a player play 3).
-// From the text (to confirm with the user): Elegant Sole's 60 is for its next turn only (whichever turn it attacks again);
+// From the text, agreed with the user (2026-12-15): Elegant Sole's 60 is for its next turn only (whichever turn it attacks again);
 // Beast Game-GX's Prize cards count only for the Pokémon its damage Knocks Out; Assassin Flight needs the opponent's Active
 // Pokémon affected by a Special Condition as the attack is chosen; Chlorowhip counts Grass Energy provided; Big Cut counts the
 // player's own Prize cards left; Grand Flame attaches 2 basic Fire Energy cards (all there are with fewer) to one Benched
@@ -45,12 +45,12 @@
 // if a Pokémon Tool was discarded; Digicharge puts any Energy cards (basic or Special) into the hand, shown; Big Counter reads
 // the TAG TEAM mark; Stray Cat Dash's 2 cards are for a Purugly evolved from Glameow this turn (from the hand or an effect);
 // Discovery-GX does nothing with fewer cards in the deck than Prize cards, its new Prize cards face down.
-// The CPUs' GX rules (AttackEffect's `cpuGX`; mine, to confirm with the user): Giant Geyser-GX with 3 or more basic Water
+// The CPUs' GX rules (AttackEffect's `cpuGX`; agreed with the user, 2026-12-15): Giant Geyser-GX with 3 or more basic Water
 // Energy cards in the hand, Dark Union-GX with 2 Darkness Pokémon-GX or -EX in the discard pile and room on the Bench, Unfair-GX
 // with 4 or more cards in the opponent's hand, Full Metal Wall-GX with its extra Energy against an Active Pokémon with 3 or
 // more Energy, Magical Miracle-GX with its extra Energy against 5 or more cards in the opponent's hand, Discovery-GX never (it
 // changes nothing the CPUs can judge), Nasty Goo Mix-GX with its extra Energy. The others do damage: the usual GX rule (gxWorthIt).
-// Open questions for the user: Hypnotic Reign's copied attack's questions take their first answer that's allowed (as Skill
+// Agreed with the user (2026-12-15): Hypnotic Reign's copied attack's questions take their first answer that's allowed (as Skill
 // Hack's); Three Strikes ends the game at once (the opponent wins); Dark Union-GX puts down Darkness Pokémon-GX and -EX of any
 // Stage (the text names no Stage: a Honchkrow-GX too, as it is), their Energy cards asked once both are down (discardToBench's
 // `eachEnergy`), any Energy cards (basic or Special); Surprise Fist's damage is done once Rock-Paper-Scissors is won or lost

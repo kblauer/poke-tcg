@@ -2214,8 +2214,13 @@ function createContext(
     }
     const others = [owner.active, ...owner.bench].filter((q): q is InPlayPokemon => !!q && q !== p);
     const target: Target = owner.active === p ? 'active' : owner.bench.indexOf(p);
-    if (passive(p)?.goldenWing && others.length && p.energy.some((e) => !e.provides)) {
+    const wing = passive(p)?.goldenWing;
+    if (wing === true && others.length && p.energy.some((e) => !e.provides)) {
       (state.queuedChoices ??= []).push({ player: owner.id, source: 'Golden Wing', kind: 'energyGrounding', target, to: others[0]!.card.uid, expAll: others.map((q) => q.card.uid), goldenWing: 2 });
+    }
+    // Shining Ho-Oh's Golden Wing: as the Active Pokémon, up to 2 basic Energy cards to the Bench.
+    if (wing === 'activeBasic' && owner.active === p && others.length && p.energy.some((e) => !e.provides && isBasicEnergy(lookupCard(state.cards, e.defId)))) {
+      (state.queuedChoices ??= []).push({ player: owner.id, source: 'Golden Wing', kind: 'energyGrounding', target, to: others[0]!.card.uid, expAll: others.map((q) => q.card.uid), goldenWing: 2, basicOnly: true });
     }
     // Wishful Baton (on their Active Pokémon): up to 3 of its basic Energy cards to 1 of their Benched Pokémon (as Golden Wing).
     const benched = owner.bench.filter((q): q is InPlayPokemon => !!q);
@@ -2417,7 +2422,7 @@ function createContext(
       // Ancient Scream, Fight Song: `amount` more for each, to the player's Pokémon (of its type).
       // Power Huddle: only from the Bench, only to an Evolution Pokémon.
       if (typeof kind === 'object' && ((kind.benchedOnly && q === me.active) || (kind.toEvolved && !isEvolved(state.cards, defender)))) return n;
-      if (typeof kind === 'object') return n + ((!kind.type || hasType(attackerDef, kind.type)) && (!kind.basicOnly || isBasicInPlay(attackerDef)) && (!kind.except || !namesMatch(attackerDef.name, kind.except)) && (!kind.only || [kind.only].flat().some((n) => namesMatch(attackerDef.name, n))) ? kind.amount : 0);
+      if (typeof kind === 'object') return n + ((!kind.type || hasType(attackerDef, kind.type)) && (!kind.types || kind.types.some((t) => hasType(attackerDef, t))) &&(!kind.basicOnly || isBasicInPlay(attackerDef)) && (!kind.except || !namesMatch(attackerDef.name, kind.except)) && (!kind.only || [kind.only].flat().some((n) => namesMatch(attackerDef.name, n))) ? kind.amount : 0);
       const fits = kind === 'delta' ? isDelta(state.cards, attacker) : kind === 'stage2ex' ? !!attackerDef.ex && attackerDef.stage === 'stage2' : false;
       return n + (fits ? 10 : 0);
     }, 0);
