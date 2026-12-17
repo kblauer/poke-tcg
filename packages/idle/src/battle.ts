@@ -1204,6 +1204,8 @@ export class Battle {
     // A trapping move ends as its user leaves (the one it replaces).
     const other = this.active[b.side === 0 ? 1 : 0];
     if (other?.v.trapped?.by === b.side) delete other.v.trapped;
+    // So does infatuation with the Pokémon it replaces (switchin's STATUS2_INFATUATED_WITH clear, Gen 3 and 4).
+    if (other?.v.attractedTo === b.side) delete other.v.attractedTo;
     if (b.side === 0) this.participated.add(b.index);
     const msg = b.side === 0 ? `Go! ${species(b.species).name}!` : this.setup.kind === 'wild' ? `A wild ${species(b.species).name} appeared!` : `The foe sent out ${species(b.species).name}!`;
     this.emit({ t: 'send', side: b.side, mon: b.view(), msg });
