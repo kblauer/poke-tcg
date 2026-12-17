@@ -1,7 +1,7 @@
 // Deck lists: the starter deck, gym leaders' decks, and random medium-strength decks for the other trainers.
 import { evolutionName, isBasicPokemon, isPokemonCard, type CardDef, type EnergyType, type PokemonCardDef } from '@poke-tcg/game-engine';
-import { BASIC_ENERGY, byId, DOUBLE_COLORLESS, GEN2_BASIC_ENERGY, GEN3_BASIC_ENERGY, GEN4_BASIC_ENERGY, GEN4_DOUBLE_COLORLESS, GEN5_BASIC_ENERGY, GEN5_DOUBLE_COLORLESS, GEN6_BASIC_ENERGY, GEN6_DOUBLE_COLORLESS, nameKey, type PoolCard } from './pool.js';
-import { isAceSpec } from './card-fixes.js';
+import { BASIC_ENERGY, byId, DOUBLE_COLORLESS, GEN2_BASIC_ENERGY, GEN3_BASIC_ENERGY, GEN4_BASIC_ENERGY, GEN4_DOUBLE_COLORLESS, GEN5_BASIC_ENERGY, GEN5_DOUBLE_COLORLESS, GEN6_BASIC_ENERGY, GEN6_DOUBLE_COLORLESS, GEN7_BASIC_ENERGY, GEN7_DOUBLE_COLORLESS, nameKey, type PoolCard } from './pool.js';
+import { isAceSpec, isPrismStar } from './card-fixes.js';
 import { between, chance, pick, sample, type Rng } from './random.js';
 
 /** [card id, copies] */
@@ -419,6 +419,49 @@ const GEN6_GYM_LEADER_TRAINERS: [string, number][] = [
 ];
 
 /**
+ * Gen 7's Trainers for random decks, from the Sun & Moon series, as Gen 6's: the core and extras the Trainer CPU plays (Hau
+ * and Lillie its draw Supporters, Tierno's and Shauna's like), the gym leader's extras with Professor Kukui, Cynthia, Guzma
+ * and disruption on top (and Rare Candy with a Stage 2 line). No Prism Star (◇) card: a deck may hold 1 of a name, and
+ * random decks use 2 or more copies. The series has no ACE SPEC.
+ */
+const GEN7_CORE_TRAINERS: [string, number][] = [
+  ['Hau', 2],
+  ['Lillie', 1],
+  ['Potion', 2],
+  ['Switch', 2],
+];
+const GEN7_EXTRA_TRAINERS: [string, number][] = [
+  ['Great Ball', 1],
+  ['Poké Ball', 1],
+  ['Pokémon Fan Club', 1],
+  ['Energy Retrieval', 1],
+  ['Energy Switch', 1],
+  ['Moomoo Milk', 1],
+  ['TV Reporter', 1],
+  ['Copycat', 1],
+];
+const GEN7_GYM_LEADER_TRAINERS: [string, number][] = [
+  ['Professor Kukui', 1],
+  ['Cynthia', 1],
+  ['Guzma', 1],
+  ['Acerola', 1],
+  ['Ultra Ball', 1],
+  ['Nest Ball', 1],
+  ['Timer Ball', 1],
+  ['Mysterious Treasure', 1],
+  ['Pokémon Communication', 1],
+  ['Crushing Hammer', 1],
+  ['Enhanced Hammer', 1],
+  ['Field Blower', 1],
+  ['Max Potion', 1],
+  ['Rescue Stretcher', 1],
+  ['Super Scoop Up', 1],
+  ['Escape Rope', 1],
+  ['Choice Band', 1],
+  ['Acro Bike', 1],
+];
+
+/**
  * Special Energy for random decks: Colorless-heavy decks take the `colorless` ones, two-type decks the `twoTypes` ones,
  * and decks with a Pokémon of a type that type's (Gen 6's, which can only be attached to Pokémon of their type).
  */
@@ -565,6 +608,23 @@ export const GEN6_DECK_RULES: DeckRules = {
   types: {},
 };
 
+/**
+ * Gen 7's (no Gen 7 runs yet: self-play's random decks): Rainbow Energy for the Trainer CPU's two-type decks; the gym
+ * leader's Colorless-heavy decks one of the series' Special Energy for any type (Counter Energy, Draw Energy).
+ */
+export const GEN7_DECK_RULES: DeckRules = {
+  basicEnergy: GEN7_BASIC_ENERGY,
+  doubleColorless: GEN7_DOUBLE_COLORLESS,
+  core: GEN7_CORE_TRAINERS,
+  extra: GEN7_EXTRA_TRAINERS,
+  gymLeaderExtra: GEN7_GYM_LEADER_TRAINERS,
+  special: [['Rainbow Energy', 1, 'twoTypes']],
+  gymLeaderSpecial: [['Counter Energy', 2, 'colorless'], ['Draw Energy', 2, 'colorless']],
+  breeder: 'Rare Candy',
+  owners: {},
+  types: {},
+};
+
 /** The Pokémon a trainer favours, from the class in their name ("Swimmer Luis": a Swimmer's), if they have any. */
 export const trainerFavorites = (trainer: string): string[] | undefined => TRAINER_FAVORITES[trainer.split(' ').slice(0, -1).join(' ')];
 
@@ -586,8 +646,8 @@ export function generateDeck(
 ): string[] {
   const gymLeader = difficulty === 'gymLeader';
   const DECK_TYPES = Object.keys(rules.basicEnergy) as EnergyType[];
-  // A deck may hold only 1 of each Shining Pokémon: they stay out of random decks, which use 3 or 4 copies of a line.
-  const all = evolutionLines(pool, rng).filter((l) => !l.stages.some((d) => d.name.startsWith('Shining ')));
+  // A deck may hold only 1 of each Shining Pokémon and Prism Star (◇) card: they stay out of random decks, which use 3 or 4 copies of a line.
+  const all = evolutionLines(pool, rng).filter((l) => !l.stages.some((d) => d.name.startsWith('Shining ') || isPrismStar(d.name)));
   const liked = new Set(favorites ?? []);
   // A favourite line ends with a favourite (Nidoran♀ → Nidorina, not on to Nidoqueen unless that's one too).
   const favored = (l: Line) => liked.has(l.stages.at(-1)!.name);
@@ -608,19 +668,22 @@ export function generateDeck(
   const usable = all.filter((l) => [...l.needs].every((t) => types.has(t)));
 
   const chosen: Line[] = [];
+  // Every name in the chosen lines, δ or not (a δ Pokémon shares its name's copy limit): no two lines share a card's name
+  // (Nidoran♀ δ's line and Nidoran♀'s both go on to Nidorina: 6 copies of it).
   const taken = new Set<string>();
+  const free = (l: Line) => l.stages.every((d) => !taken.has(evolutionName(d.name)));
   // One Unown at most (its 3 copies): a deck may hold only 4 Basic Pokémon with Unown in their names.
   const unown = (l: Line) => l.stages[0]!.name.includes('Unown');
   const add = (line: Line | null) => {
-    if (!line || taken.has(line.stages[0]!.name) || (unown(line) && chosen.some(unown))) return;
+    if (!line || !free(line) || (unown(line) && chosen.some(unown))) return;
     chosen.push(line);
-    taken.add(line.stages[0]!.name);
+    for (const d of line.stages) taken.add(evolutionName(d.name));
   };
   const count = () => chosen.reduce((n, l) => n + LINE_COPIES[l.stages.length]!.reduce((a, b) => a + b, 0), 0);
   // A themed deck (`favorites`): its favourite lines that fit, first a main-type line that evolves as the main
   // attacker, then evolving ones, until there are enough Pokémon. Only if they run out do other lines join.
   if (liked.size) {
-    const mine = () => usable.filter((l) => favored(l) && !taken.has(l.stages[0]!.name) && [...types].some((t) => fits(l, t)));
+    const mine = () => usable.filter((l) => favored(l) && free(l) && [...types].some((t) => fits(l, t)));
     add(mediumLine(rng, mine().filter((l) => l.type === main && l.stages.length > 1)) ?? mediumLine(rng, mine().filter((l) => l.type === main)));
     for (let tries = 0; count() < 18 && tries < 20; tries++) {
       const left = mine();
@@ -629,7 +692,7 @@ export function generateDeck(
       add(mediumLine(rng, count() <= 14 && evolving.length ? evolving : left));
     }
   }
-  const candidates = (type: EnergyType, length: number) => usable.filter((l) => fits(l, type) && l.stages.length === length && !taken.has(l.stages[0]!.name));
+  const candidates = (type: EnergyType, length: number) => usable.filter((l) => fits(l, type) && l.stages.length === length && free(l));
   if (!chosen.length) {
     // The main attacker, of the main type: a Stage 2 line half the time, otherwise a Stage 1 line.
     const ofMain = (length: number) => candidates(main, length).filter((l) => l.type === main);
@@ -893,7 +956,7 @@ export function fillDeck(pool: readonly PoolCard[], rng: Rng, start: readonly st
 
 /**
  * Whether `deck` with one `give` taken out can take a copy of `get` and still follow the copy limits: 4 of a name (a δ Pokémon
- * under its base name), 1 of a Shining Pokémon, Pokémon ☆ (any name), Miracle Energy and ACE SPEC (any name), 4 Basic Pokémon
+ * under its base name), 1 of a Shining Pokémon, Pokémon ☆ (any name), Miracle Energy, a Prism Star (◇) card and ACE SPEC (any name), 4 Basic Pokémon
  * with Unown in their names (the same rules as shared's deckProblems, which campaign can't import). Cards `defs` doesn't know
  * (another generation's, in a deck started with one) aren't counted.
  */
@@ -905,7 +968,7 @@ export function takesCopy(deck: readonly string[], give: string, get: CardDef, d
   const held = rest.flatMap((id) => defs(id) ?? []);
   const base = (name: string) => name.replace(/ δ$/, '');
   const isStar = (d: CardDef) => d.kind === 'pokemon' && (d.name.endsWith(' ☆') || d.name.endsWith(' Star'));
-  const onlyOne = (d: CardDef) => (d.kind === 'pokemon' && (d.name.startsWith('Shining ') || isStar(d))) || d.name === 'Miracle Energy';
+  const onlyOne = (d: CardDef) => (d.kind === 'pokemon' && (d.name.startsWith('Shining ') || isStar(d))) || d.name === 'Miracle Energy' || isPrismStar(d.name);
   const same = held.filter((d) => base(d.name) === base(get.name) && !(d.kind === 'energy' && d.basic !== false)).length;
   if (same + 1 > (onlyOne(get) ? 1 : 4)) return false;
   if (isStar(get) && held.some(isStar)) return false;
@@ -927,8 +990,8 @@ export function deckErrors(deck: readonly string[], defs: (id: string) => CardDe
     if (d.kind === 'energy' && d.basic !== false) continue;
     counts.set(d.name, (counts.get(d.name) ?? 0) + 1);
   }
-  // At most 4 of a name; 1 for a Shining Pokémon or Miracle Energy.
-  for (const [name, n] of counts) if (n > (name.startsWith('Shining ') || name === 'Miracle Energy' ? 1 : 4)) errors.push(`${n} copies of ${name}`);
+  // At most 4 of a name; 1 for a Shining Pokémon, Miracle Energy or a Prism Star (◇) card.
+  for (const [name, n] of counts) if (n > (name.startsWith('Shining ') || name === 'Miracle Energy' || isPrismStar(name) ? 1 : 4)) errors.push(`${n} copies of ${name}`);
   const unown = deck.filter((id) => isBasicPokemon(defs(id)) && defs(id).name.includes('Unown')).length;
   if (unown > 4) errors.push(`${unown} Unown`);
   if (!deck.some((id) => isBasicPokemon(defs(id)))) errors.push('No Basic Pokémon');

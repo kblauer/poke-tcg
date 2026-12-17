@@ -11,10 +11,11 @@ import type { PoolCard } from './pool.js';
 import { int, rngFrom, type Rng } from './random.js';
 import { applyRunAction, createRun, needsBattle, type RunAction, type RunState, type RunSystemAction } from './run.js';
 import { RUN_TYPE_IDS, runGeneration, runType, type RunTypeId } from './run-types.js';
-import { catalogDef, GEN2_TEST_POOL, GEN3_TEST_POOL, GEN4_TEST_POOL, GEN5_TEST_POOL, GEN6_TEST_POOL, TEST_POOL } from './test-pool.js';
+import { catalogDef, GEN2_TEST_POOL, GEN3_TEST_POOL, GEN4_TEST_POOL, GEN5_TEST_POOL, GEN6_TEST_POOL, GEN7_TEST_POOL, TEST_POOL } from './test-pool.js';
 import { applyTowerAction, createTower, TOP_FLOOR, type TowerAction, type TowerState, type TowerSystemAction } from './tower.js';
 
-const POOLS: Record<number, PoolCard[]> = { 1: TEST_POOL, 2: GEN2_TEST_POOL, 3: GEN3_TEST_POOL, 4: GEN4_TEST_POOL, 5: GEN5_TEST_POOL, 6: GEN6_TEST_POOL };
+// Gen 7's is ready for its runs (Alola's, still to come: no run type of it yet, so nothing plays it here).
+const POOLS: Record<number, PoolCard[]> = { 1: TEST_POOL, 2: GEN2_TEST_POOL, 3: GEN3_TEST_POOL, 4: GEN4_TEST_POOL, 5: GEN5_TEST_POOL, 6: GEN6_TEST_POOL, 7: GEN7_TEST_POOL };
 const poolOf = (type: RunTypeId) => POOLS[runType(type).generation]!;
 
 function deepFreeze<T>(value: T): T {

@@ -52,4 +52,17 @@ describe('the API’s card definitions and the test pool’s', () => {
     }
     expect(differ).toEqual([]);
   });
+
+  // The seed's stage rule (the campaign's stages.ts, catalogStage), shared with the test pool: TCGdex gives these no stage.
+  it.each([
+    ['sm10-35', 'Blastoise-GX', 'Wartortle'],
+    ['sm10-218', 'Blastoise-GX', 'Wartortle'],
+    ['sm3-150', 'Charizard-GX', 'Charmeleon'],
+    ['ex6-105', 'Charizard ex', 'Charmeleon'],
+    ['ex3-89', 'Ampharos ex', 'Flaaffy'],
+  ])('make %s (%s) a Stage 2 Pokémon from %s, as the seed does', (id, name, from) => {
+    const def = catalogDef(id);
+    expect(def).toMatchObject({ name, stage: 'stage2', evolvesFrom: from });
+    expect(apiDef(rows.find((r) => r.id === id)!)).toEqual(def);
+  });
 });

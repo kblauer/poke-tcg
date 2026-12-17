@@ -263,6 +263,15 @@ describe('SM Black Star Promos attacks', () => {
     expect(misty(attack(s, 0)).active!.damage).toBe(120);
   });
 
+  it("Pikachu SM206's Thunder Shock (its printed name, TCGdex's \"Thundershock\"): 40, and Paralyzed on heads", () => {
+    const pikachu = def(mon('smp-SM206', 'Pikachu', L, 70, [['Thunder Shock', [L, C, C], 40]]));
+    expect(attackEffect('smp-SM206', 'Thunder Shock')).toBeDefined();
+    const s = setup(pikachu, target, { energy: ['lightning', 'lightning', 'lightning'] });
+    const after = attack(flips(s, true), 0);
+    expect([misty(after).active!.damage, misty(after).active!.condition]).toEqual([40, 'paralyzed']);
+    expect(misty(attack(flips(s, false), 0)).active!.condition).toBeFalsy();
+  });
+
   it('the promos reprinted in a later set play as it', () => {
     expect(attackEffect('smp-SM19', 'Revelation Dance')).toBeDefined();
     expect(attackEffect('smp-SM80', 'Eternal Flame-GX')).toBe(attackEffect('sm3-21', 'Eternal Flame-GX'));

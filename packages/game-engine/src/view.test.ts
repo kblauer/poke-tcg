@@ -35,6 +35,17 @@ describe('getPlayerView', () => {
     expect(getPlayerView(s, 'misty').log.map((e) => [e.conditionDamage?.uid, e.tool?.uid])).toEqual([[uid, undefined], [undefined, uid]]);
   });
 
+  it("the turn's Supporter card is named only while the player can see it: not once it's shuffled into the deck (Unified Minds Excadrill's Rototiller)", () => {
+    const s = duel('charmander', 'squirtle');
+    const card = { uid: 'supporter', defId: id('professoroak') };
+    ash(s).discard.push(card);
+    Object.assign(ash(s), { supporterTurn: s.turn, supporterUid: card.uid });
+    expect(getPlayerView(s, 'ash').self.supporterUid).toBe(card.uid);
+    ash(s).discard = ash(s).discard.filter((c) => c !== card);
+    ash(s).deck.push(card);
+    expect(getPlayerView(s, 'ash').self).not.toHaveProperty('supporterUid');
+  });
+
   it("Lt. Surge's Secret Plan: a face-down Pokémon is FACE_DOWN to the opponent, its card and definition hidden, but itself to its owner", () => {
     let s = duel('squirtle', 'onix');
     ash(s).hand = [{ uid: 'hidden', defId: id('charizard') }];

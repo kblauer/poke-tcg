@@ -59,7 +59,7 @@ export const GEN6_DONE_SETS = GEN6_SETS;
  * Eclipse with Detective Pikachu and Hidden Fates with its Shiny Vault (every one the user's, 2026-12-15, issue #311, on
  * the `gen-7-packs` branch). Shining Legends (`sm3.5`) and Dragon Majesty (`sm7.5`) are the user's too, but TCGdex has
  * no images of their cards, so they aren't in the snapshot (fetch-tcgdex.ts's GEN7_SETS has them) until it has. Their
- * packs only for now, locked until Gen 7 runs exist (UPCOMING_PACKS); no card effects yet.
+ * packs only for now, locked until Gen 7 runs exist (UPCOMING_PACKS); every one's card effects done.
  */
 export const GEN7_SETS = ['smp', 'sm1', 'sm2', 'sm3', 'sm4', 'sm5', 'sm6', 'sm7', 'sm8', 'sm9', 'det1', 'sm10', 'sm11', 'sm115', 'sma', 'sm12'];
 
@@ -156,6 +156,8 @@ export const GEN7_BASIC_ENERGY: Partial<Record<EnergyType, string>> = {
   metal: 'sm1-171',
   fairy: 'sm1-172',
 };
+/** Gen 7's Double Colorless Energy (Sun & Moon's). */
+export const GEN7_DOUBLE_COLORLESS = 'sm1-136';
 
 /** Types with a basic Energy card, the ones decks are built around. */
 export const DECK_TYPES = Object.keys(BASIC_ENERGY) as EnergyType[];
