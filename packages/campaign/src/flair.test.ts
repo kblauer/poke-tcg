@@ -86,7 +86,7 @@ describe('borders', () => {
 
   it('a card gets patterns or a border, never both', () => {
     for (const card of [plain, holo, galaxy, galaxyArt]) expect(flairFor(card, 'pattern').length > 0 && flairFor(card, 'border').length > 0).toBe(false);
-    expect(flairFor(plain, 'border').map((b) => b.key)).toEqual(['gold', 'rainbow', 'pastel', 'black']);
+    expect(flairFor(plain, 'border').map((b) => b.key)).toEqual(['gold', 'rainbow', 'pastel', 'black', 'swirl', 'waves', 'arcs']);
     expect(flairFor(holo, 'pattern').map((p) => p.key)).toEqual(patternsFor(holo).map((p) => p.key));
   });
 
