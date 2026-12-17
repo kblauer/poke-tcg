@@ -1740,14 +1740,6 @@ function act(prev: GameState, playerId: PlayerId, action: GameAction): ActionRes
       addLog(state, `Attached ${card(energy).name} to ${pokemonName(state, target)}.`, me.id);
       // Miraculous Wind stops a Special Energy card's other effects (Rainbow Energy's damage counter…).
       if (!(isSpecialEnergy(state.cards, energy) && miraculousWind([me, opp], state.cards))) energyEffect(energy.defId)?.onAttach?.(state, me, target);
-      // Dawn Stadium: to a Grass or Water Pokémon, a damage counter and every Special Condition off.
-      const dawn = stadiumIs(state, 'Dawn Stadium');
-      const dawnDef = inPlayDef(state.cards, target);
-      if (dawn && (hasType(dawnDef, 'grass') || hasType(dawnDef, 'water'))) {
-        if (target.damage) target.damage -= 10;
-        clearSpecialConditions(target);
-        addLog(state, `Dawn Stadium: ${pokemonName(state, target)} has a damage counter fewer and no Special Conditions.`, me.id);
-      }
       energyFromHand(state, me, action.target, energy);
       // Shocking Tail: the opponent's working Active Pokémon with it puts 2 damage counters on the Pokémon.
       // Electromagnetic Wall: 3 instead.

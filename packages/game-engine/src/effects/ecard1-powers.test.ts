@@ -154,6 +154,19 @@ describe('Expedition Poké-Powers and Poké-Bodies', () => {
     expect(applyAction(after, 'ash', { type: 'USE_POWER', source: 0, choices: {} })).toMatchObject({ ok: false });
   });
 
+  it("Harvest Bounty's Energy card is attached from the hand: Dawn Stadium heals the Grass Pokémon again", () => {
+    const s = duel('charmander', 'onix');
+    put(s, 'ash', 0, venusaur);
+    const active = put(s, 'ash', 'active', mon('oddish', 'Oddish', G, 50, []));
+    active.damage = 30;
+    s.cards = { ...s.cards, 'dp5-79': { id: 'dp5-79', kind: 'trainer', name: 'Dawn Stadium', imageUrl: null, text: '' } };
+    s.stadium = { card: { uid: 'dawn', defId: 'dp5-79' }, owner: 'misty' };
+    ash(s).hand = [{ uid: 'g1', defId: 'grass' }, { uid: 'g2', defId: 'grass' }];
+    const attached = act(s, 'ash', { type: 'ATTACH_ENERGY', cardUid: 'g1', target: 'active' });
+    expect(ash(attached).active!.damage).toBe(20);
+    expect(ash(usePower(attached, 0, { cardUid: 'g2' })).active!.damage).toBe(10);
+  });
+
   it('Soothing Aroma: heads removes a damage counter from each of your Pokémon that has any', () => {
     const s = duel('charmander', 'onix', { bench: ['squirtle'] });
     put(s, 'ash', 1, meganium);
