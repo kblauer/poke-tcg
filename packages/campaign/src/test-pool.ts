@@ -3,7 +3,8 @@
 import { readFileSync } from 'node:fs';
 import { cardImplemented, type CardDef } from '@poke-tcg/game-engine';
 import { cardRarity, catalogCardDef, type CatalogCard } from './card-fixes.js';
-import { STAGE_FIXES, catalogStage, printedName, printedStages } from './stages.js';
+import { catalogStage, printedName, printedStages } from './stages.js';
+import { fixesFor } from './tcgdex-fixes.js';
 import type { PackSet } from './packs.js';
 import { GEN2_DONE_SETS, GEN2_SETS, GEN3_SETS, GEN4_SETS, GEN5_SETS, GEN6_SETS, GEN7_SETS, POOL_SETS, type PoolCard } from './pool.js';
 
@@ -36,12 +37,12 @@ const tidy = (text: string | null | undefined) => (text === 'n/a' ? null : (text
 
 /**
  * A snapshot card as the seed writes it to the catalog (toCardRow in packages/db/prisma/seed.ts), as far as the tests need:
- * the printed name (Nidoran♀ without a space: printedName), its texts tidied, its stage as the seed works it out (stages.ts:
- * catalogStage, with STAGE_FIXES; Stage 2 Pokémon-ex and Pokémon-GX TCGdex gives no stage) and the rest of its fields as
- * Card.data. The seed's other fixes (TCGDEX_FIXES, basic Energy never holo) aren't copied.
+ * the seed's fixes to TCGdex's data (tcgdex-fixes.ts, the seed's own), the printed name (Nidoran♀ without a space:
+ * printedName), its texts tidied, its stage as the seed works it out (stages.ts: catalogStage; Stage 2 Pokémon-ex and
+ * Pokémon-GX TCGdex gives no stage) and the rest of its fields as Card.data. Not copied: basic Energy never holo (notHolo).
  */
 export function toCatalog(row: Row): CatalogCard {
-  const r = { ...row, ...STAGE_FIXES[row.id] };
+  const r = { ...row, ...fixesFor(row.id) };
   const { id, localId: _localId, name, image, category, rarity, hp, types, stage: _stage, evolveFrom, set: _set, ...rest } = r;
   const data = {
     ...rest,

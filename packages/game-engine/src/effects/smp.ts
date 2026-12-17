@@ -119,6 +119,9 @@ const DUSK_MANE: Record<string, AttackEffect> = {
 };
 
 export const SMP: Record<string, Record<string, AttackEffect>> = {
+  // Pikachu SM206 – Thunder Shock, as printed (the seed's fixes, tcgdex-fixes.ts, rename TCGdex's "Thundershock", which the
+  // shared wordings' table has: ex-template-data.ts): the same wording's effect, 40 and Paralyzed on heads.
+  'smp-SM206': { 'Thunder Shock': same(() => ATTACK_TEMPLATES.flipCondition?.make(40, ['paralyzed'], 'Thunder Shock')) },
   // Snorlax-GX – Thunderous Snore: only while it's Asleep (as Hypno Roll).
   'smp-SM05': { 'Thunderous Snore': { whileAsleep: true, run: (ctx) => (ctx.attacker.condition === 'asleep' ? void ctx.hit(180) : ctx.log('Thunderous Snore did nothing: Snorlax-GX is not Asleep.')) } },
   // Lunala-GX – Requiem-GX.

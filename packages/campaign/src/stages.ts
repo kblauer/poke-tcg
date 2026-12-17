@@ -10,14 +10,6 @@ export interface StagedCard {
 }
 
 /**
- * Stages and "Evolves from" TCGdex leaves out, by card id (checked against the printed card): Burning Shadows' rainbow
- * Charizard-GX has neither (printed Stage 2, from Charmeleon). The seed applies them with its other fixes (TCGDEX_FIXES).
- */
-export const STAGE_FIXES: Record<string, { stage: string; evolveFrom: string }> = {
-  'sm3-150': { stage: 'Stage2', evolveFrom: 'Charmeleon' },
-};
-
-/**
  * The printed name, the same in every set: Legendary Collection and the e-Card sets spell Nidoran "Nidoran ♀" (with a
  * space), unlike the earlier sets and the Nidorina and Nidorino that evolve from them. Owners' (Giovanni's Nidoran ♀)
  * keep theirs.
@@ -37,7 +29,7 @@ export function printedStages(cards: readonly StagedCard[]): Map<string, string>
  * otherwise it's a stage above the Pokémon it evolves from (Charizard ex from Charmeleon: Stage 2). In the EX sets it calls
  * some evolving Pokémon-ex Basic (EX Dragon's Ampharos ex, from Flaaffy): they get their stage the same way. (A Basic
  * Pokémon with "Evolves from" is right in the earlier sets: one that evolves from a Baby Pokémon.) `card` has its fixes
- * (STAGE_FIXES) applied; `stages` is printedStages of the whole snapshot.
+ * (tcgdex-fixes.ts) applied; `stages` is printedStages of the whole snapshot.
  */
 export function catalogStage(card: StagedCard, setId: string, stages: ReadonlyMap<string, string>): string | null {
   const exEvolving = card.stage === 'Basic' && !!card.evolveFrom && /^ex[0-9]+$/.test(setId);

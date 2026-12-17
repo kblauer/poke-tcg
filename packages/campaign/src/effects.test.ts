@@ -6,28 +6,19 @@ import { describe, expect, it } from 'vitest';
 import { catalogDef } from './test-pool.js';
 
 /**
- * Attack names the tables have under the name the seed gives the card, which the test pool doesn't copy (TCGDEX_FIXES:
- * Southern Islands Marill's and Shining Tyranitar's attacks, Cosmic Eclipse's rainbow and gold Vileplume-GX (sm12-211, sm12-250), Legendary Collection's two misspelt ones, the unnamed ones of four EX Legend Maker Pokémon-ex, Piplup DP03, Buizel DP13 and
- * Majestic Dawn Glameow and the XY promo Celebi XY111's Leech Seed, re-seed for them),
- * and EX FireRed & LeafGreen's 107, whose effect is keyed on the printed spelling TCGdex doesn't use.
+ * Attack names the tables keep under TCGdex's own spelling as well as the printed one, for a database seeded before the
+ * seed's fixes (tcgdex-fixes.ts, which the test pool applies too): Expedition Caterpie's, Aquapolis Smeargle's, EX
+ * FireRed & LeafGreen Electrode ex's, Legendary Collection's two misspelt ones and Cosmic Eclipse's rainbow and
+ * gold Vileplume-GX's. Each must still be missing from its card (take it out with its alias in the engine's table).
  */
 const KNOWN: Record<string, string[]> = {
-  'si1-11': ['Squirt'],
-  'neo4-113': ['Mountain Crush', 'Destructive Fire'],
-  'lc-14': ['Pin Missile'],
-  'lc-78': ['Minimize'],
-  'ecard1-96': ['Entangling Thread'],
-  'ecard2-109': ['Doubleslap'],
-  'ex6-107': ['Crush and Burn'],
-  'xyp-XY111': ['Leech Seed'],
-  'ex12-83': ['Flame Swirl'],
-  'ex12-84': ['Vortex Chop'],
-  'ex12-89': ['Ice Throw'],
-  'dpp-DP03': ['Water Splash'],
-  'dpp-DP13': ['Splash About'],
-  'dp5-65': ['Call for Family', 'Rip Claw'],
-  'sm12-211': ['Allergic Explosion-GX'],
-  'sm12-250': ['Allergic Explosion-GX'],
+  'ecard1-96': ['Entagling Thread'],
+  'ecard2-109': ['Doublslap'],
+  'ex6-107': ['Crash and Burn'],
+  'lc-14': ['Pin Missle'],
+  'lc-78': ['Minimized'],
+  'sm12-211': ['Allergy Explosion-GX'],
+  'sm12-250': ['Allergy Explosion-GX'],
 };
 
 const has = (id: string) => {
@@ -48,7 +39,7 @@ describe('the effect tables', () => {
     expect([...new Set(named)].filter((id) => !has(id))).toEqual([]);
   });
 
-  it("give attack effects only to attacks the card has (the seed's renames aside; a Technical Machine's or Stadium's attack is the Trainer card's own)", () => {
+  it("give attack effects only to attacks the card has (TCGdex's spellings kept aside; a Technical Machine's or Stadium's attack is the Trainer card's own)", () => {
     const orphans: string[] = [];
     let trainers = 0;
     for (const [id, names] of Object.entries(ids.attacks)) {
@@ -63,6 +54,11 @@ describe('the effect tables', () => {
       for (const name of names) if (!printed.includes(name) && !allowed.includes(name)) orphans.push(`${id} ${name} (has ${printed.join(', ') || 'no attacks'})`);
     }
     expect(orphans).toEqual([]);
+    // Each of TCGdex's spellings kept is still in the table and still not the card's.
+    for (const [id, names] of Object.entries(KNOWN)) for (const name of names) {
+      expect(ids.attacks[id], `${id} ${name}`).toContain(name);
+      expect(catalogDef(id).kind === 'pokemon' && (catalogDef(id) as { attacks: { name: string }[] }).attacks.map((a) => a.name), `${id} ${name}`).not.toContain(name);
+    }
     // The Technical Machines and the Stadiums with an attack (Fire Cube 01, Holon Lake…).
     expect(trainers).toBeGreaterThan(10);
   });

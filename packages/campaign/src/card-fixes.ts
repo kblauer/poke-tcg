@@ -2,12 +2,13 @@
 // toCardDef, from the Card table) and the campaign's test pool (test-pool.ts, from the TCGdex snapshot), so the two can't
 // drift apart: TCGdex's gaps (Baby Pokémon it lists as Basic, "Evolves from" it leaves out, holos it lists as normal
 // printings), the owners' and Dark and Light evolution lines, Trainers played as Pokémon, the special Energy cards, and
-// a card's rarity for the pool. The seed's own fixes (TCGDEX_FIXES, printed names: packages/db/prisma/seed.ts) are made
-// before the catalog is written, so they aren't here; the test pool copies the ones it needs. The stages the seed works
-// out (Stage 2 Pokémon-ex and Pokémon-GX TCGdex gives none) are stages.ts's, which the seed and the test pool share.
+// a card's rarity for the pool. The seed's own fixes to TCGdex's data (tcgdex-fixes.ts, TCGDEX_FIXES) and the stages it
+// works out (stages.ts: Stage 2 Pokémon-ex and Pokémon-GX TCGdex gives none) are made before the catalog is written, so
+// the API's rows already have them; the seed and the test pool share both files, so the test pool's rows do too.
 import { ANCIENT_TRAITS, attackEffect, energyEffect, powerEffect, trainerEffect, type AncientTrait, type Attack, type CardDef, type EnergyType, type PokemonCardDef, type Stage } from '@poke-tcg/game-engine';
 import { GEN2_SETS, GEN3_SETS, POOL_SETS, type Rarity } from './pool.js';
-export { STAGE_FIXES, catalogStage, printedName, printedStages } from './stages.js';
+export { catalogStage, printedName, printedStages } from './stages.js';
+export { TCGDEX_FIXES, fixesFor, type CardFix } from './tcgdex-fixes.js';
 
 const ENERGY_TYPES = new Set<EnergyType>(['grass', 'fire', 'water', 'lightning', 'psychic', 'fighting', 'darkness', 'metal', 'colorless', 'dragon', 'fairy']);
 // A Restored Pokémon (Black & White series) is unevolved in play, as a Basic, but marked `restored` (no Basic Pokémon).
