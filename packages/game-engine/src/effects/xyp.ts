@@ -361,6 +361,8 @@ export const XYP: Record<string, Record<string, AttackEffect>> = {
   },
   // Celebi – Call of Time: heads, a card from the deck evolves one of the player's Pokémon.
   'xyp-XY111': { 'Call of Time': callOfTime('Call of Time'), 'Leech Seed': template('heal', 10, 'Leech Seed', 1) },
+  // Hoopa – Steam Siege's (xy11-51): TCGdex calls Portal Strike "Pitfall" (the seed's TCGDEX_FIXES renames it).
+  'xyp-XY147': { 'Hyperspace Punch': template('snipeMany', 0, 'Hyperspace Punch', 2, 20), 'Portal Strike': template('notNextTurnSelf', 130, 'Portal Strike', 'portal strike') },
   // Jirachi – Precognitive Dream.
   'xyp-XY112': { 'Precognitive Dream': precognitiveDream },
   // Darkrai – Abyssal Sleep: Asleep, 2 coins between turns (as Hibernation Spore).

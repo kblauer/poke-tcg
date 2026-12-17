@@ -65,6 +65,13 @@ export const TCGDEX_FIXES: Record<string, CardFix> = {
       { name: 'Leech Seed', cost: ['Grass'], damage: '10', effect: 'Heal 10 damage from this Pokémon.' },
     ],
   },
+  // XY promo XY147 Hoopa (Steam Siege's Hoopa, xy11-51): its second attack is Portal Strike, not "Pitfall" (the user's screenshot, 2026-12-17).
+  'xyp-XY147': {
+    attacks: [
+      { name: 'Hyperspace Punch', cost: ['Colorless'], damage: null, effect: "This attack does 20 damage to 2 of your opponent's Pokémon. (Don't apply Weakness and Resistance for Benched Pokémon.)" },
+      { name: 'Portal Strike', cost: ['Psychic', 'Psychic', 'Psychic'], damage: '130', effect: "This Pokémon can't use Portal Strike during your next turn." },
+    ],
+  },
   // Southern Islands Marill: TCGdex has none of its attacks.
   'si1-11': {
     attacks: [
