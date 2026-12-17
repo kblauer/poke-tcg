@@ -52,6 +52,8 @@ MAPS = {
 }
 # Maps whose bridges the walk grid leaves out, opened on the drawn ground (xy_map.bridges).
 BRIDGES = {'frost_cavern'}
+# Maps whose collision is one flat slab under the drawn ground, their floors taken from the ground (xy_live.ground_floors).
+SLABS = {'route10'}
 # The user's fixes, by map, in the map's own tiles (after the crop): spots (by number, from 1), entrance, exit, tiles made
 # walkable or not. Empty until the review.
 USER_SPOTS = {'route12': {9: (99, 39)}}  # the user's: encounter 9 down off the water, its people on the beach
@@ -113,7 +115,7 @@ def main():
         folder = os.path.join(PUBLIC, name)
         if only is None or name in only:
             shutil.rmtree(folder, ignore_errors=True)
-            grid = xy_live.scene(zone, folder, game, bridges=name in BRIDGES)
+            grid = xy_live.scene(zone, folder, game, bridges=name in BRIDGES, slab=name in SLABS)
             json.dump(grid, open(os.path.join(CACHE, name + '.json'), 'w'))
         grid = json.load(open(os.path.join(CACHE, name + '.json')))
         rows = [list(r) for r in grid['rows']]
