@@ -276,6 +276,14 @@ describe('moves and cooldowns', () => {
     expect(battle(true).chooseMove(battle(true).active[0])).toBe('flamethrower');
   });
 
+  it("ends infatuation when the Pokémon it's in love with is replaced", () => {
+    const b = new Battle(setup([mon(4, 40)], [mon(1, 40), mon(7, 40)], { kind: 'trainer' }), rngFrom(1));
+    const me = b.active[0];
+    me.v.attractedTo = 1;
+    b.sendOut(b.foes[1]!);
+    expect(me.v.attractedTo).toBeUndefined();
+  });
+
   it("gives a quarter of the game's experience", () => {
     expect(EXP_RATE).toBe(0.25);
     // Bulbasaur (base 64) at level 10, beaten by a lone Charmander: 64 × 10 / 7 = 91, a quarter 22.

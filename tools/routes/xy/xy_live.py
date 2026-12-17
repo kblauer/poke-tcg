@@ -130,12 +130,45 @@ def floor_heights(pieces, extent, shift, tops=None, rows=None):
     return np.where(np.isnan(h), NO_HEIGHT, np.round(np.nan_to_num(h) * HEIGHT_SCALE)).astype('<i2')
 
 
-def scene(zone, outdir, game=None, bridges=False, cover=None):
+def ground_floors(floors, tris, extent):
+    """Each tile's floor (`floor_heights`' int16 grid) raised to the drawn ground over it: the lowest of the pieces' own
+    models (`tris`, world units from the matrix's top left corner; no props or tall grass) at its centre no lower than its
+    collision floor (a unit's slack), where there's one. For maps whose collision is one flat slab under ground that rises
+    and falls above it (Route 10's, some 20 units under its grass: the characters sank to their waists, the user's)."""
+    x0, y0, x1, y1 = extent
+    T = xy_data.TILE
+    out = floors.reshape(y1 - y0, x1 - x0).copy()
+    level = np.where(out == NO_HEIGHT, np.nan, out / HEIGHT_SCALE)
+    best = np.full(out.shape, np.inf)
+    tris = np.asarray(tris, dtype=float) - np.array([x0 * T, 0, y0 * T])
+    lo, hi = tris.min(axis=1), tris.max(axis=1)
+    i0 = np.maximum(np.ceil(lo[:, 0] / T - 0.5), 0).astype(int)
+    i1 = np.minimum(np.floor(hi[:, 0] / T - 0.5), x1 - x0 - 1).astype(int)
+    j0 = np.maximum(np.ceil(lo[:, 2] / T - 0.5), 0).astype(int)
+    j1 = np.minimum(np.floor(hi[:, 2] / T - 0.5), y1 - y0 - 1).astype(int)
+    for k in np.nonzero((i1 >= i0) & (j1 >= j0))[0]:
+        a, b, c = tris[k]
+        d = (b[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b[2] - a[2])
+        if abs(d) < 1e-9:
+            continue
+        X, Z = np.meshgrid((np.arange(i0[k], i1[k] + 1) + 0.5) * T, (np.arange(j0[k], j1[k] + 1) + 0.5) * T)
+        u = ((X - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (Z - a[2])) / d
+        v = ((b[0] - a[0]) * (Z - a[2]) - (X - a[0]) * (b[2] - a[2])) / d
+        y = a[1] + u * (b[1] - a[1]) + v * (c[1] - a[1])
+        sub = (slice(j0[k], j1[k] + 1), slice(i0[k], i1[k] + 1))
+        ok = (u >= -1e-4) & (v >= -1e-4) & (u + v <= 1 + 1e-4) & (y >= level[sub] - 1)
+        best[sub] = np.where(ok, np.minimum(best[sub], y), best[sub])
+    raise_ = np.isfinite(best) & ~np.isnan(level)
+    out[raise_] = np.round(best[raise_] * HEIGHT_SCALE)
+    return out.ravel().astype('<i2')
+
+
+def scene(zone, outdir, game=None, bridges=False, cover=None, slab=False):
     """Writes one zone's 3D scene into `outdir` (map.json, map.bin, tex/*.png) and returns its walk grid
     (xy_map.walk_grid's, in tiles from the scene's top left corner, which is world (0, 0); with `bridges`, its bridges
     found on the drawn ground's heights, the pieces' and props' models without the tall grass: xy_map.bridges, only for
     the maps that need it, since on others it opens a few level blocked tiles too, Route 13's rocks and Route 14's posts).
-    `cover`: tiles (x0, y0, x1, y1) of the zone's matrix the scene reaches as well (Coumarine Gym's rails, round its tree
+    `slab`: the collision is one flat slab under the drawn ground, its floors raised onto it (`ground_floors`). `cover`: tiles (x0, y0, x1, y1) of the zone's matrix the scene reaches as well (Coumarine Gym's rails, round its tree
     beyond its walk grid); the grid's `extent` is the scene's top left and bottom right tiles in the matrix.
 
     map.json: the tile's size in world units, the map's size in tiles, the materials (each one's texture combiner, alpha
@@ -157,7 +190,7 @@ def scene(zone, outdir, game=None, bridges=False, cover=None):
     T, side = xy_data.TILE, xy_data.PIECE * xy_data.TILE
     shift = np.array([-x0 * T, 0, -y0 * T])
     os.makedirs(os.path.join(outdir, 'tex'), exist_ok=True)
-    materials, mat_index, meshes, chunks, used, drawn = [], {}, [], [], set(), []
+    materials, mat_index, meshes, chunks, used, drawn, laid = [], {}, [], [], set(), [], []
     size = 0
 
     def put(arr):
@@ -190,6 +223,8 @@ def scene(zone, outdir, game=None, bridges=False, cover=None):
         pos = (pos + origin).astype('<f4')
         if ground:
             drawn.append(pos)
+            if prop is None:
+                laid.append(pos)
         col = np.round(np.clip(mesh['color'], 0, 1) * 255).astype(np.uint8)
         # A mesh with no texture at all is black: the only one (Santalune Gym's shell round the whole room, white in its
         # data) is something X's own camera never shows, and white it covered the room's edges (the user's, 2026-12-14).
@@ -246,7 +281,10 @@ def scene(zone, outdir, game=None, bridges=False, cover=None):
                         add(mesh, model['materials'][mesh['material']], ptex, shift, prop)
     tops = xy_map.drawn_tops(np.concatenate(drawn).reshape(-1, 3, 3) + np.array([x0 * T, 0, y0 * T]), (x0, y0, x1, y1)) if bridges else None
     grid = xy_map.walk_grid(z, pieces, (x0, y0, x1, y1), 0, tops) | {'extent': (x0, y0, x1, y1)}
-    heights = put(floor_heights(pieces, (x0, y0, x1, y1), shift, tops, grid['rows']))
+    floors = floor_heights(pieces, (x0, y0, x1, y1), shift, tops, grid['rows'])
+    if slab:
+        floors = ground_floors(floors, np.concatenate(laid).reshape(-1, 3, 3) + np.array([x0 * T, 0, y0 * T]), (x0, y0, x1, y1))
+    heights = put(floors)
     open(os.path.join(outdir, 'map.bin'), 'wb').write(b''.join(chunks))
     json.dump({'version': 2, 'zone': zone, 'tile': T, 'size': [x1 - x0, y1 - y0], 'materials': materials, 'meshes': meshes,
                'heights': {'offset': heights, 'scale': HEIGHT_SCALE, 'none': NO_HEIGHT}},

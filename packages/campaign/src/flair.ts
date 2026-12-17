@@ -3,7 +3,7 @@
 // its own (a holo rare or a galaxy foil; never a reverse-holo print or a holo Energy) can be shown in any style of the
 // holo card library instead. Each pattern is bought once per card (PATTERN_PRICE): one bought for Kabutops is
 // Kabutops' alone. The card's own pattern and every one bought for it can be switched to at any time, for nothing.
-// Second, borders (as in Pokémon TCG Pocket): a gold, rainbow or black frame over the card's printed border, for the
+// Second, borders (as in Pokémon TCG Pocket): a gold, rainbow, black or painted frame over the card's printed border, for the
 // low-rarity cards only (commons, uncommons and non-holo rares; never a holo of any kind), each bought once per card
 // at its own price (BORDERS).
 // Third, effects (as in Pokémon TCG Pocket): an animation on the card when it comes into play, attacks, evolves or
@@ -31,13 +31,18 @@ export interface FlairOption {
 
 /**
  * The borders, each bought on its own (the user's prices): gold (brushed metal) 2000, PTCGP's rainbow and a softer,
- * pastel one 5000 each, and black (the outer border alone, everything inside it as printed) 2000, a placeholder.
+ * pastel one 5000 each, and black (the outer border alone, everything inside it as printed) 2000, a placeholder. Then
+ * the user's painted frames (2026-12-17: Swirl, Waves, Arcs; the names and their 5000 each placeholders), pictures laid
+ * over the card and cut to its printed border by its layout (the web's flair-border.css).
  */
 export const BORDERS: FlairOption[] = [
   { key: 'gold', label: 'Gold', price: 2000 },
   { key: 'rainbow', label: 'Rainbow', price: 5000 },
   { key: 'pastel', label: 'Pastel Rainbow', price: 5000 },
   { key: 'black', label: 'Black', price: 2000 },
+  { key: 'swirl', label: 'Swirl', price: 5000 },
+  { key: 'waves', label: 'Waves', price: 5000 },
+  { key: 'arcs', label: 'Arcs', price: 5000 },
 ];
 
 /**

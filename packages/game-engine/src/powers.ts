@@ -1795,6 +1795,14 @@ export function refreshTransforms(state: GameState) {
 export function energyFromHand(state: GameState, owner: PlayerState, target: Target, energy: CardInstance) {
   const pokemon = pokemonAt(owner, target);
   const sides = state.playerOrder.map((id) => state.players[id]!);
+  // Dawn Stadium: to a Grass or Water Pokémon, a damage counter and every Special Condition off (any attachment from the hand:
+  // the turn's, or a power's or Trainer's, Harvest Bounty).
+  const dawnDef = pokemon && inPlayDef(state.cards, pokemon);
+  if (pokemon && dawnDef && stadiumIs(state, 'Dawn Stadium') && (hasType(dawnDef, 'grass') || hasType(dawnDef, 'water'))) {
+    if (pokemon.damage) pokemon.damage -= 10;
+    clearSpecialConditions(pokemon);
+    addLog(state, `Dawn Stadium: ${pokemonName(state, pokemon)} has a damage counter fewer and no Special Conditions.`, owner.id);
+  }
   const onEnergy = pokemon && powerActive(pokemon, state.cards, sides) ? pokemonPower(pokemon) : undefined;
   if (onEnergy?.onEnergyFromHand) {
     const run = () => onEnergy.onEnergyFromHand!(state, owner, pokemon!, target, energy);

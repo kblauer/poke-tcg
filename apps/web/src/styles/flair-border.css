@@ -15,7 +15,12 @@
   Its looks (data-border): gold, brushed metal (soft vertical bands of light and shade under fine horizontal brush
   lines, from the user's reference); rainbow, the hue running round the card (a conic gradient from its centre) under
   ridges, each one rounded line all the way round (PTCGP's rainbow border, from the user's reference); pastel, the same
-  in soft colours; black, a faintly glossy black.
+  in soft colours; black, a faintly glossy black; swirl, waves and arcs, the user's paintings (public/flair/borders/, made
+  from their PNGs at 900 px wide at most), fitted to each layout's border (the user's: clipped for each set): the
+  picture scaled so the inside edge of its painted frame (its hole, measured: --hole-*) meets the ring's inside edge, and
+  cut by the same ring, so every set shows the frame's inner part (its rim against the card), as wide as that set's
+  printed border; under it, the frame's own colour where the painting is see-through or doesn't reach the card's edge.
+  (Stretched over the whole card instead, a thin border showed only the painting's ragged outer edge.)
 
 */
 
@@ -114,6 +119,50 @@ div.flair-border {
 
 .flair-border[data-border="black"] > .flair-border__ring::after {
   opacity: 0.45;
+}
+
+/*
+  The painted ones: the picture (FlairBorder's paint) with its hole's inside edges on the ring's (the ring's box: the card
+  and its bleed), its frame's colour under it. The hole's sides as fractions of the picture, measured on it.
+*/
+.flair-border[data-border="swirl"] > .flair-border__ring {
+  --hole-l: 0.08;
+  --hole-r: 0.082;
+  --hole-t: 0.059;
+  --hole-b: 0.061;
+  --paint: url('/flair/borders/swirl.webp');
+  background: #939b9b;
+}
+
+.flair-border[data-border="waves"] > .flair-border__ring {
+  --hole-l: 0.082;
+  --hole-r: 0.085;
+  --hole-t: 0.062;
+  --hole-b: 0.063;
+  --paint: url('/flair/borders/waves.webp');
+  background: #333939;
+}
+
+.flair-border[data-border="arcs"] > .flair-border__ring {
+  --hole-l: 0.039;
+  --hole-r: 0.055;
+  --hole-t: 0.034;
+  --hole-b: 0.039;
+  --paint: url('/flair/borders/arcs.webp');
+  background: #4a4a49;
+}
+
+.flair-border > .flair-border__ring > .flair-border__paint {
+  /* The ring's inside: its width and height, then the picture's, its hole that size. */
+  --inner-w: calc(100% - var(--left) - var(--right) - 2 * var(--bleed));
+  --inner-h: calc(100% - var(--top) - var(--bottom) - 2 * var(--bleed));
+  position: absolute;
+  display: block;
+  width: calc(var(--inner-w) / (1 - var(--hole-l) - var(--hole-r)));
+  height: calc(var(--inner-h) / (1 - var(--hole-t) - var(--hole-b)));
+  left: calc(var(--left) + var(--bleed) - var(--hole-l) * var(--inner-w) / (1 - var(--hole-l) - var(--hole-r)));
+  top: calc(var(--top) + var(--bleed) - var(--hole-t) * var(--inner-h) / (1 - var(--hole-t) - var(--hole-b)));
+  background: var(--paint) center / 100% 100% no-repeat;
 }
 
 /* The rainbows: the hue running round the card, under ridges (below). */
