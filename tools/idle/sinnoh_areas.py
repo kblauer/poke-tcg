@@ -778,7 +778,55 @@ AREAS = [
     league('flint', "Flint's room", 'MAP_POKEMON_LEAGUE_FLINT_ROOM', 'elite-four-flint'),
     league('lucian', "Lucian's room", 'MAP_POKEMON_LEAGUE_LUCIAN_ROOM', 'elite-four-lucien-lucian'),
     league('cynthia', "Cynthia's room", 'MAP_POKEMON_LEAGUE_CYNTHIA_ROOM', 'champion-cynthia'),
-    # Off the main road: none yet (a later step, as Johto's and Hoenn's were).
+    # Off the main road (kanto_areas.py's rule, the user's, 2026-12-17: every place with wild Pokémon the road doesn't
+    # walk), each opened by the road area the run first passes it from; the Battle Zone, Routes 224 to 230, Victory Road's
+    # back, Sendoff Spring, Turnback Cave and Snowpoint Temple, the game's after the League, by the Pokémon League (the
+    # Beacon Badge: areaOpen), and Mt. Coronet's way up to Spear Pillar by Snowpoint Gym, as the story has it (mine, to check
+    # with the user). Places with the same table in every room (the Solaceon Ruins' Unown rooms, Turnback Cave's) walk
+    # their main rooms only, and the Ruin Maniac's cave its last stage (Maniac Tunnel: its stages are one cave dug further).
+    # (Lake Verity as it is after the starter's scene, its water by its shore: the map the game shows from then on.)
+    optional('lake-verity', 'Lake Verity', 'dungeon', 'route-201', [leg(['MAP_LAKE_VERITY_GALACTIC'], warp('MAP_LAKE_VERITY_GALACTIC', 'MAP_VERITY_LAKEFRONT'), None, surf=True)]),
+    optional('oreburgh-mine', 'Oreburgh Mine', 'dungeon', 'oreburgh-city', [leg(['MAP_OREBURGH_MINE_B1F', 'MAP_OREBURGH_MINE_B2F'], warp('MAP_OREBURGH_MINE_B1F', 'MAP_OREBURGH'), None, surf=True)]),
+    optional('oreburgh-gate-b1f', 'Oreburgh Gate (B1F)', 'dungeon', 'oreburgh-gate', [leg(['MAP_OREBURGH_GATE_B1F'], warp('MAP_OREBURGH_GATE_B1F', 'MAP_OREBURGH_GATE_1F'), None, surf=True)]),
+    optional('valley-windworks', 'Valley Windworks', 'route', 'route-205', [leg(['MAP_VALLEY_WINDWORKS_EXTERIOR'], edge('MAP_VALLEY_WINDWORKS_EXTERIOR', 'left'), None, surf=True)]),
+    optional('fuego-ironworks', 'Fuego Ironworks', 'route', 'route-205', [leg(['MAP_FUEGO_IRONWORKS_EXTERIOR'], warp('MAP_FUEGO_IRONWORKS_EXTERIOR', 0), None, surf=True)]),
+    optional('old-chateau', 'Old Chateau', 'dungeon', 'eterna-forest', [
+        leg(['MAP_OLD_CHATEAU_ENTRANCE', 'MAP_OLD_CHATEAU_1F', 'MAP_OLD_CHATEAU_2F_SIDE_ROOMS', 'MAP_OLD_CHATEAU_2F_CORRIDOR'] + [f'MAP_OLD_CHATEAU_2F_ROOM_{r}' for r in range(1, 6)],
+            warp('MAP_OLD_CHATEAU_ENTRANCE', 'MAP_ETERNA_FOREST_INTERIOR'), None)]),
+    # (In at its main entrance, then at the one under the Cycling Road, whose way leads down to B1F.)
+    optional('wayward-cave', 'Wayward Cave', 'dungeon', 'route-206', [leg(['MAP_WAYWARD_CAVE_1F'], warp('MAP_WAYWARD_CAVE_1F', 1), None), leg(['MAP_WAYWARD_CAVE_1F', 'MAP_WAYWARD_CAVE_B1F'], warp('MAP_WAYWARD_CAVE_1F', 0), None, via=('MAP_WAYWARD_CAVE_B1F',))]),
+    optional('lost-tower', 'Lost Tower', 'dungeon', 'route-209', [leg([f'MAP_ROUTE_209_LOST_TOWER_{f}F' for f in range(1, 6)], warp('MAP_ROUTE_209_LOST_TOWER_1F', 'MAP_ROUTE_209'), None)]),
+    optional('solaceon-ruins', 'Solaceon Ruins', 'dungeon', 'solaceon-town', [
+        leg(['MAP_SOLACEON_RUINS_1F_MAIN_ROOM', 'MAP_SOLACEON_RUINS_B1F_MAIN_ROOM', 'MAP_SOLACEON_RUINS_B2F_MAIN_ROOM', 'MAP_SOLACEON_RUINS_B3F_MAIN_ROOM_1', 'MAP_SOLACEON_RUINS_B3F_MAIN_ROOM_2', 'MAP_SOLACEON_RUINS_B4F_MAIN_ROOM'],
+            warp('MAP_SOLACEON_RUINS_1F_MAIN_ROOM', 'MAP_SOLACEON'), None, via=('MAP_SOLACEON_RUINS_B4F_MAIN_ROOM',))]),
+    # (Through to the Solaceon Ruins' 2F, where it comes out.)
+    optional('maniac-tunnel', 'Maniac Tunnel', 'dungeon', 'route-214', [leg(['MAP_RUIN_MANIAC_CAVE_STAGE_3', 'MAP_SOLACEON_RUINS_2F'], warp('MAP_RUIN_MANIAC_CAVE_STAGE_3', 'MAP_ROUTE_214'), None, via=('MAP_SOLACEON_RUINS_2F',))]),
+    optional('lake-valor', 'Lake Valor', 'dungeon', 'route-214', [leg(['MAP_LAKE_VALOR'], warp('MAP_LAKE_VALOR', 3), None, surf=True)]),
+    optional('great-marsh', 'Great Marsh', 'route', 'pastoria-city', [leg([f'MAP_GREAT_MARSH_AREA_{a}' for a in range(6, 0, -1)], warp('MAP_GREAT_MARSH_AREA_6', 0), None)]),
+    optional('trophy-garden', 'Trophy Garden', 'route', 'route-212', [leg(['MAP_TROPHY_GARDEN'], warp('MAP_TROPHY_GARDEN', 0), None, surf=True)]),
+    # Iron Island's other rooms and its shore's water, from its 1F (its lift ridden as the road's).
+    optional('iron-island-rooms', 'Iron Island (other rooms)', 'dungeon', 'iron-island', [
+        leg(['MAP_IRON_ISLAND_EXTERIOR', 'MAP_IRON_ISLAND_1F', 'MAP_IRON_ISLAND_B1F_ROOM_1', 'MAP_IRON_ISLAND_B1F_ROOM_2', 'MAP_IRON_ISLAND_B2F_ROOM_1'], warp('MAP_IRON_ISLAND_1F', 'MAP_IRON_ISLAND_EXTERIOR'), None, surf=True,
+            links=[(('MAP_IRON_ISLAND_B1F_ROOM_2', 11, 22), ('MAP_IRON_ISLAND_B1F_ROOM_2', 11, 23))], via=('MAP_IRON_ISLAND_B1F_ROOM_1', 'MAP_IRON_ISLAND_B2F_ROOM_1'))]),
+    optional('route-211-east', 'Route 211 (east)', 'route', 'celestic-town', [leg(['MAP_ROUTE_211_EAST'], edge('MAP_ROUTE_211_EAST', 'right'), None)]),
+    optional('lake-acuity', 'Lake Acuity', 'dungeon', 'route-216', [leg(['MAP_LAKE_ACUITY_GALACTIC'], warp('MAP_LAKE_ACUITY_GALACTIC', 3), None, surf=True)]),
+    optional('mt-coronet-peak', 'Mt. Coronet (upper floors)', 'dungeon', 'snowpoint-gym', [
+        leg(['MAP_MOUNT_CORONET_SOUTH_2F', 'MAP_MOUNT_CORONET_SOUTH_3F', 'MAP_MOUNT_CORONET_SOUTH_MOUNTAINSIDE', 'MAP_MOUNT_CORONET_4F_ROOM_1', 'MAP_MOUNT_CORONET_NORTH_MOUNTAINSIDE', 'MAP_MOUNT_CORONET_4F_ROOM_3', 'MAP_MOUNT_CORONET_5F', 'MAP_MOUNT_CORONET_6F', 'MAP_MOUNT_CORONET_TUNNEL_ROOM'],
+            warp('MAP_MOUNT_CORONET_SOUTH_2F', 'MAP_MOUNT_CORONET_SOUTH_1F'), warp('MAP_MOUNT_CORONET_TUNNEL_ROOM', 'MAP_MOUNT_CORONET_NORTH_1F_ROOM_1'), surf=True,
+            via=('MAP_MOUNT_CORONET_6F',))]),
+    optional('route-219', 'Routes 219, 220 and 221', 'route', 'sandgem-town', [leg(['MAP_ROUTE_219', 'MAP_ROUTE_220', 'MAP_ROUTE_221'], edge('MAP_ROUTE_219', 'up'), None, surf=True, via=('MAP_ROUTE_221',))]),
+    optional('sendoff-spring', 'Sendoff Spring', 'dungeon', 'pokemon-league', [leg(['MAP_SPRING_PATH', 'MAP_SENDOFF_SPRING'], edge('MAP_SPRING_PATH', 'left'), None, via=('MAP_SENDOFF_SPRING',))]),
+    optional('turnback-cave', 'Turnback Cave', 'dungeon', 'pokemon-league', [leg(['MAP_TURNBACK_CAVE_RANDOM_ROOM_1'], warp('MAP_TURNBACK_CAVE_RANDOM_ROOM_1', 0), None)]),
+    optional('snowpoint-temple', 'Snowpoint Temple', 'dungeon', 'pokemon-league', [leg(['MAP_SNOWPOINT_TEMPLE_1F'] + [f'MAP_SNOWPOINT_TEMPLE_B{f}F' for f in range(1, 6)], warp('MAP_SNOWPOINT_TEMPLE_1F', 'MAP_SNOWPOINT'), None, via=('MAP_SNOWPOINT_TEMPLE_B5F',))]),
+    optional('victory-road-back', 'Victory Road (back) and Route 224', 'dungeon', 'pokemon-league', [
+        leg(['MAP_VICTORY_ROAD_1F_BACK_1', 'MAP_VICTORY_ROAD_1F_BACK_2', 'MAP_VICTORY_ROAD_1F_BACK_3', 'MAP_ROUTE_224'], warp('MAP_VICTORY_ROAD_1F_BACK_1', 'MAP_VICTORY_ROAD_1F'), None, surf=True, via=('MAP_ROUTE_224',))]),
+    # The Battle Zone, from the Fight Area (a town with no Pokémon Center the run stops at: its routes only).
+    optional('route-225', 'Routes 225 and 226', 'route', 'pokemon-league', [leg(['MAP_ROUTE_225', 'MAP_SURVIVAL_AREA', 'MAP_ROUTE_226'], warp('MAP_ROUTE_225', 0), warp('MAP_ROUTE_226', 'MAP_ROUTE_228_ROUTE_226_GATEHOUSE'), surf=True)]),
+    # (Down from Stark Mountain's first room inside, Route 227's ledges jumped down to Route 226: its second room has the
+    # same table, and its way up is out of reach.)
+    optional('stark-mountain', 'Route 227 and Stark Mountain', 'dungeon', 'pokemon-league', [
+        leg(['MAP_STARK_MOUNTAIN_INTERIOR_1', 'MAP_STARK_MOUNTAIN_EXTERIOR', 'MAP_ROUTE_227'], warp('MAP_STARK_MOUNTAIN_INTERIOR_1', 'MAP_STARK_MOUNTAIN_EXTERIOR'), edge('MAP_ROUTE_227', 'down'), surf=True)]),
+    optional('route-228', 'Routes 228, 229 and 230', 'route', 'pokemon-league', [leg(['MAP_ROUTE_228', 'MAP_ROUTE_229', 'MAP_ROUTE_230'], warp('MAP_ROUTE_228', 'MAP_ROUTE_228_ROUTE_226_GATEHOUSE'), edge('MAP_ROUTE_230', 'left'), surf=True)]),
 ]
 
 
@@ -934,7 +982,8 @@ def mart_of(town, stores=None):
 
 
 # Map sections with no cell on the Town Map (inside another place in the game), as the place they're on (maps.ts's `section`).
-OFF_MAP = {}
+# (Turnback Cave, entered only from Sendoff Spring, as its place: its door would be Sendoff Spring's cell.)
+OFF_MAP = {'turnback-cave': 'sendoff-spring'}
 
 
 def js(v):
@@ -1076,8 +1125,11 @@ def main():
     json.dump({k: sorted(v) for k, v in STOOD.items()}, open(os.path.join(tempfile.gettempdir(), 'sinnoh_walks.json'), 'w'))
     picture = lambda n, kind='': n[len('MAP_'):].lower() + kind + '.png'
     has = lambda n, kind: os.path.exists(os.path.join(PICTURES, picture(n, kind)))
+    # The lakes' maps with Team Galactic in them, the ones whose water and caverns the game opens (Verity's and Acuity's):
+    # their header's song is Team Galactic's (SEQ_D_GINLOBBY), for its scene; the lake's own instead (Lake Valor's).
+    SONG_OF = {n: J.header('MAP_LAKE_VALOR') for n in ('MAP_LAKE_VERITY_GALACTIC', 'MAP_LAKE_ACUITY_GALACTIC')}
     for n, m in used_maps.items():
-        h = m.header
+        h = SONG_OF.get(n, m.header)
         out_maps[map_key(n)] = {
             'name': map_key(n),
             # Drawn from the 3D map by tools/idle/sinnoh_render.py.
@@ -1085,12 +1137,12 @@ def main():
             'width': m.w,
             'height': m.h,
             **({'margin': COVERED[map_key(n)]['margin']} if 'margin' in COVERED.get(map_key(n), {}) else {}),
-            'encounters': h['encounters'] or '',
-            'scene': h['battleBg'],
-            'section': OFF_MAP.get(h['mapsec'], h['mapsec']),
+            'encounters': m.header['encounters'] or '',
+            'scene': m.header['battleBg'],
+            'section': OFF_MAP.get(m.header['mapsec'], m.header['mapsec']),
             'music': h['dayMusic'],
             **({'nightMusic': h['nightMusic']} if h['nightMusic'] and h['nightMusic'] != h['dayMusic'] else {}),
-            **({'weather': h['weather']} if h.get('weather') else {}),
+            **({'weather': m.header['weather']} if m.header.get('weather') else {}),
             # One of the states of a room (Sunyshore Gym's gears): the same people in each.
             **({'room': map_key(m.of)} if m.state is not None else {}),
             # What's over the player while he's under it (bridges), and always (treetops, roofs), by the renders' heights.

@@ -9,7 +9,8 @@ town_map_graphics.order).
   (narc_0382.gmm's line of that section), its cells and the run's areas there (as johto_town_map.py's). A cell is one of
   the overworld matrix's (matrix 0, 32x32 tiles), drawn TOWN_MAP_GRID_SPACING (7px) apart, its centre at (25, -34) on the
   screen for (0, 0) (pokeplatinum's include/applications/town_map/defs.h). A cave's, with no cell of its own there, is on
-  the 'dungeon' layer at the cells its doors are on.
+  the 'dungeon' layer at the cells its doors are on, or, further in (the Great Marsh, Trophy Garden, the Old Chateau), at
+  the overworld's doors its way starts from.
 
 Usage: python tools/idle/sinnoh_town_map.py <pokediamond checkout>. Needs Pillow; run after sinnoh_areas.py."""
 import html, json, os, re, subprocess, sys
@@ -78,6 +79,27 @@ def main():
                 at = ((ox + w['x']) // sm.CHUNK, (oy + w['y']) // sm.CHUNK, 'dungeon')
                 doors.setdefault(j.header(w['to'])['mapsec'], set()).add(at)
     for sec, at in doors.items():
+        if sec not in cells:
+            cells[sec] = sorted(at, key=lambda c: (c[1], c[0]))
+    # Places further in, through rooms and caves with no cell of their own on the way (the Great Marsh by Pastoria's gate,
+    # Trophy Garden by Route 212's mansion, the Old Chateau by Eterna Forest): on the dungeons' layer at the overworld's
+    # doors their way starts from.
+    overworld = {j.by_id[c['header']] for c in matrix if c['header']}
+    further = {}
+    for const in overworld:
+        ox, oy = j.tiles(const)['origin']
+        for w in j.events(const)['warps']:
+            if w['to'] not in j.headers or w['to'] in overworld:
+                continue
+            at, seen, todo = ((ox + w['x']) // sm.CHUNK, (oy + w['y']) // sm.CHUNK, 'dungeon'), set(), [w['to']]
+            while todo:
+                m = todo.pop()
+                if m in seen or m in overworld or m not in j.headers:
+                    continue
+                seen.add(m)
+                further.setdefault(j.header(m)['mapsec'], set()).add(at)
+                todo += [o['to'] for o in j.events(m)['warps'] if o['to']]
+    for sec, at in further.items():
         if sec not in cells:
             cells[sec] = sorted(at, key=lambda c: (c[1], c[0]))
     cells.update(DRAWN)
