@@ -295,6 +295,19 @@ describe("Sinnoh's places off the main road", () => {
     });
   });
 
+  // The user's (2026-12-18): Pikachu, Pichu and Mr. Backlot's 8 daily Pokémon, 10% each, at every time of day.
+  it('give Trophy Garden its ten Pokémon at 10% each', () => {
+    const LAND = [20, 20, 10, 10, 10, 10, 5, 5, 4, 4, 1, 1];
+    const t = ENCOUNTERS['TrophyGarden']!.land!;
+    expect(t.morning ?? t.night ?? t.soulSilver).toBeUndefined();
+    const share = new Map<number, number>();
+    for (const [, , id] of t.extra!) share.set(id, (share.get(id) ?? 0) + 5);
+    const rest = 100 - 5 * t.extra!.length;
+    t.mons.forEach(([, , id], i) => share.set(id, (share.get(id) ?? 0) + (rest * LAND[i]!) / 100));
+    expect([...share.keys()].sort((x, y) => x - y)).toEqual([25, 52, 133, 137, 172, 174, 311, 312, 351, 440]);
+    for (const [id, p] of share) expect(p, String(id)).toBeCloseTo(10);
+  });
+
   it("meet the extra slots' Pokémon while grinding (the Great Marsh's Croagunk)", () => {
     sinnoh(() => {
       const base = createIdleRun({ species: 390 }, 5, 4);
