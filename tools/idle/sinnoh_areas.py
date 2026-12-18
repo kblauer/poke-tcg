@@ -678,7 +678,7 @@ def town(area_id, name, m, gym=None, **kw):
     return {'id': area_id, 'name': name, 'kind': 'town', 'map': m, 'gym': gym, **kw}
 
 
-def legend(area_id, name, m, dex, level, sprite, model, steps=4, surf=False):
+def legend(area_id, name, m, dex, level, sprite, model, steps=4, surf=False, opens='pokemon-league'):
     """A legendary Pokémon (WalkArea.legend, kanto_areas.py's): once the run reaches the Pokémon League, picked on the Town
     Map; the run walks `steps` tiles up to it where the game has it, meeting nothing on the way, and battles it at
     Diamond's level. (None yet: a later step, as Johto's and Hoenn's were.)"""
@@ -703,7 +703,7 @@ def legend(area_id, name, m, dex, level, sprite, model, steps=4, surf=False):
     ahead = lambda n: (n[0] - x) * dx + (n[1] - y) * dy
     far = [n for n, d in dist.items() if d == steps and ahead(n) > 0] or [max((n for n in dist if ahead(n) > 0), key=dist.get)]
     start = min(far, key=lambda n: (abs((n[0] - x) * dy) + abs((n[1] - y) * dx), -ahead(n), n))
-    return {'id': area_id, 'name': name, 'kind': 'dungeon', 'opens': 'pokemon-league',
+    return {'id': area_id, 'name': name, 'kind': 'dungeon', 'opens': opens,
             'legend': {'species': dex, 'level': level, 'map': 0, 'x': x, 'y': y, 'face': face, 'sprite': 'dp/' + model},
             'legs': [leg([m], (m, 'tile', *start), (m, 'tile', *stand), no_wild=True, surf=surf, blocked={m: [(x, y)]})]}
 
@@ -778,7 +778,81 @@ AREAS = [
     league('flint', "Flint's room", 'MAP_POKEMON_LEAGUE_FLINT_ROOM', 'elite-four-flint'),
     league('lucian', "Lucian's room", 'MAP_POKEMON_LEAGUE_LUCIAN_ROOM', 'elite-four-lucien-lucian'),
     league('cynthia', "Cynthia's room", 'MAP_POKEMON_LEAGUE_CYNTHIA_ROOM', 'champion-cynthia'),
-    # Off the main road: none yet (a later step, as Johto's and Hoenn's were).
+    # Off the main road (kanto_areas.py's rule, the user's, 2026-12-17: every place with wild Pokémon the road doesn't
+    # walk), each opened by the road area the run first passes it from; the Battle Zone, Routes 224 to 230, Victory Road's
+    # back, Sendoff Spring, Turnback Cave and Snowpoint Temple, the game's after the League, by the Pokémon League (the
+    # Beacon Badge: areaOpen), and Mt. Coronet's way up to Spear Pillar by Snowpoint Gym, as the story has it (mine, to check
+    # with the user). Every room of a place is walked, even where they share a table (the user's, 2026-12-18: the Solaceon
+    # Ruins' Unown rooms, Turnback Cave's rooms, each stage of the Ruin Maniac's cave as it's dug further).
+    # (Lake Verity as it is after the starter's scene, its water by its shore: the map the game shows from then on.)
+    optional('lake-verity', 'Lake Verity', 'dungeon', 'route-201', [leg(['MAP_LAKE_VERITY_GALACTIC'], warp('MAP_LAKE_VERITY_GALACTIC', 'MAP_VERITY_LAKEFRONT'), None, surf=True)]),
+    optional('oreburgh-mine', 'Oreburgh Mine', 'dungeon', 'oreburgh-city', [leg(['MAP_OREBURGH_MINE_B1F', 'MAP_OREBURGH_MINE_B2F'], warp('MAP_OREBURGH_MINE_B1F', 'MAP_OREBURGH'), None, surf=True)]),
+    optional('oreburgh-gate-b1f', 'Oreburgh Gate (B1F)', 'dungeon', 'oreburgh-gate', [leg(['MAP_OREBURGH_GATE_B1F'], warp('MAP_OREBURGH_GATE_B1F', 'MAP_OREBURGH_GATE_1F'), None, surf=True)]),
+    optional('valley-windworks', 'Valley Windworks', 'route', 'route-205', [leg(['MAP_VALLEY_WINDWORKS_EXTERIOR'], edge('MAP_VALLEY_WINDWORKS_EXTERIOR', 'left'), None, surf=True)]),
+    optional('fuego-ironworks', 'Fuego Ironworks', 'route', 'route-205', [leg(['MAP_FUEGO_IRONWORKS_EXTERIOR'], warp('MAP_FUEGO_IRONWORKS_EXTERIOR', 0), None, surf=True)]),
+    optional('old-chateau', 'Old Chateau', 'dungeon', 'eterna-forest', [
+        leg(['MAP_OLD_CHATEAU_ENTRANCE', 'MAP_OLD_CHATEAU_1F', 'MAP_OLD_CHATEAU_2F_SIDE_ROOMS', 'MAP_OLD_CHATEAU_2F_CORRIDOR'] + [f'MAP_OLD_CHATEAU_2F_ROOM_{r}' for r in range(1, 6)],
+            warp('MAP_OLD_CHATEAU_ENTRANCE', 'MAP_ETERNA_FOREST_INTERIOR'), None)]),
+    # (In at its main entrance, then at the one under the Cycling Road, whose way leads down to B1F.)
+    optional('wayward-cave', 'Wayward Cave', 'dungeon', 'route-206', [leg(['MAP_WAYWARD_CAVE_1F'], warp('MAP_WAYWARD_CAVE_1F', 1), None), leg(['MAP_WAYWARD_CAVE_1F', 'MAP_WAYWARD_CAVE_B1F'], warp('MAP_WAYWARD_CAVE_1F', 0), None, via=('MAP_WAYWARD_CAVE_B1F',))]),
+    optional('lost-tower', 'Lost Tower', 'dungeon', 'route-209', [leg([f'MAP_ROUTE_209_LOST_TOWER_{f}F' for f in range(1, 6)], warp('MAP_ROUTE_209_LOST_TOWER_1F', 'MAP_ROUTE_209'), None)]),
+    optional('solaceon-ruins', 'Solaceon Ruins', 'dungeon', 'solaceon-town', [
+        leg(['MAP_SOLACEON_RUINS_1F_MAIN_ROOM', 'MAP_SOLACEON_RUINS_B1F_MAIN_ROOM', 'MAP_SOLACEON_RUINS_B2F_MAIN_ROOM', 'MAP_SOLACEON_RUINS_B3F_MAIN_ROOM_1', 'MAP_SOLACEON_RUINS_B3F_MAIN_ROOM_2', 'MAP_SOLACEON_RUINS_B4F_MAIN_ROOM']
+            + ['MAP_SOLACEON_RUINS_1F_ROOM_1', 'MAP_SOLACEON_RUINS_1F_ROOM_2'] + [f'MAP_SOLACEON_RUINS_B{f}F_ROOM_{r}' for f, rooms in ((1, 2), (2, 2), (3, 3), (4, 3)) for r in range(1, rooms + 1)],
+            warp('MAP_SOLACEON_RUINS_1F_MAIN_ROOM', 'MAP_SOLACEON'), None, via=('MAP_SOLACEON_RUINS_B4F_MAIN_ROOM',))]),
+    # (Its last stage through to the Solaceon Ruins' 2F, where it comes out; then its first two, as the Ruin Maniac digs.)
+    optional('maniac-tunnel', 'Maniac Tunnel', 'dungeon', 'route-214', [leg(['MAP_RUIN_MANIAC_CAVE_STAGE_3', 'MAP_SOLACEON_RUINS_2F'], warp('MAP_RUIN_MANIAC_CAVE_STAGE_3', 'MAP_ROUTE_214'), None, via=('MAP_SOLACEON_RUINS_2F',))]
+        + [leg([f'MAP_RUIN_MANIAC_CAVE_STAGE_{n}'], warp(f'MAP_RUIN_MANIAC_CAVE_STAGE_{n}', 'MAP_ROUTE_214'), None) for n in (1, 2)]),
+    optional('lake-valor', 'Lake Valor', 'dungeon', 'route-214', [leg(['MAP_LAKE_VALOR'], warp('MAP_LAKE_VALOR', 3), None, surf=True)]),
+    optional('great-marsh', 'Great Marsh', 'route', 'pastoria-city', [leg([f'MAP_GREAT_MARSH_AREA_{a}' for a in range(6, 0, -1)], warp('MAP_GREAT_MARSH_AREA_6', 0), None)]),
+    optional('trophy-garden', 'Trophy Garden', 'route', 'route-212', [leg(['MAP_TROPHY_GARDEN'], warp('MAP_TROPHY_GARDEN', 0), None, surf=True)]),
+    # Iron Island's other rooms and its shore's water, from its 1F (its lift ridden as the road's).
+    optional('iron-island-rooms', 'Iron Island (other rooms)', 'dungeon', 'iron-island', [
+        leg(['MAP_IRON_ISLAND_EXTERIOR', 'MAP_IRON_ISLAND_1F', 'MAP_IRON_ISLAND_B1F_ROOM_1', 'MAP_IRON_ISLAND_B1F_ROOM_2', 'MAP_IRON_ISLAND_B2F_ROOM_1'], warp('MAP_IRON_ISLAND_1F', 'MAP_IRON_ISLAND_EXTERIOR'), None, surf=True,
+            links=[(('MAP_IRON_ISLAND_B1F_ROOM_2', 11, 22), ('MAP_IRON_ISLAND_B1F_ROOM_2', 11, 23))], via=('MAP_IRON_ISLAND_B1F_ROOM_1', 'MAP_IRON_ISLAND_B2F_ROOM_1'))]),
+    optional('route-211-east', 'Route 211 (east)', 'route', 'celestic-town', [leg(['MAP_ROUTE_211_EAST'], edge('MAP_ROUTE_211_EAST', 'right'), None)]),
+    optional('lake-acuity', 'Lake Acuity', 'dungeon', 'route-216', [leg(['MAP_LAKE_ACUITY_GALACTIC'], warp('MAP_LAKE_ACUITY_GALACTIC', 3), None, surf=True)]),
+    optional('mt-coronet-peak', 'Mt. Coronet (upper floors)', 'dungeon', 'snowpoint-gym', [
+        leg(['MAP_MOUNT_CORONET_SOUTH_2F', 'MAP_MOUNT_CORONET_SOUTH_3F', 'MAP_MOUNT_CORONET_SOUTH_MOUNTAINSIDE', 'MAP_MOUNT_CORONET_4F_ROOM_1', 'MAP_MOUNT_CORONET_NORTH_MOUNTAINSIDE', 'MAP_MOUNT_CORONET_4F_ROOM_3', 'MAP_MOUNT_CORONET_5F', 'MAP_MOUNT_CORONET_6F', 'MAP_MOUNT_CORONET_TUNNEL_ROOM'],
+            warp('MAP_MOUNT_CORONET_SOUTH_2F', 'MAP_MOUNT_CORONET_SOUTH_1F'), warp('MAP_MOUNT_CORONET_TUNNEL_ROOM', 'MAP_MOUNT_CORONET_NORTH_1F_ROOM_1'), surf=True,
+            via=('MAP_MOUNT_CORONET_6F',))]),
+    optional('route-219', 'Routes 219, 220 and 221', 'route', 'sandgem-town', [leg(['MAP_ROUTE_219', 'MAP_ROUTE_220', 'MAP_ROUTE_221'], edge('MAP_ROUTE_219', 'up'), None, surf=True, via=('MAP_ROUTE_221',))]),
+    optional('sendoff-spring', 'Sendoff Spring', 'dungeon', 'pokemon-league', [leg(['MAP_SPRING_PATH', 'MAP_SENDOFF_SPRING'], edge('MAP_SPRING_PATH', 'left'), None, via=('MAP_SENDOFF_SPRING',))]),
+    # (Each room a leg: their doors lead on at random, by the game's script, so none leads to the next. Its Giratina room
+    # is left for the legendaries; its unused rooms and its 'empty' ones, with no door or anyone, out.)
+    optional('turnback-cave', 'Turnback Cave', 'dungeon', 'pokemon-league', [leg([m], warp(m, 0), None) for m in ['MAP_TURNBACK_CAVE_ENTRANCE', 'MAP_TURNBACK_CAVE_PILLAR_ROOM']
+        + [f'MAP_TURNBACK_CAVE_RANDOM_ROOM_{n}' for n in range(1, 19)]]),
+    optional('snowpoint-temple', 'Snowpoint Temple', 'dungeon', 'pokemon-league', [leg(['MAP_SNOWPOINT_TEMPLE_1F'] + [f'MAP_SNOWPOINT_TEMPLE_B{f}F' for f in range(1, 6)], warp('MAP_SNOWPOINT_TEMPLE_1F', 'MAP_SNOWPOINT'), None, via=('MAP_SNOWPOINT_TEMPLE_B5F',))]),
+    optional('victory-road-back', 'Victory Road (back) and Route 224', 'dungeon', 'pokemon-league', [
+        leg(['MAP_VICTORY_ROAD_1F_BACK_1', 'MAP_VICTORY_ROAD_1F_BACK_2', 'MAP_VICTORY_ROAD_1F_BACK_3', 'MAP_ROUTE_224'], warp('MAP_VICTORY_ROAD_1F_BACK_1', 'MAP_VICTORY_ROAD_1F'), None, surf=True, via=('MAP_ROUTE_224',))]),
+    # The Battle Zone, from the Fight Area (a town with no Pokémon Center the run stops at: its routes only).
+    optional('route-225', 'Routes 225 and 226', 'route', 'pokemon-league', [leg(['MAP_ROUTE_225', 'MAP_SURVIVAL_AREA', 'MAP_ROUTE_226'], warp('MAP_ROUTE_225', 0), warp('MAP_ROUTE_226', 'MAP_ROUTE_228_ROUTE_226_GATEHOUSE'), surf=True)]),
+    # (Down from Stark Mountain's first room inside, Route 227's ledges jumped down to Route 226: its second room has the
+    # same table, and its way up is out of reach.)
+    optional('stark-mountain', 'Route 227 and Stark Mountain', 'dungeon', 'pokemon-league', [
+        leg(['MAP_STARK_MOUNTAIN_INTERIOR_1', 'MAP_STARK_MOUNTAIN_EXTERIOR', 'MAP_ROUTE_227'], warp('MAP_STARK_MOUNTAIN_INTERIOR_1', 'MAP_STARK_MOUNTAIN_EXTERIOR'), edge('MAP_ROUTE_227', 'down'), surf=True)]),
+    optional('route-228', 'Routes 228, 229 and 230', 'route', 'pokemon-league', [leg(['MAP_ROUTE_228', 'MAP_ROUTE_229', 'MAP_ROUTE_230'], warp('MAP_ROUTE_228', 'MAP_ROUTE_228_ROUTE_226_GATEHOUSE'), edge('MAP_ROUTE_230', 'left'), surf=True)]),
+    # The legendary Pokémon (the user's, 2026-12-18: Kanto's, Johto's and Hoenn's rule), from the Beacon Badge (the lake
+    # trio, Dialga and Palkia earlier, as the story allows, the user's: Spear Pillar's script, after the Icicle Badge and
+    # Team Galactic's HQ, clears the caverns' Uxie, Azelf and Mesprit flags and battles Dialga, and Verity Cavern's makes
+    # Mesprit roam; a run has no story flags, so from Route 222, the road's first area after the Icicle Badge): walked up to
+    # where Diamond has them and battled once a run at its scripts' levels (ScrCmd_LegendaryBattle; Mesprit's roaming one,
+    # Save_CreateRoamerByID's). Uxie, Mesprit and Azelf in their lakes' caverns (Mesprit roams in the game: where it's first
+    # met, as Johto's beasts), Dialga and Palkia at Spear Pillar where its scene has them (Palkia Pearl's, as Hoenn's
+    # Kyogre and Groudon both), Giratina in Turnback Cave's room, Heatran in Stark Mountain's deepest room, Regigigas on
+    # Snowpoint Temple's B5F, and the events' Darkrai (Newmoon Island), Shaymin (Flower Paradise) and Arceus (the Hall
+    # of Origin). Not Cresselia, Manaphy or Phione. Their sprites the game's (sppoke1 to sppoke12, sinnoh_people.py).
+    legend('uxie', 'Uxie (Acuity Cavern)', 'MAP_ACUITY_CAVERN', 480, 50, 'sppoke1', 'sppoke1', opens='route-222'),
+    legend('mesprit', 'Mesprit (Verity Cavern)', 'MAP_VERITY_CAVERN', 481, 50, 'sppoke2', 'sppoke2', opens='route-222'),
+    legend('azelf', 'Azelf (Valor Cavern)', 'MAP_VALOR_CAVERN', 482, 50, 'sppoke3', 'sppoke3', opens='route-222'),
+    legend('dialga', 'Dialga (Spear Pillar)', 'MAP_MOUNT_CORONET_SPEAR_PILLAR', 483, 47, 'object-102', 'sppoke4', opens='route-222'),
+    legend('palkia', 'Palkia (Spear Pillar)', 'MAP_MOUNT_CORONET_SPEAR_PILLAR', 484, 47, 'object-102', 'sppoke5', opens='route-222'),
+    legend('giratina', 'Giratina (Turnback Cave)', 'MAP_TURNBACK_CAVE_GIRATINA_ROOM', 487, 70, 'sppoke10', 'sppoke10'),
+    legend('heatran', 'Heatran (Stark Mountain)', 'MAP_STARK_MOUNTAIN_INTERIOR_3', 485, 70, 'sppoke11', 'sppoke11'),
+    legend('regigigas', 'Regigigas (Snowpoint Temple)', 'MAP_SNOWPOINT_TEMPLE_B5F', 486, 70, 'sspoke12', 'sppoke12'),
+    legend('darkrai', 'Darkrai (Newmoon Island)', 'MAP_NEWMOON_ISLAND_INTERIOR', 491, 40, 'sppoke7', 'sppoke7'),
+    legend('shaymin', 'Shaymin (Flower Paradise)', 'MAP_FLOWER_PARADISE', 492, 30, 'sppoke8', 'sppoke8'),
+    legend('arceus', 'Arceus (Hall of Origin)', 'MAP_HALL_OF_ORIGIN', 493, 80, 'sppoke6', 'sppoke6'),
 ]
 
 
@@ -934,7 +1008,10 @@ def mart_of(town, stores=None):
 
 
 # Map sections with no cell on the Town Map (inside another place in the game), as the place they're on (maps.ts's `section`).
-OFF_MAP = {}
+# (Turnback Cave, entered only from Sendoff Spring, as its place: its door would be Sendoff Spring's cell. The Ruin Maniac's
+# cave's first stages as Maniac Tunnel's, its last: the same door on Route 214.)
+# The lakes' caverns as their lakes', Spear Pillar and the Hall of Origin, at Mt. Coronet's peak, as Mt. Coronet's.
+OFF_MAP = {'turnback-cave': 'sendoff-spring', 'ruin-maniac-cave': 'maniac-tunnel', 'verity-cavern': 'lake-verity', 'valor-cavern': 'lake-valor', 'acuity-cavern': 'lake-acuity', 'spear-pillar': 'mt-coronet', 'hall-of-origin': 'mt-coronet'}
 
 
 def js(v):
@@ -1076,8 +1153,12 @@ def main():
     json.dump({k: sorted(v) for k, v in STOOD.items()}, open(os.path.join(tempfile.gettempdir(), 'sinnoh_walks.json'), 'w'))
     picture = lambda n, kind='': n[len('MAP_'):].lower() + kind + '.png'
     has = lambda n, kind: os.path.exists(os.path.join(PICTURES, picture(n, kind)))
+    # The lakes' maps with Team Galactic in them, the ones whose water and caverns the game opens (Verity's and Acuity's):
+    # their header's song is Team Galactic's (SEQ_D_GINLOBBY), for its scene; the lake's own instead (Lake Valor's).
+    # Valor Cavern's too, Team Galactic's for Azelf's scene: the other caverns' song.
+    SONG_OF = {**{n: J.header('MAP_LAKE_VALOR') for n in ('MAP_LAKE_VERITY_GALACTIC', 'MAP_LAKE_ACUITY_GALACTIC')}, 'MAP_VALOR_CAVERN': J.header('MAP_ACUITY_CAVERN')}
     for n, m in used_maps.items():
-        h = m.header
+        h = SONG_OF.get(n, m.header)
         out_maps[map_key(n)] = {
             'name': map_key(n),
             # Drawn from the 3D map by tools/idle/sinnoh_render.py.
@@ -1085,12 +1166,12 @@ def main():
             'width': m.w,
             'height': m.h,
             **({'margin': COVERED[map_key(n)]['margin']} if 'margin' in COVERED.get(map_key(n), {}) else {}),
-            'encounters': h['encounters'] or '',
-            'scene': h['battleBg'],
-            'section': OFF_MAP.get(h['mapsec'], h['mapsec']),
+            'encounters': m.header['encounters'] or '',
+            'scene': m.header['battleBg'],
+            'section': OFF_MAP.get(m.header['mapsec'], m.header['mapsec']),
             'music': h['dayMusic'],
             **({'nightMusic': h['nightMusic']} if h['nightMusic'] and h['nightMusic'] != h['dayMusic'] else {}),
-            **({'weather': h['weather']} if h.get('weather') else {}),
+            **({'weather': m.header['weather']} if m.header.get('weather') else {}),
             # One of the states of a room (Sunyshore Gym's gears): the same people in each.
             **({'room': map_key(m.of)} if m.state is not None else {}),
             # What's over the player while he's under it (bridges), and always (treetops, roofs), by the renders' heights.

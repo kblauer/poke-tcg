@@ -2,6 +2,7 @@
 the pret/pokediamond decompilation: every sprite packages/idle/src/data/gen4/areas.ts names (Diamond's texture names,
 `dp/` before them) that the card runs' maps don't draw already (tools/routes/dp/dp_sprites.py's SPRITES), in that tool's
 strips (apps/web/public/overworld/dp/<name>.png: 12 frames, 32x32), and what else the run shows:
+- the legendary Pokémon (`sppoke1` to `sppoke12`): each one's first frame, a 64x64 one halved (as hgss_sprites.py's `big`);
 - Professor Rowan (`doctor`) and his briefcase (`bag`) for the starter's scene;
 - Lucas and Dawn cycling (`cyclehero`, `cycleheroine`) and fishing (`fish_hero`, `fish_heroine`: 16 frames, as
   hgss_people.py's: 4 each facing left, up, down and right);
@@ -68,6 +69,15 @@ def main():
     used = set(re.findall(r"sprite: 'dp/(\w+)'", open(AREAS, encoding='utf8').read()))
     names = sorted(used - set(ds.SPRITES)) + EXTRA
     for name in names:
+        if name.startswith('sppoke'):
+            # (A legendary's story sprite: its first frame, a 64x64 one halved to the frame, as hgss_sprites.py's `big`.)
+            f = tex[name][0].crop(tex[name][0].getbbox())
+            if tex[name][0].width > FRAME:
+                f = f.resize((max(1, f.width // 2), max(1, f.height // 2)), Image.NEAREST)
+            cell = Image.new('RGBA', (FRAME, FRAME), (0, 0, 0, 0))
+            cell.paste(f, ((FRAME - f.width) // 2, FRAME - f.height))
+            strip([cell], [0] * 12).save(os.path.join(OUT, name + '.png'))
+            continue
         strip(tex[name], WALK).save(os.path.join(OUT, name + '.png'))
     bag = tex['bag'][0].crop(tex['bag'][0].getbbox())
     cell = Image.new('RGBA', (FRAME, FRAME), (0, 0, 0, 0))

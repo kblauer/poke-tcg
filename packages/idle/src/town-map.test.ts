@@ -147,4 +147,14 @@ describe('the Town Map', () => {
       expect(habitat(227).map((p) => p.name)).toContain('Route 45');
     });
   });
+
+  it("finds Sinnoh's Pokémon off the main road and in its extra slots (the user's, 2026-12-17)", () => {
+    inGeneration(4, () => {
+      expect(habitatText(443)).toEqual(['Wayward Cave: B1F']);
+      expect(habitatText(479)).toEqual(['Old Chateau: 2F Room 2']);
+      expect(habitatText(349)).toEqual(['Mt. Coronet: B1F']);
+      expect(habitat(453).map((p) => p.name)).toEqual(['Great Marsh']);
+      expect(habitat(133).map((p) => p.name)).toEqual(['Trophy Garden']);
+    });
+  });
 });

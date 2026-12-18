@@ -364,13 +364,54 @@ def merged(d, p):
     return out
 
 
-# The Pokémon Sinnoh never has wild, as extra slots near where Diamond gives them (hgss_data.py's EXTRA_SLOTS): by map and
-# kind, dex numbers. None yet: with Sinnoh's places off the main road.
-EXTRA_SLOTS = {}
+# The Pokémon Diamond gives outside its wild tables (the user's, 2026-12-17: hgss_data.py's EXTRA_SLOTS, Kanto's rule),
+# as extra slots in a table or two near where it gives them, their levels the table's (each EXTRA_PERCENT of the table's
+# encounters, encounters4.ts): by map and kind, dex numbers; only tables the areas' tracks walk (sinnoh.test.ts checks),
+# all off the main road, so the road plays as before. Each one only where no wild table of Diamond's or Pearl's has it
+# (not Feebas: Mt. Coronet B1F's fishing spot is a Feebas tile, as Hoenn's Route 119's, generation.ts's `feebas`). Read from pokediamond: the honey trees (files/arc/encdata_ex's 2, 3 and 4,
+# Diamond's: Combee, Burmy, Cherubi, Aipom, Heracross, and Munchlax on its own trees; the trees' maps, ov05_021FC650: Valley
+# Windworks, Fuego Ironworks, Route 211's east and Route 221 among them), Trophy Garden's daily Pokémon (encdata_ex 8:
+# Eevee, Happiny, Meowth, Igglybuff, Plusle, Porygon, Castform and Minun; Jigglypuff by evolving), the Great Marsh's
+# (encdata_ex 9 and 10: Croagunk, Skorupi, Carnivine, Toxicroak, Drapion, Exeggcute, Yanma, Shroomish, Paras, Kangaskhan
+# and Gulpin, two areas each), Drifloon (Valley Windworks' script),
+# Spiritomb (the Hallowed Tower's wild battle on Route 209: the Lost Tower beside it), Rotom (the Old Chateau 2F's TV room's
+# wild battle), the fossils (scrcmd_fossils.c: Cranidos and Shieldon, Diamond's and Pearl's, revived in Oreburgh City: its
+# mine), Riley's Riolu egg (Iron Island B2F's script: the island's other rooms), the starters (Rowan's briefcase: Lake
+# Verity, all three, as Hoenn's) and Corphish (Celestic Town's water, a town's: Route 211's east beside it, as Hoenn's
+# Staryu). Mine, to check with the user: every place.
+EXTRA_SLOTS = {
+    ('MAP_LAKE_VERITY_GALACTIC', 'land'): [387, 390, 393],
+    ('MAP_OREBURGH_MINE_B1F', 'land'): [408, 410],
+    ('MAP_OREBURGH_MINE_B2F', 'land'): [408, 410],
+    ('MAP_VALLEY_WINDWORKS_EXTERIOR', 'land'): [425, 412, 415, 420],
+    ('MAP_FUEGO_IRONWORKS_EXTERIOR', 'land'): [412, 415, 420, 190],
+    ('MAP_ROUTE_211_EAST', 'land'): [190, 214, 446, 341],
+    ('MAP_ROUTE_221', 'land'): [214, 446],
+    ('MAP_OLD_CHATEAU_2F_ROOM_2', 'land'): [479],
+    ('MAP_ROUTE_209_LOST_TOWER_1F', 'land'): [442],
+    # (Twice each: 10% each, the user's, 2026-12-18; TROPHY_GARDEN below.)
+    ('MAP_TROPHY_GARDEN', 'land'): [133, 440, 52, 174, 311, 137, 351, 312] * 2,
+    ('MAP_GREAT_MARSH_AREA_1', 'land'): [453, 193, 451, 285],
+    ('MAP_GREAT_MARSH_AREA_2', 'land'): [451, 285, 455, 46],
+    ('MAP_GREAT_MARSH_AREA_3', 'land'): [455, 46, 454, 115],
+    ('MAP_GREAT_MARSH_AREA_4', 'land'): [454, 115, 452, 316],
+    ('MAP_GREAT_MARSH_AREA_5', 'land'): [452, 316, 102],
+    ('MAP_GREAT_MARSH_AREA_6', 'land'): [102, 453, 193],
+    ('MAP_IRON_ISLAND_B1F_ROOM_1', 'land'): [447],
+    ('MAP_IRON_ISLAND_B2F_ROOM_1', 'land'): [447],
+}
+EXTRA_SLOTS = {(camel(c), kind): dex for (c, kind), dex in EXTRA_SLOTS.items()}
+# Trophy Garden (the user's, 2026-12-18): Pikachu, Pichu and Mr. Backlot's 8 daily Pokémon, 10% each, at every time of
+# day (Diamond puts two daily Pokémon at a time in its slots 6 and 7, 5% each: ov06_0223B9A8): its land slots Pikachu's
+# and Pichu's by halves of the slot odds (20+10+10+10 and 20+10+5+5+4+4+1+1, each slot's level kept), the daily ones
+# its extra slots twice each (80%); Staravia, Roselia and Kricketune, common elsewhere, left out.
+TROPHY_GARDEN = [25, 172, 25, 25, 25, 172, 172, 172, 172, 172, 172, 172]
 encounters = {}
 for a, b, c in re.findall(r'ENCDATA\(NARC_d_enc_data_narc_(\d+)_bin, NARC_p_enc_data_narc_(\d+)_bin\).*?// (MAP_\w+)', read('arm9/src/map_header.c')):
     assert a == b, c
     t = merged(table('d_enc_data', int(a)), table('p_enc_data', int(b)))
+    if c == 'MAP_TROPHY_GARDEN':
+        t['land'] = {'rate': t['land']['rate'], 'mons': [[lo, hi, d] for (lo, hi, _), d in zip(t['land']['mons'], TROPHY_GARDEN)]}
     for (code, kind), dex in EXTRA_SLOTS.items():
         if code == camel(c) and kind in t:
             levels = [lv for s in t[kind]['mons'] for lv in s[:2]]

@@ -133,6 +133,11 @@ export interface Generation {
    * day's length in play and the hour a run starts at (placeholders), for HGSS's times of day. None: no time of day.
    */
   day?: { ms: number; startHour: number };
+  /**
+   * The map whose fishing spot is one of the game's Feebas tiles (Hoenn's Route 119, Sinnoh's Mt. Coronet B1F; the user's,
+   * 2026-11-15 and 2026-12-18): half the bites a Feebas, at these levels (idle.ts's fishCastE and fishCast4). None: no Feebas tiles.
+   */
+  feebas?: { map: string; levels: [number, number] };
 }
 
 const KANTO: Generation = {
@@ -250,6 +255,8 @@ const HOENN: Generation = {
     { name: 'Good Rod', town: 'route-118' },
     { name: 'Super Rod', town: 'mossdeep-city' },
   ],
+  // Emerald's Feebas (FeebasSpots: Route 119's fishing tiles), at 20 to 25 (sWildFeebas).
+  feebas: { map: 'Route119', levels: [20, 25] },
 };
 
 /**
@@ -292,6 +299,9 @@ const SINNOH: Generation = {
   ],
   // Johto's clock (placeholders).
   day: { ms: 2 * 60 * 60 * 1000, startHour: 10 },
+  // Diamond's Feebas (overlay 6's ov06_0224CC60: Mt. Coronet B1F's 4 Feebas tiles, out of files/arc/encdata_ex's list),
+  // at 10 to 20 (ov06_0224CD94).
+  feebas: { map: 'MountCoronetB1f', levels: [10, 20] },
 };
 
 const GENERATIONS: Record<IdleGen, Generation> = { 1: KANTO, 2: JOHTO, 3: HOENN, 4: SINNOH };

@@ -591,6 +591,8 @@ const SINNOH_DAY_NIGHT: Record<string, string> = {
   ROAD_A: 'Route 201', ROAD_B: 'Route 203', ROAD_C: 'Route 205', ROAD_D: 'Route 206', ROAD_E: 'Route 209', ROAD_F: 'Route 210', ROAD_SNOW: 'Route 216',
   TOWN02: 'Sandgem Town', TOWN03: 'Floaroma Town', TOWN07: 'Valor Lakefront', CITY01: 'Jubilife City', CITY02: 'Canalave City', CITY03: 'Oreburgh City', CITY04: 'Eterna City', CITY05: 'Hearthome City',
   CITY06: 'Solaceon Town', CITY07: 'Veilstone City', CITY08: 'Sunyshore City', CITY09: 'Snowpoint City', CITY10: 'Pokémon League',
+  // The Battle Zone's (off the main road): Routes 225 to 227's, the Survival Area's (the Fight Area's theme) and Routes 228 to 230's.
+  TOWN06: 'Route 225', CITY11: 'Fight Area', ROAD_BZA: 'Route 228',
 };
 const SINNOH_IDLE_SONGS: Record<string, Song> = Object.fromEntries(
   [
@@ -598,6 +600,10 @@ const SINNOH_IDLE_SONGS: Record<string, Song> = Object.fromEntries(
     ...Object.entries({
       SEQ_PC_01: 'Pokémon Center (Day)', SEQ_PC_02: 'Pokémon Center (Night)', SEQ_FS: 'Poké Mart', SEQ_GYM: 'Pokémon Gym', SEQ_D_LAKE: 'Lake', SEQ_D_LEAGUE: 'Decisive Battle! (Pokémon League)',
       SEQ_D_01: 'Victory Road', SEQ_D_02: 'Eterna Forest', SEQ_D_04: 'Oreburgh Mine', SEQ_D_05: 'Oreburgh Gate',
+      // Off the main road: the Old Chateau's (Sendoff Spring and Turnback Cave play it too), the Great Marsh's, Mt. Coronet's upper floors', Stark Mountain's.
+      SEQ_D_03: 'Old Chateau', SEQ_D_SAFARI: 'Great Marsh', SEQ_D_MOUNT1: 'Mt. Coronet', SEQ_D_06: 'Stark Mountain',
+      // The legendaries' rooms: the lakes' caverns, Spear Pillar, the Hall of Origin (SEQ_AUS, the album's Arceus).
+      SEQ_D_RYAYHY: 'Lake Caverns', SEQ_D_MOUNT2: 'Spear Pillar', SEQ_AUS: 'Arceus',
     }),
   ].map(([k, title]) => [k, { game: 'Diamond, Pearl & Platinum', title }]),
 );
