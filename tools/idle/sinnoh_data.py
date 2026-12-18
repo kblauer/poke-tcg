@@ -367,13 +367,13 @@ def merged(d, p):
 # The Pokémon Diamond gives outside its wild tables (the user's, 2026-12-17: hgss_data.py's EXTRA_SLOTS, Kanto's rule),
 # as extra slots in a table or two near where it gives them, their levels the table's (each EXTRA_PERCENT of the table's
 # encounters, encounters4.ts): by map and kind, dex numbers; only tables the areas' tracks walk (sinnoh.test.ts checks),
-# all off the main road but Feebas's, so the road plays as before (its rods only in a fishing grind). Each one only where
-# no wild table of Diamond's or Pearl's has it. Read from pokediamond: the honey trees (files/arc/encdata_ex's 2, 3 and 4,
+# all off the main road, so the road plays as before. Each one only where no wild table of Diamond's or Pearl's has it
+# (not Feebas: Mt. Coronet B1F's fishing spot is a Feebas tile, as Hoenn's Route 119's, generation.ts's `feebas`). Read from pokediamond: the honey trees (files/arc/encdata_ex's 2, 3 and 4,
 # Diamond's: Combee, Burmy, Cherubi, Aipom, Heracross, and Munchlax on its own trees; the trees' maps, ov05_021FC650: Valley
 # Windworks, Fuego Ironworks, Route 211's east and Route 221 among them), Trophy Garden's daily Pokémon (encdata_ex 8:
 # Eevee, Happiny, Meowth, Igglybuff, Plusle, Porygon, Castform and Minun; Jigglypuff by evolving), the Great Marsh's
 # (encdata_ex 9 and 10: Croagunk, Skorupi, Carnivine, Toxicroak, Drapion, Exeggcute, Yanma, Shroomish, Paras, Kangaskhan
-# and Gulpin, two areas each), Feebas (encdata_ex 0: Mt. Coronet B1F's water, any rod), Drifloon (Valley Windworks' script),
+# and Gulpin, two areas each), Drifloon (Valley Windworks' script),
 # Spiritomb (the Hallowed Tower's wild battle on Route 209: the Lost Tower beside it), Rotom (the Old Chateau 2F's TV room's
 # wild battle), the fossils (scrcmd_fossils.c: Cranidos and Shieldon, Diamond's and Pearl's, revived in Oreburgh City: its
 # mine), Riley's Riolu egg (Iron Island B2F's script: the island's other rooms), the starters (Rowan's briefcase: Lake
@@ -398,7 +398,6 @@ EXTRA_SLOTS = {
     ('MAP_GREAT_MARSH_AREA_6', 'land'): [102, 453, 193],
     ('MAP_IRON_ISLAND_B1F_ROOM_1', 'land'): [447],
     ('MAP_IRON_ISLAND_B2F_ROOM_1', 'land'): [447],
-    **{('MAP_MOUNT_CORONET_B1F', rod): [349] for rod in ('oldRod', 'goodRod', 'superRod')},
 }
 EXTRA_SLOTS = {(camel(c), kind): dex for (c, kind), dex in EXTRA_SLOTS.items()}
 encounters = {}

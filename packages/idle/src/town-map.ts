@@ -118,7 +118,7 @@ const habitatZones = perGeneration((g) => {
     const table = g.encounters[map.encounters];
     const kinds = reachable().get(name);
     if (!table || !map.section || !kinds) continue;
-    for (const s of tableSpecies(table, kinds)) {
+    for (const s of mapSpecies(g, name, table, kinds)) {
       const bySection = out.get(s) ?? out.set(s, new Map()).get(s)!;
       const maps = bySection.get(map.section) ?? bySection.set(map.section, []).get(map.section)!;
       if (!maps.includes(name)) maps.push(name);
@@ -143,6 +143,13 @@ function tableSpecies(table: EncounterTable, kinds: Set<string>): Set<number> {
   return out;
 }
 
+/** A map's species as tableSpecies has them, and Feebas where its fishing spot is a Feebas tile (Generation.feebas). */
+function mapSpecies(g: Generation, name: string, table: EncounterTable, kinds: Set<string>): Set<number> {
+  const out = tableSpecies(table, kinds);
+  if (g.feebas?.map === name && kinds.has('f')) out.add(349);
+  return out;
+}
+
 const habitats = perGeneration((g) => {
   const sections = new Map<number, Set<string>>();
   const add = (species: number, section: string) => (sections.get(species) ?? sections.set(species, new Set()).get(species)!).add(section);
@@ -150,7 +157,7 @@ const habitats = perGeneration((g) => {
     const table = g.encounters[map.encounters];
     const kinds = reachable().get(name);
     if (!table || !map.section || !kinds) continue;
-    for (const s of tableSpecies(table, kinds)) add(s, map.section);
+    for (const s of mapSpecies(g, name, table, kinds)) add(s, map.section);
   }
   const out = new Map<number, TownMapPlace[]>();
   for (const [species, found] of sections) out.set(species, g.townMapPlaces.filter((p) => found.has(p.section)));

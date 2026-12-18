@@ -124,7 +124,7 @@ describe("Hoenn's Pokémon", () => {
           const [map, kind] = spot.id.split(':');
           const table = generation().encounters[mapView(map!).encounters]![kind === 'f' ? 'fishing' : kind === 'w' ? 'water' : 'land']!;
           [...table.mons, ...(table.extra ?? [])].forEach(([, , id]) => got.add(id));
-          // Route 119's fishing spot is one of Emerald's Feebas tiles (idle.ts's FEEBAS_MAP).
+          // Route 119's fishing spot is one of Emerald's Feebas tiles (generation.ts's Hoenn feebas).
           if (spot.id === 'Route119:f') got.add(349);
         }
       });

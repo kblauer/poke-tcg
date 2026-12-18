@@ -782,8 +782,8 @@ AREAS = [
     # walk), each opened by the road area the run first passes it from; the Battle Zone, Routes 224 to 230, Victory Road's
     # back, Sendoff Spring, Turnback Cave and Snowpoint Temple, the game's after the League, by the Pokémon League (the
     # Beacon Badge: areaOpen), and Mt. Coronet's way up to Spear Pillar by Snowpoint Gym, as the story has it (mine, to check
-    # with the user). Places with the same table in every room (the Solaceon Ruins' Unown rooms, Turnback Cave's) walk
-    # their main rooms only, and the Ruin Maniac's cave its last stage (Maniac Tunnel: its stages are one cave dug further).
+    # with the user). Every room of a place is walked, even where they share a table (the user's, 2026-12-18: the Solaceon
+    # Ruins' Unown rooms, Turnback Cave's rooms, each stage of the Ruin Maniac's cave as it's dug further).
     # (Lake Verity as it is after the starter's scene, its water by its shore: the map the game shows from then on.)
     optional('lake-verity', 'Lake Verity', 'dungeon', 'route-201', [leg(['MAP_LAKE_VERITY_GALACTIC'], warp('MAP_LAKE_VERITY_GALACTIC', 'MAP_VERITY_LAKEFRONT'), None, surf=True)]),
     optional('oreburgh-mine', 'Oreburgh Mine', 'dungeon', 'oreburgh-city', [leg(['MAP_OREBURGH_MINE_B1F', 'MAP_OREBURGH_MINE_B2F'], warp('MAP_OREBURGH_MINE_B1F', 'MAP_OREBURGH'), None, surf=True)]),
@@ -797,10 +797,12 @@ AREAS = [
     optional('wayward-cave', 'Wayward Cave', 'dungeon', 'route-206', [leg(['MAP_WAYWARD_CAVE_1F'], warp('MAP_WAYWARD_CAVE_1F', 1), None), leg(['MAP_WAYWARD_CAVE_1F', 'MAP_WAYWARD_CAVE_B1F'], warp('MAP_WAYWARD_CAVE_1F', 0), None, via=('MAP_WAYWARD_CAVE_B1F',))]),
     optional('lost-tower', 'Lost Tower', 'dungeon', 'route-209', [leg([f'MAP_ROUTE_209_LOST_TOWER_{f}F' for f in range(1, 6)], warp('MAP_ROUTE_209_LOST_TOWER_1F', 'MAP_ROUTE_209'), None)]),
     optional('solaceon-ruins', 'Solaceon Ruins', 'dungeon', 'solaceon-town', [
-        leg(['MAP_SOLACEON_RUINS_1F_MAIN_ROOM', 'MAP_SOLACEON_RUINS_B1F_MAIN_ROOM', 'MAP_SOLACEON_RUINS_B2F_MAIN_ROOM', 'MAP_SOLACEON_RUINS_B3F_MAIN_ROOM_1', 'MAP_SOLACEON_RUINS_B3F_MAIN_ROOM_2', 'MAP_SOLACEON_RUINS_B4F_MAIN_ROOM'],
+        leg(['MAP_SOLACEON_RUINS_1F_MAIN_ROOM', 'MAP_SOLACEON_RUINS_B1F_MAIN_ROOM', 'MAP_SOLACEON_RUINS_B2F_MAIN_ROOM', 'MAP_SOLACEON_RUINS_B3F_MAIN_ROOM_1', 'MAP_SOLACEON_RUINS_B3F_MAIN_ROOM_2', 'MAP_SOLACEON_RUINS_B4F_MAIN_ROOM']
+            + ['MAP_SOLACEON_RUINS_1F_ROOM_1', 'MAP_SOLACEON_RUINS_1F_ROOM_2'] + [f'MAP_SOLACEON_RUINS_B{f}F_ROOM_{r}' for f, rooms in ((1, 2), (2, 2), (3, 3), (4, 3)) for r in range(1, rooms + 1)],
             warp('MAP_SOLACEON_RUINS_1F_MAIN_ROOM', 'MAP_SOLACEON'), None, via=('MAP_SOLACEON_RUINS_B4F_MAIN_ROOM',))]),
-    # (Through to the Solaceon Ruins' 2F, where it comes out.)
-    optional('maniac-tunnel', 'Maniac Tunnel', 'dungeon', 'route-214', [leg(['MAP_RUIN_MANIAC_CAVE_STAGE_3', 'MAP_SOLACEON_RUINS_2F'], warp('MAP_RUIN_MANIAC_CAVE_STAGE_3', 'MAP_ROUTE_214'), None, via=('MAP_SOLACEON_RUINS_2F',))]),
+    # (Its last stage through to the Solaceon Ruins' 2F, where it comes out; then its first two, as the Ruin Maniac digs.)
+    optional('maniac-tunnel', 'Maniac Tunnel', 'dungeon', 'route-214', [leg(['MAP_RUIN_MANIAC_CAVE_STAGE_3', 'MAP_SOLACEON_RUINS_2F'], warp('MAP_RUIN_MANIAC_CAVE_STAGE_3', 'MAP_ROUTE_214'), None, via=('MAP_SOLACEON_RUINS_2F',))]
+        + [leg([f'MAP_RUIN_MANIAC_CAVE_STAGE_{n}'], warp(f'MAP_RUIN_MANIAC_CAVE_STAGE_{n}', 'MAP_ROUTE_214'), None) for n in (1, 2)]),
     optional('lake-valor', 'Lake Valor', 'dungeon', 'route-214', [leg(['MAP_LAKE_VALOR'], warp('MAP_LAKE_VALOR', 3), None, surf=True)]),
     optional('great-marsh', 'Great Marsh', 'route', 'pastoria-city', [leg([f'MAP_GREAT_MARSH_AREA_{a}' for a in range(6, 0, -1)], warp('MAP_GREAT_MARSH_AREA_6', 0), None)]),
     optional('trophy-garden', 'Trophy Garden', 'route', 'route-212', [leg(['MAP_TROPHY_GARDEN'], warp('MAP_TROPHY_GARDEN', 0), None, surf=True)]),
@@ -816,7 +818,10 @@ AREAS = [
             via=('MAP_MOUNT_CORONET_6F',))]),
     optional('route-219', 'Routes 219, 220 and 221', 'route', 'sandgem-town', [leg(['MAP_ROUTE_219', 'MAP_ROUTE_220', 'MAP_ROUTE_221'], edge('MAP_ROUTE_219', 'up'), None, surf=True, via=('MAP_ROUTE_221',))]),
     optional('sendoff-spring', 'Sendoff Spring', 'dungeon', 'pokemon-league', [leg(['MAP_SPRING_PATH', 'MAP_SENDOFF_SPRING'], edge('MAP_SPRING_PATH', 'left'), None, via=('MAP_SENDOFF_SPRING',))]),
-    optional('turnback-cave', 'Turnback Cave', 'dungeon', 'pokemon-league', [leg(['MAP_TURNBACK_CAVE_RANDOM_ROOM_1'], warp('MAP_TURNBACK_CAVE_RANDOM_ROOM_1', 0), None)]),
+    # (Each room a leg: their doors lead on at random, by the game's script, so none leads to the next. Its Giratina room
+    # is left for the legendaries; its unused rooms and its 'empty' ones, with no door or anyone, out.)
+    optional('turnback-cave', 'Turnback Cave', 'dungeon', 'pokemon-league', [leg([m], warp(m, 0), None) for m in ['MAP_TURNBACK_CAVE_ENTRANCE', 'MAP_TURNBACK_CAVE_PILLAR_ROOM']
+        + [f'MAP_TURNBACK_CAVE_RANDOM_ROOM_{n}' for n in range(1, 19)]]),
     optional('snowpoint-temple', 'Snowpoint Temple', 'dungeon', 'pokemon-league', [leg(['MAP_SNOWPOINT_TEMPLE_1F'] + [f'MAP_SNOWPOINT_TEMPLE_B{f}F' for f in range(1, 6)], warp('MAP_SNOWPOINT_TEMPLE_1F', 'MAP_SNOWPOINT'), None, via=('MAP_SNOWPOINT_TEMPLE_B5F',))]),
     optional('victory-road-back', 'Victory Road (back) and Route 224', 'dungeon', 'pokemon-league', [
         leg(['MAP_VICTORY_ROAD_1F_BACK_1', 'MAP_VICTORY_ROAD_1F_BACK_2', 'MAP_VICTORY_ROAD_1F_BACK_3', 'MAP_ROUTE_224'], warp('MAP_VICTORY_ROAD_1F_BACK_1', 'MAP_VICTORY_ROAD_1F'), None, surf=True, via=('MAP_ROUTE_224',))]),
@@ -982,8 +987,9 @@ def mart_of(town, stores=None):
 
 
 # Map sections with no cell on the Town Map (inside another place in the game), as the place they're on (maps.ts's `section`).
-# (Turnback Cave, entered only from Sendoff Spring, as its place: its door would be Sendoff Spring's cell.)
-OFF_MAP = {'turnback-cave': 'sendoff-spring'}
+# (Turnback Cave, entered only from Sendoff Spring, as its place: its door would be Sendoff Spring's cell. The Ruin Maniac's
+# cave's first stages as Maniac Tunnel's, its last: the same door on Route 214.)
+OFF_MAP = {'turnback-cave': 'sendoff-spring', 'ruin-maniac-cave': 'maniac-tunnel'}
 
 
 def js(v):

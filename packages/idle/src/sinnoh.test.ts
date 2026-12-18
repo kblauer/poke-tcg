@@ -235,7 +235,7 @@ describe("Sinnoh's places off the main road", () => {
   it('put every extra slot on a table some wild grind paces or fishes on', () => {
     const tables = sinnoh(() => new Set(areas().flatMap((_, i) => wildSpots(i).flatMap((s) => (s.fish ? ['oldRod', 'goodRod', 'superRod'] : [s.water ? 'water' : 'land']).map((k) => `${mapView(s.map).encounters}:${k}`)))));
     const extras = Object.entries(ENCOUNTERS).flatMap(([key, t]) => (['land', 'water', 'oldRod', 'goodRod', 'superRod'] as const).filter((k) => t[k]?.extra).map((k) => `${key}:${k}`));
-    expect(extras.length).toBe(21);
+    expect(extras.length).toBe(18);
     for (const e of extras) expect(tables.has(e), e).toBe(true);
   });
 
@@ -254,6 +254,8 @@ describe("Sinnoh's places off the main road", () => {
       areas().forEach((_, i) => {
         for (const spot of wildSpots(i)) {
           const t = generation().encounters[mapView(spot.map).encounters]!;
+          // Mt. Coronet B1F's fishing spot is one of Diamond's Feebas tiles (generation.ts's Sinnoh `feebas`).
+          if (spot.id === 'MountCoronetB1f:f') got.add(349);
           for (const table of spot.fish ? [t.oldRod, t.goodRod, t.superRod] : [spot.water ? t.water : t.land])
             for (const list of [table?.mons, table?.morning, table?.night, table?.extra, ...Object.values(table?.soulSilver ?? {}).map((d) => d.map(([, ...s]) => s))]) for (const [, , id] of list ?? []) got.add(id);
         }
@@ -261,6 +263,35 @@ describe("Sinnoh's places off the main road", () => {
       const from = new Map(generation().species.flatMap((s) => s.evolutions.map((e) => [e.into, s.id] as const)));
       const had = (id: number): boolean => got.has(id) || (from.has(id) && had(from.get(id)!));
       expect(SINNOH_DEX.filter((id) => !had(id)).map((id) => SPECIES[id - 1]!.name)).toEqual(['Uxie', 'Mesprit', 'Azelf', 'Dialga', 'Palkia', 'Manaphy']);
+    });
+  });
+
+  // Mt. Coronet B1F's spot is one of Diamond's Feebas tiles (the user's, 2026-12-18, as Hoenn's Route 119): half the
+  // bites Feebas at 10–20; no other map's.
+  it("fishes Feebas at Mt. Coronet B1F's spot half the time, and nowhere else", () => {
+    sinnoh(() => {
+      const spots = (id: string) => wildSpots(index(id)).filter((s) => s.fish);
+      const fished = (area: string, map: string) => {
+        const spot = spots(area).find((s) => s.map === map)!;
+        expect(spot, map).toBeDefined();
+        const base = createIdleRun({ species: 393 }, 7, 4);
+        let s: IdleState = { ...base, area: index('snowpoint-city'), phase: 'town', reached: index('snowpoint-city'), badges: ['Coal', 'Forest', 'Cobble', 'Fen', 'Relic', 'Mine'], party: [{ ...base.party[0]!, level: 60 }] };
+        const r = applyIdleAction(s, { type: 'GRIND_AT', area: index(area), kind: 'wild', spot: spot.id });
+        if (!r.ok) throw new Error(r.error);
+        s = r.state;
+        const foes: { species: number; level: number }[] = [];
+        for (let i = 0; i < 60; i++) {
+          const next = simulateSegment(s, { ...DEFAULT_IDLE_SETTINGS, autoGrind: false, autoCatch: 'off' }, new Set())!;
+          for (const e of next.segment.events) if (e.t === 'battle') foes.push(e.foes[0]!);
+          s = next.state;
+        }
+        return foes;
+      };
+      const feebas = fished('route-211', 'MountCoronetB1f').filter((f) => f.species === 349);
+      expect(feebas.length).toBeGreaterThan(15);
+      expect(feebas.length).toBeLessThan(45);
+      for (const f of feebas) expect(f.level >= 10 && f.level <= 20).toBe(true);
+      expect(fished('route-218', 'Route218').some((f) => f.species === 349)).toBe(false);
     });
   });
 
