@@ -4,6 +4,10 @@ town_map_graphics.order).
 
 - The picture: apps/web/public/idle/gen4/town-map/sinnoh.png, the region (22.NSCR) with its roads and towns (24.NSCR) over
   it, in 19.NCGR's tiles and 0.NCLR, cut to the map inside its frame, above its bar (CROP).
+- The towns and cities over it: the Fly destinations' blocks (16.NCGR's cells, 17.NCER, one a shape) as the map draws
+  them once reached, a town's in 2.NCLR's palette 6 (blue), a city's (and the Battleground's, Pal Park's, Victory Road's
+  and the Pokémon League's) in its palette 7 (red), at FLY (pokeplatinum's fly_locations.c's sFlyLocations: Platinum's
+  table, Diamond's places).
 - The player's icons: 10.NCGR's cells (11.NCER) 0 and 1 in 2.NCLR: lucas.png and dawn.png, 16x16.
 - packages/idle/src/data/gen4/town-map.ts: the places, each a map section (maps.ts's `section`) with its name
   (narc_0382.gmm's line of that section), its cells and the run's areas there (as johto_town_map.py's). A cell is one of
@@ -29,6 +33,17 @@ CROP = (20, 0, 236, 168)  # Less the screen's white edges.
 CELL, X0, Y0 = 7, 25, -34
 GRID_W = GRID_H = 30
 # Mt. Coronet, where the map draws it (it's inside the mountain, no cells of the overworld's: its doors are on the routes').
+# The Fly destinations' blocks: (shape, red, x, y), the x and y (TOWN_MAP_GRID_SPACING * cell + offset) before the grid's
+# (X0, Y0); shapes 0 1x1, 1 tall, 2 2x2, 3 and 4 L-shaped, 5 wide, 6 small (fly_locations.c's TownMapFlyLocationShape).
+FLY = {
+    'twinleaf-town': (0, 0, 21, 189), 'sandgem-town': (0, 0, 35, 182), 'floaroma-town': (1, 0, 35, 136),
+    'solaceon-town': (5, 0, 122, 140), 'celestic-town': (0, 0, 98, 112), 'survival-area': (0, 0, 140, 70),
+    'resort-area': (0, 0, 175, 98), 'jubilife-city': (2, 1, 31, 164), 'canalave-city': (1, 1, 7, 157),
+    'oreburgh-city': (4, 1, 60, 164), 'eterna-city': (3, 1, 66, 115), 'hearthome-city': (2, 1, 101, 150),
+    'pastoria-city': (2, 1, 129, 178), 'veilstone-city': (2, 1, 150, 129), 'sunyshore-city': (2, 1, 185, 164),
+    'snowpoint-city': (1, 1, 77, 45), 'fight-area': (5, 1, 137, 91), 'pal-park': (6, 1, 63, 196),
+    'victory-road': (6, 1, 182, 126), 'pokemon-league': (0, 1, 182, 119),
+}
 DRAWN = {'mt-coronet': [(12, y, 'map') for y in range(12, 19)] + [(11, y, 'map') for y in range(19, 23)]}
 
 
@@ -53,6 +68,13 @@ def pictures():
     pal, tiles = nitro.nclr(gfx(0, 'NCLR')), nitro.ncgr(gfx(19, 'NCGR'))
     im = nitro.draw_screen(nitro.nscr(gfx(22, 'NSCR')), tiles, pal)
     im.alpha_composite(nitro.draw_screen(nitro.nscr(gfx(24, 'NSCR')), tiles, pal))
+    # 2.NCLR's header gives one palette, but the block holds all 15 (the blocks' are 5, 6 and 7): read it whole.
+    block = nitro.blocks(nitro.unpack(gfx(2, 'NCLR')))['TTLP']
+    sprites = [nitro.rgb555(int.from_bytes(block[i:i + 2], 'little')) for i in range(16, len(block) - 1, 2)]
+    cells, blocks = nitro.ncer(gfx(17, 'NCER')), nitro.ncgr(gfx(16, 'NCGR'))
+    for shape, red, x, y in FLY.values():
+        block_im, (ox, oy) = nitro.draw_cell(cells, shape, blocks, sprites, explicit=6 + red)
+        im.alpha_composite(block_im, (x + X0 - ox, y + Y0 - oy))
     im.crop(CROP).save(os.path.join(OUT_PNG, 'sinnoh.png'))
     cells, tiles, pal = nitro.ncer(gfx(11, 'NCER')), nitro.ncgr(gfx(10, 'NCGR')), nitro.nclr(gfx(2, 'NCLR'))
     for c, name in enumerate(('lucas', 'dawn')):
