@@ -602,6 +602,8 @@ const SINNOH_IDLE_SONGS: Record<string, Song> = Object.fromEntries(
       SEQ_D_01: 'Victory Road', SEQ_D_02: 'Eterna Forest', SEQ_D_04: 'Oreburgh Mine', SEQ_D_05: 'Oreburgh Gate',
       // Off the main road: the Old Chateau's (Sendoff Spring and Turnback Cave play it too), the Great Marsh's, Mt. Coronet's upper floors', Stark Mountain's.
       SEQ_D_03: 'Old Chateau', SEQ_D_SAFARI: 'Great Marsh', SEQ_D_MOUNT1: 'Mt. Coronet', SEQ_D_06: 'Stark Mountain',
+      // The legendaries' rooms: the lakes' caverns, Spear Pillar, the Hall of Origin (SEQ_AUS, the album's Arceus).
+      SEQ_D_RYAYHY: 'Lake Caverns', SEQ_D_MOUNT2: 'Spear Pillar', SEQ_AUS: 'Arceus',
     }),
   ].map(([k, title]) => [k, { game: 'Diamond, Pearl & Platinum', title }]),
 );

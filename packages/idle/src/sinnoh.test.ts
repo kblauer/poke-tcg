@@ -1,6 +1,7 @@
 import { rngFrom } from '@poke-tcg/campaign';
 import { describe, expect, it } from 'vitest';
-import { areaById, areas, isTown, mapView, type TownArea, type WalkArea } from './areas.js';
+import { existsSync } from 'node:fs';
+import { areaById, areas, isTown, legendOf, mapView, type TownArea, type WalkArea } from './areas.js';
 import { ABILITY_NAMES } from './data/gen4/abilities.js';
 import { SINNOH_COLLISION } from './data/gen4/collision.js';
 import { ENCOUNTERS } from './data/gen4/encounters.js';
@@ -11,7 +12,8 @@ import { SPECIES } from './data/gen4/species.js';
 import { TM_LEARNERS, TM_MOVES } from './data/gen4/tms.js';
 import { TRAINERS } from './data/gen4/trainers.js';
 import { generation, inGeneration } from './generation.js';
-import { applyIdleAction, catchUp, createIdleRun, DEFAULT_IDLE_SETTINGS, simulateSegment, starters, storeStock, tmShopOpen, wildSpots, type IdleState } from './idle.js';
+import { applyIdleAction, catchUp, createIdleRun, DEFAULT_IDLE_SETTINGS, legendError, simulateSegment, starters, storeStock, tmShopOpen, wildSpots, type IdleState } from './idle.js';
+import { townMapPlaces } from './town-map.js';
 import { createMon } from './mon.js';
 import type { EncounterSlots } from './types.js';
 
@@ -204,11 +206,12 @@ describe("Sinnoh's run", () => {
 describe("Sinnoh's places off the main road", () => {
   const index = (id: string) => sinnoh(() => areas().findIndex((a) => a.id === id));
   const road = sinnoh(() => areas().filter((a) => !('opens' in a && a.opens)));
-  const off = walks.filter((a) => a.opens);
+  const off = walks.filter((a) => a.opens && !a.legend);
+  const legends = walks.filter((a) => a.legend);
 
   it('follow the road, each opened by a road area (the game\'s after-League places by the Pokémon League)', () => {
-    expect(off.length).toBe(sinnoh(() => areas().length) - road.length);
-    for (const a of off) expect(index(a.opens!), a.id).toBeGreaterThanOrEqual(0), expect(index(a.opens!), a.id).toBeLessThan(road.length);
+    expect(off.length + legends.length).toBe(sinnoh(() => areas().length) - road.length);
+    for (const a of [...off, ...legends]) expect(index(a.opens!), a.id).toBeGreaterThanOrEqual(0), expect(index(a.opens!), a.id).toBeLessThan(road.length);
     expect(off.map((a) => [a.id, a.opens])).toEqual([
       ['lake-verity', 'route-201'], ['oreburgh-mine', 'oreburgh-city'], ['oreburgh-gate-b1f', 'oreburgh-gate'], ['valley-windworks', 'route-205'], ['fuego-ironworks', 'route-205'],
       ['old-chateau', 'eterna-forest'], ['wayward-cave', 'route-206'], ['lost-tower', 'route-209'], ['solaceon-ruins', 'solaceon-town'], ['maniac-tunnel', 'route-214'], ['lake-valor', 'route-214'],
@@ -247,7 +250,7 @@ describe("Sinnoh's places off the main road", () => {
     ...[451, 452, 453, 454, 455, 223, 224, 456, 457, 72, 73, 349, 350, 458, 226, 459, 460, 215, 461, 480, 481, 482, 483, 484, 490],
   ];
 
-  it('offer every Sinnoh Pokédex Pokémon but the legendaries and Manaphy: wild, extra slots, fished, the starters, or evolving from one', () => {
+  it('offer every Sinnoh Pokédex Pokémon but Manaphy: wild, extra slots, fished, the starters, the legendaries, or evolving from one', () => {
     sinnoh(() => {
       expect(new Set(SINNOH_DEX).size).toBe(151);
       const got = new Set<number>(starters());
@@ -262,7 +265,11 @@ describe("Sinnoh's places off the main road", () => {
       });
       const from = new Map(generation().species.flatMap((s) => s.evolutions.map((e) => [e.into, s.id] as const)));
       const had = (id: number): boolean => got.has(id) || (from.has(id) && had(from.get(id)!));
-      expect(SINNOH_DEX.filter((id) => !had(id)).map((id) => SPECIES[id - 1]!.name)).toEqual(['Uxie', 'Mesprit', 'Azelf', 'Dialga', 'Palkia', 'Manaphy']);
+      areas().forEach((_, i) => {
+        const legend = legendOf(i);
+        if (legend) got.add(legend.species);
+      });
+      expect(SINNOH_DEX.filter((id) => !had(id)).map((id) => SPECIES[id - 1]!.name)).toEqual(['Manaphy']);
     });
   });
 
@@ -292,6 +299,46 @@ describe("Sinnoh's places off the main road", () => {
       expect(feebas.length).toBeLessThan(45);
       for (const f of feebas) expect(f.level >= 10 && f.level <= 20).toBe(true);
       expect(fished('route-218', 'Route218').some((f) => f.species === 349)).toBe(false);
+    });
+  });
+
+  // The legendaries (the user's, 2026-12-18): from the Beacon Badge, at Diamond's scripts' levels (Mesprit's roaming one),
+  // walked up to, meeting nothing on the way, their sprites drawn; not Cresselia, Manaphy or Phione.
+  it('put the legendary Pokémon where Diamond has them, at its levels, walked up to', () => {
+    expect(legends.map((a) => [a.id, a.legend!.species, a.legend!.level, a.opens])).toEqual([
+      ['uxie', 480, 50, 'pokemon-league'], ['mesprit', 481, 50, 'pokemon-league'], ['azelf', 482, 50, 'pokemon-league'],
+      ['dialga', 483, 47, 'pokemon-league'], ['palkia', 484, 47, 'pokemon-league'], ['giratina', 487, 70, 'pokemon-league'],
+      ['heatran', 485, 70, 'pokemon-league'], ['regigigas', 486, 70, 'pokemon-league'], ['darkrai', 491, 40, 'pokemon-league'],
+      ['shaymin', 492, 30, 'pokemon-league'], ['arceus', 493, 80, 'pokemon-league'],
+    ]);
+    for (const a of legends) {
+      const leg = a.legs[0]!;
+      expect(leg.track.every(([, , , , tile]) => tile[0] === '.'), a.id).toBe(true);
+      const [, x, y] = leg.track.at(-1)!;
+      expect(Math.abs(x - a.legend!.x) + Math.abs(y - a.legend!.y), a.id).toBe(1);
+      expect(existsSync(new URL(`../../../apps/web/public/overworld/${a.legend!.sprite}.png`, import.meta.url)), a.legend!.sprite).toBe(true);
+      expect(sinnoh(() => townMapPlaces().some((p) => p.areas.includes(a.id))), a.id).toBe(true);
+    }
+  });
+
+  it('open the legendaries with the Beacon Badge, and send a run back to the Pokémon League after one', () => {
+    sinnoh(() => {
+      const base = createIdleRun({ species: 387 }, 4, 4);
+      const badges = ['Coal', 'Forest', 'Cobble', 'Fen', 'Relic', 'Mine', 'Icicle', 'Beacon'];
+      const sunyshore: IdleState = { ...base, area: index('sunyshore-city'), phase: 'town', reached: index('sunyshore-city'), badges: badges.slice(0, 7) };
+      expect(legendError(sunyshore, index('heatran'))).toBe('Win the Beacon Badge first');
+      const league: IdleState = { ...base, area: index('pokemon-league'), phase: 'town', reached: index('pokemon-league'), badges, party: [{ ...base.party[0]!, level: 100 }] };
+      const r = applyIdleAction(league, { type: 'LEGEND', area: index('shaymin') });
+      if (!r.ok) throw new Error(r.error);
+      let s = r.state;
+      const foes: { species: number; level: number }[] = [];
+      for (let i = 0; i < 10 && s.phase !== 'town'; i++) {
+        const next = simulateSegment(s, DEFAULT_IDLE_SETTINGS, new Set())!;
+        for (const e of next.segment.events) if (e.t === 'battle') foes.push(e.foes[0]!);
+        s = next.state;
+      }
+      expect(foes).toEqual([{ species: 492, level: 30 }]);
+      expect(s).toMatchObject({ area: index('pokemon-league'), phase: 'town' });
     });
   });
 
