@@ -730,26 +730,42 @@ export function runLegendOf(state: Pick<IdleState, 'eon'>, index: number) {
 
 /**
  * Why the Town Map can't send the run to an area's legendary Pokémon (LEGEND), or null: one there (runLegendOf), the
- * region's last badge won (its `opens`, the League town, opens it with that badge: areaOpen), not beaten nor caught in
- * this run yet, and not on the way to it already.
+ * region's last badge won (its `opens`, the League town, opens it with that badge: areaOpen; another road area, the badge
+ * won before it: Sinnoh's lake trio, Dialga and Palkia, from the Icicle Badge), not beaten nor caught in this run yet,
+ * and not on the way to it already.
  */
 export function legendError(state: Pick<IdleState, 'reached' | 'area' | 'loop' | 'badges' | 'legends' | 'phase' | 'eon'>, index: number): string | null {
   const legend = runLegendOf(state, index);
   if (!legend) return 'No legendary Pokémon there';
-  if (!areaOpen(index, reachedArea(state), state.badges)) return `Win the ${badgeList().at(-1)} Badge first`;
+  if (!areaOpen(index, reachedArea(state), state.badges)) return `Win the ${legendBadge(index)} Badge first`;
   if (state.legends?.includes(legend.species)) return `${species(legend.species).name} is gone`;
   if (state.phase === 'walking' && state.area === index) return 'On the way there';
   return null;
 }
 
+/** The badge that opens a legendary Pokémon's area: the region's last, or the last won before its `opens` (areaOpen). */
+function legendBadge(index: number): string {
+  const opens = (areas()[index] as WalkArea).opens;
+  if (!opens || opens === generation().league.town) return badgeList().at(-1)!;
+  return areas().slice(0, areaIndex(opens)).filter((a): a is WalkArea => a.kind === 'gym').at(-1)!.badge!;
+}
+
 /**
  * After a legendary Pokémon's battle, or a Stop on the way to it (the user's): back to the region's League town (the
  * Indigo Plateau, Ever Grande City), its choices waiting; before the run has reached it (open from the last badge on,
- * areaOpen), the last gym's town instead, so Victory Road isn't skipped.
+ * areaOpen), the last gym's town instead, so Victory Road isn't skipped. One opened before the last badge (Sinnoh's
+ * lake trio, Dialga and Palkia; the user's, 2026-12-18): the furthest town the run has reached, so no road is skipped.
  */
 function leaveLegend(state: IdleState, events: SegmentEvent[]) {
   delete state.loop;
   delete state.stopped;
+  const opens = (areas()[state.area] as WalkArea).opens;
+  if (opens && opens !== generation().league.town) {
+    let town = reachedArea(state);
+    while (town > 0 && !isTown(areas()[town]!)) town--;
+    enterArea(state, town, events);
+    return;
+  }
   const lastGym = areas().filter((a): a is WalkArea => a.kind === 'gym').at(-1)!;
   enterArea(state, reachedArea(state) >= leagueTown() ? leagueTown() : areaIndex(lastGym.town!), events);
 }

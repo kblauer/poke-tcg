@@ -678,7 +678,7 @@ def town(area_id, name, m, gym=None, **kw):
     return {'id': area_id, 'name': name, 'kind': 'town', 'map': m, 'gym': gym, **kw}
 
 
-def legend(area_id, name, m, dex, level, sprite, model, steps=4, surf=False):
+def legend(area_id, name, m, dex, level, sprite, model, steps=4, surf=False, opens='pokemon-league'):
     """A legendary Pokémon (WalkArea.legend, kanto_areas.py's): once the run reaches the Pokémon League, picked on the Town
     Map; the run walks `steps` tiles up to it where the game has it, meeting nothing on the way, and battles it at
     Diamond's level. (None yet: a later step, as Johto's and Hoenn's were.)"""
@@ -703,7 +703,7 @@ def legend(area_id, name, m, dex, level, sprite, model, steps=4, surf=False):
     ahead = lambda n: (n[0] - x) * dx + (n[1] - y) * dy
     far = [n for n, d in dist.items() if d == steps and ahead(n) > 0] or [max((n for n in dist if ahead(n) > 0), key=dist.get)]
     start = min(far, key=lambda n: (abs((n[0] - x) * dy) + abs((n[1] - y) * dx), -ahead(n), n))
-    return {'id': area_id, 'name': name, 'kind': 'dungeon', 'opens': 'pokemon-league',
+    return {'id': area_id, 'name': name, 'kind': 'dungeon', 'opens': opens,
             'legend': {'species': dex, 'level': level, 'map': 0, 'x': x, 'y': y, 'face': face, 'sprite': 'dp/' + model},
             'legs': [leg([m], (m, 'tile', *start), (m, 'tile', *stand), no_wild=True, surf=surf, blocked={m: [(x, y)]})]}
 
@@ -832,18 +832,21 @@ AREAS = [
     optional('stark-mountain', 'Route 227 and Stark Mountain', 'dungeon', 'pokemon-league', [
         leg(['MAP_STARK_MOUNTAIN_INTERIOR_1', 'MAP_STARK_MOUNTAIN_EXTERIOR', 'MAP_ROUTE_227'], warp('MAP_STARK_MOUNTAIN_INTERIOR_1', 'MAP_STARK_MOUNTAIN_EXTERIOR'), edge('MAP_ROUTE_227', 'down'), surf=True)]),
     optional('route-228', 'Routes 228, 229 and 230', 'route', 'pokemon-league', [leg(['MAP_ROUTE_228', 'MAP_ROUTE_229', 'MAP_ROUTE_230'], warp('MAP_ROUTE_228', 'MAP_ROUTE_228_ROUTE_226_GATEHOUSE'), edge('MAP_ROUTE_230', 'left'), surf=True)]),
-    # The legendary Pokémon (the user's, 2026-12-18: Kanto's, Johto's and Hoenn's rule), from the Beacon Badge: walked up to
+    # The legendary Pokémon (the user's, 2026-12-18: Kanto's, Johto's and Hoenn's rule), from the Beacon Badge (the lake
+    # trio, Dialga and Palkia earlier, as the story allows, the user's: Spear Pillar's script, after the Icicle Badge and
+    # Team Galactic's HQ, clears the caverns' Uxie, Azelf and Mesprit flags and battles Dialga, and Verity Cavern's makes
+    # Mesprit roam; a run has no story flags, so from Route 222, the road's first area after the Icicle Badge): walked up to
     # where Diamond has them and battled once a run at its scripts' levels (ScrCmd_LegendaryBattle; Mesprit's roaming one,
     # Save_CreateRoamerByID's). Uxie, Mesprit and Azelf in their lakes' caverns (Mesprit roams in the game: where it's first
     # met, as Johto's beasts), Dialga and Palkia at Spear Pillar where its scene has them (Palkia Pearl's, as Hoenn's
     # Kyogre and Groudon both), Giratina in Turnback Cave's room, Heatran in Stark Mountain's deepest room, Regigigas on
     # Snowpoint Temple's B5F, and the events' Darkrai (Newmoon Island), Shaymin (Flower Paradise) and Arceus (the Hall
     # of Origin). Not Cresselia, Manaphy or Phione. Their sprites the game's (sppoke1 to sppoke12, sinnoh_people.py).
-    legend('uxie', 'Uxie (Acuity Cavern)', 'MAP_ACUITY_CAVERN', 480, 50, 'sppoke1', 'sppoke1'),
-    legend('mesprit', 'Mesprit (Verity Cavern)', 'MAP_VERITY_CAVERN', 481, 50, 'sppoke2', 'sppoke2'),
-    legend('azelf', 'Azelf (Valor Cavern)', 'MAP_VALOR_CAVERN', 482, 50, 'sppoke3', 'sppoke3'),
-    legend('dialga', 'Dialga (Spear Pillar)', 'MAP_MOUNT_CORONET_SPEAR_PILLAR', 483, 47, 'object-102', 'sppoke4'),
-    legend('palkia', 'Palkia (Spear Pillar)', 'MAP_MOUNT_CORONET_SPEAR_PILLAR', 484, 47, 'object-102', 'sppoke5'),
+    legend('uxie', 'Uxie (Acuity Cavern)', 'MAP_ACUITY_CAVERN', 480, 50, 'sppoke1', 'sppoke1', opens='route-222'),
+    legend('mesprit', 'Mesprit (Verity Cavern)', 'MAP_VERITY_CAVERN', 481, 50, 'sppoke2', 'sppoke2', opens='route-222'),
+    legend('azelf', 'Azelf (Valor Cavern)', 'MAP_VALOR_CAVERN', 482, 50, 'sppoke3', 'sppoke3', opens='route-222'),
+    legend('dialga', 'Dialga (Spear Pillar)', 'MAP_MOUNT_CORONET_SPEAR_PILLAR', 483, 47, 'object-102', 'sppoke4', opens='route-222'),
+    legend('palkia', 'Palkia (Spear Pillar)', 'MAP_MOUNT_CORONET_SPEAR_PILLAR', 484, 47, 'object-102', 'sppoke5', opens='route-222'),
     legend('giratina', 'Giratina (Turnback Cave)', 'MAP_TURNBACK_CAVE_GIRATINA_ROOM', 487, 70, 'sppoke10', 'sppoke10'),
     legend('heatran', 'Heatran (Stark Mountain)', 'MAP_STARK_MOUNTAIN_INTERIOR_3', 485, 70, 'sppoke11', 'sppoke11'),
     legend('regigigas', 'Regigigas (Snowpoint Temple)', 'MAP_SNOWPOINT_TEMPLE_B5F', 486, 70, 'sspoke12', 'sppoke12'),

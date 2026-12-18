@@ -306,8 +306,8 @@ describe("Sinnoh's places off the main road", () => {
   // walked up to, meeting nothing on the way, their sprites drawn; not Cresselia, Manaphy or Phione.
   it('put the legendary Pokémon where Diamond has them, at its levels, walked up to', () => {
     expect(legends.map((a) => [a.id, a.legend!.species, a.legend!.level, a.opens])).toEqual([
-      ['uxie', 480, 50, 'pokemon-league'], ['mesprit', 481, 50, 'pokemon-league'], ['azelf', 482, 50, 'pokemon-league'],
-      ['dialga', 483, 47, 'pokemon-league'], ['palkia', 484, 47, 'pokemon-league'], ['giratina', 487, 70, 'pokemon-league'],
+      ['uxie', 480, 50, 'route-222'], ['mesprit', 481, 50, 'route-222'], ['azelf', 482, 50, 'route-222'],
+      ['dialga', 483, 47, 'route-222'], ['palkia', 484, 47, 'route-222'], ['giratina', 487, 70, 'pokemon-league'],
       ['heatran', 485, 70, 'pokemon-league'], ['regigigas', 486, 70, 'pokemon-league'], ['darkrai', 491, 40, 'pokemon-league'],
       ['shaymin', 492, 30, 'pokemon-league'], ['arceus', 493, 80, 'pokemon-league'],
     ]);
@@ -321,7 +321,32 @@ describe("Sinnoh's places off the main road", () => {
     }
   });
 
-  it('open the legendaries with the Beacon Badge, and send a run back to the Pokémon League after one', () => {
+  // The user's (2026-12-18): the lake trio, Dialga and Palkia as the story allows (after Spear Pillar, past the Icicle
+  // Badge: from Route 222), a battle's end back to the furthest town reached, no road skipped.
+  it('open the lake trio, Dialga and Palkia after the Icicle Badge, and send a run back to its furthest town after one', () => {
+    sinnoh(() => {
+      const base = createIdleRun({ species: 390 }, 4, 4);
+      const badges = ['Coal', 'Forest', 'Cobble', 'Fen', 'Relic', 'Mine', 'Icicle'];
+      const gym: IdleState = { ...base, area: index('snowpoint-city'), phase: 'town', reached: index('snowpoint-gym'), badges: badges.slice(0, 6) };
+      expect(legendError(gym, index('dialga'))).toBe('Win the Icicle Badge first');
+      expect(legendError({ ...gym, reached: index('route-222'), badges }, index('heatran'))).toBe('Win the Beacon Badge first');
+      const after: IdleState = { ...gym, reached: index('route-222'), badges, party: [{ ...base.party[0]!, level: 100 }] };
+      expect(legendError(after, index('dialga'))).toBeNull();
+      const r = applyIdleAction(after, { type: 'LEGEND', area: index('uxie') });
+      if (!r.ok) throw new Error(r.error);
+      let s = r.state;
+      const foes: { species: number; level: number }[] = [];
+      for (let i = 0; i < 10 && s.phase !== 'town'; i++) {
+        const next = simulateSegment(s, DEFAULT_IDLE_SETTINGS, new Set())!;
+        for (const e of next.segment.events) if (e.t === 'battle') foes.push(e.foes[0]!);
+        s = next.state;
+      }
+      expect(foes).toEqual([{ species: 480, level: 50 }]);
+      expect(s).toMatchObject({ area: index('snowpoint-city'), phase: 'town', reached: index('route-222') });
+    });
+  });
+
+  it('open the others with the Beacon Badge, and send a run back to the Pokémon League after one', () => {
     sinnoh(() => {
       const base = createIdleRun({ species: 387 }, 4, 4);
       const badges = ['Coal', 'Forest', 'Cobble', 'Fen', 'Relic', 'Mine', 'Icicle', 'Beacon'];
