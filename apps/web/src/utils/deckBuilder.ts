@@ -26,7 +26,18 @@ export const CARD_KINDS: { value: CardKind; label: string }[] = [
   { value: 'ENERGY', label: 'Energy' },
 ];
 
+/** The kinds of card the "only" toggles pick out (ACE SPEC, Stadium, Pokémon Tool): flags of the catalog's cards. */
+export type SpecialKind = 'aceSpec' | 'stadium' | 'tool';
+
+/** The ACE SPEC, Stadium and Pokémon Tool toggles, in this order. */
+export const SPECIAL_KINDS: { value: SpecialKind; label: string; title: string }[] = [
+  { value: 'aceSpec', label: 'ACE SPEC', title: 'Only ACE SPEC cards (1 a deck)' },
+  { value: 'stadium', label: 'Stadium', title: 'Only Stadium cards' },
+  { value: 'tool', label: 'Pokémon Tool', title: 'Only Pokémon Tools' },
+];
+
 export interface DeckFilter {
+  /** Matched against the card's name, its attacks' names and its text (cards.texts). */
   search: string;
   /** The release sets to show (any of them); null is every set (`[]` is none). */
   sets: string[] | null;
@@ -50,6 +61,8 @@ export interface DeckFilter {
   reverseHolo: boolean;
   /** Only the account's favorite cards. */
   favorites: boolean;
+  /** Only cards of these kinds (any of them: SPECIAL_KINDS); none on says nothing. */
+  special: SpecialKind[];
   /** Show unlocked cards, or locked ones (both off, or both on, shows all; Unlocked on by default, the user's, 2026-12-13). */
   unlocked: boolean;
   locked: boolean;
@@ -69,6 +82,7 @@ export const EMPTY_DECK_FILTER: DeckFilter = {
   holoOnly: false,
   reverseHolo: false,
   favorites: false,
+  special: [],
   unlocked: true,
   locked: false,
 };
@@ -80,7 +94,9 @@ export const isHoloCard = (c: Pick<CatalogCard, 'holo' | 'galaxy' | 'holoEnergy'
 const cardType = (c: CatalogCard) => (c.kind === 'POKEMON' ? c.type : c.kind === 'ENERGY' ? c.energyType : null);
 
 /**
- * Cards matching the filters. The search (name or attack), sets, implemented or not, unlocked or locked and favorites apply to every card.
+ * Cards matching the filters. The search (name, attack or text: `texts`, cards.texts folded by foldTexts, names only
+ * until they're loaded), sets, implemented or not, unlocked or locked, favorites and the ACE SPEC, Stadium and Pokémon
+ * Tool toggles apply to every card.
  * The kind toggles show those kinds (none on: every kind). The type toggles and the Pokémon filters only say
  * something about cards that have a type, or are Pokémon: a card they say nothing about (a Trainer for the
  * types, a Trainer or Energy for the Pokémon filters) still shows when its kind is toggled on, and is hidden
@@ -92,16 +108,18 @@ export function filterForDeck(
   f: DeckFilter,
   isLocked: (card: CatalogCard) => boolean = () => false,
   isFavorite: (cardId: string) => boolean = () => false,
+  texts?: ReadonlyMap<string, string>,
 ): CatalogCard[] {
   const search = foldText(f.search.trim());
   const pokemonFilters = f.stage !== null || f.minHp !== null || f.maxHp !== null || f.hasAbility;
   return cards.filter((c) => {
-    if (search && !matchesSearch(c, search)) return false;
+    if (search && !matchesSearch(c, search, texts?.get(c.id))) return false;
     if (f.sets && !f.sets.includes(c.setName)) return false;
     // Like the kind toggles: neither on shows every card.
     if ((f.implemented || f.notImplemented) && !(c.implemented ? f.implemented : f.notImplemented)) return false;
     if (f.holoOnly || f.reverseHolo ? !(c.reverseHolo ? f.reverseHolo : f.holoOnly && isHoloCard(c)) : c.reverseHolo) return false;
     if (f.favorites && !isFavorite(c.id)) return false;
+    if (f.special.length && !f.special.some((k) => c[k])) return false;
     if ((f.unlocked || f.locked) && !(isLocked(c) ? f.locked : f.unlocked)) return false;
     if (f.kinds.length && !f.kinds.includes(c.kind)) return false;
     const picked = f.kinds.includes(c.kind);

@@ -1,3 +1,5 @@
+import { isAceSpec } from '@poke-tcg/campaign';
+import { trainerEffect } from '@poke-tcg/game-engine';
 import { baseDamage, catalogRows, holoEnergyStyle, isBasicEnergyCard, isGalaxyFoil, isHolo, isImplemented, isReverseHolo, type CardData } from '../cards.js';
 import { publicProcedure, router } from '../trpc.js';
 import { holoTwins } from '../unlocks.js';
@@ -12,7 +14,29 @@ export const cardsRouter = router({
    * response is cacheable too (app.ts sets Cache-Control on this route).
    */
   list: publicProcedure.query(() => catalogList()),
+  /**
+   * Every card's text, for the deck builder's search (card id → its Trainer or Energy text, its powers' names and text
+   * and its attacks' text, one a line; cards with none left out). Apart from `list` because it's about 2 MB: the
+   * Collection asks for it only once something is typed in the search. Cacheable as `list` is (app.ts).
+   */
+  texts: publicProcedure.query(() => (texts ??= catalogTexts()).catch((e) => ((texts = undefined), Promise.reject(e)))),
 });
+
+let texts: Promise<Record<string, string>> | undefined;
+
+async function catalogTexts() {
+  const out: Record<string, string> = {};
+  for (const c of await catalogRows()) {
+    const data = c.data as CardData;
+    const lines = [data.effect, ...(data.abilities ?? []).flatMap((a) => [a.name, a.effect]), ...(data.attacks ?? []).map((a) => a.effect)].filter((t): t is string => !!t);
+    if (lines.length) out[c.id] = lines.join('\n');
+  }
+  return out;
+}
+
+/** A Trainer's kind by the engine's effect table, or TCGdex's `trainerType` for a card the engine doesn't play (TCGdex leaves the WOTC-era Stadiums and Tools unmarked, and calls Dual Ball a Stadium). */
+const trainerIs = (c: { id: string; kind: string; data: unknown }, kind: 'stadium' | 'tool') =>
+  c.kind === 'TRAINER' && (trainerEffect(c.id) ? !!trainerEffect(c.id)![kind] : (c.data as CardData).trainerType === (kind === 'stadium' ? 'Stadium' : 'Tool'));
 
 let listed: Promise<CatalogCard[]> | undefined;
 type CatalogCard = Awaited<ReturnType<typeof buildCatalogList>>[number];
@@ -51,11 +75,12 @@ async function buildCatalogList() {
         maxDamage: c.kind === 'POKEMON' ? Math.max(0, ...attacks.map((a) => baseDamage(a.damage))) : null,
         /** Attack names (Pokémon only), for the search. TCGdex leaves some unnamed (null); those are skipped. */
         attacks: attacks.flatMap((a) => (a.name ? [a.name] : [])),
-        /**
-         * A Stadium Trainer, for the search ("Stadium"). TCGdex doesn't list the Trainer type for these sets, so it's
-         * known by the rule every Stadium prints: discard it if another Stadium card comes into play.
-         */
-        stadium: c.kind === 'TRAINER' && /another Stadium card comes into play/i.test((c.data as CardData).effect ?? ''),
+        /** A Stadium Trainer, for the search ("Stadium") and the Stadium toggle (trainerIs). */
+        stadium: trainerIs(c, 'stadium'),
+        /** A Pokémon Tool, for the Tool toggle (trainerIs). */
+        tool: trainerIs(c, 'tool'),
+        /** An ACE SPEC card (1 a deck), for the ACE SPEC toggle. */
+        aceSpec: isAceSpec(c.id),
         rarity: c.rarity,
         holo: isHolo(c),
         /** Galaxy foil around the art instead of holofoil in it (see isGalaxyFoil). */
