@@ -61,6 +61,8 @@ export interface CardData {
   resistances?: { type: string; value: string | null }[] | null;
   /** WOTC era: Pokémon Powers (type "Pokemon Power"); e-Card era: Poké-Powers and Poké-Bodies. */
   abilities?: { name: string; type: string; effect: string }[] | null;
+  /** TCGdex's Trainer kind ("Item", "Supporter", "Stadium", "Tool"…); null on many older cards, so the engine's effect tables come first. */
+  trainerType?: string | null;
   /** Card text of Trainers and special Energy. */
   effect?: string | null;
   /** Pokémon: National Pokédex numbers (the first is the Pokémon's own). */

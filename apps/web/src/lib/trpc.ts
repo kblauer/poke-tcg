@@ -14,11 +14,11 @@ export const queryClient = new QueryClient({
 
 export const trpcClient = createTRPCClient<AppRouter>({
   links: [
-    // The card catalog (cards.list) is the same for everyone: asked for on its own, as a GET of its own path with no
+    // The card catalog (cards.list, and its texts, cards.texts) is the same for everyone: asked for on its own, as a GET of its own path with no
     // Authorization header, it gets the API's Cache-Control (app.ts) and the browser keeps it for an hour. Batched with
     // the per-user queries fired in the same tick, it never would be (issue #112).
     splitLink({
-      condition: (op) => op.path === 'cards.list',
+      condition: (op) => op.path === 'cards.list' || op.path === 'cards.texts',
       true: httpLink({ url: '/api/trpc' }),
       false: httpBatchLink({
         url: '/api/trpc',

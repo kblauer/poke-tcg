@@ -73,9 +73,15 @@ function searchText(card: Pick<CatalogCard, 'name' | 'attacks'>) {
   return text;
 }
 
-/** Whether the search text (already folded, foldText) is in the card's name or one of its attacks' names, or names it a Stadium. */
-export const matchesSearch = (card: Pick<CatalogCard, 'name' | 'attacks' | 'stadium'>, search: string) =>
-  searchText(card).includes(search) || (card.stadium && search.length >= 3 && STADIUM.startsWith(search));
+/**
+ * Whether the search text (already folded, foldText) is in the card's name or one of its attacks' names, or in its text
+ * (`text`: the card's line of cards.texts, folded; while those are loading, names only), or names it a Stadium.
+ */
+export const matchesSearch = (card: Pick<CatalogCard, 'name' | 'attacks' | 'stadium'>, search: string, text?: string) =>
+  searchText(card).includes(search) || !!text?.includes(search) || (card.stadium && search.length >= 3 && STADIUM.startsWith(search));
+
+/** cards.texts folded (foldText), for matchesSearch's `text`. */
+export const foldTexts = (texts: Record<string, string>) => new Map(Object.entries(texts).map(([id, text]) => [id, foldText(text)]));
 
 
 /**

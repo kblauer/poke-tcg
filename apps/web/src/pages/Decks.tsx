@@ -19,7 +19,7 @@ import { useSwipe } from '../hooks/useSwipe';
 import { useUnlocked } from '../hooks/useUnlocked';
 import { useWindowFill } from '../hooks/useWindowFill';
 import { useTRPC } from '../lib/trpc';
-import { isVersion, setGroups, type CatalogCard } from '../utils/cardList';
+import { foldTexts, isVersion, setGroups, type CatalogCard } from '../utils/cardList';
 import { EMPTY_DECK_FILTER, LOCKED_DECK_PROBLEM, cantAdd, changeCount, deckSize, energyGroup, filterForDeck, hasLockedCards, lockedWarning, missingCrafts, problemsOf, rarityUp, sortForDeck, type DeckEntry, type DeckFilter, type DeckSort } from '../utils/deckBuilder';
 import { preloadHolos } from '../utils/holoPreload';
 import { PAGE_WIDTH } from '../utils/layout';
@@ -253,7 +253,10 @@ export function DecksPage() {
   // The grid follows the filters a beat behind the typing (useDeferredValue): a keystroke shows at once, the whole catalog's
   // filtering, sorting and re-rendering comes after it rather than holding it up.
   const shownFilter = useDeferredValue(filter);
-  const results = useMemo(() => sortForDeck(filterForDeck(searchable, shownFilter, isLocked, favorites.isFavorite), sort), [searchable, shownFilter, sort, isLocked, favorites.isFavorite]);
+  // The cards' texts for the search (about 2 MB), fetched once something is typed: names and attacks match until then.
+  const cardTexts = useQuery({ ...trpc.cards.texts.queryOptions(), staleTime: Infinity, enabled: filter.search.trim() !== '' });
+  const texts = useMemo(() => cardTexts.data && foldTexts(cardTexts.data), [cardTexts.data]);
+  const results = useMemo(() => sortForDeck(filterForDeck(searchable, shownFilter, isLocked, favorites.isFavorite, texts), sort), [searchable, shownFilter, sort, isLocked, favorites.isFavorite, texts]);
   // The numbers of cards shown and in all: holo Energy and reverse holos are never counted (they're versions of other cards).
   const shownCount = useMemo(() => results.filter((c) => !isVersion(c)).length, [results]);
   const totalCount = useMemo(() => (catalog.data ?? []).filter((c) => !isVersion(c)).length, [catalog.data]);

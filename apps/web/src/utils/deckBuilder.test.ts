@@ -74,3 +74,23 @@ describe('the Holo and Reverse Holo filters', () => {
     expect(shown(true, true)).toEqual(['h', 'r']);
   });
 });
+
+describe('the search and the ACE SPEC, Stadium and Pokémon Tool filters', () => {
+  const trainer = (id: string, name: string, flags: Partial<CatalogCard>) => card(id, { name, kind: 'TRAINER', attacks: [], stadium: false, tool: false, aceSpec: false, ...flags });
+  const stadium = trainer('s', 'Ecogym', { stadium: true });
+  const tool = trainer('t', 'Float Stone', { tool: true });
+  const ace = trainer('a', 'Computer Search', { aceSpec: true });
+  const cards = [stadium, tool, ace, other];
+  const shown = (patch: Partial<typeof EMPTY_DECK_FILTER>, texts?: Map<string, string>) => filterForDeck(cards, { ...EMPTY_DECK_FILTER, unlocked: false, ...patch }, undefined, undefined, texts).map((c) => c.id);
+  it('show only the kinds toggled on, any of them', () => {
+    expect(shown({ special: ['stadium'] })).toEqual(['s']);
+    expect(shown({ special: ['tool', 'aceSpec'] })).toEqual(['t', 'a']);
+    expect(shown({ special: [] })).toEqual(['s', 't', 'a', 'o']);
+  });
+  it("finds the cards' text once it's loaded, names alone before", () => {
+    const texts = new Map([['t', 'the pokemon this card is attached to has no retreat cost.']]);
+    expect(shown({ search: 'Retreat Cost' })).toEqual([]);
+    expect(shown({ search: 'Retreat Cost' }, texts)).toEqual(['t']);
+    expect(shown({ search: 'raichu' }, texts)).toEqual(['o']);
+  });
+});

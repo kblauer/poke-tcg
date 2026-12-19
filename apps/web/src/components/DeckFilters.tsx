@@ -4,7 +4,7 @@ import type { EnergyType } from '@poke-tcg/game-engine';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { CARD_TYPES, type SetGroup } from '../utils/cardList';
 import { EnergyIcon } from './EnergyIcon';
-import { CARD_KINDS, DECK_SORTS, EMPTY_DECK_FILTER, POKEMON_STAGES, type CardKind, type DeckFilter, type DeckSort } from '../utils/deckBuilder';
+import { CARD_KINDS, DECK_SORTS, EMPTY_DECK_FILTER, POKEMON_STAGES, SPECIAL_KINDS, type CardKind, type DeckFilter, type DeckSort, type SpecialKind } from '../utils/deckBuilder';
 
 // Every control one height, so they line up wherever they sit.
 // The filters' inputs and toggles: the pixel font at its crisp 18px (`text-chip`, index.css) (agreed 2026-10-23).
@@ -92,9 +92,9 @@ function SetPicker({ groups, picked, onChange, className, compact }: { groups: S
 }
 
 /**
- * The deck builder's card search: name, sets (any number, SetPicker), sort, Unlocked and Locked toggles, Implemented and
+ * The deck builder's card search: name, attack or card text, sets (any number, SetPicker), sort, Unlocked and Locked toggles, Implemented and
  * Not implemented toggles, "holo" and "reverse holo", kind toggles
- * (Pokémon, Trainer, Energy), type toggles (a Pokémon's type or the Energy's, see filterForDeck) and the
+ * (Pokémon, Trainer, Energy), the ACE SPEC, Stadium and Pokémon Tool toggles, type toggles (a Pokémon's type or the Energy's, see filterForDeck) and the
  * Pokémon filters. `compact` (a phone, in its side panel): each filter, or pair of related ones, on a line of its own
  * under its name, the type toggles just their icons, and the whole thing scrolls.
  */
@@ -130,7 +130,7 @@ export function DeckFilters({
   const search = (
     <input
       type="search"
-      placeholder="Search by name or attack…"
+      placeholder="Search names, attacks and card text…"
       value={filter.search}
       onChange={(e) => set({ search: e.target.value })}
       className={`${input} ${compact ? 'w-full' : 'w-72 min-w-40 shrink'}`}
@@ -163,6 +163,7 @@ export function DeckFilters({
   const kinds = CARD_KINDS.map((k) =>
     toggleButton(k.label, filter.kinds.includes(k.value), `Show ${k.label === 'Energy' ? 'Energy' : `${k.label}s`} (with none on, every kind shows)`, () => set({ kinds: flip<CardKind>(filter.kinds, k.value) }), k.value),
   );
+  const special = SPECIAL_KINDS.map((k) => toggleButton(k.label, filter.special.includes(k.value), k.title, () => set({ special: flip<SpecialKind>(filter.special, k.value) }), k.value));
   const favorites = (
     <button
       key="favorites"
@@ -254,6 +255,7 @@ export function DeckFilters({
           </>,
         )}
         {line('Kind', kinds)}
+        {line('Trainer', special)}
         {line(
           'Only',
           <>
@@ -288,6 +290,7 @@ export function DeckFilters({
       <div className={group}>
         {favorites}
         {kinds}
+        {special}
         {holo}
       </div>
       {name('Type')}
