@@ -50,6 +50,13 @@ describe('Rarity up: basic Energy', () => {
     ]);
   });
 
+  it('never puts more of a holo Energy already in the deck than were pulled, and a second press changes nothing', () => {
+    const pulled = (id: string) => (id === newHolo.id ? 2 : 0);
+    const once = rarityUp([{ cardId: newFire.id, quantity: 10 }], ids, energyVersions, () => false, pulled);
+    expect(once).toEqual([{ cardId: newHolo.id, quantity: 2 }, { cardId: newFire.id, quantity: 8 }]);
+    expect(rarityUp(once, ids, energyVersions, () => false, pulled)).toEqual(once);
+  });
+
   it('changes nothing with no holo Energy pulled', () => {
     const deck = [{ cardId: oldFire.id, quantity: 4 }];
     expect(rarityUp(deck, ids, energyVersions, (c) => c.limitedCopies, () => 0)).toEqual(deck);

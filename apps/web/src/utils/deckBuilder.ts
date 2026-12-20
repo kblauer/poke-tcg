@@ -329,11 +329,21 @@ export function rarityUp(entries: DeckEntry[], byId: Map<string, CatalogCard>, v
       if (n) got.set(card.id, n);
       left -= n;
     }
-    for (const e of [...group].sort((a, b) => byRank(byId.get(a.cardId)!, byId.get(b.cardId)!))) {
-      const n = Math.min(left, e.quantity);
-      if (n) got.set(e.cardId, (got.get(e.cardId) ?? 0) + n);
-      left -= n;
+    // The rest back to the deck's own entries, never a counted card past the copies pulled (it may already have them all
+    // from above: a holo Energy already in the deck); only copies with nowhere else to go (a deck already over) go past.
+    const kept = [...group].sort((a, b) => byRank(byId.get(a.cardId)!, byId.get(b.cardId)!));
+    const given = new Map<DeckEntry, number>();
+    for (const capped of [true, false]) {
+      for (const e of kept) {
+        const card = byId.get(e.cardId)!;
+        const room = capped && card.limitedCopies ? Math.max(0, pulled(card.id) - (got.get(e.cardId) ?? 0)) : Infinity;
+        const n = Math.min(left, e.quantity - (given.get(e) ?? 0), room - (given.get(e) ?? 0));
+        if (n <= 0) continue;
+        given.set(e, (given.get(e) ?? 0) + n);
+        left -= n;
+      }
     }
+    for (const e of kept) if (given.get(e)) got.set(e.cardId, (got.get(e.cardId) ?? 0) + given.get(e)!);
     out.push(...[...got].map(([cardId, quantity]) => ({ cardId, quantity })));
   }
   return out;
