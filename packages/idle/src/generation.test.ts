@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { areas } from './areas.js';
 import { dexGen, dexSpecies, species } from './data.js';
 import { allGenerations, DEX_SIZE, generation, generationOf, inGeneration, perGeneration } from './generation.js';
-import { createIdleRun, DEFAULT_IDLE_SETTINGS, simulateSegment, starterOptions, type IdleState } from './idle.js';
+import { createIdleRun, DEFAULT_IDLE_SETTINGS, shinyLineStarts, simulateSegment, starterOptions, type IdleState } from './idle.js';
 import { isBaseForm } from './mon.js';
 
 describe('generations', () => {
@@ -75,5 +75,13 @@ describe.each(allGenerations().map((g) => [g.region, g] as const))("%s's species
       // So no evolved Pokémon is offered as a starter, whatever has been caught.
       expect(starterOptions(g.species.map((s) => s.id)).filter((id) => evolved.has(id))).toEqual([]);
     });
+  });
+});
+
+describe('shinyLineStarts', () => {
+  it("unlocks a shiny's whole line: its first stage, in the region's own line, from another region's species too (the user's, 2026-12-20)", () => {
+    inGeneration(2, () => expect(shinyLineStarts([208, 26])).toEqual([95, 172]));
+    inGeneration(1, () => expect(shinyLineStarts([208, 26, 25])).toEqual([25, 95]));
+    inGeneration(1, () => expect(starterOptions([...shinyLineStarts([208])])).toContain(95));
   });
 });

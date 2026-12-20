@@ -1,5 +1,5 @@
 import { prisma } from '@poke-tcg/db';
-import { buyUpgrade, starterSlots, START_MONEY, areas, applyIdleAction, areaIndex, generation, generationOf, IDLE_GENERATIONS, inGeneration, regionReady, isBaseForm, isOptional, catchUp, createIdleRun, cutSegment, cuts, DEFAULT_IDLE_SETTINGS, isTown, partyNotes, playing, reachedArea, simulateSegment, TOWN_WAIT_MS, starterOptions, starters, visitStore, withPending, type IdleGen, type IdleSettings, type IdleUpgrades, type Stats, type UpgradeId } from '@poke-tcg/idle';
+import { buyUpgrade, starterSlots, START_MONEY, areas, applyIdleAction, areaIndex, generation, generationOf, IDLE_GENERATIONS, inGeneration, regionReady, isOptional, catchUp, createIdleRun, cutSegment, cuts, DEFAULT_IDLE_SETTINGS, isTown, partyNotes, playing, reachedArea, simulateSegment, TOWN_WAIT_MS, shinyLineStarts, starterOptions, starters, visitStore, withPending, type IdleGen, type IdleSettings, type IdleUpgrades, type Stats, type UpgradeId } from '@poke-tcg/idle';
 import { idleBuyUpgradeInput, idleActInput, idleDebugCatchInput, idleDebugNextInput, idleHereInput, idleRunInput, idleSettingsInput, idleThrowInput, idleWarpInput, startIdleInput, type StartIdleInput } from '@poke-tcg/shared';
 import { TRPCError } from '@trpc/server';
 import { asJson, newSeed } from '../games.js';
@@ -41,6 +41,9 @@ async function startIdle(userId: string, input: StartIdleInput, debug: boolean) 
     if (locked) throw failed(locked);
     const runs = await tx.idleRun.count({ where: { ownerId: userId } });
     const caught = await caughtSpecies(userId, tx);
+    // A shiny anywhere in a line starts its first stage shiny (shinyLineStarts), a starter even if never caught itself.
+    const shinyCaught = (await tx.idleDex.findMany({ where: { userId, shiny: true }, select: { species: true } })).map((d) => d.species);
+    const shinies = inGeneration(input.gen, () => shinyLineStarts(shinyCaught));
     const account = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { idleMom: true } });
     // (The upgrades in effect: a Starter slots tier switched off gives no slot.)
     const upgrades = await idleUpgrades(userId, tx);
@@ -50,11 +53,11 @@ async function startIdle(userId: string, input: StartIdleInput, debug: boolean) 
     const choices = [];
     for (const pick of picks) {
       // (Only the region's own species: one caught in another region's run isn't its starter, and createIdleRun doesn't know it.)
-      if (!inGeneration(input.gen, () => (runs ? starterOptions(caught.filter((id) => id <= generation().species.length)) : starters()).includes(pick.species))) throw failed("That Pokémon can't be picked");
+      if (!inGeneration(input.gen, () => (runs ? starterOptions([...caught, ...shinies].filter((id) => id <= generation().species.length)) : starters()).includes(pick.species))) throw failed("That Pokémon can't be picked");
       // A caught species starts with its record's best IVs (a starter never caught: random IVs); never with EVs, which aren't
       // better or worse (the user's, 2026-12-14: a stat's best from different Pokémon went past the 510 in all).
       const record = caught.includes(pick.species) ? await tx.idleDex.findUnique({ where: { userId_species: { userId, species: pick.species } } }) : null;
-      if (pick.shiny && !(runs && record?.shiny)) throw failed('No shiny of that Pokémon has been caught');
+      if (pick.shiny && !(runs && shinies.includes(pick.species))) throw failed("No shiny of that Pokémon's line has been caught");
       choices.push({ species: pick.species, shiny: pick.shiny, ...(record && { ivs: record.bestIv as Stats }) });
     }
     const seed = newSeed();
@@ -102,17 +105,19 @@ export const idleRouter = router({
       upgradeView(ctx.user.id),
     ]);
     const caught = dex.filter((d) => d.caught).map((d) => d.species);
+    const shinyCaught = dex.filter((d) => d.shiny).map((d) => d.species);
     const generations = IDLE_GENERATIONS.filter(regionReady).map((gen) =>
       inGeneration(gen, () => {
         const known = (id: number) => id <= generation().species.length;
+        const shinies = shinyLineStarts(shinyCaught);
         return {
           gen,
           region: generation().region,
           locked: generationLocked(gen, beaten),
           // The three starters on the first run; from the second on, any species the Pokédex has caught too (agreed).
-          starters: runs ? starterOptions(caught.filter(known)) : [...starters()],
-          // A species with a shiny caught can start shiny (agreed).
-          shinyStarters: runs ? dex.filter((d) => d.shiny && known(d.species) && isBaseForm(d.species)).map((d) => d.species) : [],
+          starters: runs ? starterOptions([...caught, ...shinies].filter(known)) : [...starters()],
+          // A line with a shiny caught anywhere in it starts shiny (agreed; the whole line, the user's, 2026-12-20).
+          shinyStarters: runs ? shinies.filter(known) : [],
         };
       }),
     );

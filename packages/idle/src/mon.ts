@@ -84,6 +84,13 @@ const evolvesFrom = (id: number) => evolvedFrom().get(id) ?? null;
 /** Whether a species evolves from none: a line's first stage, or a Pokémon that doesn't evolve at all (Tauros). */
 export const isBaseForm = (id: number) => evolvesFrom(id) === null;
 
+/** The first stage of a species' line in the active generation's tables (Steelix: Onix; a baby where the generation has one). */
+export function baseFormOf(id: number): number {
+  let base = id;
+  for (let from = evolvesFrom(base); from !== null; from = evolvesFrom(base)) base = from;
+  return base;
+}
+
 const basicCache = perGeneration(() => new Map<number, string>());
 
 /**
