@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CardDef, CardLibrary } from '../cards.js';
-import { applyAction, inPlayDef, usableAttacks, type GameState, type InPlayPokemon } from '../index.js';
+import { applyAction, baseUid, getPlayerView, inPlayDef, usableAttacks, type GameState, type InPlayPokemon } from '../index.js';
 import { cpuFor, runCpu } from '../cpu/index.js';
 import { act, C, CARDS, duel, F, id, mon, W } from './test-kit.js';
 
@@ -117,6 +117,10 @@ describe('Ancient Traits', () => {
     const twice = act(once, 'ash', { type: 'ATTACH_ENERGY', cardUid: b, target: 'active' });
     expect(ash(twice).active!.energy).toHaveLength(2);
     expect(applyAction(twice, 'ash', { type: 'ATTACH_ENERGY', cardUid: c, target: 'active' }).ok).toBe(false);
+    // The board offers the second (view.secondAttach), only before it's taken.
+    expect(getPlayerView(s, 'ash').secondAttach).toBeNull();
+    expect(getPlayerView(once, 'ash').secondAttach).toBe(baseUid(ash(once).active!));
+    expect(getPlayerView(twice, 'ash').secondAttach).toBeNull();
   });
 
   it('α Recovery: healed twice as much (Potion: 60)', () => {

@@ -1,6 +1,6 @@
 // Where a hand card can be played right now. UI hints only – the server validates every move.
 import {
-  activeStadium, evolveError,
+  activeStadium, baseUid, evolveError,
   evolvesFromName,
   holonEnergy,
   isBasicPokemon,
@@ -37,7 +37,8 @@ export function targetsFor(view: PlayerView, card: CardInstance): SlotId[] {
   const asEnergy = holon && !view.energyAttachedThisTurn ? occupiedSlots(self).filter((slot) => holon === 'colorless' || pokemonAt(self, slot)!.energy.some((e) => !e.provides)) : [];
   if (isBenchable(def)) return [...emptyBenchSlots(self), ...asEnergy];
   if (def.kind === 'pokemon') return [...new Set([...occupiedSlots(self).filter((slot) => evolveError(def, pokemonAt(self, slot)!, view.cards, view.turn, [self, view.opponent], activeStadium(view)?.card) === null), ...asEnergy])];
-  if (def.kind === 'energy') return occupiedSlots(self).filter((slot) => !view.energyAttachedThisTurn || powerPlay(view, card, slot));
+  // α Growth, Harmonics and Blaine: a second Energy card to the Pokémon that took the turn's first (view.secondAttach).
+  if (def.kind === 'energy') return occupiedSlots(self).filter((slot) => !view.energyAttachedThisTurn || baseUid(pokemonAt(self, slot)!) === view.secondAttach || powerPlay(view, card, slot));
   return [];
 }
 

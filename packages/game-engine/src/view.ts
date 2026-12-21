@@ -41,6 +41,11 @@ export interface PlayerView {
   currentPlayer: PlayerId;
   pendingPromotion: PlayerId | null;
   energyAttachedThisTurn: boolean;
+  /**
+   * The Pokémon (its baseUid) that may take a second Energy card from the hand this turn: α Growth or Harmonics
+   * (`growthAttach`), or Blaine's Pokémon a second Fire Energy card (`blaineAttach`). Null when none may; the engine checks the rest.
+   */
+  secondAttach: string | null;
   retreatedThisTurn: boolean;
   winner: PlayerId | null;
   /** How the CPU opponent plays. */
@@ -231,6 +236,7 @@ export function getPlayerView(state: GameState, playerId: PlayerId): PlayerView 
     currentPlayer: state.currentPlayer,
     pendingPromotion: state.pendingPromotion,
     energyAttachedThisTurn: state.energyAttachedThisTurn,
+    secondAttach: [state.growthAttach, state.blaineAttach].find((uid) => uid !== undefined && uid !== 'done') ?? null,
     retreatedThisTurn: state.retreatedThisTurn ?? false,
     winner: state.winner,
     cpuDifficulty: state.cpuDifficulty ?? DEFAULT_CPU_DIFFICULTY,
