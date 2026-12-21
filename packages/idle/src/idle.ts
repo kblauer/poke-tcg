@@ -10,12 +10,12 @@ import { areas, areaById, areaIndex, areaOpen, badgeList, isOptional, isTown, le
 import { opponentMon, simulateBattle, type BattleEvent, type BattleResult, MEDICINE, type Terrain } from './battle.js';
 import { BALLS, type ThrowAsk } from './catch.js';
 import { itemData, species } from './data.js';
-import { generation, IDLE_GENERATIONS, inGeneration, perGeneration, type IdleGen } from './generation.js';
+import { generation, inGeneration, perGeneration, type IdleGen } from './generation.js';
 import { evolve, leavesShedinja, levelEvolution, SHEDINJA, stoneEvolution, usableStones } from './evolution.js';
 import { fishBite4, pickWild4, ROD_TABLES, timeOfDay, wildCheck4, type TimeOfDay } from './encounters4.js';
 import { EXTRA_PERCENT, FISH_BITE_PERCENT, fishBiteE, pickWildE, wildCheckE } from './encounters-emerald.js';
 import { rollWeighted, slotWeights } from './wild-odds.js';
-import { abilityOf, autoSlots, baseFormOf, basicFor, createMon, familyMovesUpTo, isBaseForm, newUid } from './mon.js';
+import { abilityOf, autoSlots, baseFormOf, basicFor, latestGenerationOf, createMon, familyMovesUpTo, isBaseForm, newUid } from './mon.js';
 import { MAX_LEVEL } from './stats.js';
 import { isMachine, machinePrice, slotMoves } from './tms.js';
 import { amuletPrize, discounted, findChance, premierBalls, shinyFactor, walkSpeed, type IdleUpgrades } from './upgrades.js';
@@ -2584,10 +2584,9 @@ export const starterOptions = (caughtSpecies: number[]) => [...new Set([...start
  */
 export function shinyLineStarts(shinySpecies: number[]): number[] {
   const known = (id: number) => id <= generation().species.length;
-  const latest = (id: number) => [...IDLE_GENERATIONS].reverse().find((g) => inGeneration(g, () => known(id)));
   const bases = shinySpecies.flatMap((id) => {
     if (known(id)) return [baseFormOf(id)];
-    const gen = latest(id);
+    const gen = latestGenerationOf(id);
     return gen === undefined ? [] : [inGeneration(gen, () => baseFormOf(id))];
   });
   return [...new Set(bases.filter(known))].sort((a, b) => a - b);

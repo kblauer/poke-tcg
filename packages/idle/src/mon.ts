@@ -5,7 +5,7 @@
 // its basic move when every slot is cooling down.
 import { int, type Rng } from '@poke-tcg/campaign';
 import { moveData, species } from './data.js';
-import { perGeneration } from './generation.js';
+import { generation, IDLE_GENERATIONS, inGeneration, perGeneration, type IdleGen } from './generation.js';
 import { expForLevel } from './stats.js';
 import { machineMoves } from './tms.js';
 import type { Mon, MoveData, Stats } from './types.js';
@@ -89,6 +89,31 @@ export function baseFormOf(id: number): number {
   let base = id;
   for (let from = evolvesFrom(base); from !== null; from = evolvesFrom(base)) base = from;
   return base;
+}
+
+/** The latest generation whose tables have the species (Steelix: Johto's on), or undefined for none. */
+export const latestGenerationOf = (id: number): IdleGen | undefined => [...IDLE_GENERATIONS].reverse().find((g) => inGeneration(g, () => id <= generation().species.length));
+
+/**
+ * Every species of the lines of the species given (the Pokédex's shinies: a shiny anywhere in a line makes the whole line
+ * shiny, the user's, 2026-12-21), each line read in the latest generation that has the species (Pichu, Pikachu, Raichu;
+ * Onix, Steelix): the first stage, then everything it evolves into.
+ */
+export function wholeLines(ids: number[]): number[] {
+  const out = new Set<number>();
+  for (const id of ids) {
+    const gen = latestGenerationOf(id);
+    if (gen === undefined) continue;
+    inGeneration(gen, () => {
+      const todo = [baseFormOf(id)];
+      for (let next = todo.pop(); next !== undefined; next = todo.pop()) {
+        if (out.has(next)) continue;
+        out.add(next);
+        todo.push(...species(next).evolutions.map((e) => e.into));
+      }
+    });
+  }
+  return [...out].sort((a, b) => a - b);
 }
 
 const basicCache = perGeneration(() => new Map<number, string>());

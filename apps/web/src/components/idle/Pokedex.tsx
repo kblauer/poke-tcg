@@ -1,5 +1,5 @@
-import { DEX_SIZE, dexSpecies, evolutionText, generation, IDLE_GENERATIONS, inGeneration, species, STAT_NAMES } from '@poke-tcg/idle';
-import { useState } from 'react';
+import { DEX_SIZE, dexSpecies, evolutionText, generation, IDLE_GENERATIONS, inGeneration, species, STAT_NAMES, wholeLines } from '@poke-tcg/idle';
+import { useMemo, useState } from 'react';
 import type { IdleOverview } from '../../hooks/useIdle';
 import { useIsPhone } from '../../hooks/useIsPhone';
 import { ConditionFeeder } from '../contest/ConditionFeeder';
@@ -85,7 +85,11 @@ export function Pokedex({
   onAlwaysCatch?: (species: number, on: boolean) => void;
 }) {
   const phone = useIsPhone();
-  const byId = new Map(dex.map((d) => [d.species, d]));
+  // A shiny anywhere in a line makes the whole line shiny (the user's, 2026-12-21: wholeLines): its ★, shiny picture and the Shiny filter.
+  const byId = useMemo(() => {
+    const line = new Set(wholeLines(dex.filter((d) => d.shiny).map((d) => d.species)));
+    return new Map(dex.map((d) => [d.species, line.has(d.species) ? { ...d, shiny: true } : d]));
+  }, [dex]);
   const [open, setOpen] = useState<number | null>(null);
   const [region, setRegion] = useState(() => Math.min(REGIONS.length, Math.max(1, gen ?? generation().gen)) - 1);
   const [filter, setFilter] = useState<Filter>('all');
@@ -224,7 +228,7 @@ function DexEntry({
       <div className="flex flex-wrap items-center gap-3">
         {/* An unseen species: its silhouette only (the user's, 2026-11-28). */}
         <img src={dexPic(sel.id)} alt="" className={`size-16 [image-rendering:pixelated] ${rec?.seen ? '' : 'brightness-0'}`} draggable={false} />
-        {rec?.shiny && <img src={dexPic(sel.id, true)} alt="Shiny" title="Shiny caught" className="size-16 [image-rendering:pixelated]" draggable={false} />}
+        {rec?.shiny && <img src={dexPic(sel.id, true)} alt="Shiny" title="Shiny (one of its line caught shiny)" className="size-16 [image-rendering:pixelated]" draggable={false} />}
         <div>
           <div className="flex flex-wrap items-center gap-x-2 font-semibold">
             No. {dexNo(sel.id)} {rec?.seen ? sel.name : '???'}
