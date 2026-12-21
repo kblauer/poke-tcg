@@ -6,7 +6,7 @@ export { LC_REPRINTS } from './effects/lc.js';
 export * from './powers.js';
 export * from './trainers.js';
 export * from './highlight.js';
-export { activeStadium, breakBase, effectId, FACE_DOWN, inPlayDef, shapeshiftCard, stadiumsMuted, type LogEntry } from './status.js';
+export { activeStadium, baseUid, breakBase, effectId, FACE_DOWN, inPlayDef, shapeshiftCard, stadiumsMuted, type LogEntry } from './status.js';
 export * from './cpu/index.js';
 export * from './debug.js';
 export * from './engine.js';
