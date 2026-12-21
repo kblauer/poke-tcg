@@ -3,7 +3,7 @@ import { areas } from './areas.js';
 import { dexGen, dexSpecies, species } from './data.js';
 import { allGenerations, DEX_SIZE, generation, generationOf, inGeneration, perGeneration } from './generation.js';
 import { createIdleRun, DEFAULT_IDLE_SETTINGS, shinyLineStarts, simulateSegment, starterOptions, type IdleState } from './idle.js';
-import { isBaseForm } from './mon.js';
+import { isBaseForm, wholeLines } from './mon.js';
 
 describe('generations', () => {
   it('is Kanto by default, and for a run from before generations', () => {
@@ -83,5 +83,13 @@ describe('shinyLineStarts', () => {
     inGeneration(2, () => expect(shinyLineStarts([208, 26])).toEqual([95, 172]));
     inGeneration(1, () => expect(shinyLineStarts([208, 26, 25])).toEqual([25, 95]));
     inGeneration(1, () => expect(starterOptions([...shinyLineStarts([208])])).toContain(95));
+  });
+});
+
+describe('wholeLines', () => {
+  it("is every species of a shiny's line, its first stage and everything it evolves into (the user's, 2026-12-21)", () => {
+    expect(wholeLines([208])).toEqual([95, 208]);
+    expect(wholeLines([26])).toEqual([25, 26, 172]);
+    expect(wholeLines([133])).toEqual([133, 134, 135, 136, 196, 197, 470, 471]);
   });
 });
