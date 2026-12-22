@@ -116,4 +116,15 @@ describe('getPlayerView', () => {
     const visible = new Set([...ash(s).hand, ash(s).active!.card, misty(s).active!.card, misty(s).bench[0]!.card].map((c) => c.defId));
     for (const defId of Object.keys(view.cards)) expect(visible.has(defId) || ash(s).discard.some((c) => c.defId === defId), defId).toBe(true);
   });
+
+  it("a Poisoned Active Pokémon's damage between turns with Virbank City Gym's 2 more counters, for its Poison tag (both players' views)", () => {
+    const s = duel('charmander', 'squirtle');
+    misty(s).active!.poison = 40;
+    expect(getPlayerView(s, 'ash').opponent.active).not.toHaveProperty('poisonBetweenTurns');
+    s.cards = { ...s.cards, 'bw8-126': { id: 'bw8-126', kind: 'trainer', name: 'Virbank City Gym', imageUrl: null, text: '' } };
+    s.stadium = { card: { uid: 'gym', defId: 'bw8-126' }, owner: 'ash' };
+    expect(getPlayerView(s, 'ash').opponent.active!.poisonBetweenTurns).toBe(60);
+    expect(getPlayerView(s, 'misty').self.active!.poisonBetweenTurns).toBe(60);
+    expect(misty(s).active).not.toHaveProperty('poisonBetweenTurns');
+  });
 });

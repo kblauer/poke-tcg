@@ -415,6 +415,8 @@ export interface InPlayPokemon {
   darkEngaged?: boolean;
   /** Poison damage between turns: 10, or 20 from Toxic. 0 or missing = not Poisoned. */
   poison?: number;
+  /** Set only in a player's view (getPlayerView), on a Poisoned Active Pokémon: the damage it takes between turns with what adds to its Poison (Virbank City Gym, Toxic Virus, More Poison: `poisonDamage`). */
+  poisonBetweenTurns?: number;
   /** Burned: 20 damage between turns, then a flip; heads cures it. Missing = not Burned. */
   burned?: boolean;
   /** Wild Growth is working for it (refreshWildGrowth): each Grass Energy card attached provides 2 Grass Energy. */
@@ -2887,6 +2889,21 @@ function fullForceTrim(state: GameState): PendingChoice | null {
  * 1999 rules Pokémon Checkup, run after every turn. Conditions are handled one at a time for
  * both actives, in this order: Poisoned, Burned, Asleep, Paralyzed.
  */
+/**
+ * The damage a Poisoned Pokémon of `id`'s takes between turns as things stand: its own Poison and what adds to it (the
+ * checkup's, and the board's Poison tag through the view's `poisonBetweenTurns`).
+ */
+export function poisonDamage(state: GameState, id: PlayerId, pokemon: InPlayPokemon) {
+  // Toxic Virus: 1 more damage counter for every Poisoned Pokémon, however many Weezing.
+  const all = state.playerOrder.map((o) => state.players[o]!);
+  const virus = all.some((side) => [side.active, ...side.bench].some((p) => p && pokemonPower(p)?.toxicVirus && powerActive(p, state.cards, all)));
+  // Virbank City Gym: 2 more damage counters for every Poisoned Pokémon.
+  const virbank = stadiumIs(state, 'Virbank City Gym');
+  // More Poison (an Ability): 1 more for each of the other player's working Seviper with it.
+  const more = all.filter((side) => side.id !== id).flatMap((side) => [side.active, ...side.bench]).filter((p) => p && pokemonPower(p)?.morePoison && powerActive(p, state.cards, all)).length;
+  return { damage: (pokemon.poison ?? 0) + (virus ? 10 : 0) + (virbank ? 20 : 0) + 10 * more, virus, virbank, more };
+}
+
 function betweenTurns(state: GameState) {
   const trim = fullForceTrim(state);
   if (trim) (state.queuedChoices ??= []).push(trim);
@@ -2942,16 +2959,9 @@ function betweenTurns(state: GameState) {
     const active = state.players[id]!.active;
     return active ? [{ id, active, name: pokemonName(state, active) }] : [];
   });
-  // Toxic Virus: 1 more damage counter for every Poisoned Pokémon, however many Weezing.
-  const all = state.playerOrder.map((o) => state.players[o]!);
-  const virus = all.some((side) => [side.active, ...side.bench].some((p) => p && pokemonPower(p)?.toxicVirus && powerActive(p, state.cards, all)));
-  // Virbank City Gym: 2 more damage counters for every Poisoned Pokémon.
-  const virbank = stadiumIs(state, 'Virbank City Gym');
   const poisoned = actives.filter(({ active }) => active.poison);
   for (const { id, active, name } of poisoned) {
-    // More Poison (an Ability): 1 more for each of the other player's working Seviper with it.
-    const more = all.filter((side) => side.id !== id).flatMap((side) => [side.active, ...side.bench]).filter((p) => p && pokemonPower(p)?.morePoison && powerActive(p, state.cards, all)).length;
-    const damage = active.poison! + (virus ? 10 : 0) + (virbank ? 20 : 0) + 10 * more;
+    const { damage, virus, virbank, more } = poisonDamage(state, id, active);
     if (more) addLog(state, `More Poison: ${more} more damage counter${more === 1 ? '' : 's'} on ${name}.`, id);
     active.damage += damage;
     if (virus) addLog(state, `Toxic Virus: 1 more damage counter on ${name}.`, id);

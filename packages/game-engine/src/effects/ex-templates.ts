@@ -11,7 +11,7 @@ import type { PendingChoice } from '../trainers.js';
 import { retireStadium, counts, discardTool, energyPool, isSpecialEnergy, newInPlay, PRIZE_COUNT, retreatCost, type Affliction, type CardInstance, type InPlayPokemon, type Target } from '../engine.js';
 import { nextRandom, shuffle } from '../rng.js';
 import { toDiscard, clearSpecialConditions, devolvable, evolvedFromName, hasSpecialCondition, inPlayDef, openBenchSlot, pokemonName, isEvolved, activeStadium, stadiumInPlay, opponentsLastTurn } from '../status.js';
-import { askAfter, benchedSlots, benchSearch, benchTarget, charmFor, discardOwn, discardOwnEnergy, discardToUse, energyCardOf, energyCanMove, extraEnergy, flipToInflict, flipToProtect, guardNext, headsUntilTails, inflicts, inPlay, lure, opponentSwitches, perHeads, recoil, tailsSelfDamage } from './common.js';
+import { askAfter, benchedSlots, benchSearch, benchTarget, charmFor, discardOwn, discardOwnEnergy, discardToUse, energyCardOf, energyCanMove, extraEnergy, flipToInflict, flipToProtect, guardNext, headsUntilTails, inflictPoison, inflicts, inPlay, lure, opponentSwitches, perHeads, recoil, tailsSelfDamage } from './common.js';
 import { copyAttack, discardDefenderTrainers } from './ecard2.js';
 import { discardAtRandom, eachDefending, energyAmount, restNextTurn } from './ex1.js';
 import { devolve, putCounters } from './ex2.js';
@@ -1194,9 +1194,7 @@ const BW_TEMPLATES: Record<string, AttackTemplate> = {
     pattern: re('the defending pokemon is now poisoned\\. put (\\d+) damage counters instead of 1 on that pokemon between turns'),
     make: (d, [n]) =>
       thenDo(d, (ctx) => {
-        const before = ctx.defender.poison ?? 0;
-        ctx.inflict('poisoned');
-        if (ctx.defender.poison && ctx.defender.poison !== before) ctx.defender.poison = Math.max(ctx.defender.poison, 10 * num(n));
+        inflictPoison(ctx, 10 * num(n));
       }),
   },
   untilTailsMore: {

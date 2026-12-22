@@ -3,6 +3,8 @@ export interface ConditionHolder {
   condition?: 'asleep' | 'confused' | 'paralyzed' | null;
   burned?: boolean;
   poison?: number;
+  /** The view's Poison damage with what adds to it (Virbank City Gym…), when it differs from `poison`. */
+  poisonBetweenTurns?: number;
 }
 
 export interface ConditionTag {
@@ -26,6 +28,7 @@ export function conditionTags(p: ConditionHolder): ConditionTag[] {
   if (p.condition === 'confused') tags.push({ image: '/status/confused.png', title: 'Confused: flips to attack (tails: 30 damage to itself); retreats with no flip', label: 'CNF', className: 'bg-pink-500' });
   if (p.condition === 'paralyzed') tags.push({ image: '/status/paralyzed.png', title: "Paralyzed: can't attack or retreat until after its owner's next turn", label: 'PAR', className: 'bg-yellow-500 text-gray-900' });
   if (p.burned) tags.push({ image: '/status/burned.png', title: 'Burned: 20 damage between turns, then a flip; heads cures it', label: 'BRN', className: 'bg-orange-600' });
-  if (p.poison) tags.push({ image: '/status/poisoned.png', title: `Poisoned: ${p.poison} damage between turns`, ...(p.poison > 10 && { amount: p.poison }), label: `PSN${p.poison > 10 ? ` ${p.poison}` : ''}`, className: 'bg-green-600' });
+  const poison = p.poison ? (p.poisonBetweenTurns ?? p.poison) : 0;
+  if (poison) tags.push({ image: '/status/poisoned.png', title: `Poisoned: ${poison} damage between turns`, ...(poison > 10 && { amount: poison }), label: `PSN${poison > 10 ? ` ${poison}` : ''}`, className: 'bg-green-600' });
   return tags;
 }

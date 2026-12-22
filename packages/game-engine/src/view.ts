@@ -2,7 +2,7 @@ import type { Attack, CardLibrary, EnergyType } from './cards.js';
 import { DEFAULT_CPU_DIFFICULTY, type CpuDifficulty } from './cpu/index.js';
 import { recallsAttacks } from './attacks.js';
 import { attackDamageRanges, type DamageRange } from './cpu/shared.js';
-import { opponentOf, type BattleRule, type CardInstance, type GameState, type InPlayPokemon, type Phase, type PlayerId, type PlayerState } from './engine.js';
+import { opponentOf, poisonDamage, type BattleRule, type CardInstance, type GameState, type InPlayPokemon, type Phase, type PlayerId, type PlayerState } from './engine.js';
 import { FACE_DOWN, type LogEntry, stadiumInPlay, stadiumsMuted } from './status.js';
 import { seesOpponentHand } from './powers.js';
 import { choiceAnswerer, pendingChoiceView, type PendingChoice, type PendingChoiceView } from './trainers.js';
@@ -193,7 +193,13 @@ export function getPlayerView(state: GameState, playerId: PlayerId): PlayerView 
 
   // Lt. Surge's Secret Plan: the opponent's face-down cards are shown as FACE_DOWN, with nothing of the card itself.
   const hide = (p: InPlayPokemon | null): InPlayPokemon | null => (p?.faceDown ? { ...p, card: { uid: p.card.uid, defId: FACE_DOWN.id } } : p);
-  const oppActive = state.phase === 'setup' ? null : hide(opp.active);
+  // A Poisoned Active Pokémon's damage between turns with what adds to it (Virbank City Gym…), for its Poison tag.
+  const poisoned = (id: PlayerId, p: InPlayPokemon | null): InPlayPokemon | null => {
+    const total = p?.poison ? poisonDamage(state, id, p).damage : 0;
+    return p && total !== p.poison && total ? { ...p, poisonBetweenTurns: total } : p;
+  };
+  const myActive = poisoned(playerId, me.active);
+  const oppActive = state.phase === 'setup' ? null : poisoned(oppId, hide(opp.active));
   const oppBench = state.phase === 'setup' ? opp.bench.map(() => null) : opp.bench.map(hide);
   const pending = state.pendingChoice && choiceAnswerer(state.pendingChoice) === playerId ? answererView(state, state.pendingChoice) : null;
   const oppHand = seesOpponentHand(me, [me, opp], state.cards) ? opp.hand : undefined;
@@ -254,7 +260,7 @@ export function getPlayerView(state: GameState, playerId: PlayerId): PlayerView 
       ...(state.prizesFaceUp && { prizes: me.prizes }),
       ...(faceUp(me).length && { faceUpPrizes: inOrder(me) }),
       discard: me.discard,
-      active: me.active,
+      active: myActive,
       bench: me.bench,
       ...(me.powersOffUntil !== undefined && { powersOffUntil: me.powersOffUntil }),
       ...(me.bodiesOffTurn !== undefined && { bodiesOffTurn: me.bodiesOffTurn }),

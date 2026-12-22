@@ -119,6 +119,12 @@ const iconed = (cards: CardLibrary, a: NonNullable<InPlayPokemon['attached']>[nu
   return !a.tool && !a.shapeshift && !BADGED.has(name) && !MACHINE.test(name);
 };
 
+/** An in-play Pokémon's maximum HP (`def`, inPlayDef's) differs from its top card's printed HP. */
+const hpChanged = (def: CardDef, inPlay: InPlayPokemon, cards?: CardLibrary) => {
+  const printed = cards?.[inPlay.card.defId];
+  return def.kind === 'pokemon' && printed?.kind === 'pokemon' && def.hp !== printed.hp;
+};
+
 /**
  * Card art from TCGdex (aspect ratio 63:88), with damage, attached energy and attached cards overlaid when in play. Right-clicking it
  * (or a long press, on a touch screen) opens it in the CardInspector. `shine`: a holo card gets its holo effect, still (the Active Pokémon);
@@ -192,7 +198,8 @@ export function Card({
         <div className={`${typeColor(def)} h-full w-full p-2 text-xs font-semibold`}>{def.name}</div>
       )}
       {border && def.imageUrl && !under && <FlairBorder border={border} cardId={def.id} />}
-      {inPlay && def.kind === 'pokemon' && inPlay.damage > 0 && (
+      {/* Its HP left: once it's damaged, or while its maximum HP isn't its card's (a Stadium, a Tool, a power: inPlayDef), full then. */}
+      {inPlay && def.kind === 'pokemon' && (inPlay.damage > 0 || hpChanged(def, inPlay, cards)) && (
         <span className="absolute right-1 top-1 rounded-full bg-red-600 px-1.5 text-xs font-bold text-white shadow">
           {def.hp - inPlay.damage}/{def.hp}
         </span>
