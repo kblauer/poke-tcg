@@ -151,6 +151,17 @@ export const inflicts = (damage: number, affliction: Affliction): AttackEffect =
   },
 });
 
+/** Poisons the Defending Pokémon with `amount` damage between turns (Severe Poison's "N damage counters instead of 1"), an
+ *  older Poison too: only when the Poison took (nothing prevented it, read from the attack's `afflictions` record). */
+export const inflictPoison = (ctx: AttackContext, amount: number): boolean => {
+  const defender = ctx.opp.active;
+  const before = defender?.effects?.attackedOn?.turn === ctx.turn ? defender.effects.attackedOn.afflictions.length : 0;
+  ctx.inflict('poisoned');
+  if (!defender || (defender.effects?.attackedOn?.afflictions.length ?? 0) <= before) return false;
+  defender.poison = Math.max(defender.poison ?? 0, amount);
+  return true;
+};
+
 /** Base damage; on tails the attacker also damages itself. */
 export const tailsSelfDamage = (damage: number, self: number): AttackEffect => ({
   run(ctx) {

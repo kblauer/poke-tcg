@@ -170,6 +170,13 @@ describe('Unbroken Bonds attacks', () => {
     expect(misty(after).active!.damage).toBe(150);
   });
 
+  it('Severe Poison: 8 damage counters between turns, on a Pokémon already Poisoned too', () => {
+    const s = setup(muk, target);
+    expect(misty(attack(s, 0)).active!.damage).toBe(80);
+    misty(s).active!.poison = 10;
+    expect(misty(attack(s, 0)).active!.damage).toBe(80);
+  });
+
   it('Acme of Heroism-GX: with an extra Energy, not Knocked Out next turn; 10 HP left', () => {
     const s = setup(machamp, target, { energy: ['fighting', 'fighting', 'fighting', 'fighting'] });
     const after = attack(s, 0);

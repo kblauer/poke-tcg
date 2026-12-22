@@ -37,7 +37,7 @@ import { isBasicEnergy, isTrainerCard, lookupCard, namesMatch, typesOf, type Ene
 import { counts, discardTool, energyPool, heldTool, isSpecialEnergy, retreatCost } from '../engine.js';
 import { shuffle } from '../rng.js';
 import { toDiscard, hasSpecialCondition, inPlayDef, pokemonName, activeStadium } from '../status.js';
-import { benchedSlots, damageChosen, discardOwn, discardOwnEnergy, energyCanMove, energyCardOf, inPlay, opponentTargets, same } from './common.js';
+import { benchedSlots, damageChosen, discardOwn, discardOwnEnergy, energyCanMove, energyCardOf, inflictPoison, inPlay, opponentTargets, same } from './common.js';
 import { BW10 } from './bw10.js';
 import { shuffleSelf } from './bw5.js';
 import { template } from './bw2.js';
@@ -467,9 +467,7 @@ export const XYP: Record<string, Record<string, AttackEffect>> = {
         discardOwn(ctx, ctx.attacker.energy.filter((e) => !e.provides));
         ctx.hit(40);
         ctx.inflict('paralyzed');
-        const before = ctx.defender.poison ?? 0;
-        ctx.inflict('poisoned');
-        if (ctx.defender.poison && ctx.defender.poison !== before) ctx.defender.poison = Math.max(ctx.defender.poison, 40);
+        inflictPoison(ctx, 40);
       },
     },
   },
