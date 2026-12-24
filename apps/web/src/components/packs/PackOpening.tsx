@@ -85,9 +85,9 @@ const isRare = (c: PackCard) => c.slot === 'rare' || isFoilSlot(c.slot) || c.hol
  * (the × button, or before opening a click anywhere but the pack and its controls) goes back to the sets.
  * Two options (OpenOptions): separate the commons from the rares (the commons are laid out at once, the rares
  * stay face down to be opened one by one), and auto open (the cards revealed move on by themselves, pausing on rares;
- * while it runs, ×2 speed doubles it and Stop auto goes back to clicking, with Resume auto to start it again). It stops on
+ * while it runs, ×2 or ×3 speed doubles or triples it and Stop auto goes back to clicking, with Resume auto to start it again). It stops on
  * a card new to the collection, and a click on it goes on with auto open (the user's; Stop on new cards, under Auto open
- * and beside ×2 speed while it runs, turns that off); packs opened without it can start
+ * and beside the speed buttons while it runs, turns that off); packs opened without it can start
  * it partway through (Auto open).
  */
 export function PackOpening({
@@ -132,8 +132,8 @@ export function PackOpening({
     setAutoOn(true);
     setAutoUsed(true);
   };
-  /** Auto open at double speed. */
-  const [fast, setFast] = useState(false);
+  /** Auto open's speed: 1, or ×2 or ×3 while one of their buttons is on. */
+  const [speed, setSpeed] = useState(1);
   const [leaving, setLeaving] = useState(false);
   /** Bumped to set the fireworks off (an all-rares pack). */
   const [fireworks, setFireworks] = useState(0);
@@ -212,7 +212,7 @@ export function PackOpening({
         if (index + 1 < queue.length) setIndex(index + 1);
         else setPhase('summary');
       },
-      reducedMotion() ? 0 : FLY_OUT_MS / (autoOn && fast ? 2 : 1),
+      reducedMotion() ? 0 : FLY_OUT_MS / (autoOn ? speed : 1),
     );
   }
 
@@ -225,9 +225,9 @@ export function PackOpening({
       setAutoOn(false);
       return;
     }
-    const timer = setTimeout(next, (isRare(current) ? AUTO_RARE_MS : AUTO_MS) / (fast ? 2 : 1));
+    const timer = setTimeout(next, (isRare(current) ? AUTO_RARE_MS : AUTO_MS) / speed);
     return () => clearTimeout(timer);
-  }, [phase, index, leaving, autoOn, fast]);
+  }, [phase, index, leaving, autoOn, speed]);
 
   const newCount = cards.filter((c) => c.isNew).length;
   const rareCount = cards.filter(isRare).length;
@@ -412,7 +412,7 @@ export function PackOpening({
             {raresOnly
               ? `${packs > 1 ? `Pack ${current.pack + 1} of ${packs} · ` : ''}Rare ${index + 1} of ${queue.length}`
               : `${packs > 1 ? `Pack ${current.pack + 1} of ${packs} · ` : ''}Card ${inPack(queue[index]!) + 1} of ${packSize(current.pack)}`}
-            {autoOn ? ` · opening by itself${fast ? ' (×2)' : ''}` : pausedAt === index ? ' · a new card! Click to go on' : ' · click to see the next'}
+            {autoOn ? ` · opening by itself${speed > 1 ? ` (×${speed})` : ''}` : pausedAt === index ? ' · a new card! Click to go on' : ' · click to see the next'}
           </p>
           <button className={`pack-reveal relative my-4 outline-none ${PACK_REVEAL}`} onClick={next} aria-label="Next card">
             {/* The rest of the stack, face down, under the card shown. */}
@@ -429,16 +429,19 @@ export function PackOpening({
             {current.isNew && <span className="badge-pop rounded-full bg-emerald-500 px-2 py-0.5 text-xs font-bold text-white">NEW</span>}
           </div>
           <div className="flex items-center gap-2">
-            {/* Auto open's controls: double speed, or stop and click through instead; and starting it partway through. */}
+            {/* Auto open's controls: double or triple speed, or stop and click through instead; and starting it partway through. */}
             {autoOn ? (
                 <>
-                  <button
-                    className={`rounded px-4 py-1.5 text-sm font-semibold transition ${fast ? 'bg-yellow-300 text-slate-900' : 'bg-slate-600 hover:bg-slate-500'}`}
-                    aria-pressed={fast}
-                    onClick={() => setFast(!fast)}
-                  >
-                    ×2 speed
-                  </button>
+                  {[2, 3].map((x) => (
+                    <button
+                      key={x}
+                      className={`rounded px-4 py-1.5 text-sm font-semibold transition ${speed === x ? 'bg-yellow-300 text-slate-900' : 'bg-slate-600 hover:bg-slate-500'}`}
+                      aria-pressed={speed === x}
+                      onClick={() => setSpeed(speed === x ? 1 : x)}
+                    >
+                      ×{x} speed
+                    </button>
+                  ))}
                   <button
                     className={`rounded px-4 py-1.5 text-sm font-semibold transition ${options.stopOnNew ? 'bg-yellow-300 text-slate-900' : 'bg-slate-600 hover:bg-slate-500'}`}
                     aria-pressed={options.stopOnNew}
